@@ -12,7 +12,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   onClear?: () => void
 }
 interface TextAreaProps
-  extends React.InputHTMLAttributes<HTMLTextAreaElement> {}
+  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {}
 interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {}
 
 export const inputVariants = cva(
