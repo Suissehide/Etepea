@@ -1,7 +1,13 @@
 import {
   AlignCenter,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
   AlignLeft,
   AlignRight,
+  AlignStartHorizontal,
+  AlignStartVertical,
   ArrowDownToLine,
   ArrowUpToLine,
   Bold,
@@ -43,6 +49,7 @@ import { Input, TextArea } from '../../../ui/input.tsx'
 import { Label } from '../../../ui/label.tsx'
 import { Select } from '../../../ui/select.tsx'
 import { LIBELLES_DONNEES } from '../fields.ts'
+import { alignerSurPage } from './geometrie.ts'
 import { balise, versRuns, versTexte } from './texte-balise.ts'
 
 const COULEUR_PARCOURS = 'pathway.color'
@@ -773,6 +780,29 @@ export default function Inspecteur({
       )}
 
       <Section titre="Position et taille · pt">
+        <div className="flex border border-border rounded-[7px] overflow-hidden w-fit">
+          {(
+            [
+              ['gauche', 'Aligner à gauche de la page', AlignStartVertical],
+              ['centre', 'Centrer horizontalement', AlignCenterVertical],
+              ['droite', 'Aligner à droite de la page', AlignEndVertical],
+              ['haut', 'Aligner en haut de la page', AlignStartHorizontal],
+              ['milieu', 'Centrer verticalement', AlignCenterHorizontal],
+              ['bas', 'Aligner en bas de la page', AlignEndHorizontal],
+            ] as const
+          ).map(([alignement, libelle, Icone]) => (
+            <button
+              key={alignement}
+              type="button"
+              aria-label={libelle}
+              title={libelle}
+              onClick={() => onModifier(alignerSurPage(element, alignement))}
+              className="w-[34px] h-8 flex items-center justify-center cursor-pointer text-text-dark border-border [&:not(:first-child)]:border-l hover:bg-blue-50"
+            >
+              <Icone className="w-4 h-4" />
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
           <Nombre
             label="X"

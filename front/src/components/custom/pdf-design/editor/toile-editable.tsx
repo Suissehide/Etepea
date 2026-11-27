@@ -4,9 +4,10 @@ import type { SourcesImages } from '../../../../types/pdfAsset.ts'
 import type { PdfCanvasPage, PdfElement } from '../../../../types/pdfDesign.ts'
 import CanvasPage from '../render-canvas.tsx'
 import {
-  aimanter,
+  aimanterAvecGuides,
   type Boite,
   deplacer,
+  type Guides,
   type Poignee,
   redimensionner,
 } from './geometrie.ts'
@@ -60,6 +61,7 @@ export default function ToileEditable({
   // Pointer events natifs plutot qu'une bibliotheque : @dnd-kit vise les listes triables, et
   // react-rnd se bat avec le facteur d'echelle — qui doit de toute facon diviser chaque delta.
   const [geste, setGeste] = useState<Geste | null>(null)
+  const [guides, setGuides] = useState<Guides>({ x: null, y: null })
   const elementSelectionne = page.elements.find((e) => e.id === selection)
 
   const commencer = (
@@ -96,11 +98,17 @@ export default function ToileEditable({
     const voisins = page.elements
       .filter((e) => e.id !== geste.elementId)
       .map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h }))
-    const boite = geste.poignee ? brut : aimanter(brut, voisins)
-    onModifier(geste.elementId, boite)
+    const aimante = geste.poignee
+      ? { boite: brut, guides: { x: null, y: null } }
+      : aimanterAvecGuides(brut, voisins)
+    setGuides(aimante.guides)
+    onModifier(geste.elementId, aimante.boite)
   }
 
-  const finir = () => setGeste(null)
+  const finir = () => {
+    setGeste(null)
+    setGuides({ x: null, y: null })
+  }
 
   const cadre = (element: PdfElement): CSSProperties => ({
     position: 'absolute',
@@ -175,6 +183,21 @@ export default function ToileEditable({
             />
           )
         })}
+
+      {guides.x !== null && (
+        <div
+          data-testid="guide-vertical"
+          className="absolute top-0 bottom-0 w-px bg-pink-500 pointer-events-none"
+          style={{ left: guides.x * echelle }}
+        />
+      )}
+      {guides.y !== null && (
+        <div
+          data-testid="guide-horizontal"
+          className="absolute left-0 right-0 h-px bg-pink-500 pointer-events-none"
+          style={{ top: guides.y * echelle }}
+        />
+      )}
     </div>
   )
 }

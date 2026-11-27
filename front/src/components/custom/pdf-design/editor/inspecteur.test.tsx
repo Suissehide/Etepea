@@ -409,4 +409,13 @@ describe('Inspecteur', () => {
       { id: expect.any(String), text: '05', bold: true, italic: false },
     ])
   })
+  it('centre l element sur la page', async () => {
+    const vus = monter()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Centrer horizontalement' }),
+    )
+
+    expect(vus.at(-1)).toMatchObject({ x: Math.round((A4_WIDTH - 100) / 2) })
+  })
 })
