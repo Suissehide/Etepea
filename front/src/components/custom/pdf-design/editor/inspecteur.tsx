@@ -343,7 +343,7 @@ const Contenu = ({
         value={texte}
         onChange={(e) => ecrire(e.target.value)}
         rows={6}
-        className="resize-y"
+        className="h-auto resize-y"
       />
       <span className="text-xs text-text-light">
         **gras**, *italique*, retour à la ligne avec Entrée
