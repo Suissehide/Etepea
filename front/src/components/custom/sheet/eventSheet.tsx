@@ -207,15 +207,19 @@ export default function EventSheet({
                     onChange={(date) => date && setDay(date)}
                   />
                   de
-                  <TimePicker
-                    value={startTime}
-                    onChange={(time) => time && setStartTime(time)}
-                  />
+                  <div>
+                    <TimePicker
+                      value={startTime}
+                      onChange={(time) => time && setStartTime(time)}
+                    />
+                  </div>
                   à
-                  <TimePicker
-                    value={endTime}
-                    onChange={(time) => time && setEndTime(time)}
-                  />
+                  <div>
+                    <TimePicker
+                      value={endTime}
+                      onChange={(time) => time && setEndTime(time)}
+                    />
+                  </div>
                 </div>
                 {endBeforeStart && (
                   <p className="text-sm text-destructive">
