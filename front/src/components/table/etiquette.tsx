@@ -19,7 +19,7 @@ export type TonEtiquette =
   | 'alerte'
   | 'temporaire'
 
-const TONS: Record<TonEtiquette, string> = {
+export const TONS: Record<TonEtiquette, string> = {
   primaire: 'bg-primary/10 text-primary border-primary/20',
   succes: 'bg-green-50 text-green-700 border-green-200',
   neutre: 'bg-gray-100 text-gray-600 border-gray-200',

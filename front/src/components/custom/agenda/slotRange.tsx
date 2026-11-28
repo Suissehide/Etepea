@@ -3,14 +3,16 @@ import dayjs from 'dayjs'
 import { ChevronDown, Lock, Plus } from 'lucide-react'
 
 import { cn, type DaySlotRow } from '../../../libs/utils.ts'
+import { TONS } from '../../table/etiquette.tsx'
 import type { Features } from '../../table/features.ts'
 import { rowDomId } from '../../table/reactTable.tsx'
 import { Button } from '../../ui/button.tsx'
+import { HOVER, TON_PRESENCE } from './patientCell.tsx'
 
-// Segment de rendez-vous : vert si le patient est venu, rose s'il n'est pas venu, bleu sinon.
-const PRESENCE_SEGMENT: Record<string, string> = {
-  yes: 'border-green-300 bg-green-100 text-green-800 hover:bg-green-200',
-  no: 'border-pink-300 bg-pink-100 text-pink-800 hover:bg-pink-200',
+// Segment de rendez-vous aux couleurs des étiquettes patient des autres créneaux.
+const presenceSegment = (slot: DaySlotRow) => {
+  const ton = TON_PRESENCE[slot.patients[0]?.status ?? ''] ?? 'primaire'
+  return cn(TONS[ton], HOVER[ton])
 }
 
 export const formatRange = (row: DaySlotRow) =>
@@ -150,10 +152,7 @@ export function SlotFrieze({
             }}
             className={cn(
               'flex min-w-0 cursor-pointer items-center overflow-hidden whitespace-nowrap rounded border px-1.5 text-[11px] font-semibold transition-colors',
-              isFree
-                ? freeSegment(slot).className
-                : (PRESENCE_SEGMENT[slot.patients[0]?.status ?? ''] ??
-                    'border-blue-300 bg-blue-100 text-blue-800 hover:bg-blue-200'),
+              isFree ? freeSegment(slot).className : presenceSegment(slot),
             )}
           >
             {isFree ? (

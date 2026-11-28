@@ -53,10 +53,13 @@ function ConvocationCheckbox({
 
 const MAX_VISIBLE_PATIENTS = 5
 
-const TON_PRESENCE: Record<string, TonEtiquette> = { yes: 'succes', no: 'rose' }
+export const TON_PRESENCE: Record<string, TonEtiquette> = {
+  yes: 'succes',
+  no: 'rose',
+}
 
 // Survol des étiquettes-liens, dans la teinte de leur présence.
-const HOVER: Partial<Record<TonEtiquette, string>> = {
+export const HOVER: Partial<Record<TonEtiquette, string>> = {
   primaire: 'hover:bg-primary/20',
   succes: 'hover:bg-green-100',
   rose: 'hover:bg-pink-100',
