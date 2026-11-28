@@ -198,7 +198,9 @@ export const getDayAppointmentColumns = ({
       meta: { colSpan: (row: DaySlotRow) => (isRange(row) ? 2 : 1) },
       cell: ({ row }) =>
         isRange(row.original) ? (
-          <SlotFrieze row={row} onAddPatient={onAddPatient} />
+          !row.getIsExpanded() && (
+            <SlotFrieze row={row} onAddPatient={onAddPatient} />
+          )
         ) : (
           <PatientCell row={row.original} onAddPatient={onAddPatient} />
         ),
