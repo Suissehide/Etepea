@@ -176,7 +176,7 @@ describe('archivage d une thematique', () => {
       method: 'PATCH',
       url: url(`/appointment/${appointment.id}`),
       cookies,
-      payload: { thematicId: thematic.id, motif: 'reenregistre' } as never,
+      payload: { thematicId: thematic.id },
     })
     expect(modification.statusCode).toBe(200)
   })

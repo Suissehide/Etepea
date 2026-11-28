@@ -122,7 +122,7 @@ const contenu = (
       // ce bloc chaque run deviendrait une ligne, la ou react-pdf les imbrique dans un SEUL
       // <Text>, donc en ligne.
       return (
-        <span style={{ display: 'block' }}>
+        <span style={{ display: 'block', whiteSpace: 'pre-wrap' }}>
           {element.runs.map((run) => (
             <span
               key={run.id}

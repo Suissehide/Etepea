@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -370,23 +370,19 @@ describe('Inspecteur', () => {
     expect(dernier.runs).toHaveLength(3)
   })
 
-  // A LA POSITION DU CURSEUR, pas a la fin : le run de texte courant est coupe en deux et la
-  // donnee se glisse entre les morceaux. Ajouter a la fin obligeait a tout retaper pour
-  // mettre un nom au milieu d'une phrase.
   it('insere la donnee a la position du curseur', async () => {
     const vus = monter()
-    const champ = screen.getByLabelText('Texte 1') as HTMLInputElement
+    const champ = screen.getByLabelText(
+      'Contenu du texte',
+    ) as HTMLTextAreaElement
 
     champ.focus()
     champ.setSelectionRange(3, 3)
-    fireEvent.select(champ)
     await userEvent.click(
       screen.getByRole('button', { name: 'Nom du patient' }),
     )
 
-    const dernier = vus.at(-1) as {
-      runs?: { id: string; text?: string; field?: string }[]
-    }
+    const dernier = vus.at(-1) as { runs?: { id: string }[] }
     expect(dernier.runs).toEqual([
       { id: 'r1', text: 'Bon', bold: false, italic: false },
       {
@@ -397,25 +393,29 @@ describe('Inspecteur', () => {
       },
       { id: expect.any(String), text: 'jour', bold: false, italic: false },
     ])
-    // Couper un run en deux ne doit pas dupliquer son id : il sert de cle de rendu.
-    expect(new Set(dernier.runs?.map((run) => run.id)).size).toBe(3)
+    expect(champ.value).toBe('Bon[Nom du patient]jour')
   })
 
-  // Le schema exige au moins un run : retirer le dernier produirait un contenu que
-  // l'enregistrement refuserait, et l'utilisateur ne l'apprendrait qu'au 400.
-  it('ne vide jamais completement le contenu en retirant une donnee', async () => {
-    const vus = monter({
-      ...texte,
-      runs: [{ id: 'r1', field: 'patient.name', bold: false, italic: false }],
-    })
+  it('ecrit le gras et les retours a la ligne dans le champ', async () => {
+    const vus = monter()
+    const champ = screen.getByLabelText('Contenu du texte')
+
+    await userEvent.clear(champ)
+    await userEvent.type(champ, 'Tel{Enter}**05**')
+
+    const dernier = vus.at(-1) as { runs?: { id: string }[] }
+    expect(dernier.runs).toEqual([
+      { id: expect.any(String), text: 'Tel\n', bold: false, italic: false },
+      { id: expect.any(String), text: '05', bold: true, italic: false },
+    ])
+  })
+  it('centre l element sur la page', async () => {
+    const vus = monter()
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Retirer Nom du patient' }),
+      screen.getByRole('button', { name: 'Centrer horizontalement' }),
     )
 
-    const dernier = vus.at(-1) as { runs?: { text?: string }[] }
-    expect(dernier.runs).toEqual([
-      { id: expect.any(String), text: '', bold: false, italic: false },
-    ])
+    expect(vus.at(-1)).toMatchObject({ x: Math.round((A4_WIDTH - 100) / 2) })
   })
 })

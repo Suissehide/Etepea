@@ -112,7 +112,6 @@ export default function AppointmentSheet({
   const form = useAppForm({
     defaultValues: {
       thematicId: '',
-      motif: '',
       type: '',
       locationID: '',
       appointmentPatients: [
@@ -135,7 +134,6 @@ export default function AppointmentSheet({
         id: appointment.id,
         thematicId: value.thematicId,
         type: value.type || null,
-        motif: value.motif.trim() || null,
         appointmentPatients: value.appointmentPatients,
       }
 
@@ -193,7 +191,6 @@ export default function AppointmentSheet({
             form.reset(
               {
                 thematicId: data.thematicId ?? '',
-                motif: data.motif ?? '',
                 type: data.type ?? '',
                 locationID: data.slot?.slotTemplate?.locationID ?? '',
                 appointmentPatients:
@@ -345,14 +342,6 @@ export default function AppointmentSheet({
                     />
                   )}
                 </form.AppField>
-
-                {/* Le motif porte sur le rendez-vous d'un seul patient : il n'a
-              de sens que sur un créneau individuel. */}
-                {isIndividual && (
-                  <form.AppField name="motif">
-                    {(field) => <field.Input label="Motif" />}
-                  </form.AppField>
-                )}
 
                 <form.AppField name="locationID">
                   {(field) => (

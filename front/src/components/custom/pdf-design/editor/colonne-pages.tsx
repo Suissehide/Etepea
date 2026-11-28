@@ -198,14 +198,23 @@ export default function ColonnePages({
       </ul>
 
       <div className="px-4 pt-3 pb-4 border-t border-border flex flex-col gap-1.5">
-        <Button variant="outline" onClick={onAjouterToile}>
+        {/* Libelles courts : la colonne de 184 px coupait « Ajouter une page » en deux. */}
+        <Button
+          variant="outline"
+          aria-label="Ajouter une page"
+          onClick={onAjouterToile}
+        >
           <FilePlus className="w-4 h-4" />
-          Ajouter une page
+          Page
         </Button>
         {peutAjouterCalendrier && (
-          <Button variant="outline" onClick={onAjouterCalendrier}>
+          <Button
+            variant="outline"
+            aria-label="Ajouter le calendrier"
+            onClick={onAjouterCalendrier}
+          >
             <CalendarPlus className="w-4 h-4" />
-            Ajouter le calendrier
+            Calendrier
           </Button>
         )}
         <span className="text-[11px] text-text-sidebar leading-snug">

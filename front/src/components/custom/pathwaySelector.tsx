@@ -61,14 +61,15 @@ export interface AddedPathway {
   thematicID: string
   thematicDuration: number | null
   type: string
-  motif: string
-  motifRequired: boolean
+  transmissionNotes: string
+  transmissionNotesRequired: boolean
   optional: boolean
   // null : date automatique, calculée par l'aperçu.
   startDate: string | null
 }
 
 export function usePathwaySelector(patientID?: string) {
+  const canWriteClinical = useCan('clinical:write')
   const { pathwayTemplates } = usePathwayTemplateQueries()
   const { thematics } = useThematicQueries()
   const [addedPathways, setAddedPathways] = useState<AddedPathway[]>([])
@@ -112,8 +113,8 @@ export function usePathwaySelector(patientID?: string) {
         thematicID: '',
         thematicDuration: null,
         type: '',
-        motif: '',
-        motifRequired: template?.motifRequired ?? false,
+        transmissionNotes: '',
+        transmissionNotesRequired: template?.transmissionNotesRequired ?? false,
         optional: template?.optional ?? false,
         startDate: null,
       }
@@ -131,13 +132,15 @@ export function usePathwaySelector(patientID?: string) {
     timeOfDay: PERIOD_TO_TIME_OF_DAY[p.period],
     thematicID: p.thematicID || undefined,
     type: p.type || undefined,
-    motif: p.motif || undefined,
+    transmissionNotes: p.transmissionNotes || undefined,
     duration: p.thematicDuration ?? undefined,
     startDate: p.startDate ?? undefined,
   }))
 
-  // Sans motif ni type, qui n'influent pas sur le parcours retenu : les saisir ne relance pas l'aperçu.
-  const previewInput = enrollments.map(({ motif, type, ...rest }) => rest)
+  // Sans notes ni type, qui n'influent pas sur le parcours retenu : les saisir ne relance pas l'aperçu.
+  const previewInput = enrollments.map(
+    ({ transmissionNotes, type, ...rest }) => rest,
+  )
   const { data } = useQuery({
     queryKey: [
       PATIENT.ENROLL_PREVIEW,
@@ -224,10 +227,14 @@ export function usePathwaySelector(patientID?: string) {
     enrollments,
     previews,
     plannableEnrollments: plannable.map((p) => p.enrollment),
-    // Un parcours planifiable dont le motif obligatoire manque bloque l'inscription.
-    missingMotif: plannable.some(
-      ({ pathway }) => pathway.motifRequired && !pathway.motif.trim(),
-    ),
+    // Sans droit d'écriture clinique, le champ n'est pas affiché : rien à exiger.
+    missingTransmissionNotes:
+      canWriteClinical &&
+      plannable.some(
+        ({ pathway }) =>
+          pathway.transmissionNotesRequired &&
+          !pathway.transmissionNotes.trim(),
+      ),
     tagOptions,
     thematics,
     addedPathways,
@@ -456,28 +463,19 @@ function PathwayItem({
         </div>
       )}
 
-      {(pathway.motifRequired || canWriteClinical) && (
+      {canWriteClinical && (
         <div className="flex flex-col gap-1 mx-3 mb-3 ml-[68px]">
-          <Label htmlFor={`motif-${pathway.id}`} className="text-[13px]">
-            {pathway.motifRequired ? (
-              <>
-                Motif <span className="text-red-600">*</span>{' '}
-                <span className="font-normal text-text-light">
-                  · recopié dans les notes de transmission
-                </span>
-              </>
-            ) : (
-              'Note de transmission'
+          <Label htmlFor={`transmission-${pathway.id}`} className="text-[13px]">
+            Notes de transmission
+            {pathway.transmissionNotesRequired && (
+              <span className="text-red-600"> *</span>
             )}
           </Label>
           <Input
-            id={`motif-${pathway.id}`}
+            id={`transmission-${pathway.id}`}
             type="text"
-            value={pathway.motif}
-            onChange={(e) => onUpdate({ motif: e.target.value })}
-            placeholder={
-              pathway.motifRequired ? 'ex. Anxiété post-infarctus' : undefined
-            }
+            value={pathway.transmissionNotes}
+            onChange={(e) => onUpdate({ transmissionNotes: e.target.value })}
           />
         </div>
       )}

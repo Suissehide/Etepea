@@ -107,19 +107,6 @@ export const isWindowExhausted = (
   !isFetching &&
   count === beforeLoad.count
 
-/** Comme dans les parcours, le motif d'un rendez-vous individuel est obligatoire. */
-export const isMotifMissing = (
-  selected: SlotSuggestion | null,
-  motif: string,
-) => !!selected?.isIndividual && !motif.trim()
-
-/** Création impossible : motif manquant, ou plus aucune tranche libre. */
-const isCreationBlocked = (
-  selected: SlotSuggestion | null,
-  motif: string,
-  noFreeTranche?: boolean,
-) => isMotifMissing(selected, motif) || !!noFreeTranche
-
 interface AddPatientToSlotFormProps {
   trigger?: React.ReactNode
   /** Patient présélectionné, depuis sa fiche. */
@@ -1030,6 +1017,25 @@ interface AddPatientToSlotContentProps {
   onClose: () => void
 }
 
+/** Création impossible : plus aucune tranche libre, ou notes obligatoires manquantes. */
+export const isCreationBlocked = (
+  noFreeTranche: boolean | undefined,
+  notesRequired: boolean,
+  note: string,
+) => !!noFreeTranche || (notesRequired && !note.trim())
+
+/** Notes exigées si le parcours du créneau les rend obligatoires (et qu'on peut en écrire). */
+const useNotesRequired = (selected: SlotSuggestion | null) => {
+  const canWriteClinical = useCan('clinical:write')
+  const { pathwayTemplates } = usePathwayTemplateQueries()
+  if (!canWriteClinical || !selected) {
+    return false
+  }
+  const id = slotPathwayTemplateID(selected.slot)
+  return !!pathwayTemplates?.find((template) => template.id === id)
+    ?.transmissionNotesRequired
+}
+
 function AddPatientToSlotContent({
   initialPatientID,
   onBooked,
@@ -1072,7 +1078,6 @@ function AddPatientToSlotContent({
     startTime: dayjs.utc(),
     duration: '',
     type: '',
-    motif: '',
     note: '',
   }))
 
@@ -1084,7 +1089,7 @@ function AddPatientToSlotContent({
   const patientID = useStore(form.store, (state) => state.values.patientID)
   const thematicID = useStore(form.store, (state) => state.values.thematicID)
   const startTime = useStore(form.store, (state) => state.values.startTime)
-  const motif = useStore(form.store, (state) => state.values.motif)
+  const note = useStore(form.store, (state) => state.values.note)
   // Le back retire les notes de transmission pour qui n'a pas ce droit.
   const canWriteClinical = useCan('clinical:write')
 
@@ -1165,7 +1170,8 @@ function AddPatientToSlotContent({
     [selectedThematic?.duration],
     startTime,
   )
-  const isBlocked = isCreationBlocked(selected, motif, noFreeTranche)
+  const notesRequired = useNotesRequired(selected)
+  const isBlocked = isCreationBlocked(noFreeTranche, notesRequired, note)
 
   const {
     freeInterval: individualFreeInterval,
@@ -1210,7 +1216,6 @@ function AddPatientToSlotContent({
     )
     form.setFieldValue('duration', defaults.duration)
     form.setFieldValue('type', '')
-    form.setFieldValue('motif', '')
     form.setFieldValue('note', '')
     // Sous-thématique facultative, vide comme dans « Nouveau rendez-vous » du
     // Planning : sans choix, le rendez-vous garde la thématique du créneau.
@@ -1248,7 +1253,6 @@ function AddPatientToSlotContent({
     subThematicID: string
     duration: string
     type: string
-    motif: string
     note: string
   }) {
     if (!selected || !value.patientID || isBlocked) {
@@ -1319,9 +1323,6 @@ function AddPatientToSlotContent({
         slotID: selected.slot.id,
         thematicId: value.subThematicID || effectiveThematicID,
         type: value.type || null,
-        // Le motif ne concerne que les créneaux individuels ; ailleurs le
-        // champ n'est pas affiché et rien ne doit être enregistré.
-        motif: selected.isIndividual ? value.motif.trim() : null,
         patientIDs: [value.patientID],
         transmissionNotes,
       },
@@ -1506,29 +1507,11 @@ function AddPatientToSlotContent({
           )}
 
           {/* Sur un créneau collectif, l'horaire est celui du créneau : seuls
-          les créneaux individuels exposent début, durée et motif. */}
+          les créneaux individuels exposent début et durée. */}
           {!areTimeFieldsDisabled && (
             <>
               {subThematicTypeFields}
               <div className="grid grid-cols-2 gap-3">{timeFields}</div>
-
-              <form.Field name="motif">
-                {(field) => (
-                  <FormField>
-                    <Label htmlFor="appointment-motif">
-                      Motif <span className="text-red-600">*</span>
-                    </Label>
-                    <TextArea
-                      id="appointment-motif"
-                      value={field.state.value}
-                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                        field.handleChange(e.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                    />
-                  </FormField>
-                )}
-              </form.Field>
             </>
           )}
 
@@ -1539,7 +1522,10 @@ function AddPatientToSlotContent({
             <form.Field name="note">
               {(field) => (
                 <FormField>
-                  <Label htmlFor="appointment-note">Note de transmission</Label>
+                  <Label htmlFor="appointment-note">
+                    Notes de transmission
+                    {notesRequired && <span className="text-red-600"> *</span>}
+                  </Label>
                   <TextArea
                     id="appointment-note"
                     value={field.state.value}

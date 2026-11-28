@@ -126,7 +126,7 @@ class PathwayTemplateRepository implements PathwayTemplateRepositoryInterface {
           color: source.color,
           mainTag: source.mainTag,
           secondaryTags: source.secondaryTags,
-          motifRequired: source.motifRequired,
+          transmissionNotesRequired: source.transmissionNotesRequired,
           firstAppointmentOnly: source.firstAppointmentOnly,
           prerequisiteIDs: source.prerequisiteIDs,
           optional: source.optional,

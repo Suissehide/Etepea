@@ -61,7 +61,7 @@ export const PathwayEnrollmentSettings = withForm({
     name: '',
     color: '',
     mainTag: '',
-    motifRequired: false,
+    transmissionNotesRequired: false,
     firstAppointmentOnly: false,
     optional: false,
   },
@@ -108,13 +108,13 @@ export const PathwayEnrollmentSettings = withForm({
 
         <div className="h-px bg-border my-1" />
 
-        <form.AppField name="motifRequired">
+        <form.AppField name="transmissionNotesRequired">
           {(field) => (
             <SettingSwitch
               checked={field.state.value}
               onCheckedChange={field.handleChange}
-              title="Demander un motif à l’inscription"
-              description="Un champ « Motif » à remplir s’affiche quand on ajoute un patient. Le motif est recopié dans les notes de transmission de chaque rendez-vous créé."
+              title="Notes de transmission obligatoires"
+              description="Inscription et nouveau rendez-vous sur ce parcours demandent des notes de transmission, recopiées sur chaque rendez-vous créé."
             />
           )}
         </form.AppField>

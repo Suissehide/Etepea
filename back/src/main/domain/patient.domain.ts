@@ -688,6 +688,16 @@ class PatientDomain implements PatientDomainInterface {
 
   // Choisit le parcours où inscrire le patient pour ce tag, ou dit pourquoi aucun ne convient.
   // `patientID` absent : patient pas encore créé, donc sans prérequis ni rendez-vous.
+  // Sans ce droit, le hook a déjà retiré les notes : on ne peut pas les exiger.
+  private canWriteClinical() {
+    const { servicePermissions, establishmentRole } =
+      this.tenantContext.current()
+    return hasPermission(
+      { servicePermissions, establishmentRole },
+      'clinical:write',
+    )
+  }
+
   private async findPathwayForTag(
     patientID: string | null,
     patientAppointments: PatientAppointments,
@@ -697,7 +707,7 @@ class PatientDomain implements PatientDomainInterface {
     notAfter: Date | null,
     // Optionnel : faux, un créneau qui laisse un trou dans la journée est refusé.
     allowGaps: boolean,
-    // Aperçu : motif non exigé, et fins simulées des prérequis de la même demande (par templateID).
+    // Aperçu : fins simulées des prérequis de la même demande (par templateID).
     preview?: { prerequisiteEnds: Map<string, Date> },
   ): Promise<
     | {
@@ -710,20 +720,20 @@ class PatientDomain implements PatientDomainInterface {
     await this.assertThematicBelongsToTenant(enrollment)
     const thematicDuration = await this.resolveDuration(enrollment)
 
-    // Vérifier si le motif est requis
     const allTemplates = await this.pathwayTemplateRepository.findAll()
     const matchingTemplate = allTemplates.find(
       (t) => t.mainTag === enrollment.tag,
     )
     if (
       !preview &&
-      matchingTemplate?.motifRequired &&
-      !enrollment.motif?.trim()
+      matchingTemplate?.transmissionNotesRequired &&
+      !enrollment.transmissionNotes?.trim() &&
+      this.canWriteClinical()
     ) {
       return {
         failure: {
           slotTemplate: { id: enrollment.tag, name: enrollment.tag },
-          reason: `Le motif est obligatoire pour le parcours "${enrollment.tag}"`,
+          reason: `Les notes de transmission sont obligatoires pour le parcours "${enrollment.tag}"`,
         },
       }
     }
@@ -1360,7 +1370,7 @@ class PatientDomain implements PatientDomainInterface {
     patient: PatientWithAppointmentsDomain,
     options: {
       type?: AppointmentType
-      motif?: string | null
+      transmissionNotes?: string
       thematicId?: string | null
       appointmentDuration: SlotDuration
       firstAppointmentOnly: boolean
@@ -1368,28 +1378,11 @@ class PatientDomain implements PatientDomainInterface {
   ): Promise<EnrollmentAppointment[]> {
     const {
       type,
-      motif,
+      transmissionNotes,
       thematicId,
       appointmentDuration,
       firstAppointmentOnly,
     } = options
-    // `motif` vient du corps de la requête d'inscription : c'est du texte
-    // libre saisi par l'utilisateur. `transmissionNotes` est une colonne
-    // clinique, que le hook `stripClinicalInput` refuse en entrée à qui n'a
-    // pas `clinical:write` — mais il ne reconnaît pas ce champ-ci, qui la
-    // remplit sous un autre nom. Le report est donc soumis ici à la même
-    // permission, sans quoi un compte SECRETARIAT ou LECTURE écrirait dans
-    // une transmission clinique par la porte de service. Calculé une fois et
-    // appliqué aux trois écritures ci-dessous.
-    const { servicePermissions, establishmentRole } =
-      this.tenantContext.current()
-    const canWriteClinical = hasPermission(
-      { servicePermissions, establishmentRole },
-      'clinical:write',
-    )
-    const transmissionNotes = canWriteClinical
-      ? (motif ?? undefined)
-      : undefined
 
     if (slot.slotTemplate.isIndividual) {
       const nextSlot = this.getNextAvailableAppointment(
@@ -1479,7 +1472,7 @@ class PatientDomain implements PatientDomainInterface {
     firstAppointmentOnly = false,
     enrollmentDate?: Date,
   ): Promise<EnrollmentAppointment[]> {
-    const { type, motif, timeOfDay } = pathwayTemplate
+    const { type, transmissionNotes, timeOfDay } = pathwayTemplate
     let slots = [...pathway.slots].sort(
       (a, b) =>
         new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
@@ -1511,7 +1504,7 @@ class PatientDomain implements PatientDomainInterface {
       try {
         const slotAppointments = await this.enrollInSlot(slot, patient, {
           type,
-          motif,
+          transmissionNotes,
           thematicId,
           appointmentDuration,
           firstAppointmentOnly,

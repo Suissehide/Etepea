@@ -47,7 +47,7 @@ type Patch = Partial<
     | 'mainTag'
     | 'secondaryTags'
     | 'prerequisiteIDs'
-    | 'motifRequired'
+    | 'transmissionNotesRequired'
     | 'firstAppointmentOnly'
     | 'optional'
   >
@@ -63,7 +63,7 @@ export const toUpdateParams = (
   mainTag: template.mainTag,
   secondaryTags: template.secondaryTags ?? [],
   prerequisiteIDs: template.prerequisiteIDs ?? [],
-  motifRequired: template.motifRequired,
+  transmissionNotesRequired: template.transmissionNotesRequired,
   firstAppointmentOnly: template.firstAppointmentOnly,
   optional: template.optional,
 })
@@ -259,7 +259,9 @@ function SummaryContent({
                 <th className="px-2 py-2.5 min-w-44">Tags secondaires</th>
                 <th className="px-2 py-2.5 w-40">Inscription</th>
                 <th className="px-2 py-2.5 w-20 text-center">Optionnel</th>
-                <th className="px-2 py-2.5 w-16 text-center">Motif</th>
+                <th className="px-2 py-2.5 w-24 text-center">
+                  Notes obligatoires
+                </th>
                 <th className="px-2 py-2.5 w-56">Dépend de</th>
                 <th className="px-2 py-2.5 w-24">Créneaux</th>
                 <th className="px-3 py-2.5 min-w-56">À vérifier</th>
@@ -506,10 +508,10 @@ function SummaryRow({
       </td>
       <td className="px-1.5 py-2 text-center">
         <Switch
-          aria-label={`${template.name} : motif demandé`}
-          checked={template.motifRequired}
-          onCheckedChange={(motifRequired) =>
-            change({ motifRequired }, 'motif')
+          aria-label={`${template.name} : notes de transmission obligatoires`}
+          checked={template.transmissionNotesRequired}
+          onCheckedChange={(transmissionNotesRequired) =>
+            change({ transmissionNotesRequired }, 'notes de transmission')
           }
         />
       </td>

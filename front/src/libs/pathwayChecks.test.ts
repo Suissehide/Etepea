@@ -13,7 +13,7 @@ const template = (
   mainTag: id,
   secondaryTags: [],
   displayOrder: 0,
-  motifRequired: false,
+  transmissionNotesRequired: false,
   firstAppointmentOnly: false,
   optional: false,
   prerequisiteIDs: [],

@@ -83,10 +83,10 @@ const colle = (
   taille: number,
   candidats: number[],
   tolerance: number,
-): number => {
+): { debut: number; ligne: number | null } => {
   // Trois reperes de la boite peuvent accrocher : son bord debut, son centre, son bord fin.
   const reperes = [debut, debut + taille / 2, debut + taille]
-  let meilleur: { ecart: number; debut: number } | null = null
+  let meilleur: { ecart: number; debut: number; ligne: number } | null = null
   for (const [rang, repere] of reperes.entries()) {
     for (const cible of candidats) {
       const ecart = Math.abs(repere - cible)
@@ -94,25 +94,69 @@ const colle = (
         continue
       }
       if (!meilleur || ecart < meilleur.ecart) {
-        meilleur = { ecart, debut: debutColle(rang, cible, taille) }
+        meilleur = {
+          ecart,
+          debut: debutColle(rang, cible, taille),
+          ligne: cible,
+        }
       }
     }
   }
   // Arrondi comme partout ailleurs : un design ne porte pas de coordonnees a deux decimales.
-  // L'axe median d'une page de 595,28 pt tombe sur 257,64 ; coller a 258 decale d'un tiers de
-  // point, ce qui ne se voit pas, la ou la decimale se lit dans le JSON et dans l'inspecteur.
-  return auPoint(meilleur ? meilleur.debut : debut)
+  return {
+    debut: auPoint(meilleur ? meilleur.debut : debut),
+    ligne: meilleur ? meilleur.ligne : null,
+  }
+}
+
+// Les lignes accrochees servent de reperes visibles pendant le geste.
+export type Guides = { x: number | null; y: number | null }
+
+export const aimanterAvecGuides = (
+  boite: Boite,
+  voisins: Boite[],
+  tolerance = TOLERANCE_AIMANT,
+): { boite: Boite; guides: Guides } => {
+  const { verticales, horizontales } = lignes(voisins)
+  const x = colle(boite.x, boite.w, verticales, tolerance)
+  const y = colle(boite.y, boite.h, horizontales, tolerance)
+  return {
+    boite: { ...boite, x: x.debut, y: y.debut },
+    guides: { x: x.ligne, y: y.ligne },
+  }
 }
 
 export const aimanter = (
   boite: Boite,
   voisins: Boite[],
   tolerance = TOLERANCE_AIMANT,
-): Boite => {
-  const { verticales, horizontales } = lignes(voisins)
-  return {
-    ...boite,
-    x: colle(boite.x, boite.w, verticales, tolerance),
-    y: colle(boite.y, boite.h, horizontales, tolerance),
+): Boite => aimanterAvecGuides(boite, voisins, tolerance).boite
+
+export type Alignement =
+  | 'gauche'
+  | 'centre'
+  | 'droite'
+  | 'haut'
+  | 'milieu'
+  | 'bas'
+
+// Aligne la boite sur la page ; le reste de la boite ne bouge pas.
+export const alignerSurPage = (
+  boite: Boite,
+  alignement: Alignement,
+): Pick<Boite, 'x'> | Pick<Boite, 'y'> => {
+  switch (alignement) {
+    case 'gauche':
+      return { x: 0 }
+    case 'centre':
+      return { x: auPoint((A4_WIDTH - boite.w) / 2) }
+    case 'droite':
+      return { x: auPoint(A4_WIDTH - boite.w) }
+    case 'haut':
+      return { y: 0 }
+    case 'milieu':
+      return { y: auPoint((A4_HEIGHT - boite.h) / 2) }
+    case 'bas':
+      return { y: auPoint(A4_HEIGHT - boite.h) }
   }
 }

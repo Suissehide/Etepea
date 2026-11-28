@@ -49,7 +49,7 @@ export type PathwayEnrollmentInput = {
   timeOfDay: TimeOfDay
   thematicID?: string
   type?: AppointmentType
-  motif?: string
+  transmissionNotes?: string
   duration?: number
   startDate?: Date
 }

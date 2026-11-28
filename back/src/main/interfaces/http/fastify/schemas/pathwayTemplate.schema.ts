@@ -28,7 +28,7 @@ export const createPathwayTemplateSchema = pathwayTemplateSchema
     name: true,
     color: true,
     mainTag: true,
-    motifRequired: true,
+    transmissionNotesRequired: true,
     firstAppointmentOnly: true,
     prerequisiteIDs: true,
     optional: true,

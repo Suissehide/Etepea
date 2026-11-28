@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { A4_WIDTH } from '../../../../types/pdfDesign.ts'
+import { A4_HEIGHT, A4_WIDTH } from '../../../../types/pdfDesign.ts'
 import {
   aimanter,
+  aimanterAvecGuides,
+  alignerSurPage,
   type Boite,
   deplacer,
   redimensionner,
@@ -133,5 +135,27 @@ describe('aimanter', () => {
     const r = aimanter(boite({ x: 2 }), [])
     expect(r.w).toBe(80)
     expect(r.h).toBe(40)
+  })
+})
+
+describe('aimanterAvecGuides', () => {
+  it('rend la ligne accrochee, et rien hors tolerance', () => {
+    const voisin = boite({ x: 300, y: 500, w: 50, h: 10 })
+    const r = aimanterAvecGuides(boite({ x: 302, y: 200 }), [voisin])
+    expect(r.guides).toEqual({ x: 300, y: null })
+  })
+})
+
+describe('alignerSurPage', () => {
+  it('centre et cale a droite / en bas, au point pres', () => {
+    const b = boite({ w: 80, h: 40 })
+    expect(alignerSurPage(b, 'centre')).toEqual({
+      x: Math.round((A4_WIDTH - 80) / 2),
+    })
+    expect(alignerSurPage(b, 'droite')).toEqual({
+      x: Math.round(A4_WIDTH - 80),
+    })
+    expect(alignerSurPage(b, 'bas')).toEqual({ y: Math.round(A4_HEIGHT - 40) })
+    expect(alignerSurPage(b, 'gauche')).toEqual({ x: 0 })
   })
 })

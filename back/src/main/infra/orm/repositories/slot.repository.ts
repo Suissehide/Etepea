@@ -1,4 +1,5 @@
 import type { IocContainer } from '../../../types/application/ioc'
+import type { PrimaTransactionClient } from '../../../types/infra/orm/client'
 import type {
   SlotCreateEntityRepo,
   SlotDateRangeRepo,
@@ -169,10 +170,24 @@ class SlotRepository implements SlotRepositoryInterface {
           })
         }
 
+        const where = {
+          id_serviceId: { id: slotID, serviceId: this.scope.serviceId },
+        }
+        const newStart = slotData.startDate
+        if (typeof newStart === 'string' || newStart instanceof Date) {
+          const before = await tx.slot.findUniqueOrThrow({
+            where,
+            select: { startDate: true },
+          })
+          await this.#shiftAppointments(
+            tx,
+            slotID,
+            new Date(newStart).getTime() - before.startDate.getTime(),
+          )
+        }
+
         const row = await tx.slot.update({
-          where: {
-            id_serviceId: { id: slotID, serviceId: this.scope.serviceId },
-          },
+          where,
           data: withoutPathwayID(slotData),
           include: slotInclude,
         })
@@ -183,6 +198,31 @@ class SlotRepository implements SlotRepositoryInterface {
         entityName: 'Slot',
         parentEntityName: 'SlotTemplate',
         error: err,
+      })
+    }
+  }
+
+  // Les rendez-vous suivent le créneau quand il change de date ou d'heure.
+  async #shiftAppointments(
+    tx: PrimaTransactionClient,
+    slotID: string,
+    deltaMs: number,
+  ): Promise<void> {
+    if (deltaMs === 0) {
+      return
+    }
+    const { serviceId } = this.scope
+    const appointments = await tx.appointment.findMany({
+      where: { slotID, serviceId },
+      select: { id: true, startDate: true, endDate: true },
+    })
+    for (const a of appointments) {
+      await tx.appointment.update({
+        where: { id_serviceId: { id: a.id, serviceId } },
+        data: {
+          startDate: new Date(a.startDate.getTime() + deltaMs),
+          endDate: new Date(a.endDate.getTime() + deltaMs),
+        },
       })
     }
   }

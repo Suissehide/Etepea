@@ -6,7 +6,7 @@ import { useAppForm } from '../../../hooks/formConfig.tsx'
 import { PathwayEnrollmentSettings } from './pathwayEnrollmentSettings.tsx'
 
 let values: {
-  motifRequired: boolean
+  transmissionNotesRequired: boolean
   firstAppointmentOnly: boolean
   optional: boolean
 }
@@ -17,7 +17,7 @@ function Harness() {
       name: '',
       color: '',
       mainTag: '',
-      motifRequired: false,
+      transmissionNotesRequired: false,
       firstAppointmentOnly: false,
       optional: false,
     },
@@ -33,7 +33,7 @@ function Harness() {
 }
 
 describe('PathwayEnrollmentSettings', () => {
-  it('écrit firstAppointmentOnly, motifRequired et optional', async () => {
+  it('écrit firstAppointmentOnly, transmissionNotesRequired et optional', async () => {
     const user = userEvent.setup()
     render(<Harness />)
 
@@ -41,14 +41,20 @@ describe('PathwayEnrollmentSettings', () => {
       screen.getByRole('radio', { name: /Tous les rendez-vous/ }),
     ).toBeChecked()
     expect(
-      screen.getByRole('switch', { name: /Demander un motif/ }),
+      screen.getByRole('switch', {
+        name: /Notes de transmission obligatoires/,
+      }),
     ).not.toBeChecked()
 
     await user.click(screen.getByRole('radio', { name: /premier créneau/ }))
     expect(values.firstAppointmentOnly).toBe(true)
 
-    await user.click(screen.getByRole('switch', { name: /Demander un motif/ }))
-    expect(values.motifRequired).toBe(true)
+    await user.click(
+      screen.getByRole('switch', {
+        name: /Notes de transmission obligatoires/,
+      }),
+    )
+    expect(values.transmissionNotesRequired).toBe(true)
 
     await user.click(screen.getByRole('switch', { name: /Parcours optionnel/ }))
     expect(values.optional).toBe(true)

@@ -13,18 +13,16 @@ export type Appointment = {
   thematicId?: string | null
   /** Ambulatoire, hospitalisation ou téléphonique. */
   type?: string | null
-  /** Motif du rendez-vous — saisi sur un créneau individuel uniquement. */
-  motif?: string | null
   appointmentPatients: AppointmentPatient[]
   conflicts?: PlanningConflict[]
 }
 
 export type CreateAppointmentParams = Pick<
   Appointment,
-  'startDate' | 'endDate' | 'thematicId' | 'type' | 'motif'
+  'startDate' | 'endDate' | 'thematicId' | 'type'
 > & { slotID: string; patientIDs: string[]; transmissionNotes?: string }
 
 export type UpdateAppointmentParams = Pick<
   Appointment,
-  'id' | 'thematicId' | 'type' | 'motif'
+  'id' | 'thematicId' | 'type'
 > & { slotID?: string; appointmentPatients: UpdateAppointmentPatientParams[] }

@@ -229,6 +229,8 @@ export function ReactTable<TData extends { id: string }>({
     getRowId: (row) => row.id,
     getSubRows,
     onExpandedChange: setExpanded,
+    // Les lignes ont un id stable : un rechargement des données ne replie rien.
+    autoResetExpanded: false,
     meta: { rowIdPrefix },
     enableRowSelection: true,
     enableColumnPinning: true,

@@ -29,7 +29,6 @@ const template = (mainTag: string, extra = {}) => ({
   color: '#2563eb',
   mainTag,
   secondaryTags: [],
-  motifRequired: false,
   firstAppointmentOnly: false,
   prerequisiteIDs: [],
   ...extra,
@@ -38,7 +37,10 @@ const template = (mainTag: string, extra = {}) => ({
 const TEMPLATES = [
   template('RI'),
   template('STRESS', { optional: true }),
-  template('PSY', { motifRequired: true, firstAppointmentOnly: true }),
+  template('PSY', {
+    transmissionNotesRequired: true,
+    firstAppointmentOnly: true,
+  }),
 ]
 
 const PREVIEWS: Record<
@@ -199,7 +201,10 @@ describe('AddPatientToPathwayForm', () => {
     expect(rows()[0]).toContain('PSY')
     expect(screen.getAllByRole('button', { name: 'Monter' })[0]).toBeDisabled()
 
-    await userEvent.type(screen.getByLabelText(/Motif/), 'Anxiété')
+    await userEvent.type(
+      screen.getAllByLabelText(/Notes de transmission/)[0],
+      'Anxiété',
+    )
     await userEvent.click(
       screen.getByRole('button', { name: 'Inscrire à 2 parcours' }),
     )
@@ -208,16 +213,18 @@ describe('AddPatientToPathwayForm', () => {
     )
   })
 
-  it('montre le motif obligatoire sans dépliage et bloque l inscription tant qu il est vide', async () => {
+  it('bloque l inscription tant que les notes obligatoires du parcours sont vides', async () => {
     await renderForm()
     await addPathway('PSY')
     await screen.findByText('Départ le 14/10/2026')
 
     const submit = screen.getByRole('button', { name: 'Inscrire à 1 parcours' })
-    expect(screen.getByLabelText(/Motif/)).toBeVisible()
     expect(submit).toBeDisabled()
 
-    await userEvent.type(screen.getByLabelText(/Motif/), 'Anxiété')
+    await userEvent.type(
+      screen.getByLabelText(/Notes de transmission/),
+      'Anxiété',
+    )
     expect(submit).toBeEnabled()
   })
 
