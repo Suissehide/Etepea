@@ -7,10 +7,11 @@ import {
   TooltipTrigger,
 } from '../ui/tooltip.tsx'
 
+// Espace insécable avant les deux-points, pour ne pas les laisser seuls en début de ligne.
 const LABELS = {
-  locked: 'Créneau verrouillé : impossible de rajouter des rendez-vous',
+  locked: 'Créneau verrouillé : impossible de rajouter des rendez-vous',
   archived:
-    'Créneau supprimé, conservé pour ses rendez-vous : impossible de rajouter des rendez-vous',
+    'Créneau supprimé, conservé pour ses rendez-vous : impossible de rajouter des rendez-vous',
 }
 
 // Bouton plutôt qu'icône : l'explication s'ouvre aussi au focus clavier.
