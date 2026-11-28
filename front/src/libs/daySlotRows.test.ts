@@ -148,6 +148,34 @@ describe('buildDaySlotRows, créneau individuel', () => {
 
     expect(row.subRows).toBeUndefined()
   })
+
+  it('sans rendez-vous, prédécoupé en tranches de la durée de sa thématique', () => {
+    const at = (h: string) => `2026-03-02T${h}:00.000Z`
+    const [row] = buildDaySlotRows(
+      [
+        slot('ind', at('13:30'), {
+          endDate: at('16:30'),
+          slotTemplate: { soignants: [], isIndividual: true, thematicId: 't' },
+        } as unknown as Partial<Slot>),
+      ],
+      dayjs.utc('2026-03-02'),
+      [{ id: 't', duration: 60 }],
+    )
+
+    expect(row.canBook).toBe(false)
+    expect(
+      row.subRows?.map((r) => [
+        r.kind,
+        dayjs.utc(r.startDate).format('HH:mm'),
+        dayjs.utc(r.endDate).format('HH:mm'),
+        r.canBook,
+      ]),
+    ).toEqual([
+      ['free', '13:30', '14:30', true],
+      ['free', '14:30', '15:30', true],
+      ['free', '15:30', '16:30', true],
+    ])
+  })
 })
 
 describe('groupDaySlotRowsBySoignant', () => {

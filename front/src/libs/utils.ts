@@ -14,6 +14,7 @@ import type { Thematic } from '../types/thematic.ts'
 import { getContrastTextColor } from './color.ts'
 import {
   getFreeIntervals,
+  getFreeTranches,
   hasSlotAvailability,
   isSlotVisible,
 } from './slotAvailability.ts'
@@ -164,7 +165,20 @@ const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
     ? appointment.thematic
     : undefined
 
-const buildDaySlotRow = (slot: Slot): DaySlotRow => {
+// Individuel : libre entre les rendez-vous ; vide, prédécoupé en tranches de sa thématique comme le Dashboard. null : pas de sous-tableau.
+const freeSubIntervals = (slot: Slot, duration?: number | null) => {
+  if (!slot.slotTemplate?.isIndividual) {
+    return null
+  }
+  if (slot.appointments?.length) {
+    return getFreeIntervals(slot)
+  }
+  const tranches =
+    duration && !slot.archivedAt ? getFreeTranches(slot, duration) : []
+  return tranches.length > 1 ? tranches : null
+}
+
+const buildDaySlotRow = (slot: Slot, duration?: number | null): DaySlotRow => {
   const appointments = slot.appointments ?? []
   // Un créneau supprimé n'accepte plus d'inscription, même s'il reste affiché.
   const bookable = !slot.locked && !slot.archivedAt
@@ -188,7 +202,8 @@ const buildDaySlotRow = (slot: Slot): DaySlotRow => {
     canBook: bookable && hasSlotAvailability(slot),
     closed: closedReason(slot),
   }
-  if (!isIndividual || appointments.length === 0) {
+  const libres = freeSubIntervals(slot, duration)
+  if (!libres) {
     return row
   }
 
@@ -218,7 +233,7 @@ const buildDaySlotRow = (slot: Slot): DaySlotRow => {
         patients: toRowPatients([appointment]),
         canBook: false,
       })),
-      ...getFreeIntervals(slot).map((interval) => ({
+      ...libres.map((interval) => ({
         ...row,
         ...empty,
         id: `${slot.id}_libre_${interval.start}`,
@@ -239,6 +254,7 @@ const buildDaySlotRow = (slot: Slot): DaySlotRow => {
 export const buildDaySlotRows = (
   slots: Slot[] | undefined,
   day: Dayjs,
+  thematics?: Pick<Thematic, 'id' | 'duration'>[],
 ): DaySlotRow[] => {
   if (!slots) {
     return []
@@ -249,7 +265,13 @@ export const buildDaySlotRows = (
       (slot) =>
         dayjs.utc(slot.startDate).isSame(day, 'day') && isSlotVisible(slot),
     )
-    .map(buildDaySlotRow)
+    .map((slot) =>
+      buildDaySlotRow(
+        slot,
+        thematics?.find((t) => t.id === slot.slotTemplate?.thematicId)
+          ?.duration,
+      ),
+    )
     .sort(byStartDate)
 }
 

@@ -37,6 +37,7 @@ import {
   useSlotsInRangeQuery,
 } from '@/queries/useSlot.ts'
 import { useSoignantQueries } from '@/queries/useSoignant.ts'
+import { useThematicQueries } from '@/queries/useThematic.ts'
 import { useSoignantStore } from '@/store/useSoignantStore.ts'
 import type { Slot } from '@/types/slot.ts'
 import { dailyTabGuard } from '@/utils/tab-guard.ts'
@@ -170,6 +171,7 @@ function Agenda() {
   const soignantIDs = useMemo(() => soignants.map((s) => s.id), [soignants])
 
   const afficherVerrouilles = useAfficherVerrouilles((state) => state.afficher)
+  const { thematics } = useThematicQueries()
   const rows = useMemo(
     () =>
       buildDaySlotRows(
@@ -179,8 +181,9 @@ function Agenda() {
             (afficherVerrouilles || !slot.locked),
         ),
         selectedDay,
+        thematics,
       ),
-    [slots, selectedDay, afficherVerrouilles],
+    [slots, selectedDay, afficherVerrouilles, thematics],
   )
 
   const groups = useMemo(
