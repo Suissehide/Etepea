@@ -21,8 +21,10 @@ import { useToast } from '../../../hooks/useToast.ts'
 import { hexToRGBA } from '../../../libs/color.ts'
 import {
   type FreeInterval,
+  freeIntervalEnd,
   getTrancheChoice,
   getUpcomingSlotSuggestions,
+  resizeTranche,
   type SlotSuggestion,
   type SlotTranche,
   slotPathwayTemplateID,
@@ -722,16 +724,20 @@ const buildJoinPayload = (
   ],
 })
 
-/** Créneau individuel découpé en tranches : on choisit la tranche, la durée est celle de la tranche. Sans tranches, les champs libres (`children`). */
+/** Créneau individuel découpé en tranches : on choisit la tranche, puis sa durée par pas de 15 min. Sans tranches, les champs libres (`children`). */
 function TrancheTimeFields({
   tranches,
   tranche,
   onStartChange,
+  durationOptions,
+  onDurationChange,
   children,
 }: {
   tranches?: FreeInterval[]
   tranche?: FreeInterval
   onStartChange: (value: Dayjs) => void
+  durationOptions: SelectOption[]
+  onDurationChange: (minutes: number) => void
   children: React.ReactNode
 }) {
   if (!tranches) {
@@ -764,9 +770,10 @@ function TrancheTimeFields({
         <Label htmlFor="appointment-duration">Durée</Label>
         <Select
           id="appointment-duration"
-          options={[{ label: `${minutes} min`, value: String(minutes) }]}
+          options={durationOptions}
           value={String(minutes)}
-          disabled
+          onValueChange={(value) => onDurationChange(Number(value))}
+          disabled={!tranche}
           clearable={false}
         />
       </FormField>
@@ -1042,6 +1049,30 @@ const useNotesRequired = (selected: SlotSuggestion | null) => {
     ?.transmissionNotesRequired
 }
 
+/** Tranche proposée dont on retouche la durée par pas de 15 min, oubliée dès qu'on change de début. */
+function useResizableTranche(
+  slot: Slot | undefined,
+  proposed: FreeInterval | undefined,
+) {
+  const [override, setOverride] = useState<{
+    start: string
+    minutes: number
+  }>()
+  const tranche = resizeTranche(proposed, override)
+  return {
+    tranche,
+    durationOptions:
+      slot && tranche
+        ? generateDurationOptions(
+            tranche.start,
+            freeIntervalEnd(slot, tranche.start),
+          )
+        : [],
+    setMinutes: (minutes: number) =>
+      proposed && setOverride({ start: proposed.start, minutes }),
+  }
+}
+
 function AddPatientToSlotContent({
   initialPatientID,
   onBooked,
@@ -1172,11 +1203,16 @@ function AddPatientToSlotContent({
   const areTimeFieldsDisabled = isJoining || !selected?.isIndividual
 
   // Individuel : débuts calés sur des tranches de la durée de la thématique (MDS-77).
-  const { tranches, tranche, noFreeTranche } = getTrancheChoice(
-    selected?.slot,
-    [selectedThematic?.duration],
-    startTime,
-  )
+  const {
+    tranches,
+    tranche: proposedTranche,
+    noFreeTranche,
+  } = getTrancheChoice(selected?.slot, [selectedThematic?.duration], startTime)
+  const {
+    tranche,
+    durationOptions: trancheDurationOptions,
+    setMinutes: setTrancheMinutes,
+  } = useResizableTranche(selected?.slot, proposedTranche)
   const notesRequired = useNotesRequired(selected)
   const isBlocked = isCreationBlocked(noFreeTranche, notesRequired, note)
 
@@ -1342,6 +1378,8 @@ function AddPatientToSlotContent({
       tranches={tranches}
       tranche={tranche}
       onStartChange={(value) => form.setFieldValue('startTime', value)}
+      durationOptions={trancheDurationOptions}
+      onDurationChange={setTrancheMinutes}
     >
       <FormField>
         <Label>Début</Label>
