@@ -11,18 +11,16 @@ export type Appointment = {
   slot: Slot
   thematic?: string
   thematicId?: string | null
-  /** Motif du rendez-vous — saisi sur un créneau individuel uniquement. */
-  motif?: string | null
   appointmentPatients: AppointmentPatient[]
   conflicts?: PlanningConflict[]
 }
 
 export type CreateAppointmentParams = Pick<
   Appointment,
-  'startDate' | 'endDate' | 'thematicId' | 'motif'
+  'startDate' | 'endDate' | 'thematicId'
 > & { slotID: string; patientIDs: string[]; transmissionNotes?: string }
 
-export type UpdateAppointmentParams = Pick<
-  Appointment,
-  'id' | 'thematicId' | 'motif'
-> & { slotID?: string; appointmentPatients: UpdateAppointmentPatientParams[] }
+export type UpdateAppointmentParams = Pick<Appointment, 'id' | 'thematicId'> & {
+  slotID?: string
+  appointmentPatients: UpdateAppointmentPatientParams[]
+}

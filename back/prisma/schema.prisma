@@ -94,9 +94,9 @@ model ServiceRoleDef {
   archivedAt      DateTime?
   createdAt       DateTime     @default(now())
 
-  service            Service                     @relation(fields: [serviceId, establishmentId], references: [id, establishmentId])
+  service            Service             @relation(fields: [serviceId, establishmentId], references: [id, establishmentId])
   memberships        ServiceMembership[]
-  defaultOfSoignants Soignant[]                  @relation("SoignantDefaultRole")
+  defaultOfSoignants Soignant[]          @relation("SoignantDefaultRole")
 
   @@unique([id, serviceId])
   @@index([serviceId])
@@ -123,7 +123,7 @@ model EstablishmentMembership {
 }
 
 model ServiceMembership {
-  id                        String      @id @default(cuid())
+  id                        String   @id @default(cuid())
   establishmentMembershipId String
   serviceId                 String
   establishmentId           String
@@ -134,7 +134,7 @@ model ServiceMembership {
   // service de cette affectation) est verifiee par MembershipDomain, comme l'etait celle
   // d'etablissement quand ce lien vivait sur `EstablishmentMembership`.
   soignantId                String?
-  createdAt                 DateTime    @default(now())
+  createdAt                 DateTime @default(now())
 
   establishmentMembership EstablishmentMembership @relation(fields: [establishmentMembershipId], references: [id], onDelete: Cascade)
   service                 Service                 @relation(fields: [serviceId, establishmentId], references: [id, establishmentId])
@@ -196,20 +196,20 @@ model User {
 }
 
 model PathwayTemplate {
-  id                   String   @id @default(cuid())
-  establishmentId      String
-  serviceId            String
-  name                 String
-  color                String
-  mainTag              String
-  secondaryTags        String[]
-  displayOrder         Int      @default(0)
-  motifRequired        Boolean  @default(false)
-  firstAppointmentOnly Boolean  @default(false)
+  id                        String   @id @default(cuid())
+  establishmentId           String
+  serviceId                 String
+  name                      String
+  color                     String
+  mainTag                   String
+  secondaryTags             String[]
+  displayOrder              Int      @default(0)
+  transmissionNotesRequired Boolean  @default(false)
+  firstAppointmentOnly      Boolean  @default(false)
   // Parcours à terminer avant celui-ci (ids de PathwayTemplate du même service).
-  prerequisiteIDs      String[] @default([])
+  prerequisiteIDs           String[] @default([])
   // Parcours optionnel : part au plus tôt au début du premier parcours principal (MDS-68).
-  optional             Boolean  @default(false)
+  optional                  Boolean  @default(false)
 
   pathways      Pathway[]
   slotTemplates SlotTemplate[]
@@ -258,8 +258,6 @@ model Appointment {
   startDate           DateTime
   endDate             DateTime
   thematicId          String?
-  // Texte libre saisi à la prise de rendez-vous sur un créneau individuel.
-  motif               String?
   slotID              String
   appointmentPatients AppointmentPatient[]
 
@@ -379,7 +377,7 @@ model Soignant {
   serviceMemberships ServiceMembership[]
   taskTags           TaskSoignant[]
   defaultRoleId      String?
-  defaultRole        ServiceRoleDef?             @relation("SoignantDefaultRole", fields: [defaultRoleId, serviceId], references: [id, serviceId], onDelete: Restrict)
+  defaultRole        ServiceRoleDef?        @relation("SoignantDefaultRole", fields: [defaultRoleId, serviceId], references: [id, serviceId], onDelete: Restrict)
 
   @@unique([id, serviceId])
   @@index([serviceId])
@@ -785,7 +783,7 @@ model DiagnosticEducatif {
 }
 
 model ActivityLog {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   establishmentId String?
   serviceId       String?
   userID          String
@@ -799,7 +797,7 @@ model ActivityLog {
   // Ce qu'il faut pour annuler l'action (planning) ; jamais servi par HTTP.
   restoreData     Json?
   restoredAt      DateTime?
-  createdAt       DateTime @default(now())
+  createdAt       DateTime  @default(now())
 
   @@index([userID])
   @@index([action])

@@ -3,10 +3,7 @@ import Boom from '@hapi/boom'
 import { PatientDomain } from '../../../main/domain/patient.domain'
 import type { IocContainer } from '../../../main/types/application/ioc'
 import type { PathwayWithSlotsRepo } from '../../../main/types/infra/orm/repositories/pathway.repository.interface'
-import {
-  DEFAULT_ROLE_PERMISSIONS,
-  type ServiceRole,
-} from '../../../main/utils/permissions'
+import { DEFAULT_ROLE_PERMISSIONS } from '../../../main/utils/permissions'
 
 type CreatedAppointment = {
   id: string
@@ -59,9 +56,6 @@ const buildDomain = (
   initialAppointments: CreatedAppointment[] = [],
   slotAppointments: SlotAppointments = {},
   knownThematicIDs: string[] = [],
-  // Role de service du contexte de tenant courant. INTERVENANT par defaut :
-  // il a `clinical:write`, comme le coordinateur.
-  serviceRole: ServiceRole = 'INTERVENANT',
 ) => {
   const created: CreatedAppointment[] = [...initialAppointments]
   let nextId = created.length + 1
@@ -110,13 +104,11 @@ const buildDomain = (
   const loggerCalls: string[] = []
   const recordLog = (message: string) => loggerCalls.push(message)
   const container = {
-    // Contexte de tenant minimal : seuls les roles sont lus par le domaine
-    // (report du motif dans une transmission clinique).
     tenantContext: {
-      current: () => ({
-        servicePermissions: DEFAULT_ROLE_PERMISSIONS[serviceRole],
+      current: jest.fn(() => ({
+        servicePermissions: DEFAULT_ROLE_PERMISSIONS.INTERVENANT,
         establishmentRole: 'MEMBER',
-      }),
+      })),
     },
     logger: {
       error: jest.fn(recordLog),
@@ -148,7 +140,6 @@ const buildDomain = (
           mainTag: 'GROUPE',
           secondaryTags: ['INDIV'],
           firstAppointmentOnly: false,
-          motifRequired: false,
           prerequisiteIDs: [] as string[],
         },
         {
@@ -156,7 +147,6 @@ const buildDomain = (
           mainTag: 'INDIV',
           secondaryTags: [],
           firstAppointmentOnly: true,
-          motifRequired: false,
           prerequisiteIDs: [] as string[],
         },
       ]),
@@ -491,14 +481,12 @@ describe("PatientDomain – thematicID d'une inscription", () => {
   })
 })
 
-// `transmissionNotes` est une colonne clinique : le hook `stripClinicalInput`
-// la refuse en entree pour qui n'a pas `clinical:write`. L'inscription la
-// remplissait sous le nom `motif`, que le hook ne reconnait pas — un compte
-// SECRETARIAT ou LECTURE ecrivait donc dans une transmission clinique par la
-// porte de service.
-describe('PatientDomain – report du motif dans une transmission clinique', () => {
-  const enroll = (domain: PatientDomain) =>
-    domain.enrollExistingPatientInPathways(
+// Le filtrage par permission est fait en amont par le hook `stripClinicalInput`.
+describe('PatientDomain – notes de transmission saisies à l inscription', () => {
+  it('les recopie sur le rendez-vous créé', async () => {
+    const { domain, created, container } = buildDomain()
+
+    const result = await domain.enrollExistingPatientInPathways(
       {
         patientID: 'patient-1',
         startDate: monday(0),
@@ -507,59 +495,75 @@ describe('PatientDomain – report du motif dans une transmission clinique', () 
             tag: 'INDIV',
             timeOfDay: 'ALL_DAY',
             duration: 30,
-            motif: 'douleur',
+            transmissionNotes: 'douleur',
           },
         ],
       },
       'user-1',
     )
 
-  const transmissionNotesOfCreate = (container: {
-    appointmentRepository: { create: jest.Mock }
+    expect(result.failedEnrollments).toEqual([])
+    expect(created).toHaveLength(1)
+    expect(
+      (
+        (container as { appointmentRepository: { create: jest.Mock } })
+          .appointmentRepository.create.mock.calls[0]?.[0] as {
+          transmissionNotes?: string
+        }
+      ).transmissionNotes,
+    ).toBe('douleur')
+  })
+
+  const enrollWithoutNotes = (domain: PatientDomain) =>
+    domain.enrollExistingPatientInPathways(
+      {
+        patientID: 'patient-1',
+        startDate: monday(0),
+        pathways: [{ tag: 'INDIV', timeOfDay: 'ALL_DAY', duration: 30 }],
+      },
+      'user-1',
+    )
+
+  const requireNotes = (container: {
+    pathwayTemplateRepository: { findAll: jest.Mock }
   }) =>
-    (
-      container.appointmentRepository.create.mock.calls[0]?.[0] as {
-        transmissionNotes?: string
-      }
-    )?.transmissionNotes
+    container.pathwayTemplateRepository.findAll.mockResolvedValue([
+      {
+        id: 'tpl-indiv',
+        mainTag: 'INDIV',
+        secondaryTags: [],
+        firstAppointmentOnly: true,
+        transmissionNotesRequired: true,
+        prerequisiteIDs: [],
+      },
+    ])
 
-  it('reporte le motif pour un role qui a clinical:write', async () => {
-    const { domain, created, container } = buildDomain(
-      [],
-      {},
-      [],
-      'INTERVENANT',
+  it('les exige sur un parcours qui les rend obligatoires', async () => {
+    const { domain, created, container } = buildDomain()
+    requireNotes(container as never)
+
+    const result = await enrollWithoutNotes(domain)
+
+    expect(result.failedEnrollments[0]?.reason).toMatch(
+      /notes de transmission sont obligatoires/,
     )
+    expect(created).toHaveLength(0)
+  })
 
-    const result = await enroll(domain)
+  it('ne les exige pas de qui ne peut pas en écrire', async () => {
+    const { domain, created, container } = buildDomain()
+    requireNotes(container as never)
+    ;(
+      container as { tenantContext: { current: jest.Mock } }
+    ).tenantContext.current.mockReturnValue({
+      servicePermissions: DEFAULT_ROLE_PERMISSIONS.SECRETARIAT,
+      establishmentRole: 'MEMBER',
+    })
+
+    const result = await enrollWithoutNotes(domain)
 
     expect(result.failedEnrollments).toEqual([])
     expect(created).toHaveLength(1)
-    expect(transmissionNotesOfCreate(container as never)).toBe('douleur')
-  })
-
-  it('inscrit sans ecrire de transmission pour un role sans clinical:write', async () => {
-    const { domain, created, container } = buildDomain(
-      [],
-      {},
-      [],
-      'SECRETARIAT',
-    )
-
-    const result = await enroll(domain)
-
-    // L'inscription reussit : seule la transmission clinique est refusee.
-    expect(result.failedEnrollments).toEqual([])
-    expect(created).toHaveLength(1)
-    expect(transmissionNotesOfCreate(container as never)).toBeUndefined()
-  })
-
-  it('n ecrit pas non plus de transmission en lecture seule', async () => {
-    const { domain, container } = buildDomain([], {}, [], 'LECTURE')
-
-    await enroll(domain)
-
-    expect(transmissionNotesOfCreate(container as never)).toBeUndefined()
   })
 })
 
@@ -641,7 +645,6 @@ describe('PatientDomain – parcours prérequis', () => {
         mainTag: 'GROUPE',
         secondaryTags: [],
         firstAppointmentOnly: false,
-        motifRequired: false,
         prerequisiteIDs: dependent === 'tpl-group' ? [prerequisite] : [],
       },
       {
@@ -649,7 +652,6 @@ describe('PatientDomain – parcours prérequis', () => {
         mainTag: 'INDIV',
         secondaryTags: [],
         firstAppointmentOnly: true,
-        motifRequired: false,
         prerequisiteIDs: dependent === 'tpl-indiv' ? [prerequisite] : [],
       },
     ] as never)

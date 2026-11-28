@@ -7,7 +7,7 @@ import type { Slot } from '../../../types/slot.ts'
 import {
   getCapacityLabel,
   groupSuggestionsByDay,
-  isMotifMissing,
+  isCreationBlocked,
   isWindowExhausted,
 } from './addPatientToSlotForm.tsx'
 
@@ -77,11 +77,11 @@ describe('isWindowExhausted', () => {
   })
 })
 
-describe('isMotifMissing', () => {
-  it('exige un motif non blanc sur un créneau individuel seulement', () => {
-    const individual = suggestion({ isIndividual: true })
-    expect(isMotifMissing(individual, '  ')).toBe(true)
-    expect(isMotifMissing(individual, 'Bilan')).toBe(false)
-    expect(isMotifMissing(suggestion(), '')).toBe(false)
+describe('isCreationBlocked', () => {
+  it('exige des notes non blanches seulement si le parcours les rend obligatoires', () => {
+    expect(isCreationBlocked(false, true, '  ')).toBe(true)
+    expect(isCreationBlocked(false, true, 'Bilan')).toBe(false)
+    expect(isCreationBlocked(false, false, '')).toBe(false)
+    expect(isCreationBlocked(true, false, 'Bilan')).toBe(true)
   })
 })

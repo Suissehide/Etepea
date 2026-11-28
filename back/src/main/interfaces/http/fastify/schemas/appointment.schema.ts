@@ -42,7 +42,6 @@ export const createAppointmentSchema = appointmentSchema
   .pick({
     startDate: true,
     endDate: true,
-    motif: true,
   })
   .extend({
     slotID: cuid(),

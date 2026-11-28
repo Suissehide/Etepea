@@ -101,7 +101,7 @@ export function AddPatientToPathwayForm({
               disabled={
                 !plannable ||
                 enrollExistingPatient.isPending ||
-                pathwayState.missingMotif
+                pathwayState.missingTransmissionNotes
               }
             >
               <Check className="w-4 h-4" />

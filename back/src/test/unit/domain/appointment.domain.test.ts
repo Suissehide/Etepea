@@ -99,7 +99,7 @@ describe('AppointmentDomain references', () => {
 
   it('ignore une thematique nulle ou absente en mise a jour', async () => {
     const { domain, updated } = buildDomain({ thematics: [] })
-    await domain.update('apt-1', { motif: 'x' } as never, 'user-1')
+    await domain.update('apt-1', {} as never, 'user-1')
     expect(updated).toHaveLength(1)
   })
 })

@@ -173,7 +173,7 @@ export const pathwayEnrollmentSchema = z.object({
   tag: z.string().min(1),
   timeOfDay: timeOfDaySchema,
   thematicID: cuid().optional(),
-  motif: z.string().optional(),
+  transmissionNotes: z.string().optional(),
   duration: z.number().positive().optional(),
   // Date de début propre au parcours ; à défaut, celle de la requête.
   startDate: z.coerce.date().optional(),

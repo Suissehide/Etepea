@@ -337,6 +337,7 @@ function AddPatientForm({ trigger }: AddPatientFormProps) {
               variant="default"
               onClick={() => form.handleSubmit()}
               isLoading={enrollPatient.isPending}
+              disabled={pathwayState.missingTransmissionNotes}
             >
               <Check className="w-4 h-4" /> Valider
             </Button>

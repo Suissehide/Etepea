@@ -53,7 +53,7 @@ function AddPathwayForm({ trigger }: AddPathwayFormProps) {
       name: '',
       color: '#2563eb',
       mainTag: '',
-      motifRequired: false,
+      transmissionNotesRequired: false,
       firstAppointmentOnly: false,
       optional: false,
     },
@@ -65,7 +65,7 @@ function AddPathwayForm({ trigger }: AddPathwayFormProps) {
         mainTag: value.mainTag.trim(),
         secondaryTags,
         prerequisiteIDs,
-        motifRequired: value.motifRequired,
+        transmissionNotesRequired: value.transmissionNotesRequired,
         firstAppointmentOnly: value.firstAppointmentOnly,
         optional: value.optional,
       })

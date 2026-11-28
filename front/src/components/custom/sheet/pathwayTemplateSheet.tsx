@@ -68,7 +68,7 @@ export default function PathwayTemplateSheet({
       name: '',
       color: '',
       mainTag: '',
-      motifRequired: false,
+      transmissionNotesRequired: false,
       firstAppointmentOnly: false,
       optional: false,
     },
@@ -84,7 +84,7 @@ export default function PathwayTemplateSheet({
         mainTag: value.mainTag.trim(),
         secondaryTags,
         prerequisiteIDs,
-        motifRequired: value.motifRequired,
+        transmissionNotesRequired: value.transmissionNotesRequired,
         firstAppointmentOnly: value.firstAppointmentOnly,
         optional: value.optional,
       }
@@ -113,7 +113,8 @@ export default function PathwayTemplateSheet({
         name: pathwayTemplate.name ?? '',
         color: pathwayTemplate.color ?? '',
         mainTag: pathwayTemplate.mainTag ?? '',
-        motifRequired: pathwayTemplate.motifRequired ?? false,
+        transmissionNotesRequired:
+          pathwayTemplate.transmissionNotesRequired ?? false,
         firstAppointmentOnly: pathwayTemplate.firstAppointmentOnly ?? false,
         optional: pathwayTemplate.optional ?? false,
       },

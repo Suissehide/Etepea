@@ -7,7 +7,7 @@ export type PathwayTemplate = {
   mainTag: string
   secondaryTags: string[]
   displayOrder: number
-  motifRequired: boolean
+  transmissionNotesRequired: boolean
   firstAppointmentOnly: boolean
   optional: boolean
   prerequisiteIDs: string[]
@@ -20,7 +20,7 @@ export type CreatePathwayTemplateParams = Pick<
 > & {
   slotTemplateIDs?: string[]
   secondaryTags?: string[]
-  motifRequired?: boolean
+  transmissionNotesRequired?: boolean
   firstAppointmentOnly?: boolean
   optional?: boolean
   prerequisiteIDs?: string[]
@@ -31,7 +31,7 @@ export type UpdatePathwayTemplateParams = Pick<
 > & {
   slotTemplateIDs?: string[]
   secondaryTags?: string[]
-  motifRequired?: boolean
+  transmissionNotesRequired?: boolean
   firstAppointmentOnly?: boolean
   optional?: boolean
   prerequisiteIDs?: string[]

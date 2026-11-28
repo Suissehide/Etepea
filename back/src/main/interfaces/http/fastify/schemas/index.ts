@@ -46,8 +46,6 @@ export const appointmentSchema = z.object({
   // `thematic` = nom (affichage) ; `thematicId` = FK (pré-sélection formulaire).
   thematic: thematicNameFromRelation,
   thematicId: cuid().nullish(),
-  // Motif du rendez-vous — renseigné sur un créneau individuel uniquement.
-  motif: z.string().trim().optional().nullable(),
 
   get slot() {
     return slotSchema.optional().nullable()
@@ -124,7 +122,7 @@ export const pathwayTemplateSchema = z.object({
   color: z.string(),
   mainTag: z.string().trim().min(1),
   secondaryTags: z.array(z.string()).default([]),
-  motifRequired: z.boolean().default(false),
+  transmissionNotesRequired: z.boolean().default(false),
   firstAppointmentOnly: z.boolean().default(false),
   prerequisiteIDs: z.array(cuid()).default([]),
   optional: z.boolean().default(false),
