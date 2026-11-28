@@ -560,6 +560,12 @@ const getAppointmentRange = (
   }
 }
 
+// L'horaire du rendez-vous qui sera créé, pas celui du créneau.
+const formatBookedRange = (...args: Parameters<typeof getAppointmentRange>) => {
+  const { start, end } = getAppointmentRange(...args)
+  return formatSlotRange(start.toISOString(), end.toISOString())
+}
+
 const roundDownToStep = (minutes: number) =>
   Math.max(15, Math.floor(minutes / 15) * 15)
 
@@ -1089,6 +1095,7 @@ function AddPatientToSlotContent({
   const patientID = useStore(form.store, (state) => state.values.patientID)
   const thematicID = useStore(form.store, (state) => state.values.thematicID)
   const startTime = useStore(form.store, (state) => state.values.startTime)
+  const duration = useStore(form.store, (state) => state.values.duration)
   const note = useStore(form.store, (state) => state.values.note)
   // Le back retire les notes de transmission pour qui n'a pas ce droit.
   const canWriteClinical = useCan('clinical:write')
@@ -1478,7 +1485,7 @@ function AddPatientToSlotContent({
             />
             <div className="flex flex-col flex-1 gap-1 min-w-0">
               <span className="text-base font-semibold text-foreground">
-                {`${formatSlotDate(selected.slot.startDate)} · ${formatSlotRange(selected.slot.startDate, selected.slot.endDate)}`}
+                {`${formatSlotDate(selected.slot.startDate)} · ${formatBookedRange(selected, tranche, startTime, duration)}`}
               </span>
               <span className="text-sm text-text-dark">
                 {formatSlotPlace(selected.slot)}
