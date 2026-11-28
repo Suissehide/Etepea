@@ -3,12 +3,13 @@ import { ChevronDown, FilePlus, Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { useAppForm } from '../../../hooks/formConfig.tsx'
-import { formatDuration } from '../../../libs/utils.ts'
+import { combineDateAndTime, formatDuration } from '../../../libs/utils.ts'
 import { usePathwayMutations } from '../../../queries/usePathway.ts'
 import { useSlotByIDQuery, useSlotMutations } from '../../../queries/useSlot.ts'
 import { useSoignantQueries } from '../../../queries/useSoignant.ts'
 import type { UpdateSlotParams } from '../../../types/slot.ts'
 import { Button } from '../../ui/button.tsx'
+import { DatePicker } from '../../ui/datePicker.tsx'
 import {
   PopoverContent,
   PopoverMenuItem,
@@ -21,6 +22,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '../../ui/sheet.tsx'
+import { TimePicker } from '../../ui/timePicker.tsx'
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
 import { EventFormFields } from './form/EventFormFields.tsx'
 import { eventFormOpts } from './form/eventFormOpts.ts'
@@ -51,6 +53,12 @@ export default function EventSheet({
 
   const hasPathway = slot?.pathway?.id
 
+  // Hors du formulaire : EventFormFields est partagé avec les modèles, qui n'ont pas de date.
+  const [day, setDay] = useState(() => dayjs.utc())
+  const [startTime, setStartTime] = useState(() => dayjs.utc())
+  const [endTime, setEndTime] = useState(() => dayjs.utc())
+  const endBeforeStart = endTime.format('HH:mm') <= startTime.format('HH:mm')
+
   const form = useAppForm({
     ...eventFormOpts,
     defaultValues: {
@@ -64,14 +72,27 @@ export default function EventSheet({
       description: slot?.slotTemplate?.description ?? '',
     },
     onSubmit: ({ value }) => {
-      if (!slot?.id) {
+      if (!slot?.id || endBeforeStart) {
         return
       }
 
+      const startDate = combineDateAndTime(
+        day.toISOString(),
+        startTime.toISOString(),
+      ).toISOString()
+      const endDate = combineDateAndTime(
+        day.toISOString(),
+        endTime.toISOString(),
+      ).toISOString()
+
       const updatedSlotData = {
         id: slot.id,
+        startDate,
+        endDate,
         slotTemplate: {
           id: slot.slotTemplate?.id,
+          startTime: startDate,
+          endTime: endDate,
           thematicId: value.thematicId,
           locationID: value.locationID || null,
           description: value.description,
@@ -118,6 +139,9 @@ export default function EventSheet({
       return
     }
 
+    setDay(dayjs.utc(slot.startDate))
+    setStartTime(dayjs.utc(slot.startDate))
+    setEndTime(dayjs.utc(slot.endDate))
     reset(
       {
         soignantIDs: slot.slotTemplate?.soignants?.map((s) => s.id) ?? [],
@@ -176,6 +200,28 @@ export default function EventSheet({
                 }}
                 className="w-full flex-1 flex flex-col min-h-0 gap-2 px-4"
               >
+                <div className="flex flex-wrap gap-2 items-center text-sm text-text-light font-medium">
+                  Le
+                  <DatePicker
+                    value={day}
+                    onChange={(date) => date && setDay(date)}
+                  />
+                  de
+                  <TimePicker
+                    value={startTime}
+                    onChange={(time) => time && setStartTime(time)}
+                  />
+                  à
+                  <TimePicker
+                    value={endTime}
+                    onChange={(time) => time && setEndTime(time)}
+                  />
+                </div>
+                {endBeforeStart && (
+                  <p className="text-sm text-destructive">
+                    L'heure de fin doit suivre l'heure de début.
+                  </p>
+                )}
                 <EventFormFields form={form} />
               </form>
 
