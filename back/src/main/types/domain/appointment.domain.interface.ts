@@ -17,11 +17,16 @@ export type AppointmentWithPatients = AppointmentEntityDomain & {
 }
 export type AppointmentCreateEntityDomain = Pick<
   AppointmentCreateEntityRepo,
-  'startDate' | 'endDate' | 'thematicId' | 'motif' | 'transmissionNotes'
+  | 'startDate'
+  | 'endDate'
+  | 'thematicId'
+  | 'type'
+  | 'motif'
+  | 'transmissionNotes'
 > & { slotID: string; patientIDs: string[] }
 export type AppointmentUpdateEntityDomain = Pick<
   AppointmentUpdateEntityRepo,
-  'startDate' | 'endDate' | 'thematicId' | 'motif'
+  'startDate' | 'endDate' | 'thematicId' | 'type' | 'motif'
 > & {
   slotID?: string
   // Optionnel : si absent, les participants ne sont pas modifiés ;

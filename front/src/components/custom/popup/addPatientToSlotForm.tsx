@@ -13,6 +13,7 @@ import {
 import type React from 'react'
 import { createContext, useContext, useMemo, useState } from 'react'
 
+import { APPOINTMENT_TYPE_OPTIONS } from '../../../constants/appointment.constant.ts'
 import { TOAST_SEVERITY } from '../../../constants/ui.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import { useCan } from '../../../hooks/useCan.ts'
@@ -1070,6 +1071,7 @@ function AddPatientToSlotContent({
     subThematicID: '',
     startTime: dayjs.utc(),
     duration: '',
+    type: '',
     motif: '',
     note: '',
   }))
@@ -1207,6 +1209,7 @@ function AddPatientToSlotContent({
       start ? dayjs.utc(start) : defaults.startTime,
     )
     form.setFieldValue('duration', defaults.duration)
+    form.setFieldValue('type', '')
     form.setFieldValue('motif', '')
     form.setFieldValue('note', '')
     // Sous-thématique facultative, vide comme dans « Nouveau rendez-vous » du
@@ -1244,6 +1247,7 @@ function AddPatientToSlotContent({
     startTime: Dayjs
     subThematicID: string
     duration: string
+    type: string
     motif: string
     note: string
   }) {
@@ -1314,6 +1318,7 @@ function AddPatientToSlotContent({
         endDate: end.toISOString(),
         slotID: selected.slot.id,
         thematicId: value.subThematicID || effectiveThematicID,
+        type: value.type || null,
         // Le motif ne concerne que les créneaux individuels ; ailleurs le
         // champ n'est pas affiché et rien ne doit être enregistré.
         motif: selected.isIndividual ? value.motif.trim() : null,
@@ -1356,16 +1361,27 @@ function AddPatientToSlotContent({
     </TrancheTimeFields>
   )
 
-  const subThematicField = (
-    <form.AppField name="subThematicID">
-      {(field) => (
-        <field.Select
-          label="Sous-thématique"
-          options={subThematicOptions}
-          searchable
-        />
-      )}
-    </form.AppField>
+  const subThematicTypeFields = (
+    <div className="grid grid-cols-2 gap-3">
+      <form.AppField name="subThematicID">
+        {(field) => (
+          <field.Select
+            label="Sous-thématique"
+            options={subThematicOptions}
+            searchable
+          />
+        )}
+      </form.AppField>
+      <form.AppField name="type">
+        {(field) => (
+          <field.Select
+            label="Type"
+            options={APPOINTMENT_TYPE_OPTIONS}
+            placeholder="Non renseigné"
+          />
+        )}
+      </form.AppField>
+    </div>
   )
 
   const patientLabel = selectedPatient
@@ -1493,7 +1509,7 @@ function AddPatientToSlotContent({
           les créneaux individuels exposent début, durée et motif. */}
           {!areTimeFieldsDisabled && (
             <>
-              {subThematicField}
+              {subThematicTypeFields}
               <div className="grid grid-cols-2 gap-3">{timeFields}</div>
 
               <form.Field name="motif">
@@ -1516,8 +1532,8 @@ function AddPatientToSlotContent({
             </>
           )}
 
-          {/* Collectif encore vide : seule la sous-thématique reste à choisir. */}
-          {areTimeFieldsDisabled && !isJoining && subThematicField}
+          {/* Collectif encore vide : restent la sous-thématique et le type. */}
+          {areTimeFieldsDisabled && !isJoining && subThematicTypeFields}
 
           {canWriteClinical && (
             <form.Field name="note">

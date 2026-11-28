@@ -82,7 +82,6 @@ describe('jeu Grille ARS : resultats et export', () => {
         endTime: new Date(),
         offsetDays: 0,
         isIndividual: true,
-        type: 'ambulatory',
         color: '#fff',
         serviceId,
         establishmentId,
@@ -99,6 +98,7 @@ describe('jeu Grille ARS : resultats et export', () => {
     })
     const appointment = await testDb.appointment.create({
       data: {
+        type: 'ambulatory',
         startDate: new Date('2026-06-01T09:00:00Z'),
         endDate: new Date('2026-06-01T10:00:00Z'),
         serviceId,
@@ -331,7 +331,6 @@ describe('jeu Grille ARS : resultats et export', () => {
         endTime: new Date(),
         offsetDays: 0,
         isIndividual: true,
-        type: 'ambulatory',
         color: '#fff',
         serviceId: serviceA,
         establishmentId,
@@ -361,6 +360,7 @@ describe('jeu Grille ARS : resultats et export', () => {
     })
     const appointment = await testDb.appointment.create({
       data: {
+        type: 'ambulatory',
         startDate: new Date('2026-10-05T09:00:00Z'),
         endDate: new Date('2026-10-05T10:30:00Z'),
         serviceId: serviceA,

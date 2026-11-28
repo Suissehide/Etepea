@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import * as XLSX from 'xlsx'
 
+import type { AppointmentType } from '../../generated/enums'
 import {
   type TimeOfDay,
   timeOfDaySchema,
@@ -1358,14 +1359,20 @@ class PatientDomain implements PatientDomainInterface {
     slot: SlotWithTemplateAndAppointmentsRepo,
     patient: PatientWithAppointmentsDomain,
     options: {
+      type?: AppointmentType
       motif?: string | null
       thematicId?: string | null
       appointmentDuration: SlotDuration
       firstAppointmentOnly: boolean
     },
   ): Promise<EnrollmentAppointment[]> {
-    const { motif, thematicId, appointmentDuration, firstAppointmentOnly } =
-      options
+    const {
+      type,
+      motif,
+      thematicId,
+      appointmentDuration,
+      firstAppointmentOnly,
+    } = options
     // `motif` vient du corps de la requête d'inscription : c'est du texte
     // libre saisi par l'utilisateur. `transmissionNotes` est une colonne
     // clinique, que le hook `stripClinicalInput` refuse en entrée à qui n'a
@@ -1405,6 +1412,7 @@ class PatientDomain implements PatientDomainInterface {
         startDate: nextSlot.startDate,
         endDate: nextSlot.endDate,
         thematicId: thematicId ?? undefined,
+        type,
         slotID: slot.id,
         patientIDs: [patient.id],
         transmissionNotes,
@@ -1447,6 +1455,7 @@ class PatientDomain implements PatientDomainInterface {
       startDate: slot.startDate,
       endDate: slot.endDate,
       thematicId: thematicId ?? undefined,
+      type,
       slotID: slot.id,
       patientIDs: [patient.id],
       transmissionNotes,
@@ -1470,7 +1479,7 @@ class PatientDomain implements PatientDomainInterface {
     firstAppointmentOnly = false,
     enrollmentDate?: Date,
   ): Promise<EnrollmentAppointment[]> {
-    const { motif, timeOfDay } = pathwayTemplate
+    const { type, motif, timeOfDay } = pathwayTemplate
     let slots = [...pathway.slots].sort(
       (a, b) =>
         new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
@@ -1501,6 +1510,7 @@ class PatientDomain implements PatientDomainInterface {
     for (const slot of slots) {
       try {
         const slotAppointments = await this.enrollInSlot(slot, patient, {
+          type,
           motif,
           thematicId,
           appointmentDuration,

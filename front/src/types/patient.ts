@@ -109,6 +109,7 @@ export type PathwayEnrollment = {
   tag: string
   timeOfDay: TimeOfDay
   thematicID?: string
+  type?: string
   motif?: string
   duration?: number
   // Absente : date automatique (aujourd'hui, ou début du principal pour un optionnel).

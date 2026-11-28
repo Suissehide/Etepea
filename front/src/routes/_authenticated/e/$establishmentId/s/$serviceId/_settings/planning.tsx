@@ -60,9 +60,9 @@ import PathwayFilter, {
 import PlanningExportModal from '@/components/custom/planning/pdf/planning-export-modal.tsx'
 import AddSlotForm from '@/components/custom/popup/addSlotForm.tsx'
 import {
-  BulkThematicTypeForm,
-  type ThematicTypeChanges,
-} from '@/components/custom/popup/bulkThematicTypeForm.tsx'
+  BulkThematicForm,
+  type ThematicChanges,
+} from '@/components/custom/popup/bulkThematicForm.tsx'
 import {
   BulkWeekForm,
   type BulkWeekMode,
@@ -176,7 +176,7 @@ const templateWeekCount = (slotTemplates: SlotTemplate[] = []) =>
     ...slotTemplates.map((t) => Math.floor((t.offsetDays ?? 0) / 7) + 1),
   )
 
-type BulkAction = BulkWeekMode | 'thematicType' | 'delete'
+type BulkAction = BulkWeekMode | 'thematic' | 'delete'
 
 type SelectedTemplate = { slotId?: string; template: SlotTemplate }
 
@@ -338,7 +338,7 @@ function Planning() {
   const closeWeekAction = () =>
     setWeekAction((action) => ({ ...action, open: false }))
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false)
-  const [showThematicTypeModal, setShowThematicTypeModal] = useState(false)
+  const [showThematicModal, setShowThematicModal] = useState(false)
 
   const handleToggleSelect = useCallback((eventId: string) => {
     setSelectedSlotIds((prev) => {
@@ -770,7 +770,7 @@ function Planning() {
       currentPathwayTemplate?.slotTemplates ?? [],
     )
 
-  const handleBulkThematicType = (changes: ThematicTypeChanges) => {
+  const handleBulkThematic = (changes: ThematicChanges) => {
     for (const { slotId, template } of selectedTemplates()) {
       if (slotId) {
         updateSlot.mutate({
@@ -798,7 +798,7 @@ function Planning() {
       }),
     move: () =>
       setWeekAction({ open: true, mode: 'move', source: mondayOfViewedWeek() }),
-    thematicType: () => setShowThematicTypeModal(true),
+    thematic: () => setShowThematicModal(true),
     delete: () => setShowBulkDeleteModal(true),
   }
   const handleBulkActionChange = (action: BulkAction) => bulkActions[action]()
@@ -1053,10 +1053,10 @@ function Planning() {
                 >
                   <DropdownMenu.Item
                     className={MENU_ITEM}
-                    onSelect={() => handleBulkActionChange('thematicType')}
+                    onSelect={() => handleBulkActionChange('thematic')}
                   >
                     <Tags size={16} />
-                    Modifier thématique et type
+                    Modifier la thématique
                   </DropdownMenu.Item>
                   <DropdownMenu.Separator className="mx-1 my-1 h-px bg-border" />
                   <DropdownMenu.Item
@@ -1139,15 +1139,15 @@ function Planning() {
           description="Voulez-vous vraiment supprimer ce créneau ? Un administrateur pourra le restaurer."
         />
 
-        <BulkThematicTypeForm
-          open={showThematicTypeModal}
+        <BulkThematicForm
+          open={showThematicModal}
           setOpen={(open) => {
-            setShowThematicTypeModal(open)
+            setShowThematicModal(open)
           }}
           soignantIdsPerSlot={selectedTemplates().map(({ template }) =>
             template.soignants.map((soignant) => soignant.id),
           )}
-          onConfirm={handleBulkThematicType}
+          onConfirm={handleBulkThematic}
         />
 
         <ConfirmDeleteForm

@@ -64,6 +64,7 @@ class IndicatorCohortRepository implements IndicatorCohortRepositoryInterface {
             select: {
               startDate: true,
               slotID: true,
+              type: true,
               thematic: { select: { name: true, role: true } },
               slot: {
                 select: {
@@ -79,7 +80,6 @@ class IndicatorCohortRepository implements IndicatorCohortRepositoryInterface {
                   slotTemplate: {
                     select: {
                       isIndividual: true,
-                      type: true,
                       thematic: { select: { name: true, role: true } },
                       soignantLinks: {
                         select: { soignant: { select: { name: true } } },
@@ -100,7 +100,7 @@ class IndicatorCohortRepository implements IndicatorCohortRepositoryInterface {
       return {
         patientId: ap.patientId,
         date: ap.appointment.startDate,
-        type: ap.appointment.slot.slotTemplate.type,
+        type: ap.appointment.type,
         individual: ap.appointment.slot.slotTemplate.isIndividual,
         slotId: ap.appointment.slotID,
         thematicName: thematique?.name ?? null,

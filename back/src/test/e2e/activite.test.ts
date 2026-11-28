@@ -82,7 +82,6 @@ describe('tableau de bord d activite', () => {
         endTime: new Date(),
         offsetDays: 0,
         isIndividual: true,
-        type: 'ambulatory',
         color: '#fff',
         serviceId,
         establishmentId,
@@ -108,6 +107,7 @@ describe('tableau de bord d activite', () => {
     })
     const appointment = await testDb.appointment.create({
       data: {
+        type: 'ambulatory',
         startDate: slot.startDate,
         endDate: slot.endDate,
         serviceId,

@@ -15,6 +15,7 @@ import type React from 'react'
 import { useCallback, useId, useMemo, useState } from 'react'
 
 import { PatientApi } from '../../api/patient.api.ts'
+import { APPOINTMENT_TYPE_OPTIONS } from '../../constants/appointment.constant.ts'
 import { PATIENT } from '../../constants/process.constant.ts'
 import { SLOT_DURATIONS } from '../../constants/slot.constant.ts'
 import { useCan } from '../../hooks/useCan.ts'
@@ -59,6 +60,7 @@ export interface AddedPathway {
   period: PathwayPeriod
   thematicID: string
   thematicDuration: number | null
+  type: string
   motif: string
   motifRequired: boolean
   optional: boolean
@@ -109,6 +111,7 @@ export function usePathwaySelector(patientID?: string) {
         period: 'fullday' as PathwayPeriod,
         thematicID: '',
         thematicDuration: null,
+        type: '',
         motif: '',
         motifRequired: template?.motifRequired ?? false,
         optional: template?.optional ?? false,
@@ -127,13 +130,14 @@ export function usePathwaySelector(patientID?: string) {
     tag: p.tag,
     timeOfDay: PERIOD_TO_TIME_OF_DAY[p.period],
     thematicID: p.thematicID || undefined,
+    type: p.type || undefined,
     motif: p.motif || undefined,
     duration: p.thematicDuration ?? undefined,
     startDate: p.startDate ?? undefined,
   }))
 
-  // Sans le motif, qui n'influe pas sur le parcours retenu : le saisir ne relance pas l'aperçu.
-  const previewInput = enrollments.map(({ motif, ...rest }) => rest)
+  // Sans motif ni type, qui n'influent pas sur le parcours retenu : les saisir ne relance pas l'aperçu.
+  const previewInput = enrollments.map(({ motif, type, ...rest }) => rest)
   const { data } = useQuery({
     queryKey: [
       PATIENT.ENROLL_PREVIEW,
@@ -483,7 +487,7 @@ function PathwayItem({
           <span className="text-xs text-text-light">
             Options des rendez-vous créés · facultatif
           </span>
-          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2.5">
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2.5">
             <FormField>
               <Label htmlFor={`thematic-${pathway.id}`}>Thématique</Label>
               <Select
@@ -525,6 +529,17 @@ function PathwayItem({
                 onValueChange={(value) =>
                   onUpdate({ thematicDuration: Number(value) })
                 }
+              />
+            </FormField>
+
+            <FormField>
+              <Label htmlFor={`type-${pathway.id}`}>Type</Label>
+              <Select
+                id={`type-${pathway.id}`}
+                placeholder="Non renseigné"
+                value={pathway.type}
+                options={APPOINTMENT_TYPE_OPTIONS}
+                onValueChange={(value) => onUpdate({ type: value })}
               />
             </FormField>
           </div>

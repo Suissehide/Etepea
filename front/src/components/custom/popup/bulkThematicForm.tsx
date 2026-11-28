@@ -1,7 +1,6 @@
 import { Pencil, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { APPOINTMENT_TYPE_OPTIONS } from '../../../constants/appointment.constant.ts'
 import { thematicLabel } from '../../../libs/utils.ts'
 import { useThematicQueries } from '../../../queries/useThematic.ts'
 import type { Thematic } from '../../../types/thematic.ts'
@@ -18,9 +17,8 @@ import {
 } from '../../ui/popup.tsx'
 import { Select } from '../../ui/select.tsx'
 
-export type ThematicTypeChanges = {
+export type ThematicChanges = {
   thematicId?: string | null
-  type?: string | null
 }
 
 // Valeur de liste qui vide le champ ; '' reste « inchangé ».
@@ -38,7 +36,7 @@ export const commonThematics = (
     ),
   )
 
-export function BulkThematicTypeForm({
+export function BulkThematicForm({
   open,
   setOpen,
   soignantIdsPerSlot,
@@ -47,11 +45,10 @@ export function BulkThematicTypeForm({
   open: boolean
   setOpen: (open: boolean) => void
   soignantIdsPerSlot: string[][]
-  onConfirm: (changes: ThematicTypeChanges) => void
+  onConfirm: (changes: ThematicChanges) => void
 }) {
   const { thematics } = useThematicQueries()
   const [thematicId, setThematicId] = useState('')
-  const [type, setType] = useState('')
   const count = soignantIdsPerSlot.length
   const thematicOptions = [
     { value: NONE, label: 'Vide' },
@@ -64,7 +61,6 @@ export function BulkThematicTypeForm({
     setOpen(next)
     if (!next) {
       setThematicId('')
-      setType('')
     }
   }
 
@@ -73,37 +69,23 @@ export function BulkThematicTypeForm({
       <PopupContent>
         <PopupHeader>
           <PopupTitle className="font-bold text-xl">
-            Modifier la thématique et le type
+            Modifier la thématique
           </PopupTitle>
         </PopupHeader>
 
         <PopupBody className="flex flex-col gap-4">
           <p className="text-sm text-text-light">
             {count} créneau{count > 1 ? 'x' : ''} sélectionné
-            {count > 1 ? 's' : ''}. « Vide » efface la valeur, « Inchangé » la
-            conserve.
+            {count > 1 ? 's' : ''}. « Vide » efface la thématique.
           </p>
 
           <FormField>
             <Label>Thématique</Label>
             <Select
               options={thematicOptions}
-              placeholder="Inchangée"
+              placeholder="Choisir une thématique"
               value={thematicId}
               onValueChange={setThematicId}
-            />
-          </FormField>
-
-          <FormField>
-            <Label>Type</Label>
-            <Select
-              options={[
-                { value: NONE, label: 'Vide' },
-                ...APPOINTMENT_TYPE_OPTIONS,
-              ]}
-              placeholder="Inchangé"
-              value={type}
-              onValueChange={setType}
             />
           </FormField>
         </PopupBody>
@@ -115,12 +97,9 @@ export function BulkThematicTypeForm({
           </Button>
           <Button
             variant="default"
-            disabled={!(thematicId || type)}
+            disabled={!thematicId}
             onClick={() => {
-              onConfirm({
-                ...(thematicId && { thematicId: fromChoice(thematicId) }),
-                ...(type && { type: fromChoice(type) }),
-              })
+              onConfirm({ thematicId: fromChoice(thematicId) })
               close(false)
             }}
           >

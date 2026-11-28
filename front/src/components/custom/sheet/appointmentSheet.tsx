@@ -134,23 +134,22 @@ export default function AppointmentSheet({
       const updateAppointmentData: UpdateAppointmentParams = {
         id: appointment.id,
         thematicId: value.thematicId,
+        type: value.type || null,
         motif: value.motif.trim() || null,
         appointmentPatients: value.appointmentPatients,
       }
 
       updateAppointment.mutate(updateAppointmentData)
-      // Type et salle appartiennent au créneau : les changer ici les change pour tout le créneau.
+      // La salle appartient au créneau : la changer ici la change pour tout le créneau.
       const slotTemplate = appointment.slot?.slotTemplate
       if (
         slotTemplate &&
-        (value.type !== (slotTemplate.type ?? '') ||
-          value.locationID !== (slotTemplate.locationID ?? ''))
+        value.locationID !== (slotTemplate.locationID ?? '')
       ) {
         updateSlot.mutate({
           id: appointment.slot.id,
           slotTemplate: {
             id: slotTemplate.id,
-            type: value.type || null,
             locationID: value.locationID || null,
           },
         })
@@ -195,7 +194,7 @@ export default function AppointmentSheet({
               {
                 thematicId: data.thematicId ?? '',
                 motif: data.motif ?? '',
-                type: data.slot?.slotTemplate?.type ?? '',
+                type: data.type ?? '',
                 locationID: data.slot?.slotTemplate?.locationID ?? '',
                 appointmentPatients:
                   data.appointmentPatients?.map((ap) => ({

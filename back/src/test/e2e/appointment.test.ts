@@ -92,15 +92,18 @@ describe('rendez-vous avec un patient', () => {
       startDate: '2026-04-01T09:00:00.000Z',
       endDate: '2026-04-01T09:30:00.000Z',
       slotID: slot.id,
+      type: 'telephonic',
       patientIDs: [patientId],
     })
 
     expect(appointmentRes.statusCode).toBe(201)
     const body = appointmentRes.json() as {
       id: string
+      type: string | null
       appointmentPatients: { patientId?: string; patient?: { id: string } }[]
     }
     expect(body.appointmentPatients).toHaveLength(1)
+    expect(body.type).toBe('telephonic')
 
     const appointmentPatients = await testDb.appointmentPatient.findMany({
       where: { appointmentId: body.id },
@@ -158,7 +161,7 @@ describe('rendez-vous avec un patient', () => {
     const enrollRes = await post('/patient/enroll', {
       patientData: { firstName: 'Marie', lastName: 'Parcours' },
       startDate: '2026-04-02T00:00:00.000Z',
-      pathways: [{ tag: 'TAG-RDV', timeOfDay: 'ALL_DAY' }],
+      pathways: [{ tag: 'TAG-RDV', timeOfDay: 'ALL_DAY', type: 'hospital' }],
     })
 
     expect(enrollRes.statusCode).toBe(201)
@@ -183,7 +186,7 @@ describe('rendez-vous avec un patient', () => {
     const appointment = await testDb.appointment.findFirst({
       where: { slotID: slot.id },
     })
-    expect(appointment).not.toBeNull()
+    expect(appointment?.type).toBe('hospital')
 
     const appointmentPatients = await testDb.appointmentPatient.findMany({
       where: { appointmentId: appointment?.id },

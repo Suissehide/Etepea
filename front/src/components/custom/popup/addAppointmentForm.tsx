@@ -1,7 +1,7 @@
 import { useStore } from '@tanstack/react-form'
 import dayjs from 'dayjs'
 import { Check, X } from 'lucide-react'
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { APPOINTMENT_TYPE_OPTIONS } from '../../../constants/appointment.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
@@ -74,11 +74,9 @@ function AddAppointmentForm({
   const { patients } = usePatientQueries()
   const { slot } = useSlotByIDQuery(slotID)
   const { updateSlot } = useSlotMutations()
-  // Thématique et type appartiennent au créneau : undefined tant qu'on n'y touche pas.
+  // La thématique appartient au créneau : undefined tant qu'on n'y touche pas.
   const [slotThematicId, setSlotThematicId] = useState<string>()
-  const [slotType, setSlotType] = useState<string>()
   const thematicId = slotThematicId ?? slot?.slotTemplate?.thematicId ?? ''
-  const slotTypeValue = slotType ?? slot?.slotTemplate?.type ?? ''
   const patientOptions =
     patients
       ?.map((patient) => ({
@@ -97,16 +95,16 @@ function AddAppointmentForm({
           ? dayjs.utc(endDate).diff(dayjs.utc(startDate), 'minute').toString()
           : '',
       thematicId: '',
+      type: '',
       patientIDs: (defaultPatientIDs ?? []) as string[],
     },
     onSubmit: ({ value }) => {
-      if (slot && (slotThematicId !== undefined || slotType !== undefined)) {
+      if (slot && slotThematicId !== undefined) {
         updateSlot.mutate({
           id: slot.id,
           slotTemplate: {
             id: slot.slotTemplate.id,
             thematicId: thematicId || null,
-            type: slotTypeValue || null,
           },
         })
       }
@@ -115,6 +113,7 @@ function AddAppointmentForm({
         endDate: end.toISOString(),
         slotID,
         thematicId: value.thematicId,
+        type: value.type || null,
         patientIDs: value.patientIDs,
       }
       handleCreateAppointment(newAppointment)
@@ -253,30 +252,38 @@ function AddAppointmentForm({
               />
             </FormField>
 
-            <SlotThematicTypeFields
+            <SlotThematicField
               slot={slot}
               thematics={thematics ?? []}
               thematicOptions={thematicOptions}
               thematicId={thematicId}
-              type={slotTypeValue}
               onThematicChange={setSlotThematicId}
-              onTypeChange={setSlotType}
-            >
-              <form.AppField name="thematicId">
-                {(field) => (
-                  <field.Select
-                    options={thematicOptions}
-                    label="Sous-thématique"
-                    disabled={thematicOptions.length === 0}
-                    placeholder={
-                      thematicOptions.length === 0
-                        ? 'Aucune sous-thématique associée'
-                        : ''
-                    }
-                  />
-                )}
-              </form.AppField>
-            </SlotThematicTypeFields>
+            />
+
+            <form.AppField name="thematicId">
+              {(field) => (
+                <field.Select
+                  options={thematicOptions}
+                  label="Sous-thématique"
+                  disabled={thematicOptions.length === 0}
+                  placeholder={
+                    thematicOptions.length === 0
+                      ? 'Aucune sous-thématique associée'
+                      : ''
+                  }
+                />
+              )}
+            </form.AppField>
+
+            <form.AppField name="type">
+              {(field) => (
+                <field.Select
+                  options={APPOINTMENT_TYPE_OPTIONS}
+                  label="Type"
+                  placeholder="Non renseigné"
+                />
+              )}
+            </form.AppField>
 
             <FormField>
               <Label>Salle</Label>
@@ -340,28 +347,21 @@ function AddAppointmentForm({
 
 export default AddAppointmentForm
 
-// Thématique et type du créneau : les changer ici les change pour tout le créneau.
-function SlotThematicTypeFields({
+// Thématique du créneau : la changer ici la change pour tout le créneau.
+function SlotThematicField({
   slot,
   thematics,
   thematicOptions,
   thematicId,
-  type,
   onThematicChange,
-  onTypeChange,
-  children,
 }: {
   slot?: Slot
   thematics: Thematic[]
   thematicOptions: SelectOption[]
   thematicId: string
-  type: string
   onThematicChange: (value: string) => void
-  onTypeChange: (value: string) => void
-  // La sous-thématique, rendue juste sous la thématique.
-  children: ReactNode
 }) {
-  // Thématique et type se modifient sur le créneau (PATCH /slot) : lecture seule sans planning:write.
+  // La thématique se modifie sur le créneau (PATCH /slot) : lecture seule sans planning:write.
   const canEditSlot = useCan('planning:write')
   // La thématique actuelle reste proposée, même si aucun soignant du créneau ne la pratique.
   const currentId = slot?.slotTemplate?.thematicId
@@ -386,30 +386,15 @@ function SlotThematicTypeFields({
     label: thematicLabelByID(thematics, String(o.value)) ?? o.label,
   }))
   return (
-    <>
-      <FormField>
-        <Label>Thématique</Label>
-        <Select
-          options={labelled}
-          placeholder="Aucune thématique"
-          value={thematicId}
-          onValueChange={onThematicChange}
-          disabled={!canEditSlot}
-        />
-      </FormField>
-
-      {children}
-
-      <FormField>
-        <Label>Type</Label>
-        <Select
-          options={APPOINTMENT_TYPE_OPTIONS}
-          placeholder="Non renseigné"
-          value={type}
-          onValueChange={onTypeChange}
-          disabled={!canEditSlot}
-        />
-      </FormField>
-    </>
+    <FormField>
+      <Label>Thématique</Label>
+      <Select
+        options={labelled}
+        placeholder="Aucune thématique"
+        value={thematicId}
+        onValueChange={onThematicChange}
+        disabled={!canEditSlot}
+      />
+    </FormField>
   )
 }

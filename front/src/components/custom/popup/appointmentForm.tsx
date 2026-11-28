@@ -2,6 +2,7 @@ import { useStore } from '@tanstack/react-form'
 import { Check, X } from 'lucide-react'
 import { useMemo } from 'react'
 
+import { APPOINTMENT_TYPE_OPTIONS } from '../../../constants/appointment.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import type { DaySlotRow } from '../../../libs/utils.ts'
 import { usePatientQueries } from '../../../queries/usePatient.tsx'
@@ -16,7 +17,7 @@ import {
   PopupTitle,
 } from '../../ui/popup.tsx'
 
-type AddPatientToAppointmentFormProps = {
+type AppointmentFormProps = {
   open: boolean
   setOpen: (open: boolean) => void
   row: DaySlotRow
@@ -25,14 +26,15 @@ type AddPatientToAppointmentFormProps = {
   isPending?: boolean
 }
 
-export default function AddPatientToAppointmentForm({
+// Patients et type d'un rendez-vous de l'agenda, ou d'un nouveau rendez-vous sur un créneau vide.
+export default function AppointmentForm({
   open,
   setOpen,
   row,
   onConfirm,
   onRequestDelete,
   isPending = false,
-}: AddPatientToAppointmentFormProps) {
+}: AppointmentFormProps) {
   const { patients } = usePatientQueries()
   const patientOptions = useMemo(() => {
     return (patients ?? [])
@@ -50,6 +52,7 @@ export default function AddPatientToAppointmentForm({
       patientIDs: row.patients.map(
         (appointmentPatient) => appointmentPatient.patient.id,
       ),
+      type: row.type ?? '',
     },
     onSubmit: ({ value }) => {
       if (value.patientIDs.length === 0) {
@@ -60,6 +63,7 @@ export default function AddPatientToAppointmentForm({
       onConfirm({
         id: row.appointmentId ?? '',
         thematicId: row.thematicId,
+        type: value.type || null,
         appointmentPatients: value.patientIDs.map((patientID) => {
           const existing = row.patients.find(
             (appointmentPatient) => appointmentPatient.patient.id === patientID,
@@ -85,7 +89,11 @@ export default function AddPatientToAppointmentForm({
     <Popup modal open={open} onOpenChange={setOpen}>
       <PopupContent>
         <PopupHeader>
-          <PopupTitle>Patients du rendez-vous</PopupTitle>
+          <PopupTitle>
+            {row.appointmentId
+              ? 'Modifier le rendez-vous'
+              : 'Nouveau rendez-vous'}
+          </PopupTitle>
         </PopupHeader>
 
         <PopupBody>
@@ -121,6 +129,16 @@ export default function AddPatientToAppointmentForm({
                   options={patientOptions}
                   maxSelected={row.capacity}
                   placeholder="Sélectionner un ou plusieurs patients"
+                />
+              )}
+            </form.AppField>
+
+            <form.AppField name="type">
+              {(field) => (
+                <field.Select
+                  label="Type"
+                  options={APPOINTMENT_TYPE_OPTIONS}
+                  placeholder="Non renseigné"
                 />
               )}
             </form.AppField>

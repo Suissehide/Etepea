@@ -1,7 +1,6 @@
 import { useStore } from '@tanstack/react-form'
 import { useEffect, useMemo } from 'react'
 
-import { APPOINTMENT_TYPE_OPTIONS } from '../../../../constants/appointment.constant.ts'
 import { withForm } from '../../../../hooks/formConfig.tsx'
 import { thematicLabel } from '../../../../libs/utils.ts'
 import { useLocationQueries } from '../../../../queries/useLocation.ts'
@@ -128,16 +127,6 @@ export const EventFormFields = withForm({
             </form.AppField>
           )}
         </div>
-
-        <form.AppField name="type">
-          {(field) => (
-            <field.Select
-              options={APPOINTMENT_TYPE_OPTIONS}
-              label="Type"
-              placeholder="Non renseigné"
-            />
-          )}
-        </form.AppField>
 
         <form.AppField name="color">
           {(field) => <field.ColorPicker label="Couleur" />}

@@ -10,8 +10,8 @@ import {
 import CalendarDatePickerButton from '@/components/custom/Calendar/calendarDatePickerButton.tsx'
 import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx'
 import AddPatientForm from '@/components/custom/popup/addPatientForm.tsx'
-import AddPatientToAppointmentForm from '@/components/custom/popup/addPatientToAppointmentForm.tsx'
 import AddPatientToSlotForm from '@/components/custom/popup/addPatientToSlotForm.tsx'
+import AppointmentForm from '@/components/custom/popup/appointmentForm.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
 import ToggleVerrouilles, {
@@ -309,7 +309,7 @@ function Agenda() {
           (addPatientTarget.appointmentId
             ? canWriteAppointment
             : canCreateAppointment) && (
-            <AddPatientToAppointmentForm
+            <AppointmentForm
               open
               setOpen={(open) => {
                 if (!open) {
@@ -329,6 +329,7 @@ function Agenda() {
                     endDate: addPatientSlot.endDate,
                     slotID: addPatientSlot.id,
                     thematicId: '',
+                    type: params.type,
                     patientIDs: params.appointmentPatients.map(
                       (p) => p.patientID,
                     ),

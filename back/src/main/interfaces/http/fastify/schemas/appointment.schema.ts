@@ -14,7 +14,7 @@ import { planningConflictsSchema } from './planningConflict.schema'
 export const appointmentResponseSchema = appointmentSchema.extend({
   id: cuid(),
   appointmentPatients: z.array(appointmentPatientResponseSchema),
-  // Ids du créneau et de son modèle : la fiche RDV y modifie type et salle.
+  // Ids du créneau et de son modèle : la fiche RDV y modifie la salle.
   slot: slotSchema
     .extend({
       id: cuid(),
@@ -42,6 +42,7 @@ export const createAppointmentSchema = appointmentSchema
   .pick({
     startDate: true,
     endDate: true,
+    type: true,
     motif: true,
   })
   .extend({

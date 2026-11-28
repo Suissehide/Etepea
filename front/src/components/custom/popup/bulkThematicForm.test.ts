@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { commonThematics } from './bulkThematicTypeForm.tsx'
+import { commonThematics } from './bulkThematicForm.tsx'
 
 const thematic = (id: string, soignantIds: string[]) => ({
   id,
