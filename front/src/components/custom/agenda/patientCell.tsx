@@ -62,6 +62,14 @@ const HOVER: Partial<Record<TonEtiquette, string>> = {
   rose: 'hover:bg-pink-100',
 }
 
+function Libre({ closed }: { closed: DaySlotRow['closed'] }) {
+  return closed ? (
+    <ClosedBadge reason={closed} />
+  ) : (
+    <span className="text-text-light">Libre</span>
+  )
+}
+
 type PatientCellProps = {
   row: DaySlotRow
   onAddPatient: (row: DaySlotRow) => void
@@ -91,12 +99,7 @@ export default function PatientCell({ row, onAddPatient }: PatientCellProps) {
     </Button>
   )
 
-  const libre = (
-    <span className="inline-flex items-center gap-1.5 text-text-light">
-      Libre
-      <ClosedBadge reason={row.closed} />
-    </span>
-  )
+  const libre = <Libre closed={row.closed} />
 
   if (row.kind === 'free') {
     return row.canBook ? (

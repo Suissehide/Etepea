@@ -1,4 +1,4 @@
-import { Lock, Trash2 } from 'lucide-react'
+import { Lock } from 'lucide-react'
 
 import {
   TooltipContent,
@@ -7,24 +7,18 @@ import {
   TooltipTrigger,
 } from '../ui/tooltip.tsx'
 
-const CLOSED = {
-  locked: {
-    Icon: Lock,
-    label: 'Créneau verrouillé : impossible de rajouter des rendez-vous',
-  },
-  archived: {
-    Icon: Trash2,
-    label:
-      'Créneau supprimé, conservé pour ses rendez-vous : impossible de rajouter des rendez-vous',
-  },
+const LABELS = {
+  locked: 'Créneau verrouillé : impossible de rajouter des rendez-vous',
+  archived:
+    'Créneau supprimé, conservé pour ses rendez-vous : impossible de rajouter des rendez-vous',
 }
 
 // Bouton plutôt qu'icône : l'explication s'ouvre aussi au focus clavier.
-export function ClosedBadge({ reason }: { reason?: keyof typeof CLOSED }) {
+export function ClosedBadge({ reason }: { reason?: keyof typeof LABELS }) {
   if (!reason) {
     return null
   }
-  const { Icon, label } = CLOSED[reason]
+  const label = LABELS[reason]
   return (
     <TooltipProvider>
       <TooltipRoot>
@@ -32,9 +26,9 @@ export function ClosedBadge({ reason }: { reason?: keyof typeof CLOSED }) {
           <button
             type="button"
             aria-label={label}
-            className="inline-flex items-center rounded bg-slate-200 p-0.5 text-slate-600"
+            className="inline-flex items-center rounded bg-slate-200 p-1 text-slate-600"
           >
-            <Icon className="h-2.5 w-2.5" />
+            <Lock className="h-3.5 w-3.5" />
           </button>
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>

@@ -1,6 +1,6 @@
 import type { Row } from '@tanstack/react-table'
 import dayjs from 'dayjs'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Lock, Plus } from 'lucide-react'
 
 import { cn, type DaySlotRow } from '../../../libs/utils.ts'
 import type { Features } from '../../table/features.ts'
@@ -33,7 +33,7 @@ const patientName = (row: DaySlotRow) => {
 }
 
 const describe = (row: DaySlotRow) =>
-  `${formatRange(row)} · ${patientName(row) || 'Libre'}`
+  `${formatRange(row)} · ${patientName(row) || (row.closed ? 'Bloqué' : 'Libre')}`
 
 // Fin de ligne d'une plage découpée : replie ou déplie ses créneaux.
 export function RangeToggle({
@@ -93,6 +93,29 @@ export function SlotTimeline({ row }: { row: Row<Features, DaySlotRow> }) {
   )
 }
 
+// Créneau libre : bleu hachuré s'il est ouvert, blanc hachuré s'il est bloqué.
+const freeSegment = (slot: DaySlotRow) =>
+  slot.closed
+    ? {
+        background:
+          'repeating-linear-gradient(135deg, #f8fafc 0 4px, #e2e8f0 4px 5px)',
+        className:
+          'justify-center border-border-dark text-slate-500 hover:border-slate-400',
+      }
+    : {
+        background:
+          'repeating-linear-gradient(135deg, #eff6ff 0 4px, #bfdbfe 4px 5px)',
+        className:
+          'justify-center border-blue-300 text-blue-700 hover:border-blue-500',
+      }
+
+function FreeSegmentIcon({ slot }: { slot: DaySlotRow }) {
+  if (slot.closed) {
+    return <Lock className="size-3.5 shrink-0" />
+  }
+  return slot.canBook ? <Plus className="size-3.5 shrink-0" /> : null
+}
+
 // Plage repliée : un segment par créneau, en largeur proportionnelle à sa durée.
 export function SlotFrieze({
   row,
@@ -123,20 +146,21 @@ export function SlotFrieze({
             }}
             style={{
               flex: minutes,
-              ...(isFree && {
-                background:
-                  'repeating-linear-gradient(135deg, #f8fafc 0 4px, #e2e8f0 4px 5px)',
-              }),
+              ...(isFree && { background: freeSegment(slot).background }),
             }}
             className={cn(
               'flex min-w-0 cursor-pointer items-center overflow-hidden whitespace-nowrap rounded border px-1.5 text-[11px] font-semibold transition-colors',
               isFree
-                ? 'border-border-dark hover:border-slate-400'
+                ? freeSegment(slot).className
                 : (PRESENCE_SEGMENT[slot.patients[0]?.status ?? ''] ??
                     'border-blue-300 bg-blue-100 text-blue-800 hover:bg-blue-200'),
             )}
           >
-            <span className="truncate">{patientName(slot)}</span>
+            {isFree ? (
+              <FreeSegmentIcon slot={slot} />
+            ) : (
+              <span className="truncate">{patientName(slot)}</span>
+            )}
           </button>
         )
       })}
