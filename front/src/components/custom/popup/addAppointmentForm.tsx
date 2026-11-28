@@ -13,6 +13,7 @@ import {
   isRangeFree,
   MIN_APPOINTMENT_MINUTES,
   maxDurationUntil,
+  trancheWithin,
 } from '../../../libs/slotAvailability.ts'
 import {
   generateDurationOptions,
@@ -53,6 +54,8 @@ interface AddAppointmentFormProps {
   handleCreateAppointment: (newAppointment: CreateAppointmentParams) => void
   isPending?: boolean
   defaultPatientIDs?: string[]
+  // Le rendez-vous reste dans l'intervalle libre cliqué (startDate → maxDate), pas ailleurs dans le créneau.
+  strictInterval?: boolean
 }
 
 function AddAppointmentForm({
@@ -67,6 +70,7 @@ function AddAppointmentForm({
   handleCreateAppointment,
   isPending = false,
   defaultPatientIDs,
+  strictInterval = false,
 }: AddAppointmentFormProps) {
   // Figé : TanStack Form compare defaultValues à chaque rendu, un « maintenant » recalculé boucle.
   const [today] = useState(() => dayjs.utc())
@@ -152,7 +156,8 @@ function AddAppointmentForm({
   // La tranche libre n'est qu'une proposition : dès qu'on touche à l'heure ou à la durée, on garde la saisie.
   const [manual, setManual] = useState(false)
   const duration = useStore(form.store, (state) => state.values.duration)
-  const proposed = manual ? undefined : tranche
+  const bounds = strictInterval ? { start: startDate, end: maxDate } : undefined
+  const proposed = manual ? undefined : trancheWithin(tranche, bounds)
   const { start, end } = appointmentRange(proposed, startTime, duration)
   const minutes = end.diff(start, 'minute')
   const takeOver = () => {
@@ -162,8 +167,8 @@ function AddAppointmentForm({
     }
     setManual(true)
   }
-  // Depuis l'heure choisie jusqu'à la fin du créneau, jamais au-delà.
-  const slotEnd = slot?.endDate ?? maxDate
+  // Depuis l'heure choisie jusqu'à la fin du créneau (ou de l'intervalle cliqué), jamais au-delà.
+  const slotEnd = bounds?.end ?? slot?.endDate ?? maxDate
   const latestStart = dayjs
     .utc(slotEnd)
     .subtract(MIN_APPOINTMENT_MINUTES, 'minute')

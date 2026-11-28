@@ -87,6 +87,18 @@ export const appointmentRange = (
         end: startTime.add(Number.parseInt(duration, 10) || 0, 'minute'),
       }
 
+/** La tranche si elle tient dans `bounds` (ou sans bornes), sinon rien. */
+export const trancheWithin = (
+  tranche: FreeInterval | undefined,
+  bounds: FreeInterval | undefined,
+): FreeInterval | undefined =>
+  !bounds ||
+  (tranche &&
+    !dayjs.utc(tranche.start).isBefore(dayjs.utc(bounds.start)) &&
+    !dayjs.utc(tranche.end).isAfter(dayjs.utc(bounds.end)))
+    ? tranche
+    : undefined
+
 /** `time` ramené entre `min` et `max` quand ils sont connus. */
 export const clampTime = (time: Dayjs, min?: Dayjs, max?: Dayjs): Dayjs => {
   if (min && time.isBefore(min)) {

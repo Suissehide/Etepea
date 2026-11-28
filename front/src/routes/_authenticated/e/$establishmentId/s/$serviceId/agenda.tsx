@@ -81,6 +81,7 @@ const getNewAppointmentProps = (row: DaySlotRow | null, slot?: Slot) => {
     maxDate: interval.end,
     soignants: row.soignants,
     type: row.isIndividual ? 'individual' : 'multiple',
+    strictInterval: true,
   }
 }
 

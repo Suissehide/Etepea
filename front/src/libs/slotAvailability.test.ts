@@ -17,6 +17,7 @@ import {
   maxDurationUntil,
   slotPathwayTemplateID,
   splitPatientSlots,
+  trancheWithin,
 } from './slotAvailability.ts'
 
 // `main.tsx` l'installe dans l'application ; un test de lib ne le charge pas.
@@ -492,5 +493,23 @@ describe('clampTime', () => {
       at('14:00'),
     )
     expect(clampTime(at('18:00'))).toEqual(at('18:00'))
+  })
+})
+
+describe('trancheWithin', () => {
+  const iso = (hhmm: string) => `2026-11-19T${hhmm}:00.000Z`
+  const tranche = { start: iso('10:30'), end: iso('11:30') }
+
+  it('ecarte une tranche d 1 h hors des 30 min cliquees', () => {
+    expect(
+      trancheWithin(tranche, { start: iso('08:30'), end: iso('09:00') }),
+    ).toBeUndefined()
+  })
+
+  it('garde une tranche qui tient dans l intervalle, ou toute tranche sans bornes', () => {
+    expect(
+      trancheWithin(tranche, { start: iso('10:30'), end: iso('12:00') }),
+    ).toBe(tranche)
+    expect(trancheWithin(tranche, undefined)).toBe(tranche)
   })
 })
