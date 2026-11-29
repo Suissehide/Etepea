@@ -164,17 +164,21 @@ class PatientRepository implements PatientRepositoryInterface {
         ...patient
       }) => {
         const tags = orderedMainTags(appointmentPatients, pathwayPriorities)
+        const upcoming = appointmentPatients.flatMap(({ appointment }) =>
+          appointment &&
+          !appointment.slot?.archivedAt &&
+          appointment.endDate > now
+            ? [appointment]
+            : [],
+        )
         return {
           ...patient,
-          appointmentConflicts: countOverlaps(
-            appointmentPatients.flatMap(({ appointment }) =>
-              appointment &&
-              !appointment.slot?.archivedAt &&
-              appointment.endDate > now
-                ? [appointment]
-                : [],
-            ),
-          ),
+          appointmentConflicts: countOverlaps(upcoming),
+          nextAppointment:
+            upcoming
+              .map((a) => a.startDate)
+              .filter((d) => d > now)
+              .sort((a, b) => a.getTime() - b.getTime())[0] ?? null,
           pathwayTemplateTags: tags.map((t) => t.mainTag),
           pathwayTagColors: Object.fromEntries(
             tags.map((t) => [t.mainTag, t.color]),

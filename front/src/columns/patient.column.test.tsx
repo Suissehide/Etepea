@@ -164,3 +164,15 @@ describe('colonnes optionnelles des patients', () => {
     expect(valeur('comorb')).toBeUndefined()
   })
 })
+
+describe('colonne Prochain RDV', () => {
+  it('remplace la date d entree et affiche le prochain rendez-vous', () => {
+    expect(colonnes.map((c) => c.id)).not.toContain('entryDate')
+    const colonne = colonnes.find((c) => c.id === 'nextAppointment')
+    const cell = colonne?.cell as (ctx: { getValue: () => unknown }) => unknown
+    expect(cell({ getValue: () => '2026-12-03T09:30:00.000Z' })).toBe(
+      '03/12/2026 09:30',
+    )
+    expect(cell({ getValue: () => undefined })).toBeNull()
+  })
+})
