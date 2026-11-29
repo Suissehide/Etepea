@@ -450,7 +450,7 @@ function Dashboard() {
               overlap={false}
               showSecondaryTags={false}
               effectifSeul
-              patientsCollectifs={afficherPatients}
+              patients={afficherPatients}
               ajoutPossible={peutAjouter}
               initialDate={savedDate}
               initialView={initialView}

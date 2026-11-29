@@ -47,7 +47,7 @@ type Props = {
   /** Tags secondaires du parcours, affichés sur le créneau. */
   showSecondaryTags?: boolean
   effectifSeul?: boolean
-  patientsCollectifs?: boolean
+  patients?: boolean
   ajoutPossible?: boolean
   onPickTranche?: (eventId: string, range: FreeInterval) => void
 }
@@ -63,7 +63,7 @@ export const EventContent = ({
   onToggleSelect,
   showSecondaryTags = true,
   effectifSeul = false,
-  patientsCollectifs = false,
+  patients = false,
   ajoutPossible = true,
   onPickTranche,
 }: Props) => {
@@ -182,7 +182,7 @@ export const EventContent = ({
         appointmentColor={appointmentColor}
         capacity={capacity}
         effectifSeul={effectifSeul}
-        patientsCollectifs={patientsCollectifs}
+        patients={patients}
         ajoutPossible={ajoutPossible}
         styleFor={calculateAppointmentStyle}
         onOpen={openAppointment}
@@ -206,7 +206,7 @@ function SlotAppointments({
   appointmentColor,
   capacity,
   effectifSeul,
-  patientsCollectifs,
+  patients,
   ajoutPossible,
   styleFor,
   onOpen,
@@ -228,13 +228,14 @@ function SlotAppointments({
   appointmentColor: string
   capacity?: number | null
   effectifSeul: boolean
-  patientsCollectifs: boolean
+  patients: boolean
   ajoutPossible: boolean
 }) {
   const hasAppointments = Boolean(appointments && appointments.length > 0)
   const inscrits =
     appointments?.flatMap((a) => a.appointmentPatients ?? []).length ?? 0
   // Sans le détail des inscrits, le clic n'ajoute que sur un collectif vide.
+  const noms = !effectifSeul || patients
   const placesRestantes = effectifSeul
     ? capacity == null || inscrits < capacity
     : !hasAppointments
@@ -250,22 +251,21 @@ function SlotAppointments({
           heure={clair}
           textColor={clair ? textColor : undefined}
           slotStart={slotStart}
+          noms={noms}
         />
       )}
 
-      {isMultiple &&
-        hasAppointments &&
-        (!effectifSeul || patientsCollectifs) && (
-          <MultipleAppointments
-            appointments={appointments ?? []}
-            isRowLayout={isRowLayout}
-            capacity={capacity}
-            styleFor={styleFor}
-            onOpen={onOpen}
-          />
-        )}
+      {isMultiple && hasAppointments && noms && (
+        <MultipleAppointments
+          appointments={appointments ?? []}
+          isRowLayout={isRowLayout}
+          capacity={capacity}
+          styleFor={styleFor}
+          onOpen={onOpen}
+        />
+      )}
 
-      {isMultiple && effectifSeul && !patientsCollectifs && (
+      {isMultiple && !noms && (
         <PlacesLibres
           inscrits={inscrits}
           capacity={capacity}
@@ -536,8 +536,10 @@ function IndividualAppointments({
   heure,
   textColor,
   slotStart,
+  noms,
 }: AppointmentListProps & {
   appointmentColor: string
+  noms: boolean
   heure?: boolean
   textColor?: string
   slotStart?: EventDisplayInfo['event']['start']
@@ -559,6 +561,11 @@ function IndividualAppointments({
           }}
           key={appointment.id}
           data-appointment-id={appointment.id}
+          aria-label={
+            noms
+              ? undefined
+              : `Rendez-vous de ${dayjs.utc(appointment.startDate).format('HH:mm')}`
+          }
           style={{
             ...(isRowLayout
               ? { backgroundColor: appointmentColor }
@@ -578,14 +585,15 @@ function IndividualAppointments({
               {dayjs.utc(appointment.startDate).format('HH:mm')}
             </span>
           )}
-          {appointment.appointmentPatients?.map(
-            (appointmentPatient: AppointmentPatient) => (
-              <PatientName
-                key={appointmentPatient.patient.id}
-                appointmentPatient={appointmentPatient}
-              />
-            ),
-          )}
+          {noms &&
+            appointment.appointmentPatients?.map(
+              (appointmentPatient: AppointmentPatient) => (
+                <PatientName
+                  key={appointmentPatient.patient.id}
+                  appointmentPatient={appointmentPatient}
+                />
+              ),
+            )}
         </button>
       ))}
     </div>

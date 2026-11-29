@@ -25,7 +25,7 @@ const option = (name: string) =>
 export const useAfficherVerrouilles = option('afficher-verrouilles')
 // MDS-71 : les créneaux internes (sans patient) aussi.
 export const useAfficherInternes = option('afficher-internes')
-// Dashboard : les collectifs montrent leurs places libres plutôt que leurs patients.
+// Dashboard : sans elle, les rendez-vous ne montrent pas les noms des patients.
 export const useAfficherPatients = option('afficher-patients')
 
 const OPTIONS = {
@@ -41,7 +41,7 @@ const OPTIONS = {
   },
   patients: {
     label: 'Patients',
-    titre: 'Afficher les patients des créneaux collectifs',
+    titre: 'Afficher les noms des patients',
     Icon: Users,
   },
 }
