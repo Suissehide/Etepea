@@ -81,6 +81,7 @@ export const patientWithTagsResponseSchema = patientResponseSchema.extend({
   pathwayTagColors: z.record(z.string(), z.string()).optional(),
   appointmentConflicts: z.number().optional(),
   nextAppointment: z.coerce.date().optional().nullable(),
+  nextAppointmentId: z.string().optional().nullable(),
   // Date d'entree dans le service courant : jointe depuis le sous-dossier de service filtre
   // sur ce service (`findAllWithTags`, back), pas depuis `patientEntity` — `null` si le
   // patient n'a pas encore de sous-dossier dans ce service.

@@ -52,8 +52,12 @@ export const Route = createFileRoute(
 )({
   beforeLoad: dailyTabGuard('agenda:read'),
   // `date` (YYYY-MM-DD) : lien « Voir l'agenda »/« Ouvrir le RDV » du panneau de notifications.
-  validateSearch: (search: Record<string, unknown>): { date?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { date?: string; rdv?: string } => ({
     date: typeof search.date === 'string' ? search.date : undefined,
+    // Rendez-vous visé par un lien : visible malgré les filtres, surligné et amené à l'écran.
+    rdv: typeof search.rdv === 'string' ? search.rdv : undefined,
   }),
   component: Agenda,
 })
@@ -91,7 +95,7 @@ const getNewAppointmentProps = (row: DaySlotRow | null, slot?: Slot) => {
 }
 
 function Agenda() {
-  const { date } = Route.useSearch()
+  const { date, rdv } = Route.useSearch()
   const [selectedDay, setSelectedDay] = useState(() => {
     const fromSearch = date ? dayjs.utc(date) : null
     if (fromSearch?.isValid()) {
@@ -185,6 +189,9 @@ function Agenda() {
   const selectedLocationIDs = useDashboardFilterStore(
     (state) => state.selectedLocationIDs,
   )
+  const slotCible = rdv
+    ? slots?.find((slot) => slot.appointments.some((a) => a.id === rdv))
+    : undefined
   const rows = useMemo(() => {
     const visible = (slots ?? []).filter(
       (slot) =>
@@ -197,9 +204,16 @@ function Agenda() {
         : mode === 'location' && selectedLocationIDs.length > 0
           ? filterSlotsByLocations(visible, selectedLocationIDs)
           : visible
-    return buildDaySlotRows(filtered, selectedDay, thematics)
+    return buildDaySlotRows(
+      slotCible && !filtered.includes(slotCible)
+        ? [...filtered, slotCible]
+        : filtered,
+      selectedDay,
+      thematics,
+    )
   }, [
     slots,
+    slotCible,
     selectedDay,
     afficherVerrouilles,
     afficherInternes,
@@ -209,15 +223,30 @@ function Agenda() {
     selectedLocationIDs,
   ])
 
-  const groups = useMemo(
-    () =>
-      groupDaySlotRowsBySoignant(
-        rows,
-        mode === 'soignant' ? selectedSoignantIDs : [],
-        allSoignants ?? [],
-      ),
-    [rows, mode, selectedSoignantIDs, allSoignants],
+  const estCible = useCallback(
+    (row: DaySlotRow) =>
+      !!rdv &&
+      (row.appointmentId === rdv ||
+        row.patients.some((p) => p.appointmentId === rdv)),
+    [rdv],
   )
+  const groups = useMemo(() => {
+    const soignantsCible = rows.find(estCible)?.soignants ?? []
+    const selection =
+      mode === 'soignant' && selectedSoignantIDs.length > 0
+        ? [...selectedSoignantIDs, ...soignantsCible.map((s) => s.id)]
+        : []
+    return groupDaySlotRowsBySoignant(rows, selection, allSoignants ?? [])
+  }, [rows, estCible, mode, selectedSoignantIDs, allSoignants])
+
+  const cibleAffichee = groups.some((g) => g.rows.some(estCible))
+  useEffect(() => {
+    if (cibleAffichee) {
+      document
+        .querySelector('tr[data-cible]')
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }
+  }, [cibleAffichee])
 
   const addPatientTarget =
     rows
@@ -320,6 +349,7 @@ function Agenda() {
                   getSubRows={(row) => row.subRows}
                   filterId="day-appointment"
                   onRowClick={(row) => row.appointmentId && setOpenedRow(row)}
+                  isRowHighlighted={estCible}
                   autoRowHeight
                   fixedLayout
                 />

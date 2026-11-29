@@ -46,6 +46,7 @@ export type PatientWithTags = Patient & {
   appointmentConflicts?: number
   // Début du prochain rendez-vous à venir.
   nextAppointment?: string | null
+  nextAppointmentId?: string | null
   // Valeurs des champs configurables du sous-dossier du service courant (texte long exclu).
   data?: FieldValues
   clinicalData?: FieldValues

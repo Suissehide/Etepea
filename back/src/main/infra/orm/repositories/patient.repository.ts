@@ -117,6 +117,7 @@ class PatientRepository implements PatientRepositoryInterface {
           select: {
             appointment: {
               select: {
+                id: true,
                 startDate: true,
                 endDate: true,
                 slot: {
@@ -171,14 +172,14 @@ class PatientRepository implements PatientRepositoryInterface {
             ? [appointment]
             : [],
         )
+        const next = upcoming
+          .filter((a) => a.startDate > now)
+          .sort((a, b) => a.startDate.getTime() - b.startDate.getTime())[0]
         return {
           ...patient,
           appointmentConflicts: countOverlaps(upcoming),
-          nextAppointment:
-            upcoming
-              .map((a) => a.startDate)
-              .filter((d) => d > now)
-              .sort((a, b) => a.getTime() - b.getTime())[0] ?? null,
+          nextAppointment: next?.startDate ?? null,
+          nextAppointmentId: next?.id ?? null,
           pathwayTemplateTags: tags.map((t) => t.mainTag),
           pathwayTagColors: Object.fromEntries(
             tags.map((t) => [t.mainTag, t.color]),

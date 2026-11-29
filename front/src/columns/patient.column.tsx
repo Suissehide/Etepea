@@ -84,7 +84,13 @@ export const libelleJour = (rdv: Dayjs, aujourdhui = dayjs()) => {
   )
 }
 
-export function CelluleProchainRdv({ date }: { date: string }) {
+export function CelluleProchainRdv({
+  date,
+  appointmentId,
+}: {
+  date: string
+  appointmentId?: string
+}) {
   const { establishmentId, serviceId } = useParams({ strict: false })
   const rdv = dayjs.utc(date)
   const jour = libelleJour(rdv)
@@ -109,7 +115,7 @@ export function CelluleProchainRdv({ date }: { date: string }) {
     <Link
       to="/e/$establishmentId/s/$serviceId/agenda"
       params={{ establishmentId, serviceId }}
-      search={{ date: rdv.format('YYYY-MM-DD') }}
+      search={{ date: rdv.format('YYYY-MM-DD'), rdv: appointmentId }}
       // La ligne entière ouvre la fiche du patient (`onRowClick`).
       onClick={(event) => event.stopPropagation()}
       title={`Ouvrir l'agenda du ${rdv.format('dddd D MMMM')}`}
@@ -267,9 +273,14 @@ export const getPatientColumns = ({
       id: 'nextAppointment',
       header: 'Prochain RDV',
       sortUndefined: 'last',
-      cell: ({ getValue }) => {
+      cell: ({ getValue, row }) => {
         const value = getValue()
-        return value ? <CelluleProchainRdv date={value} /> : null
+        return value ? (
+          <CelluleProchainRdv
+            date={value}
+            appointmentId={row.original.nextAppointmentId ?? undefined}
+          />
+        ) : null
       },
     }),
     columnHelper.accessor('pathwayTemplateTags', {
