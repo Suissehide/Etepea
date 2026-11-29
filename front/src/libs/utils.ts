@@ -159,7 +159,7 @@ const closedReason = (slot: Slot): DaySlotRow['closed'] => {
   return slot.locked ? 'locked' : undefined
 }
 
-const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
+export const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
   appointment?.thematic &&
   appointment.thematicId !== slot.slotTemplate?.thematicId
     ? appointment.thematic
