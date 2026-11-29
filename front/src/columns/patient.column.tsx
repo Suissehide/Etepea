@@ -1,6 +1,7 @@
+import { Link, useParams } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
-import dayjs from 'dayjs'
-import { AlertTriangle, CalendarX2, Eye } from 'lucide-react'
+import dayjs, { type Dayjs } from 'dayjs'
+import { AlertTriangle, ArrowUpRight, CalendarX2, Eye } from 'lucide-react'
 import { useState } from 'react'
 
 import {
@@ -64,6 +65,59 @@ export function CelluleParcours({
         </Etiquette>
       )}
     </div>
+  )
+}
+
+// Heures de séance : heure de Paris écrite en UTC, d'où `dayjs.utc` face au jour local.
+export const libelleJour = (rdv: Dayjs, aujourdhui = dayjs()) => {
+  const ecart = rdv
+    .startOf('day')
+    .diff(dayjs.utc(aujourdhui.format('YYYY-MM-DD')), 'day')
+  if (ecart === 0) {
+    return "Aujourd'hui"
+  }
+  if (ecart === 1) {
+    return 'Demain'
+  }
+  return rdv.format(
+    rdv.year() === aujourdhui.year() ? 'ddd D MMM' : 'ddd D MMM YYYY',
+  )
+}
+
+export function CelluleProchainRdv({ date }: { date: string }) {
+  const { establishmentId, serviceId } = useParams({ strict: false })
+  const rdv = dayjs.utc(date)
+  const jour = libelleJour(rdv)
+  const contenu = (
+    <>
+      <span
+        className={
+          jour === "Aujourd'hui" ? 'font-medium text-primary' : 'font-medium'
+        }
+      >
+        {jour}
+      </span>
+      <span className="tabular-nums text-muted-foreground">
+        {rdv.format('HH:mm')}
+      </span>
+    </>
+  )
+  if (!establishmentId || !serviceId) {
+    return <span className="inline-flex gap-2">{contenu}</span>
+  }
+  return (
+    <Link
+      to="/e/$establishmentId/s/$serviceId/agenda"
+      params={{ establishmentId, serviceId }}
+      search={{ date: rdv.format('YYYY-MM-DD') }}
+      // La ligne entière ouvre la fiche du patient (`onRowClick`).
+      onClick={(event) => event.stopPropagation()}
+      title={`Ouvrir l'agenda du ${rdv.format('dddd D MMMM')}`}
+      className="group -mx-1.5 inline-flex items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {contenu}
+      <ArrowUpRight className="h-3 w-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+    </Link>
   )
 }
 
@@ -215,7 +269,7 @@ export const getPatientColumns = ({
       sortUndefined: 'last',
       cell: ({ getValue }) => {
         const value = getValue()
-        return value ? dayjs.utc(value).format('DD/MM/YYYY HH:mm') : null
+        return value ? <CelluleProchainRdv date={value} /> : null
       },
     }),
     columnHelper.accessor('pathwayTemplateTags', {

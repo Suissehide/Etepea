@@ -1,12 +1,21 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import dayjs from 'dayjs'
+import 'dayjs/locale/fr'
+import utc from 'dayjs/plugin/utc'
 import { describe, expect, it, vi } from 'vitest'
 
 import type {
   ServiceField,
   ServiceFieldCategory,
 } from '../types/serviceField.ts'
-import { CelluleParcours, getPatientColumns } from './patient.column.tsx'
+import {
+  CelluleParcours,
+  getPatientColumns,
+  libelleJour,
+} from './patient.column.tsx'
+
+dayjs.extend(utc)
 
 const couleurs: Record<string, string> = {}
 
@@ -166,13 +175,21 @@ describe('colonnes optionnelles des patients', () => {
 })
 
 describe('colonne Prochain RDV', () => {
-  it('remplace la date d entree et affiche le prochain rendez-vous', () => {
-    expect(colonnes.map((c) => c.id)).not.toContain('entryDate')
-    const colonne = colonnes.find((c) => c.id === 'nextAppointment')
-    const cell = colonne?.cell as (ctx: { getValue: () => unknown }) => unknown
-    expect(cell({ getValue: () => '2026-12-03T09:30:00.000Z' })).toBe(
-      '03/12/2026 09:30',
+  it('remplace la date d entree', () => {
+    const ids = colonnes.map((c) => c.id)
+    expect(ids).toContain('nextAppointment')
+    expect(ids).not.toContain('entryDate')
+  })
+
+  it('nomme le jour du rendez-vous par rapport a aujourd hui', () => {
+    dayjs.locale('fr')
+    const lundi = dayjs('2026-11-30T10:00:00')
+    const rdv = (iso: string) => dayjs.utc(iso)
+    expect(libelleJour(rdv('2026-11-30T23:45:00Z'), lundi)).toBe("Aujourd'hui")
+    expect(libelleJour(rdv('2026-12-01T08:30:00Z'), lundi)).toBe('Demain')
+    expect(libelleJour(rdv('2026-12-03T09:45:00Z'), lundi)).toBe('jeu. 3 déc.')
+    expect(libelleJour(rdv('2027-01-04T09:45:00Z'), lundi)).toBe(
+      'lun. 4 janv. 2027',
     )
-    expect(cell({ getValue: () => undefined })).toBeNull()
   })
 })
