@@ -28,6 +28,8 @@ import { getFreeIntervals } from '@/libs/slotAvailability.ts'
 import {
   buildDaySlotRows,
   type DaySlotRow,
+  filterSlotsByLocations,
+  filterSlotsByPathwayTemplates,
   groupDaySlotRowsBySoignant,
 } from '@/libs/utils.ts'
 import { useAppointmentMutations } from '@/queries/useAppointment.ts'
@@ -38,6 +40,7 @@ import {
 } from '@/queries/useSlot.ts'
 import { useSoignantQueries } from '@/queries/useSoignant.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
+import { useDashboardFilterStore } from '@/store/useDashboardFilterStore.ts'
 import { useSoignantStore } from '@/store/useSoignantStore.ts'
 import type { Slot } from '@/types/slot.ts'
 import { dailyTabGuard } from '@/utils/tab-guard.ts'
@@ -172,24 +175,44 @@ function Agenda() {
 
   const afficherVerrouilles = useAfficherVerrouilles((state) => state.afficher)
   const { thematics } = useThematicQueries()
-  const rows = useMemo(
-    () =>
-      buildDaySlotRows(
-        slots?.filter(
-          (slot) =>
-            !slot.slotTemplate?.internal &&
-            (afficherVerrouilles || !slot.locked),
-        ),
-        selectedDay,
-        thematics,
-      ),
-    [slots, selectedDay, afficherVerrouilles, thematics],
+  // Même filtre que le Dashboard, mais sans sélection l'Agenda montre tout.
+  const mode = useDashboardFilterStore((state) => state.mode)
+  const selectedPathwayTemplateIDs = useDashboardFilterStore(
+    (state) => state.selectedPathwayTemplateIDs,
   )
+  const selectedLocationIDs = useDashboardFilterStore(
+    (state) => state.selectedLocationIDs,
+  )
+  const rows = useMemo(() => {
+    const visible = (slots ?? []).filter(
+      (slot) =>
+        !slot.slotTemplate?.internal && (afficherVerrouilles || !slot.locked),
+    )
+    const filtered =
+      mode === 'pathway' && selectedPathwayTemplateIDs.length > 0
+        ? filterSlotsByPathwayTemplates(visible, selectedPathwayTemplateIDs)
+        : mode === 'location' && selectedLocationIDs.length > 0
+          ? filterSlotsByLocations(visible, selectedLocationIDs)
+          : visible
+    return buildDaySlotRows(filtered, selectedDay, thematics)
+  }, [
+    slots,
+    selectedDay,
+    afficherVerrouilles,
+    thematics,
+    mode,
+    selectedPathwayTemplateIDs,
+    selectedLocationIDs,
+  ])
 
   const groups = useMemo(
     () =>
-      groupDaySlotRowsBySoignant(rows, selectedSoignantIDs, allSoignants ?? []),
-    [rows, selectedSoignantIDs, allSoignants],
+      groupDaySlotRowsBySoignant(
+        rows,
+        mode === 'soignant' ? selectedSoignantIDs : [],
+        allSoignants ?? [],
+      ),
+    [rows, mode, selectedSoignantIDs, allSoignants],
   )
 
   const addPatientTarget =
@@ -225,7 +248,7 @@ function Agenda() {
 
   return (
     <DashboardLayout
-      components={['soignant']}
+      components={['dashboardFilter']}
       quickActions={[
         <AddPatientForm key="add-patient" />,
         <AddPatientToSlotForm
