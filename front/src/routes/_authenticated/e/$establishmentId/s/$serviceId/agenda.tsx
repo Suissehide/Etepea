@@ -8,15 +8,16 @@ import {
   type ControleurBarre,
 } from '@/components/custom/Calendar/barreCalendrier.tsx'
 import CalendarDatePickerButton from '@/components/custom/Calendar/calendarDatePickerButton.tsx'
+import OptionsAffichage, {
+  useAfficherInternes,
+  useAfficherVerrouilles,
+} from '@/components/custom/optionsAffichage.tsx'
 import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx'
 import AddPatientForm from '@/components/custom/popup/addPatientForm.tsx'
 import AddPatientToSlotForm from '@/components/custom/popup/addPatientToSlotForm.tsx'
 import AppointmentForm from '@/components/custom/popup/appointmentForm.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
-import ToggleVerrouilles, {
-  useAfficherVerrouilles,
-} from '@/components/custom/toggleVerrouilles.tsx'
 import WeekDayStrip from '@/components/custom/weekDayStrip.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Etiquette } from '@/components/table/etiquette.tsx'
@@ -174,6 +175,7 @@ function Agenda() {
   const soignantIDs = useMemo(() => soignants.map((s) => s.id), [soignants])
 
   const afficherVerrouilles = useAfficherVerrouilles((state) => state.afficher)
+  const afficherInternes = useAfficherInternes((state) => state.afficher)
   const { thematics } = useThematicQueries()
   // Même filtre que le Dashboard, mais sans sélection l'Agenda montre tout.
   const mode = useDashboardFilterStore((state) => state.mode)
@@ -186,7 +188,8 @@ function Agenda() {
   const rows = useMemo(() => {
     const visible = (slots ?? []).filter(
       (slot) =>
-        !slot.slotTemplate?.internal && (afficherVerrouilles || !slot.locked),
+        (afficherInternes || !slot.slotTemplate?.internal) &&
+        (afficherVerrouilles || !slot.locked),
     )
     const filtered =
       mode === 'pathway' && selectedPathwayTemplateIDs.length > 0
@@ -199,6 +202,7 @@ function Agenda() {
     slots,
     selectedDay,
     afficherVerrouilles,
+    afficherInternes,
     thematics,
     mode,
     selectedPathwayTemplateIDs,
@@ -262,7 +266,7 @@ function Agenda() {
           controller={controleur}
           onChoisirDate={setAnchorEl}
           className="px-0 pb-0 flex-wrap"
-          filtres={<ToggleVerrouilles />}
+          filtres={<OptionsAffichage options={['verrouilles', 'internes']} />}
         />
         <div className="-mx-6 border-y border-border bg-surface-douce px-6 py-2.5">
           <WeekDayStrip value={selectedDay} onChange={handleDayChange} />

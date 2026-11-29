@@ -168,7 +168,7 @@ export const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
 
 // Individuel : libre entre les rendez-vous ; vide, prédécoupé en tranches de sa thématique comme le Dashboard. null : pas de sous-tableau.
 const freeSubIntervals = (slot: Slot, duration?: number | null) => {
-  if (!slot.slotTemplate?.isIndividual) {
+  if (!slot.slotTemplate?.isIndividual || slot.slotTemplate.internal) {
     return null
   }
   if (slot.appointments?.length) {
@@ -181,8 +181,9 @@ const freeSubIntervals = (slot: Slot, duration?: number | null) => {
 
 const buildDaySlotRow = (slot: Slot, duration?: number | null): DaySlotRow => {
   const appointments = slot.appointments ?? []
-  // Un créneau supprimé n'accepte plus d'inscription, même s'il reste affiché.
-  const bookable = !slot.locked && !slot.archivedAt
+  // Supprimé ou interne : aucune inscription possible, même s'il reste affiché.
+  const bookable =
+    !slot.locked && !slot.archivedAt && !slot.slotTemplate?.internal
   const single = appointments.length === 1 ? appointments[0] : null
   const isIndividual = slot.slotTemplate?.isIndividual ?? false
   const row: DaySlotRow = {

@@ -14,17 +14,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Calendar, {
   type CalendarEvent,
 } from '@/components/custom/Calendar/calendar.tsx'
+import OptionsAffichage, {
+  useAfficherInternes,
+  useAfficherPatients,
+  useAfficherVerrouilles,
+} from '@/components/custom/optionsAffichage.tsx'
 import { NO_PATHWAY_KEY } from '@/components/custom/planning/pathwayFilter.tsx'
 import PlanningExportModal from '@/components/custom/planning/pdf/planning-export-modal.tsx'
 import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx'
 import AddPatientForm from '@/components/custom/popup/addPatientForm.tsx'
 import AddPatientToSlotForm from '@/components/custom/popup/addPatientToSlotForm.tsx'
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
-import ToggleVerrouilles, {
-  ToggleInternes,
-  useAfficherInternes,
-  useAfficherVerrouilles,
-} from '@/components/custom/toggleVerrouilles.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { SLOT } from '@/constants/process.constant.ts'
@@ -199,6 +199,7 @@ function Dashboard() {
   const calendarUnselectRef = useRef<(() => void) | null>(null)
   const afficherVerrouilles = useAfficherVerrouilles((state) => state.afficher)
   const afficherInternes = useAfficherInternes((state) => state.afficher)
+  const afficherPatients = useAfficherPatients((state) => state.afficher)
   const [exportOpen, setExportOpen] = useState(false)
   const canExportPdf = useCan('pdf:export')
   const peutAjouterDashboard = useCan('dashboard:write')
@@ -448,17 +449,16 @@ function Dashboard() {
               editable={false}
               overlap={false}
               showSecondaryTags={false}
-              effectifSeul
+              effectifSeul={!afficherPatients}
               ajoutPossible={peutAjouter}
               initialDate={savedDate}
               initialView={initialView}
               planningCycle={planningCycle}
               classeBarre="px-6 pb-4"
               filtresBarre={
-                <>
-                  <ToggleVerrouilles />
-                  <ToggleInternes />
-                </>
+                <OptionsAffichage
+                  options={['verrouilles', 'internes', 'patients']}
+                />
               }
               onViewChange={(view) =>
                 localStorage.setItem(VIEW_STORAGE_KEY, view)
