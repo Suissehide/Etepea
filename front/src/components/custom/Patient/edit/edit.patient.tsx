@@ -37,7 +37,7 @@ import { Button } from '../../../ui/button.tsx'
 import { FixedBar } from '../../../ui/fixedbar.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group.tsx'
 import { CategoryFields, visibleFields } from './categoryFields.patient.tsx'
-import { DetailsFields } from './details.patient.tsx'
+import { DetailsFields, ReferentNotesFields } from './details.patient.tsx'
 import {
   buildPatientDefaults,
   buildServiceFileDefaults,
@@ -357,6 +357,7 @@ export default function EditPatient({ patient }: PatientParam) {
       <fieldset disabled={!canWrite} className="contents">
         <Section show={selected === 'identity'}>
           <IdentityFields form={patientForm} />
+          {serviceFileReady && <ReferentNotesFields form={serviceFileForm} />}
         </Section>
         <Section show={selected === 'profile'}>
           {/* `patient` (pas `patientSnapshot`, qui ne sert qu'à figer les défauts du
