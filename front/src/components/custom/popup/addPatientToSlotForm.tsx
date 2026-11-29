@@ -68,11 +68,11 @@ const SEARCH_MODE_STORAGE_KEY = 'nouveau-rdv/mode'
 
 const readSearchMode = (): SearchMode => {
   try {
-    return localStorage.getItem(SEARCH_MODE_STORAGE_KEY) === 'pathway'
-      ? 'pathway'
-      : 'theme'
+    return localStorage.getItem(SEARCH_MODE_STORAGE_KEY) === 'theme'
+      ? 'theme'
+      : 'pathway'
   } catch {
-    return 'theme'
+    return 'pathway'
   }
 }
 
