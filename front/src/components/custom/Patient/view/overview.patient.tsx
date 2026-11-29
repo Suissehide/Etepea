@@ -25,6 +25,7 @@ import {
   type PathwayProgress,
   splitPatientSlots,
 } from '../../../../libs/slotAvailability.ts'
+import { subThematicOf } from '../../../../libs/utils.ts'
 import {
   usePatientMutations,
   usePatientPathwaysQuery,
@@ -70,6 +71,21 @@ function EtiquetteConflit({ conflits }: { conflits: string[] }) {
   )
 }
 
+// Thématique › sous-thématique en titre, sauf si les soignants l'occupent déjà.
+function libelles(slot: Slot, patientID?: string) {
+  const rdv = slot.appointments?.find((a) =>
+    a.appointmentPatients?.some((ap) => ap.patient.id === patientID),
+  )
+  const theme = [slot.slotTemplate?.thematic, subThematicOf(slot, rdv)]
+    .filter(Boolean)
+    .join(' › ')
+  const soignants = slot.slotTemplate?.soignants?.map((s) => s.name).join(', ')
+  return {
+    intitule: soignants || theme || 'Rendez-vous',
+    theme: soignants ? theme : '',
+  }
+}
+
 function ProchainRendezVous({
   slot,
   patientID,
@@ -86,10 +102,7 @@ function ProchainRendezVous({
   const { start, end } = getSlotDisplayRange(slot, patientID)
   const debut = dayjs.utc(start)
   const lieu = slot.slotTemplate?.location?.name
-  const soignants = slot.slotTemplate?.soignants
-  const intitule = soignants?.length
-    ? soignants.map((s) => s.name).join(', ')
-    : slot.slotTemplate?.thematic || 'Rendez-vous'
+  const { intitule, theme } = libelles(slot, patientID)
 
   return (
     <div className="flex items-center gap-5 px-5 py-4 rounded-[10px] border border-blue-200 bg-blue-50">
@@ -121,6 +134,7 @@ function ProchainRendezVous({
             style={{ backgroundColor: parcours?.couleur ?? HORS_PARCOURS }}
           />
           <span className="truncate">
+            {theme && `${theme} · `}
             {parcours?.nom ?? 'Hors parcours'}
             {lieu && ` · ${lieu}`}
           </span>
@@ -284,10 +298,7 @@ function AppointmentRow({
 }) {
   const { start, end } = getSlotDisplayRange(slot, patientID)
   const lieu = slot.slotTemplate?.location?.name
-  const soignants = slot.slotTemplate?.soignants
-  const intitule = soignants?.length
-    ? soignants.map((s) => s.name).join(', ')
-    : slot.slotTemplate?.thematic || 'Rendez-vous'
+  const { intitule, theme } = libelles(slot, patientID)
   const status = slot.appointments
     ?.flatMap((a) => a.appointmentPatients ?? [])
     .find((ap) => ap.patient.id === patientID)?.status
@@ -316,6 +327,7 @@ function AppointmentRow({
           )}
         </span>
         <span className="text-xs text-text-light truncate">
+          {theme && `${theme} · `}
           {parcours?.nom ?? 'Hors parcours'}
         </span>
       </span>

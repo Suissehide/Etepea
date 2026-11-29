@@ -36,7 +36,12 @@ import {
   getSlotTranches,
   isSlotVisible,
 } from '@/libs/slotAvailability.ts'
-import { buildCalendarEventsFromSlots, containsKeyword } from '@/libs/utils.ts'
+import {
+  buildCalendarEventsFromSlots,
+  containsKeyword,
+  filterSlotsByLocations,
+  filterSlotsByPathwayTemplates,
+} from '@/libs/utils.ts'
 import { useAppointmentMutations } from '@/queries/useAppointment.ts'
 import { useLocationQueries } from '@/queries/useLocation.ts'
 import { usePathwayTemplateQueries } from '@/queries/usePathwayTemplate.ts'
@@ -89,27 +94,6 @@ function filterSlotsBySoignants(
       ids.some((id) => soignantIDs.includes(id)) ||
       (sansSoignant && !ids.some((id) => visibleIDs.includes(id)))
     )
-  })
-}
-
-function filterSlotsByPathwayTemplates(slots: Slot[], templateIDs: string[]) {
-  if (templateIDs.length === 0) {
-    return []
-  }
-  return slots.filter((slot) => {
-    const templateID =
-      slot.pathway?.template?.id ??
-      slot.pathway?.pathwayTemplateID ??
-      NO_PATHWAY_KEY
-    return templateIDs.includes(templateID)
-  })
-}
-
-function filterSlotsByLocations(slots: Slot[], locationIDs: string[]) {
-  return slots.filter((slot) => {
-    const locationID =
-      slot.slotTemplate?.location?.id ?? slot.slotTemplate?.locationID
-    return !!locationID && locationIDs.includes(locationID)
   })
 }
 

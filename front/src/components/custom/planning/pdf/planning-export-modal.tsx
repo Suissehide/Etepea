@@ -9,6 +9,7 @@ import {
   Clock,
   Download,
   FileDown,
+  Lock,
   type LucideIcon,
   Minus,
   Plus,
@@ -139,6 +140,7 @@ export default function PlanningExportModal({
   const [excludedSoignantIds, setExcludedSoignantIds] = useState<Set<string>>(
     () => new Set(initialExcludedSoignantIds),
   )
+  const [showLocked, setShowLocked] = useState(false)
 
   const { pathwayTemplates } = usePathwayTemplateQueries()
   const { soignants } = useSoignantQueries()
@@ -237,10 +239,12 @@ export default function PlanningExportModal({
 
   const selectedSlots = useMemo(
     () =>
-      (slots ?? []).filter((slot) =>
-        isSlotExported(slot, excludedPathwayIds, excludedSoignantIds),
+      (slots ?? []).filter(
+        (slot) =>
+          (showLocked || !slot.locked) &&
+          isSlotExported(slot, excludedPathwayIds, excludedSoignantIds),
       ),
-    [slots, excludedPathwayIds, excludedSoignantIds],
+    [slots, excludedPathwayIds, excludedSoignantIds, showLocked],
   )
 
   const forbiddenWeekStarts = useMemo(
@@ -633,6 +637,15 @@ export default function PlanningExportModal({
                     )
                   }
                 />
+                <Button
+                  variant={showLocked ? 'default' : 'outline'}
+                  className="h-10 justify-start rounded-lg font-normal"
+                  aria-pressed={showLocked}
+                  onClick={() => setShowLocked(!showLocked)}
+                >
+                  <Lock className="size-4" />
+                  Afficher verrouillés
+                </Button>
                 <span className="text-xs leading-normal text-text-light">
                   Un créneau est exporté s’il appartient à un parcours coché{' '}
                   <b className="text-text-dark">et</b> a au moins un soignant

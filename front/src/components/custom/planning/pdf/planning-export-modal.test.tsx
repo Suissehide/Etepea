@@ -19,6 +19,7 @@ dayjs.extend(utc)
 dayjs.extend(isoWeek)
 dayjs.locale('fr')
 
+const rangeSlots = vi.hoisted(() => ({ current: [] as unknown[] }))
 const cycle = vi.hoisted(() => ({
   current: null as null | { startOfWeek: string; weekCount: number },
 }))
@@ -33,7 +34,10 @@ vi.mock('@react-pdf/renderer', () => ({
 }))
 vi.mock('./planning-weeks.pdf.tsx', () => ({ default: () => null }))
 vi.mock('../../../../queries/useSlot.ts', () => ({
-  useSlotsInRangeQuery: () => ({ slots: [], isFetching: false }),
+  useSlotsInRangeQuery: () => ({
+    slots: rangeSlots.current,
+    isFetching: false,
+  }),
 }))
 vi.mock('../../../../queries/useForbiddenWeek.ts', () => ({
   useForbiddenWeekQueries: () => ({ forbiddenWeeks: [] }),
@@ -192,6 +196,25 @@ describe('PlanningExportModal', () => {
     await user.keyboard('{Escape}')
     expect(screen.getByText('APA, Kiné1')).toBeInTheDocument()
     expect(screen.getByText(/Soignants : APA, Kiné1/)).toBeInTheDocument()
+  })
+
+  it('masque les créneaux verrouillés tant qu’on ne les affiche pas', async () => {
+    const user = userEvent.setup()
+    const at = (locked: boolean) => ({
+      startDate: '2026-11-03T08:00:00.000Z',
+      locked,
+      pathway: { template: { id: 'ic' } },
+      slotTemplate: { soignants: [] },
+    })
+    rangeSlots.current = [at(false), at(true)]
+    renderModal()
+    expect(screen.getByText(/1 créneau\b/)).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Afficher verrouillés' }),
+    )
+    expect(screen.getByText(/2 créneaux/)).toBeInTheDocument()
+    rangeSlots.current = []
   })
 
   it('désactive le téléchargement sans parcours', async () => {

@@ -3,6 +3,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { twMerge } from 'tailwind-merge'
 
 import type { CalendarEvent } from '../components/custom/Calendar/calendar.tsx'
+import { NO_PATHWAY_KEY } from '../components/custom/planning/pathwayFilter.tsx'
 import { NO_SOIGNANT_KEY } from '../constants/soignant.constant.ts'
 import type { Appointment } from '../types/appointment.ts'
 import type { AppointmentPatient } from '../types/appointmentPatient.ts'
@@ -159,7 +160,7 @@ const closedReason = (slot: Slot): DaySlotRow['closed'] => {
   return slot.locked ? 'locked' : undefined
 }
 
-const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
+export const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
   appointment?.thematic &&
   appointment.thematicId !== slot.slotTemplate?.thematicId
     ? appointment.thematic
@@ -474,4 +475,28 @@ export const groupDaySlotRowsBySoignant = (
     result.push({ soignant: null, rows: withoutSoignant })
   }
   return result
+}
+
+export function filterSlotsByPathwayTemplates(
+  slots: Slot[],
+  templateIDs: string[],
+) {
+  if (templateIDs.length === 0) {
+    return []
+  }
+  return slots.filter((slot) => {
+    const templateID =
+      slot.pathway?.template?.id ??
+      slot.pathway?.pathwayTemplateID ??
+      NO_PATHWAY_KEY
+    return templateIDs.includes(templateID)
+  })
+}
+
+export function filterSlotsByLocations(slots: Slot[], locationIDs: string[]) {
+  return slots.filter((slot) => {
+    const locationID =
+      slot.slotTemplate?.location?.id ?? slot.slotTemplate?.locationID
+    return !!locationID && locationIDs.includes(locationID)
+  })
 }

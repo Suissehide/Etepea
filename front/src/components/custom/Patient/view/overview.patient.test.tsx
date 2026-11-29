@@ -44,9 +44,17 @@ type FauxCreneau = {
   heure: string
   fin: string
   status?: string
+  sousThematique?: string
 }
 
-const creneau = ({ pathwayID, decalage, heure, fin, status }: FauxCreneau) => ({
+const creneau = ({
+  pathwayID,
+  decalage,
+  heure,
+  fin,
+  status,
+  sousThematique,
+}: FauxCreneau) => ({
   id: `slot-${decalage}-${heure}`,
   startDate: `${jour(decalage)}T${heure}:00.000Z`,
   endDate: `${jour(decalage)}T${fin}:00.000Z`,
@@ -55,6 +63,7 @@ const creneau = ({ pathwayID, decalage, heure, fin, status }: FauxCreneau) => ({
   slotTemplate: {
     isIndividual: false,
     thematic: 'Rééducation',
+    thematicId: 'th-reeduc',
     color: '#20b2aa',
     location: { id: 'l1', name: 'Salle 1' },
     soignants: [{ id: 'so1', name: 'Kiné1' }],
@@ -64,6 +73,8 @@ const creneau = ({ pathwayID, decalage, heure, fin, status }: FauxCreneau) => ({
       id: `apt-${decalage}-${heure}`,
       startDate: `${jour(decalage)}T${heure}:00.000Z`,
       endDate: `${jour(decalage)}T${fin}:00.000Z`,
+      thematic: sousThematique ?? 'Rééducation',
+      thematicId: sousThematique ? 'th-sous' : 'th-reeduc',
       appointmentPatients: [{ patient: { id: 'p1' }, status }],
     },
   ],
@@ -72,7 +83,13 @@ const creneau = ({ pathwayID, decalage, heure, fin, status }: FauxCreneau) => ({
 // Quatre journées à venir (une de plus que les trois montrées d'emblée) et une passée, notée
 // présente.
 const CRENEAUX = [
-  creneau({ pathwayID: 'ri', decalage: 1, heure: '09:00', fin: '10:00' }),
+  creneau({
+    pathwayID: 'ri',
+    decalage: 1,
+    heure: '09:00',
+    fin: '10:00',
+    sousThematique: 'Marche',
+  }),
   creneau({ pathwayID: 'ri', decalage: 3, heure: '10:00', fin: '11:00' }),
   creneau({ pathwayID: 'ri', decalage: 5, heure: '11:00', fin: '12:00' }),
   creneau({ pathwayID: 'ri', decalage: 8, heure: '14:00', fin: '15:00' }),
@@ -178,7 +195,11 @@ describe('prochain rendez-vous', () => {
     expect(bloc).toHaveTextContent('Prochain rendez-vous · demain')
     expect(screen.getByText(/09:00 – 10:00 · Kiné1/)).toBeInTheDocument()
     // Le nom du parcours remplace l'étiquette colorée pleine de l'ancien écran.
-    expect(screen.getByText('RI · Salle 1')).toBeInTheDocument()
+    expect(
+      screen.getAllByText('Rééducation › Marche · RI · Salle 1')[0],
+    ).toBeInTheDocument()
+    // Sous-thématique identique à la thématique : non répétée.
+    expect(screen.getAllByText('Rééducation · RI').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: /Ouvrir/ })).toBeInTheDocument()
   })
 
@@ -238,7 +259,13 @@ describe('rendez-vous groupés par jour', () => {
 
   it('distingue un onglet vide d’un onglet plein', async () => {
     monter([
-      creneau({ pathwayID: 'ri', decalage: 1, heure: '09:00', fin: '10:00' }),
+      creneau({
+        pathwayID: 'ri',
+        decalage: 1,
+        heure: '09:00',
+        fin: '10:00',
+        sousThematique: 'Marche',
+      }),
     ])
 
     await screen.findByRole('tab', { name: 'À venir · 1' })
