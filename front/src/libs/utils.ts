@@ -443,16 +443,27 @@ export const generateDurationOptions = (
 // Agenda : un tableau par soignant (un créneau partagé apparaît dans chacun), limité
 // aux soignants cochés s'il y en a. Un soignant inactif (MDS-76) ou masqué compte comme absent :
 // ses créneaux vont dans « Sans soignant », affiché sans sélection ou s'il est coché.
+// `garder` : ligne affichée quelle que soit la sélection (rendez-vous visé par un lien).
 export const groupDaySlotRowsBySoignant = (
   rows: DaySlotRow[],
-  selectedSoignantIDs: string[],
+  selection: string[],
   soignants: Soignant[],
+  garder?: (row: DaySlotRow) => boolean,
 ) => {
   const hiddenIDs = new Set(
     soignants.filter((s) => s.inactive || s.hidden).map((s) => s.id),
   )
   const visibles = (row: DaySlotRow) =>
     row.soignants.filter((s) => !hiddenIDs.has(s.id))
+  const cible = garder ? rows.find(garder) : undefined
+  const soignantsCible = cible ? visibles(cible).map((s) => s.id) : []
+  const selectedSoignantIDs =
+    cible && selection.length > 0
+      ? [
+          ...selection,
+          ...(soignantsCible.length > 0 ? soignantsCible : [NO_SOIGNANT_KEY]),
+        ]
+      : selection
   const bySoignant = new Map(rows.flatMap(visibles).map((s) => [s.id, s]))
   const result: { soignant: Soignant | null; rows: DaySlotRow[] }[] = [
     ...bySoignant.values(),

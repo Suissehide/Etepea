@@ -230,14 +230,16 @@ function Agenda() {
         row.patients.some((p) => p.appointmentId === rdv)),
     [rdv],
   )
-  const groups = useMemo(() => {
-    const soignantsCible = rows.find(estCible)?.soignants ?? []
-    const selection =
-      mode === 'soignant' && selectedSoignantIDs.length > 0
-        ? [...selectedSoignantIDs, ...soignantsCible.map((s) => s.id)]
-        : []
-    return groupDaySlotRowsBySoignant(rows, selection, allSoignants ?? [])
-  }, [rows, estCible, mode, selectedSoignantIDs, allSoignants])
+  const groups = useMemo(
+    () =>
+      groupDaySlotRowsBySoignant(
+        rows,
+        mode === 'soignant' ? selectedSoignantIDs : [],
+        allSoignants ?? [],
+        estCible,
+      ),
+    [rows, estCible, mode, selectedSoignantIDs, allSoignants],
+  )
 
   const cibleAffichee = groups.some((g) => g.rows.some(estCible))
   // Les lignes virtualisées n'existent qu'après leur mesure : on attend que la cible soit posée.

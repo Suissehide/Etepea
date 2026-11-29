@@ -252,6 +252,40 @@ describe('groupDaySlotRowsBySoignant', () => {
     ])
   })
 
+  it('la ligne à garder reste affichée malgré la sélection', () => {
+    const garder = (id: string) => (r: { id: string }) => r.id === id
+    expect(
+      ids(
+        groupDaySlotRowsBySoignant(
+          rows,
+          ['kine'],
+          [kine, diet],
+          garder('personne'),
+        ),
+      ),
+    ).toEqual([
+      ['kine', ['kine', 'partage']],
+      [null, ['diet', 'personne']],
+    ])
+    const visible = { ...diet, inactive: false }
+    expect(
+      ids(
+        groupDaySlotRowsBySoignant(
+          rows,
+          ['kine'],
+          [kine, visible],
+          garder('diet'),
+        ),
+      ),
+    ).toEqual([
+      ['diet', ['diet', 'partage']],
+      ['kine', ['kine', 'partage']],
+    ])
+    expect(
+      ids(groupDaySlotRowsBySoignant(rows, [], [kine, diet], garder('diet'))),
+    ).toEqual(ids(groupDaySlotRowsBySoignant(rows, [], [kine, diet])))
+  })
+
   it('sans drapeau, chaque soignant garde son tableau', () => {
     const visible = { ...diet, inactive: false }
     expect(ids(groupDaySlotRowsBySoignant(rows, [], [kine, visible]))).toEqual([
