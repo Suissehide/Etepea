@@ -21,6 +21,8 @@ import AddPatientForm from '@/components/custom/popup/addPatientForm.tsx'
 import AddPatientToSlotForm from '@/components/custom/popup/addPatientToSlotForm.tsx'
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
 import ToggleVerrouilles, {
+  ToggleInternes,
+  useAfficherInternes,
   useAfficherVerrouilles,
 } from '@/components/custom/toggleVerrouilles.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
@@ -212,6 +214,7 @@ function Dashboard() {
   const [slotSoignants, setSlotSoignants] = useState<Soignant[]>([])
   const calendarUnselectRef = useRef<(() => void) | null>(null)
   const afficherVerrouilles = useAfficherVerrouilles((state) => state.afficher)
+  const afficherInternes = useAfficherInternes((state) => state.afficher)
   const [exportOpen, setExportOpen] = useState(false)
   const canExportPdf = useCan('pdf:export')
   const peutAjouterDashboard = useCan('dashboard:write')
@@ -249,16 +252,23 @@ function Dashboard() {
       const visible = slots.filter(
         (slot) =>
           isSlotVisible(slot) &&
-          !slot.slotTemplate?.internal &&
+          (afficherInternes || !slot.slotTemplate?.internal) &&
           (afficherVerrouilles || !slot.locked),
       )
-      const filtered = {
+      const selection = {
         soignant: () =>
           filterSlotsBySoignants(visible, selectedIDs, visibleSoignantIDs),
         pathway: () =>
           filterSlotsByPathwayTemplates(visible, selectedPathwayTemplateIDs),
         location: () => filterSlotsByLocations(visible, selectedLocationIDs),
       }[mode]()
+      const filtered = selection.filter((s) => !s.slotTemplate?.internal)
+      // Interne : simple bloc, sans « + » ni places libres.
+      const internes = buildCalendarEventsFromSlots(
+        selection.filter((s) => s.slotTemplate?.internal),
+        [],
+        conflictLabels,
+      )
 
       // Individuel : pré-découpé en tranches de la durée de sa thématique.
       const durations = new Map(thematics?.map((t) => [t.id, t.duration]))
@@ -284,7 +294,7 @@ function Dashboard() {
       })
 
       setEvents(
-        [...slotEvents].sort(
+        [...slotEvents, ...internes].sort(
           (a, b) => dayjs(a.start).valueOf() - dayjs(b.start).valueOf(),
         ),
       )
@@ -298,6 +308,7 @@ function Dashboard() {
     selectedLocationIDs,
     conflictLabels,
     afficherVerrouilles,
+    afficherInternes,
     thematics,
   ])
 
@@ -325,6 +336,7 @@ function Dashboard() {
     }
     if (
       !peutAjouter ||
+      !containsKeyword(event.extendedProps?.states ?? [], ['fillable']) ||
       event.extendedProps?.locked ||
       event.extendedProps?.archived
     ) {
@@ -458,7 +470,12 @@ function Dashboard() {
               initialView={initialView}
               planningCycle={planningCycle}
               classeBarre="px-6 pb-4"
-              filtresBarre={<ToggleVerrouilles />}
+              filtresBarre={
+                <>
+                  <ToggleVerrouilles />
+                  <ToggleInternes />
+                </>
+              }
               onViewChange={(view) =>
                 localStorage.setItem(VIEW_STORAGE_KEY, view)
               }
