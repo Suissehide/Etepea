@@ -44,9 +44,14 @@ export type PatientWithTags = Patient & {
   pathwayTagColors?: Record<string, string>
   // Paires de rendez-vous à venir qui se chevauchent.
   appointmentConflicts?: number
-  // Début du prochain rendez-vous à venir.
-  nextAppointment?: string | null
-  nextAppointmentId?: string | null
+  // Prochain rendez-vous à venir, couleur du parcours associé.
+  nextAppointment?: {
+    id: string
+    startDate: string
+    thematic: string | null
+    location: string | null
+    color: string | null
+  } | null
   // Valeurs des champs configurables du sous-dossier du service courant (texte long exclu).
   data?: FieldValues
   clinicalData?: FieldValues

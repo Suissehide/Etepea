@@ -11,9 +11,14 @@ export type PatientWithTagsEntityRepo = Patient & {
   pathwayTagColors?: Record<string, string>
   // Rendez-vous à venir qui se chevauchent ; seule `findAllWithTags` le pose.
   appointmentConflicts?: number
-  // Début du prochain rendez-vous à venir ; seule `findAllWithTags` le pose.
-  nextAppointment?: Date | null
-  nextAppointmentId?: string | null
+  // Prochain rendez-vous à venir ; seule `findAllWithTags` le pose.
+  nextAppointment?: {
+    id: string
+    startDate: Date
+    thematic: string | null
+    location: string | null
+    color: string | null
+  } | null
   enrollmentIssues: EnrollmentIssueEntityRepo[]
   // Date d'entree dans le service courant : vit sur PatientServiceFile, mais
   // `findAllWithTags` joint deja le sous-dossier filtre sur le service (comme pour

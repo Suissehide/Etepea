@@ -120,9 +120,17 @@ class PatientRepository implements PatientRepositoryInterface {
                 id: true,
                 startDate: true,
                 endDate: true,
+                thematic: { select: { name: true } },
                 slot: {
                   select: {
                     archivedAt: true,
+                    slotTemplate: {
+                      select: {
+                        thematic: { select: { name: true } },
+                        location: { select: { name: true } },
+                        template: { select: { color: true } },
+                      },
+                    },
                     pathway: {
                       select: {
                         id: true,
@@ -178,8 +186,21 @@ class PatientRepository implements PatientRepositoryInterface {
         return {
           ...patient,
           appointmentConflicts: countOverlaps(upcoming),
-          nextAppointment: next?.startDate ?? null,
-          nextAppointmentId: next?.id ?? null,
+          nextAppointment: next
+            ? {
+                id: next.id,
+                startDate: next.startDate,
+                thematic:
+                  next.thematic?.name ??
+                  next.slot?.slotTemplate.thematic?.name ??
+                  null,
+                location: next.slot?.slotTemplate.location?.name ?? null,
+                color:
+                  next.slot?.pathway?.template?.color ??
+                  next.slot?.slotTemplate.template?.color ??
+                  null,
+              }
+            : null,
           pathwayTemplateTags: tags.map((t) => t.mainTag),
           pathwayTagColors: Object.fromEntries(
             tags.map((t) => [t.mainTag, t.color]),

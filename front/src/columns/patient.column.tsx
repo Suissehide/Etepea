@@ -85,44 +85,59 @@ export const libelleJour = (rdv: Dayjs, aujourdhui = dayjs()) => {
 }
 
 export function CelluleProchainRdv({
-  date,
-  appointmentId,
+  rdv: prochain,
 }: {
-  date: string
-  appointmentId?: string
+  rdv: NonNullable<PatientWithTags['nextAppointment']>
 }) {
   const { establishmentId, serviceId } = useParams({ strict: false })
-  const rdv = dayjs.utc(date)
+  const rdv = dayjs.utc(prochain.startDate)
   const jour = libelleJour(rdv)
+  const lieu = [prochain.thematic, prochain.location].filter(Boolean).join(', ')
   const contenu = (
     <>
-      <span
-        className={
-          jour === "Aujourd'hui" ? 'font-medium text-primary' : 'font-medium'
-        }
-      >
-        {jour}
+      <span className="flex items-center gap-2">
+        <span
+          className={
+            jour === "Aujourd'hui" ? 'font-medium text-primary' : 'font-medium'
+          }
+        >
+          {jour}
+        </span>
+        <span className="tabular-nums text-muted-foreground">
+          {rdv.format('HH:mm')}
+        </span>
+        <ArrowUpRight className="h-3 w-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
       </span>
-      <span className="tabular-nums text-muted-foreground">
-        {rdv.format('HH:mm')}
-      </span>
+      {lieu && (
+        <span className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+          {prochain.color && (
+            <span
+              aria-hidden
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: prochain.color }}
+            />
+          )}
+          <span className="truncate">{lieu}</span>
+        </span>
+      )}
     </>
   )
+  const classe =
+    'group -mx-1.5 flex min-w-0 flex-col rounded-md px-1.5 py-0.5 leading-5'
   if (!establishmentId || !serviceId) {
-    return <span className="inline-flex gap-2">{contenu}</span>
+    return <span className={classe}>{contenu}</span>
   }
   return (
     <Link
       to="/e/$establishmentId/s/$serviceId/agenda"
       params={{ establishmentId, serviceId }}
-      search={{ date: rdv.format('YYYY-MM-DD'), rdv: appointmentId }}
+      search={{ date: rdv.format('YYYY-MM-DD'), rdv: prochain.id }}
       // La ligne entière ouvre la fiche du patient (`onRowClick`).
       onClick={(event) => event.stopPropagation()}
-      title={`Ouvrir l'agenda du ${rdv.format('dddd D MMMM')}`}
-      className="group -mx-1.5 inline-flex items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      title={`Ouvrir l'agenda du ${rdv.format('dddd D MMMM')}${lieu ? `, ${lieu}` : ''}`}
+      className={`${classe} hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
     >
       {contenu}
-      <ArrowUpRight className="h-3 w-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
     </Link>
   )
 }
@@ -269,18 +284,14 @@ export const getPatientColumns = ({
     columnHelper.accessor('firstName', {
       header: 'Prénom',
     }),
-    columnHelper.accessor((row) => row.nextAppointment ?? undefined, {
+    columnHelper.accessor((row) => row.nextAppointment?.startDate, {
       id: 'nextAppointment',
       header: 'Prochain RDV',
+      size: 240,
       sortUndefined: 'last',
-      cell: ({ getValue, row }) => {
-        const value = getValue()
-        return value ? (
-          <CelluleProchainRdv
-            date={value}
-            appointmentId={row.original.nextAppointmentId ?? undefined}
-          />
-        ) : null
+      cell: ({ row }) => {
+        const prochain = row.original.nextAppointment
+        return prochain ? <CelluleProchainRdv rdv={prochain} /> : null
       },
     }),
     columnHelper.accessor('pathwayTemplateTags', {
