@@ -54,7 +54,10 @@ import {
   patientServiceFileFormOpts,
 } from '../Patient/edit/form.patient.ts'
 import { IdentiteFields } from '../Patient/edit/identite.patient.tsx'
-import { IdentityFields } from '../Patient/edit/identity.patient.tsx'
+import {
+  ContactFields,
+  IdentityFields,
+} from '../Patient/edit/identity.patient.tsx'
 import { PathwaySelector, usePathwaySelector } from '../pathwaySelector.tsx'
 
 interface AddPatientFormProps {
@@ -349,6 +352,8 @@ function AddPatientContent({ close }: { close: () => void }) {
                   </em>
                 )}
               </div>
+
+              <ContactFields form={form} />
 
               <ReferentNotesFields form={serviceFileForm} />
             </>

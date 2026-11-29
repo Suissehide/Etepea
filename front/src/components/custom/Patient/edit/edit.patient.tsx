@@ -40,7 +40,7 @@ import {
   patientServiceFileFormOpts,
 } from './form.patient.ts'
 import { IdentiteFields } from './identite.patient.tsx'
-import { IdentityFields } from './identity.patient.tsx'
+import { ContactFields, IdentityFields } from './identity.patient.tsx'
 
 type PatientParam = {
   patient?: Patient
@@ -326,6 +326,7 @@ export default function EditPatient({ patient }: PatientParam) {
       <fieldset disabled={!canWrite} className="contents">
         <Section show={selected === 'identity'}>
           <IdentityFields form={patientForm} />
+          <ContactFields form={patientForm} />
           {serviceFileReady && <ReferentNotesFields form={serviceFileForm} />}
         </Section>
         <Section show={selected === 'profile'}>
