@@ -209,18 +209,15 @@ export const getPatientColumns = ({
     columnHelper.accessor('firstName', {
       header: 'Prénom',
     }),
-    // `entryDate` a quitté `Patient` pour le sous-dossier de service (`PatientServiceFile`,
-    // `types/patientServiceFile.ts`), mais `GET /patient/with-tags`
-    // joint déjà ce sous-dossier filtré sur le service courant et l'aplatit sur la ligne (back)
-    // : la colonne se lit donc sur `PatientWithTags.entryDate`, comme avant.
-    columnHelper.accessor(
-      (row) =>
-        row.entryDate ? dayjs.utc(row.entryDate).format('DD/MM/YYYY') : '',
-      {
-        id: 'entryDate',
-        header: "Date d'entrée",
+    columnHelper.accessor((row) => row.nextAppointment ?? undefined, {
+      id: 'nextAppointment',
+      header: 'Prochain RDV',
+      sortUndefined: 'last',
+      cell: ({ getValue }) => {
+        const value = getValue()
+        return value ? dayjs.utc(value).format('DD/MM/YYYY HH:mm') : null
       },
-    ),
+    }),
     columnHelper.accessor('pathwayTemplateTags', {
       id: 'pathwayTemplateTags',
       header: 'Parcours',
