@@ -94,6 +94,37 @@ const getNewAppointmentProps = (row: DaySlotRow | null, slot?: Slot) => {
   }
 }
 
+// Les lignes virtualisées n'existent qu'après leur mesure : on attend que la cible soit posée.
+const slotDuRdv = (slots: Slot[] | undefined, rdv: string | undefined) =>
+  rdv
+    ? slots?.find((slot) => slot.appointments.some((a) => a.id === rdv))
+    : undefined
+
+const ligneDuRdv = (rdv: string | undefined) => (row: DaySlotRow) =>
+  !!rdv &&
+  (row.appointmentId === rdv ||
+    row.patients.some((p) => p.appointmentId === rdv))
+
+const useDefilerVersCible = (cibleAffichee: string | null | undefined) => {
+  useEffect(() => {
+    if (!cibleAffichee) {
+      return
+    }
+    let essais = 30
+    let frame = 0
+    const viser = () => {
+      const ligne = document.querySelector('tr[data-cible]')
+      if (ligne) {
+        ligne.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      } else if (essais-- > 0) {
+        frame = requestAnimationFrame(viser)
+      }
+    }
+    frame = requestAnimationFrame(viser)
+    return () => cancelAnimationFrame(frame)
+  }, [cibleAffichee])
+}
+
 function Agenda() {
   const { date, rdv } = Route.useSearch()
   const [selectedDay, setSelectedDay] = useState(() => {
@@ -189,9 +220,7 @@ function Agenda() {
   const selectedLocationIDs = useDashboardFilterStore(
     (state) => state.selectedLocationIDs,
   )
-  const slotCible = rdv
-    ? slots?.find((slot) => slot.appointments.some((a) => a.id === rdv))
-    : undefined
+  const slotCible = slotDuRdv(slots, rdv)
   const rows = useMemo(() => {
     const visible = (slots ?? []).filter(
       (slot) =>
@@ -223,13 +252,7 @@ function Agenda() {
     selectedLocationIDs,
   ])
 
-  const estCible = useCallback(
-    (row: DaySlotRow) =>
-      !!rdv &&
-      (row.appointmentId === rdv ||
-        row.patients.some((p) => p.appointmentId === rdv)),
-    [rdv],
-  )
+  const estCible = useMemo(() => ligneDuRdv(rdv), [rdv])
   const groups = useMemo(
     () =>
       groupDaySlotRowsBySoignant(
@@ -241,25 +264,8 @@ function Agenda() {
     [rows, estCible, mode, selectedSoignantIDs, allSoignants],
   )
 
-  const cibleAffichee = groups.some((g) => g.rows.some(estCible))
-  // Les lignes virtualisées n'existent qu'après leur mesure : on attend que la cible soit posée.
-  useEffect(() => {
-    if (!cibleAffichee) {
-      return
-    }
-    let essais = 30
-    let frame = 0
-    const viser = () => {
-      const ligne = document.querySelector('tr[data-cible]')
-      if (ligne) {
-        ligne.scrollIntoView({ block: 'center', behavior: 'smooth' })
-      } else if (essais-- > 0) {
-        frame = requestAnimationFrame(viser)
-      }
-    }
-    frame = requestAnimationFrame(viser)
-    return () => cancelAnimationFrame(frame)
-  }, [cibleAffichee])
+  const cibleAffichee = groups.some((g) => g.rows.some(estCible)) ? rdv : null
+  useDefilerVersCible(cibleAffichee)
 
   const addPatientTarget =
     rows
@@ -297,10 +303,7 @@ function Agenda() {
       components={['dashboardFilter']}
       quickActions={[
         <AddPatientForm key="add-patient" />,
-        <AddPatientToSlotForm
-          key="add-patient-to-slot"
-          onBooked={handleDayChange}
-        />,
+        <AddPatientToSlotForm key="add-patient-to-slot" />,
       ]}
     >
       <div className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-4">

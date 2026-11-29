@@ -40,7 +40,6 @@ import { usePatientQueries } from '../../../queries/usePatient.tsx'
 import { useSlotsInRangeQuery } from '../../../queries/useSlot.ts'
 import { useThematicQueries } from '../../../queries/useThematic.ts'
 import { useAuthStore } from '../../../store/useAuthStore.ts'
-import { useSoignantStore } from '../../../store/useSoignantStore.ts'
 import type { Appointment } from '../../../types/appointment.ts'
 import type { Slot } from '../../../types/slot.ts'
 import { Button } from '../../ui/button.tsx'
@@ -102,8 +101,6 @@ interface AddPatientToSlotFormProps {
   trigger?: React.ReactNode
   /** Patient présélectionné, depuis sa fiche. */
   patientID?: string
-  /** Jour du rendez-vous créé, pour suivre la page vers cette date. */
-  onBooked?: (day: Dayjs) => void
 }
 
 /**
@@ -968,7 +965,6 @@ const SearchSlotList = ({
 function AddPatientToSlotForm({
   trigger,
   patientID,
-  onBooked,
 }: AddPatientToSlotFormProps) {
   const [open, setOpen] = useState(false)
   const canCreate = useCan('appointment:create')
@@ -998,7 +994,6 @@ function AddPatientToSlotForm({
         {open && (
           <AddPatientToSlotContent
             initialPatientID={patientID}
-            onBooked={onBooked}
             onClose={() => setOpen(false)}
           />
         )}
@@ -1009,7 +1004,6 @@ function AddPatientToSlotForm({
 
 interface AddPatientToSlotContentProps {
   initialPatientID?: string
-  onBooked?: (day: Dayjs) => void
   onClose: () => void
 }
 
@@ -1058,7 +1052,6 @@ function useResizableTranche(
 
 function AddPatientToSlotContent({
   initialPatientID,
-  onBooked,
   onClose,
 }: AddPatientToSlotContentProps) {
   // État d'interface : la navigation de l'assistant, le créneau retenu et le
@@ -1286,30 +1279,17 @@ function AddPatientToSlotContent({
     }
     const transmissionNotes = value.note.trim() || undefined
 
-    const booked = () => {
+    // L'agenda montre le rendez-vous visé (`rdv`) malgré ses filtres, surligné et à l'écran.
+    const booked = (appointmentId: string) => {
       const day = dayjs.utc(selected.slot.startDate).startOf('day')
-      // Le filtre de soignants de l'agenda masquerait le rendez-vous : on y ajoute ceux du créneau.
-      const { selectedSoignantIDs, selectAllSoignants } =
-        useSoignantStore.getState()
-      if (selectedSoignantIDs.length > 0) {
-        const slotSoignantIDs =
-          selected.slot.slotTemplate?.soignants?.map((s) => s.id) ?? []
-        selectAllSoignants([
-          ...new Set([...selectedSoignantIDs, ...slotSoignantIDs]),
-        ])
-      }
       onClose()
-      if (onBooked) {
-        onBooked(day)
-        return
-      }
       const { establishmentId, serviceId } =
         useAuthStore.getState().context ?? {}
       if (establishmentId && serviceId) {
         navigate({
           to: '/e/$establishmentId/s/$serviceId/agenda',
           params: { establishmentId, serviceId },
-          search: { date: day.format('YYYY-MM-DD') },
+          search: { date: day.format('YYYY-MM-DD'), rdv: appointmentId },
         })
       }
     }
@@ -1329,7 +1309,7 @@ function AddPatientToSlotContent({
       updateAppointment.mutate(
         buildJoinPayload(target, value.patientID, transmissionNotes),
         {
-          onSuccess: booked,
+          onSuccess: () => booked(target.id),
         },
       )
       return
@@ -1352,7 +1332,7 @@ function AddPatientToSlotContent({
         patientIDs: [value.patientID],
         transmissionNotes,
       },
-      { onSuccess: booked },
+      { onSuccess: (appointment) => booked(appointment.id) },
     )
   }
 
