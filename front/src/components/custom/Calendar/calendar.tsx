@@ -181,6 +181,8 @@ interface CalendarProps {
   showSecondaryTags?: boolean
   /** Créneaux collectifs : le seul effectif inscrits/capacité, sans les noms. */
   effectifSeul?: boolean
+  /** Avec effectifSeul : les noms des patients restent affichés. */
+  patients?: boolean
   /** Faux : pas de « + » sur les créneaux collectifs vides. */
   ajoutPossible?: boolean
   unselectRef?: React.MutableRefObject<(() => void) | null>
@@ -220,6 +222,7 @@ function Calendar({
   onToggleSelect,
   showSecondaryTags = true,
   effectifSeul = false,
+  patients = false,
   ajoutPossible = true,
   unselectRef,
   weekAnchorDate,
@@ -434,6 +437,7 @@ function Calendar({
         onToggleSelect={onToggleSelect}
         showSecondaryTags={showSecondaryTags}
         effectifSeul={effectifSeul}
+        patients={patients}
         ajoutPossible={ajoutPossible}
         onPickTranche={handleClickEvent}
       />

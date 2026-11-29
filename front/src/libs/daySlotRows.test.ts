@@ -176,6 +176,35 @@ describe('buildDaySlotRows, créneau individuel', () => {
       ['free', '15:30', '16:30', true],
     ])
   })
+
+  it('interne : ni tranches ni inscription possible', () => {
+    const at = (h: string) => `2026-03-02T${h}:00.000Z`
+    const internal = (isIndividual: boolean) => ({
+      soignants: [],
+      isIndividual,
+      thematicId: 't',
+      internal: true,
+    })
+    const rows = buildDaySlotRows(
+      [
+        slot('ind', at('13:30'), {
+          endDate: at('16:30'),
+          slotTemplate: internal(true),
+        } as unknown as Partial<Slot>),
+        slot('coll', at('17:00'), {
+          endDate: at('18:00'),
+          slotTemplate: internal(false),
+        } as unknown as Partial<Slot>),
+      ],
+      dayjs.utc('2026-03-02'),
+      [{ id: 't', duration: 60 }],
+    )
+
+    expect(rows.map((r) => [r.id, r.canBook, r.subRows])).toEqual([
+      ['ind', false, undefined],
+      ['coll', false, undefined],
+    ])
+  })
 })
 
 describe('groupDaySlotRowsBySoignant', () => {
@@ -221,6 +250,40 @@ describe('groupDaySlotRowsBySoignant', () => {
       ['kine', ['kine', 'partage']],
       [null, ['diet', 'personne']],
     ])
+  })
+
+  it('la ligne à garder reste affichée malgré la sélection', () => {
+    const garder = (id: string) => (r: { id: string }) => r.id === id
+    expect(
+      ids(
+        groupDaySlotRowsBySoignant(
+          rows,
+          ['kine'],
+          [kine, diet],
+          garder('personne'),
+        ),
+      ),
+    ).toEqual([
+      ['kine', ['kine', 'partage']],
+      [null, ['diet', 'personne']],
+    ])
+    const visible = { ...diet, inactive: false }
+    expect(
+      ids(
+        groupDaySlotRowsBySoignant(
+          rows,
+          ['kine'],
+          [kine, visible],
+          garder('diet'),
+        ),
+      ),
+    ).toEqual([
+      ['diet', ['diet', 'partage']],
+      ['kine', ['kine', 'partage']],
+    ])
+    expect(
+      ids(groupDaySlotRowsBySoignant(rows, [], [kine, diet], garder('diet'))),
+    ).toEqual(ids(groupDaySlotRowsBySoignant(rows, [], [kine, diet])))
   })
 
   it('sans drapeau, chaque soignant garde son tableau', () => {

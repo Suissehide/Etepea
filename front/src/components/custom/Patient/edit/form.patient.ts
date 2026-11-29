@@ -1,12 +1,16 @@
-import { formOptions } from '@tanstack/react-form'
+import { evaluate, formOptions } from '@tanstack/react-form'
 
 import {
   fieldValue,
   toFormValue,
+  toPatchValue,
 } from '../../../../constants/serviceFieldTypes.tsx'
 import type { Patient } from '../../../../types/patient.ts'
 import type { PatientServiceFile } from '../../../../types/patientServiceFile.ts'
-import type { ServiceField } from '../../../../types/serviceField.ts'
+import type {
+  FieldValues,
+  ServiceField,
+} from '../../../../types/serviceField.ts'
 
 // Les seize champs de parcours, d'inclusion et de contenu clinique qui vivaient ici ont
 // déménagé vers `patientServiceFileFormOpts`, plus bas dans ce fichier : ils appartiennent au
@@ -46,13 +50,8 @@ export const patientFormOpts = formOptions({
 // objet reconstruit à partir de ces défauts.
 export const patientServiceFileFormOpts = formOptions({
   defaultValues: {
-    // Referrals & Context
     referringCaregiver: '',
-    followUpToDo: '',
-
-    // Notes
     notes: '',
-    details: '',
 
     entryDate: '',
     exitDate: '',
@@ -103,4 +102,30 @@ export const buildServiceFileDefaults = (
         .map((f) => [f.key, toFormValue(f.type, fieldValue(f, data))]),
     ),
   } as PatientServiceFileFormValues
+}
+
+// Champs configurables affichés dont la valeur à envoyer diffère de celle lue, rangés par colonne.
+export const changedFieldData = (
+  fields: ServiceField[],
+  values: FieldValues,
+  defaults: FieldValues,
+  isMounted: (key: string) => boolean,
+): { data?: FieldValues; clinicalData?: FieldValues } => {
+  const data: FieldValues = {}
+  const clinicalData: FieldValues = {}
+  for (const f of fields) {
+    const next = toPatchValue(f.type, values[f.key])
+    if (
+      !f.archived &&
+      isMounted(f.key) &&
+      !evaluate(next, toPatchValue(f.type, defaults[f.key]))
+    ) {
+      const target = f.clinical ? clinicalData : data
+      target[f.key] = next
+    }
+  }
+  return {
+    ...(Object.keys(data).length > 0 && { data }),
+    ...(Object.keys(clinicalData).length > 0 && { clinicalData }),
+  }
 }

@@ -101,6 +101,8 @@ type ReactTableProps<TData extends { id: string }> = {
   emptyState?: ReactNode
   isRowDisabled?: (row: TData) => boolean
   isRowMuted?: (row: TData) => boolean
+  // Ligne mise en avant (`data-cible`), par exemple le rendez-vous visé par un lien.
+  isRowHighlighted?: (row: TData) => boolean
   isLoading?: boolean
   autoRowHeight?: boolean
   virtualize?: boolean
@@ -129,6 +131,7 @@ export function ReactTable<TData extends { id: string }>({
   emptyState,
   isRowDisabled,
   isRowMuted,
+  isRowHighlighted,
   isLoading,
   autoRowHeight,
   virtualize,
@@ -365,6 +368,7 @@ export function ReactTable<TData extends { id: string }>({
               emptyState={emptyState}
               isRowDisabled={isRowDisabled}
               isRowMuted={isRowMuted}
+              isRowHighlighted={isRowHighlighted}
               isLoading={isLoading}
             />
           </table>

@@ -30,6 +30,7 @@ type VirtualizedBodyTableProps<TData extends RowData> = {
   emptyState?: ReactNode
   isRowDisabled?: (row: TData) => boolean
   isRowMuted?: (row: TData) => boolean
+  isRowHighlighted?: (row: TData) => boolean
   isLoading?: boolean
 }
 
@@ -88,6 +89,7 @@ export function VirtualizedBodyTable<TData extends RowData>({
   emptyState,
   isRowDisabled,
   isRowMuted,
+  isRowHighlighted,
   isLoading,
 }: VirtualizedBodyTableProps<TData>) {
   const rows = table.getRowModel().rows
@@ -176,6 +178,7 @@ export function VirtualizedBodyTable<TData extends RowData>({
       {visibleRows.map((row: Row<Features, TData>, position) => {
         const disabled = isRowDisabled?.(row.original)
         const isSelected = row.getIsSelected()
+        const highlighted = !!isRowHighlighted?.(row.original)
         const isChild = row.depth > 0
         const isLastChild = row.getParentRow()?.subRows.at(-1)?.id === row.id
 
@@ -194,6 +197,7 @@ export function VirtualizedBodyTable<TData extends RowData>({
               hauteurLibre ? { minHeight: rowHeight } : { height: rowHeight }
             }
             data-state={isSelected ? 'selected' : undefined}
+            data-cible={highlighted || undefined}
             onClick={
               !disabled && onRowClick
                 ? (event) => {
@@ -214,13 +218,17 @@ export function VirtualizedBodyTable<TData extends RowData>({
                   }
                 : undefined
             }
-            className={getRowClass({
-              disabled,
-              clickable: !!onRowClick,
-              muted: !!isRowMuted?.(row.original),
-              tinted:
-                isChild || (row.getIsExpanded() && row.subRows.length > 0),
-            })}
+            className={cn(
+              getRowClass({
+                disabled,
+                clickable: !!onRowClick,
+                muted: !!isRowMuted?.(row.original),
+                tinted:
+                  isChild || (row.getIsExpanded() && row.subRows.length > 0),
+              }),
+              highlighted &&
+                'bg-primary/10 shadow-[inset_3px_0_0_var(--color-primary)] hover:bg-primary/15',
+            )}
           >
             {spanCells(row).map(({ cell, span }) => {
               const { column } = cell

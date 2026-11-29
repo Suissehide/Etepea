@@ -14,15 +14,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Calendar, {
   type CalendarEvent,
 } from '@/components/custom/Calendar/calendar.tsx'
+import OptionsAffichage, {
+  useAfficherInternes,
+  useAfficherPatients,
+  useAfficherVerrouilles,
+} from '@/components/custom/optionsAffichage.tsx'
 import { NO_PATHWAY_KEY } from '@/components/custom/planning/pathwayFilter.tsx'
 import PlanningExportModal from '@/components/custom/planning/pdf/planning-export-modal.tsx'
 import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx'
 import AddPatientForm from '@/components/custom/popup/addPatientForm.tsx'
 import AddPatientToSlotForm from '@/components/custom/popup/addPatientToSlotForm.tsx'
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
-import ToggleVerrouilles, {
-  useAfficherVerrouilles,
-} from '@/components/custom/toggleVerrouilles.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { SLOT } from '@/constants/process.constant.ts'
@@ -34,7 +36,12 @@ import {
   getSlotTranches,
   isSlotVisible,
 } from '@/libs/slotAvailability.ts'
-import { buildCalendarEventsFromSlots, containsKeyword } from '@/libs/utils.ts'
+import {
+  buildCalendarEventsFromSlots,
+  containsKeyword,
+  filterSlotsByLocations,
+  filterSlotsByPathwayTemplates,
+} from '@/libs/utils.ts'
 import { useAppointmentMutations } from '@/queries/useAppointment.ts'
 import { useLocationQueries } from '@/queries/useLocation.ts'
 import { usePathwayTemplateQueries } from '@/queries/usePathwayTemplate.ts'
@@ -87,27 +94,6 @@ function filterSlotsBySoignants(
       ids.some((id) => soignantIDs.includes(id)) ||
       (sansSoignant && !ids.some((id) => visibleIDs.includes(id)))
     )
-  })
-}
-
-function filterSlotsByPathwayTemplates(slots: Slot[], templateIDs: string[]) {
-  if (templateIDs.length === 0) {
-    return []
-  }
-  return slots.filter((slot) => {
-    const templateID =
-      slot.pathway?.template?.id ??
-      slot.pathway?.pathwayTemplateID ??
-      NO_PATHWAY_KEY
-    return templateIDs.includes(templateID)
-  })
-}
-
-function filterSlotsByLocations(slots: Slot[], locationIDs: string[]) {
-  return slots.filter((slot) => {
-    const locationID =
-      slot.slotTemplate?.location?.id ?? slot.slotTemplate?.locationID
-    return !!locationID && locationIDs.includes(locationID)
   })
 }
 
@@ -212,6 +198,8 @@ function Dashboard() {
   const [slotSoignants, setSlotSoignants] = useState<Soignant[]>([])
   const calendarUnselectRef = useRef<(() => void) | null>(null)
   const afficherVerrouilles = useAfficherVerrouilles((state) => state.afficher)
+  const afficherInternes = useAfficherInternes((state) => state.afficher)
+  const afficherPatients = useAfficherPatients((state) => state.afficher)
   const [exportOpen, setExportOpen] = useState(false)
   const canExportPdf = useCan('pdf:export')
   const peutAjouterDashboard = useCan('dashboard:write')
@@ -249,16 +237,23 @@ function Dashboard() {
       const visible = slots.filter(
         (slot) =>
           isSlotVisible(slot) &&
-          !slot.slotTemplate?.internal &&
+          (afficherInternes || !slot.slotTemplate?.internal) &&
           (afficherVerrouilles || !slot.locked),
       )
-      const filtered = {
+      const selection = {
         soignant: () =>
           filterSlotsBySoignants(visible, selectedIDs, visibleSoignantIDs),
         pathway: () =>
           filterSlotsByPathwayTemplates(visible, selectedPathwayTemplateIDs),
         location: () => filterSlotsByLocations(visible, selectedLocationIDs),
       }[mode]()
+      const filtered = selection.filter((s) => !s.slotTemplate?.internal)
+      // Interne : simple bloc, sans « + » ni places libres.
+      const internes = buildCalendarEventsFromSlots(
+        selection.filter((s) => s.slotTemplate?.internal),
+        [],
+        conflictLabels,
+      )
 
       // Individuel : pré-découpé en tranches de la durée de sa thématique.
       const durations = new Map(thematics?.map((t) => [t.id, t.duration]))
@@ -284,7 +279,7 @@ function Dashboard() {
       })
 
       setEvents(
-        [...slotEvents].sort(
+        [...slotEvents, ...internes].sort(
           (a, b) => dayjs(a.start).valueOf() - dayjs(b.start).valueOf(),
         ),
       )
@@ -298,6 +293,7 @@ function Dashboard() {
     selectedLocationIDs,
     conflictLabels,
     afficherVerrouilles,
+    afficherInternes,
     thematics,
   ])
 
@@ -325,6 +321,7 @@ function Dashboard() {
     }
     if (
       !peutAjouter ||
+      !containsKeyword(event.extendedProps?.states ?? [], ['fillable']) ||
       event.extendedProps?.locked ||
       event.extendedProps?.archived
     ) {
@@ -453,12 +450,17 @@ function Dashboard() {
               overlap={false}
               showSecondaryTags={false}
               effectifSeul
+              patients={afficherPatients}
               ajoutPossible={peutAjouter}
               initialDate={savedDate}
               initialView={initialView}
               planningCycle={planningCycle}
               classeBarre="px-6 pb-4"
-              filtresBarre={<ToggleVerrouilles />}
+              filtresBarre={
+                <OptionsAffichage
+                  options={['verrouilles', 'internes', 'patients']}
+                />
+              }
               onViewChange={(view) =>
                 localStorage.setItem(VIEW_STORAGE_KEY, view)
               }

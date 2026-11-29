@@ -1,4 +1,3 @@
-import { evaluate } from '@tanstack/react-form'
 import {
   Bookmark,
   LayoutList,
@@ -10,7 +9,6 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-import { toPatchValue } from '../../../../constants/serviceFieldTypes.tsx'
 import type { MenuItem } from '../../../../constants/ui.constant.ts'
 import { useAppForm } from '../../../../hooks/formConfig.tsx'
 import { useCan } from '../../../../hooks/useCan.ts'
@@ -28,24 +26,21 @@ import type {
   PatientServiceFile,
   UpdatePatientServiceFileFields,
 } from '../../../../types/patientServiceFile.ts'
-import type {
-  FieldValues,
-  ServiceField,
-  ServiceFieldCategory,
-} from '../../../../types/serviceField.ts'
+import type { ServiceFieldCategory } from '../../../../types/serviceField.ts'
 import { Button } from '../../../ui/button.tsx'
 import { FixedBar } from '../../../ui/fixedbar.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group.tsx'
 import { CategoryFields, visibleFields } from './categoryFields.patient.tsx'
-import { DetailsFields } from './details.patient.tsx'
+import { ReferentNotesFields } from './details.patient.tsx'
 import {
   buildPatientDefaults,
   buildServiceFileDefaults,
+  changedFieldData,
   patientFormOpts,
   patientServiceFileFormOpts,
 } from './form.patient.ts'
 import { IdentiteFields } from './identite.patient.tsx'
-import { IdentityFields } from './identity.patient.tsx'
+import { ContactFields, IdentityFields } from './identity.patient.tsx'
 
 type PatientParam = {
   patient?: Patient
@@ -72,32 +67,6 @@ const Section = ({
 }) => (
   <div className={`flex-col gap-4 ${show ? 'flex' : 'hidden'}`}>{children}</div>
 )
-
-// Champs configurables affichés dont la valeur à envoyer diffère de celle lue, rangés par colonne.
-const changedFieldData = (
-  fields: ServiceField[],
-  values: FieldValues,
-  defaults: FieldValues,
-  isMounted: (key: string) => boolean,
-): { data?: FieldValues; clinicalData?: FieldValues } => {
-  const data: FieldValues = {}
-  const clinicalData: FieldValues = {}
-  for (const f of fields) {
-    const next = toPatchValue(f.type, values[f.key])
-    if (
-      !f.archived &&
-      isMounted(f.key) &&
-      !evaluate(next, toPatchValue(f.type, defaults[f.key]))
-    ) {
-      const target = f.clinical ? clinicalData : data
-      target[f.key] = next
-    }
-  }
-  return {
-    ...(Object.keys(data).length > 0 && { data }),
-    ...(Object.keys(clinicalData).length > 0 && { clinicalData }),
-  }
-}
 
 export default function EditPatient({ patient }: PatientParam) {
   const { updatePatient } = usePatientMutations()
@@ -357,6 +326,8 @@ export default function EditPatient({ patient }: PatientParam) {
       <fieldset disabled={!canWrite} className="contents">
         <Section show={selected === 'identity'}>
           <IdentityFields form={patientForm} />
+          <ContactFields form={patientForm} />
+          {serviceFileReady && <ReferentNotesFields form={serviceFileForm} />}
         </Section>
         <Section show={selected === 'profile'}>
           {/* `patient` (pas `patientSnapshot`, qui ne sert qu'à figer les défauts du
@@ -367,7 +338,6 @@ export default function EditPatient({ patient }: PatientParam) {
             form={patientForm}
             followedElsewhere={patient?.followedElsewhere}
           />
-          {serviceFileReady && <DetailsFields form={serviceFileForm} />}
         </Section>
         {shownCategories.map((category) => (
           <Section key={category.id} show={selected === category.id}>

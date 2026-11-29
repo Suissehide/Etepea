@@ -55,6 +55,9 @@ const TECHNICAL_COLUMNS = new Set([
 // Colonnes JSON des champs configurables, rendues par `CategoryFields`, pas par un nom fixe.
 const CONFIGURABLE_COLUMNS = new Set(['data', 'clinicalData'])
 
+// Colonnes conservées en base mais retirées de la fiche (Profil & Contexte, 2026-11-29).
+const HIDDEN_COLUMNS = new Set(['followUpToDo', 'details'])
+
 const scalarFieldsOf = (modelName: string): Set<string> => {
   const body = modelBody(modelName)
   const fields = body
@@ -92,7 +95,9 @@ describe('Affectation des champs Patient / PatientServiceFile — prisma/schema.
   const patientColumns = scalarFieldsOf('Patient')
   const serviceFileAllColumns = scalarFieldsOf('PatientServiceFile')
   const serviceFileColumns = new Set(
-    [...serviceFileAllColumns].filter((c) => !CONFIGURABLE_COLUMNS.has(c)),
+    [...serviceFileAllColumns].filter(
+      (c) => !CONFIGURABLE_COLUMNS.has(c) && !HIDDEN_COLUMNS.has(c),
+    ),
   )
 
   it('le schéma porte bien les onze colonnes attendues sur Patient et les huit sur PatientServiceFile', () => {
@@ -101,7 +106,7 @@ describe('Affectation des champs Patient / PatientServiceFile — prisma/schema.
     // deviendraient vraies par manque de données plutôt que par preuve.
     expect(patientColumns.size).toBe(11)
     expect(serviceFileAllColumns.size).toBe(8)
-    expect(serviceFileColumns.size).toBe(6)
+    expect(serviceFileColumns.size).toBe(4)
   })
 
   it('chaque date fixe ne s’affiche que dans la catégorie qui la porte', () => {

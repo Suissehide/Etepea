@@ -8,15 +8,16 @@ import {
   type ControleurBarre,
 } from '@/components/custom/Calendar/barreCalendrier.tsx'
 import CalendarDatePickerButton from '@/components/custom/Calendar/calendarDatePickerButton.tsx'
+import OptionsAffichage, {
+  useAfficherInternes,
+  useAfficherVerrouilles,
+} from '@/components/custom/optionsAffichage.tsx'
 import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx'
 import AddPatientForm from '@/components/custom/popup/addPatientForm.tsx'
 import AddPatientToSlotForm from '@/components/custom/popup/addPatientToSlotForm.tsx'
 import AppointmentForm from '@/components/custom/popup/appointmentForm.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
-import ToggleVerrouilles, {
-  useAfficherVerrouilles,
-} from '@/components/custom/toggleVerrouilles.tsx'
 import WeekDayStrip from '@/components/custom/weekDayStrip.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Etiquette } from '@/components/table/etiquette.tsx'
@@ -28,6 +29,8 @@ import { getFreeIntervals } from '@/libs/slotAvailability.ts'
 import {
   buildDaySlotRows,
   type DaySlotRow,
+  filterSlotsByLocations,
+  filterSlotsByPathwayTemplates,
   groupDaySlotRowsBySoignant,
 } from '@/libs/utils.ts'
 import { useAppointmentMutations } from '@/queries/useAppointment.ts'
@@ -38,6 +41,7 @@ import {
 } from '@/queries/useSlot.ts'
 import { useSoignantQueries } from '@/queries/useSoignant.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
+import { useDashboardFilterStore } from '@/store/useDashboardFilterStore.ts'
 import { useSoignantStore } from '@/store/useSoignantStore.ts'
 import type { Slot } from '@/types/slot.ts'
 import { dailyTabGuard } from '@/utils/tab-guard.ts'
@@ -48,8 +52,12 @@ export const Route = createFileRoute(
 )({
   beforeLoad: dailyTabGuard('agenda:read'),
   // `date` (YYYY-MM-DD) : lien « Voir l'agenda »/« Ouvrir le RDV » du panneau de notifications.
-  validateSearch: (search: Record<string, unknown>): { date?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { date?: string; rdv?: string } => ({
     date: typeof search.date === 'string' ? search.date : undefined,
+    // Rendez-vous visé par un lien : visible malgré les filtres, surligné et amené à l'écran.
+    rdv: typeof search.rdv === 'string' ? search.rdv : undefined,
   }),
   component: Agenda,
 })
@@ -87,7 +95,7 @@ const getNewAppointmentProps = (row: DaySlotRow | null, slot?: Slot) => {
 }
 
 function Agenda() {
-  const { date } = Route.useSearch()
+  const { date, rdv } = Route.useSearch()
   const [selectedDay, setSelectedDay] = useState(() => {
     const fromSearch = date ? dayjs.utc(date) : null
     if (fromSearch?.isValid()) {
@@ -171,26 +179,87 @@ function Agenda() {
   const soignantIDs = useMemo(() => soignants.map((s) => s.id), [soignants])
 
   const afficherVerrouilles = useAfficherVerrouilles((state) => state.afficher)
+  const afficherInternes = useAfficherInternes((state) => state.afficher)
   const { thematics } = useThematicQueries()
-  const rows = useMemo(
-    () =>
-      buildDaySlotRows(
-        slots?.filter(
-          (slot) =>
-            !slot.slotTemplate?.internal &&
-            (afficherVerrouilles || !slot.locked),
-        ),
-        selectedDay,
-        thematics,
-      ),
-    [slots, selectedDay, afficherVerrouilles, thematics],
+  // Même filtre que le Dashboard, mais sans sélection l'Agenda montre tout.
+  const mode = useDashboardFilterStore((state) => state.mode)
+  const selectedPathwayTemplateIDs = useDashboardFilterStore(
+    (state) => state.selectedPathwayTemplateIDs,
   )
+  const selectedLocationIDs = useDashboardFilterStore(
+    (state) => state.selectedLocationIDs,
+  )
+  const slotCible = rdv
+    ? slots?.find((slot) => slot.appointments.some((a) => a.id === rdv))
+    : undefined
+  const rows = useMemo(() => {
+    const visible = (slots ?? []).filter(
+      (slot) =>
+        (afficherInternes || !slot.slotTemplate?.internal) &&
+        (afficherVerrouilles || !slot.locked),
+    )
+    const filtered =
+      mode === 'pathway' && selectedPathwayTemplateIDs.length > 0
+        ? filterSlotsByPathwayTemplates(visible, selectedPathwayTemplateIDs)
+        : mode === 'location' && selectedLocationIDs.length > 0
+          ? filterSlotsByLocations(visible, selectedLocationIDs)
+          : visible
+    return buildDaySlotRows(
+      slotCible && !filtered.includes(slotCible)
+        ? [...filtered, slotCible]
+        : filtered,
+      selectedDay,
+      thematics,
+    )
+  }, [
+    slots,
+    slotCible,
+    selectedDay,
+    afficherVerrouilles,
+    afficherInternes,
+    thematics,
+    mode,
+    selectedPathwayTemplateIDs,
+    selectedLocationIDs,
+  ])
 
+  const estCible = useCallback(
+    (row: DaySlotRow) =>
+      !!rdv &&
+      (row.appointmentId === rdv ||
+        row.patients.some((p) => p.appointmentId === rdv)),
+    [rdv],
+  )
   const groups = useMemo(
     () =>
-      groupDaySlotRowsBySoignant(rows, selectedSoignantIDs, allSoignants ?? []),
-    [rows, selectedSoignantIDs, allSoignants],
+      groupDaySlotRowsBySoignant(
+        rows,
+        mode === 'soignant' ? selectedSoignantIDs : [],
+        allSoignants ?? [],
+        estCible,
+      ),
+    [rows, estCible, mode, selectedSoignantIDs, allSoignants],
   )
+
+  const cibleAffichee = groups.some((g) => g.rows.some(estCible))
+  // Les lignes virtualisées n'existent qu'après leur mesure : on attend que la cible soit posée.
+  useEffect(() => {
+    if (!cibleAffichee) {
+      return
+    }
+    let essais = 30
+    let frame = 0
+    const viser = () => {
+      const ligne = document.querySelector('tr[data-cible]')
+      if (ligne) {
+        ligne.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      } else if (essais-- > 0) {
+        frame = requestAnimationFrame(viser)
+      }
+    }
+    frame = requestAnimationFrame(viser)
+    return () => cancelAnimationFrame(frame)
+  }, [cibleAffichee])
 
   const addPatientTarget =
     rows
@@ -225,7 +294,7 @@ function Agenda() {
 
   return (
     <DashboardLayout
-      components={['soignant']}
+      components={['dashboardFilter']}
       quickActions={[
         <AddPatientForm key="add-patient" />,
         <AddPatientToSlotForm
@@ -239,7 +308,7 @@ function Agenda() {
           controller={controleur}
           onChoisirDate={setAnchorEl}
           className="px-0 pb-0 flex-wrap"
-          filtres={<ToggleVerrouilles />}
+          filtres={<OptionsAffichage options={['verrouilles', 'internes']} />}
         />
         <div className="-mx-6 border-y border-border bg-surface-douce px-6 py-2.5">
           <WeekDayStrip value={selectedDay} onChange={handleDayChange} />
@@ -293,6 +362,7 @@ function Agenda() {
                   getSubRows={(row) => row.subRows}
                   filterId="day-appointment"
                   onRowClick={(row) => row.appointmentId && setOpenedRow(row)}
+                  isRowHighlighted={estCible}
                   autoRowHeight
                   fixedLayout
                 />

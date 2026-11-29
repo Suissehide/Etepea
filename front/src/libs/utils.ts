@@ -3,6 +3,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { twMerge } from 'tailwind-merge'
 
 import type { CalendarEvent } from '../components/custom/Calendar/calendar.tsx'
+import { NO_PATHWAY_KEY } from '../components/custom/planning/pathwayFilter.tsx'
 import { NO_SOIGNANT_KEY } from '../constants/soignant.constant.ts'
 import type { Appointment } from '../types/appointment.ts'
 import type { AppointmentPatient } from '../types/appointmentPatient.ts'
@@ -159,7 +160,7 @@ const closedReason = (slot: Slot): DaySlotRow['closed'] => {
   return slot.locked ? 'locked' : undefined
 }
 
-const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
+export const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
   appointment?.thematic &&
   appointment.thematicId !== slot.slotTemplate?.thematicId
     ? appointment.thematic
@@ -167,7 +168,7 @@ const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
 
 // Individuel : libre entre les rendez-vous ; vide, prédécoupé en tranches de sa thématique comme le Dashboard. null : pas de sous-tableau.
 const freeSubIntervals = (slot: Slot, duration?: number | null) => {
-  if (!slot.slotTemplate?.isIndividual) {
+  if (!slot.slotTemplate?.isIndividual || slot.slotTemplate.internal) {
     return null
   }
   if (slot.appointments?.length) {
@@ -180,8 +181,9 @@ const freeSubIntervals = (slot: Slot, duration?: number | null) => {
 
 const buildDaySlotRow = (slot: Slot, duration?: number | null): DaySlotRow => {
   const appointments = slot.appointments ?? []
-  // Un créneau supprimé n'accepte plus d'inscription, même s'il reste affiché.
-  const bookable = !slot.locked && !slot.archivedAt
+  // Supprimé ou interne : aucune inscription possible, même s'il reste affiché.
+  const bookable =
+    !slot.locked && !slot.archivedAt && !slot.slotTemplate?.internal
   const single = appointments.length === 1 ? appointments[0] : null
   const isIndividual = slot.slotTemplate?.isIndividual ?? false
   const row: DaySlotRow = {
@@ -441,16 +443,27 @@ export const generateDurationOptions = (
 // Agenda : un tableau par soignant (un créneau partagé apparaît dans chacun), limité
 // aux soignants cochés s'il y en a. Un soignant inactif (MDS-76) ou masqué compte comme absent :
 // ses créneaux vont dans « Sans soignant », affiché sans sélection ou s'il est coché.
+// `garder` : ligne affichée quelle que soit la sélection (rendez-vous visé par un lien).
 export const groupDaySlotRowsBySoignant = (
   rows: DaySlotRow[],
-  selectedSoignantIDs: string[],
+  selection: string[],
   soignants: Soignant[],
+  garder?: (row: DaySlotRow) => boolean,
 ) => {
   const hiddenIDs = new Set(
     soignants.filter((s) => s.inactive || s.hidden).map((s) => s.id),
   )
   const visibles = (row: DaySlotRow) =>
     row.soignants.filter((s) => !hiddenIDs.has(s.id))
+  const cible = garder ? rows.find(garder) : undefined
+  const soignantsCible = cible ? visibles(cible).map((s) => s.id) : []
+  const selectedSoignantIDs =
+    cible && selection.length > 0
+      ? [
+          ...selection,
+          ...(soignantsCible.length > 0 ? soignantsCible : [NO_SOIGNANT_KEY]),
+        ]
+      : selection
   const bySoignant = new Map(rows.flatMap(visibles).map((s) => [s.id, s]))
   const result: { soignant: Soignant | null; rows: DaySlotRow[] }[] = [
     ...bySoignant.values(),
@@ -474,4 +487,28 @@ export const groupDaySlotRowsBySoignant = (
     result.push({ soignant: null, rows: withoutSoignant })
   }
   return result
+}
+
+export function filterSlotsByPathwayTemplates(
+  slots: Slot[],
+  templateIDs: string[],
+) {
+  if (templateIDs.length === 0) {
+    return []
+  }
+  return slots.filter((slot) => {
+    const templateID =
+      slot.pathway?.template?.id ??
+      slot.pathway?.pathwayTemplateID ??
+      NO_PATHWAY_KEY
+    return templateIDs.includes(templateID)
+  })
+}
+
+export function filterSlotsByLocations(slots: Slot[], locationIDs: string[]) {
+  return slots.filter((slot) => {
+    const locationID =
+      slot.slotTemplate?.location?.id ?? slot.slotTemplate?.locationID
+    return !!locationID && locationIDs.includes(locationID)
+  })
 }

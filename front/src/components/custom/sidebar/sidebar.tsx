@@ -68,6 +68,14 @@ function Sidebar({
     >
       <div className="flex flex-col justify-between min-h-full md:h-full">
         <TeteDuTiroir />
+        {quickActions && quickActions.length > 0 && (
+          <div className="border-b border-border-sidebar">
+            <div className="flex items-center gap-2 px-4 pt-4 pb-2 uppercase text-xs text-text-sidebar">
+              Actions rapides <Zap className="w-3 h-3" />
+            </div>
+            <div className="flex flex-col gap-2 px-3 pb-3">{quickActions}</div>
+          </div>
+        )}
         {/* Custom sidebar */}
         <div className="flex flex-col flex-1 min-h-0">
           <div className="flex flex-col flex-1 min-h-0">
@@ -78,18 +86,6 @@ function Sidebar({
         </div>
 
         <div>
-          {/* Quick actions */}
-          {quickActions && quickActions.length > 0 && (
-            <div>
-              <div className="flex items-center gap-2 px-4 py-2 mt-4 uppercase text-xs text-text-sidebar">
-                Actions rapides <Zap className="w-3 h-3" />
-              </div>
-              <div className="flex flex-col gap-2 px-3 py-2 border-t border-border-sidebar">
-                {quickActions}
-              </div>
-            </div>
-          )}
-
           {/* User */}
           <div className="flex justify-between items-center text-sm py-4 px-4 border-t border-border-sidebar">
             <div className="flex items-center gap-3 min-w-0">
