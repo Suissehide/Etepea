@@ -46,13 +46,8 @@ export const patientFormOpts = formOptions({
 // objet reconstruit à partir de ces défauts.
 export const patientServiceFileFormOpts = formOptions({
   defaultValues: {
-    // Referrals & Context
     referringCaregiver: '',
-    followUpToDo: '',
-
-    // Notes
     notes: '',
-    details: '',
 
     entryDate: '',
     exitDate: '',

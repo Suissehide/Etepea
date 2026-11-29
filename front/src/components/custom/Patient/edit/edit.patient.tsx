@@ -37,7 +37,7 @@ import { Button } from '../../../ui/button.tsx'
 import { FixedBar } from '../../../ui/fixedbar.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group.tsx'
 import { CategoryFields, visibleFields } from './categoryFields.patient.tsx'
-import { DetailsFields, ReferentNotesFields } from './details.patient.tsx'
+import { ReferentNotesFields } from './details.patient.tsx'
 import {
   buildPatientDefaults,
   buildServiceFileDefaults,
@@ -368,7 +368,6 @@ export default function EditPatient({ patient }: PatientParam) {
             form={patientForm}
             followedElsewhere={patient?.followedElsewhere}
           />
-          {serviceFileReady && <DetailsFields form={serviceFileForm} />}
         </Section>
         {shownCategories.map((category) => (
           <Section key={category.id} show={selected === category.id}>
