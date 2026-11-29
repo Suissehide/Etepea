@@ -142,8 +142,11 @@ const RowPathway = ({ slot }: { slot: Slot }) => {
   return (
     <span className="flex items-center gap-2 min-w-0">
       <span
-        className="shrink-0 rounded px-1.5 py-px text-[11px] font-bold text-foreground whitespace-nowrap"
-        style={{ backgroundColor: hexToRGBA(pathway.color, 0.14) }}
+        className="shrink-0 rounded border px-1.5 py-px text-[11px] font-bold text-foreground whitespace-nowrap"
+        style={{
+          borderColor: pathway.color,
+          backgroundColor: hexToRGBA(pathway.color, 0.14),
+        }}
       >
         {pathway.name}
       </span>
