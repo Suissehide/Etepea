@@ -41,11 +41,36 @@ type Route = {
   ) => { ok: boolean; status: number; json: () => Promise<unknown> }
 }
 
+// Champs et catégories de la fiche, lus à l'ouverture de la popup.
+const serviceFieldRoutes: Route[] = [
+  {
+    match: (url, method) => url.includes('/service-field') && method === 'GET',
+    respond: (url) => ({
+      ok: true,
+      status: 200,
+      json: async () =>
+        url.includes('categories')
+          ? [
+              {
+                id: 'cat-parcours',
+                label: 'Parcours et inclusion',
+                order: 0,
+                dateField: 'entryDate',
+                archived: false,
+              },
+            ]
+          : [],
+    }),
+  },
+]
+
 const buildFetchMock = (routes: Route[]) =>
   vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = input.toString()
     const method = init?.method ?? 'GET'
-    const route = routes.find((r) => r.match(url, method))
+    const route = [...routes, ...serviceFieldRoutes].find((r) =>
+      r.match(url, method),
+    )
     if (!route) {
       throw new Error(`Appel fetch non attendu dans ce test : ${method} ${url}`)
     }
@@ -409,6 +434,63 @@ describe('AddPatientForm — recherche d’identité existante', () => {
       establishmentId: 'e1',
       serviceId: 's1',
       patientID: 'nouveau-1',
+    })
+  })
+
+  it('envoie les informations complémentaires saisies, sans les champs laissés vides', async () => {
+    const fetchMock = buildFetchMock([
+      {
+        match: (url, method) =>
+          url.includes('/patient/search') && method === 'GET',
+        respond: () => ({
+          ok: true,
+          status: 200,
+          json: async () => ({ results: [], hasMore: false }),
+        }),
+      },
+      {
+        match: (url, method) => /\/patient$/.test(url) && method === 'POST',
+        respond: () => ({
+          ok: true,
+          status: 201,
+          json: async () => ({ id: 'nouveau-2' }),
+        }),
+      },
+      {
+        match: (url, method) =>
+          /\/patient\/nouveau-2\/service-file$/.test(url) && method === 'PATCH',
+        respond: () => ({ ok: true, status: 200, json: async () => ({}) }),
+      },
+    ])
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderForm()
+    await openPopupAndFillIdentity('Lina', 'Complete')
+    await userEvent.type(screen.getByLabelText('Téléphone 1'), '0601020304')
+    await userEvent.type(screen.getByLabelText('Soignant référent'), 'Dr Roux')
+    expect(
+      await screen.findByRole('radio', { name: /Parcours et inclusion/ }),
+    ).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: /Créer sans parcours/i }),
+    )
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    const bodyOf = (re: RegExp, method: string) => {
+      const call = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          re.test(url.toString()) &&
+          (init as RequestInit | undefined)?.method === method,
+      )
+      return JSON.parse(String((call?.[1] as RequestInit | undefined)?.body))
+    }
+    expect(bodyOf(/\/patient$/, 'POST')).toEqual({
+      firstName: 'Lina',
+      lastName: 'Complete',
+      phone1: '0601020304',
+    })
+    expect(bodyOf(/\/service-file$/, 'PATCH')).toEqual({
+      referringCaregiver: 'Dr Roux',
     })
   })
 })
