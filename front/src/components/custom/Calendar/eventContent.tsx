@@ -47,6 +47,7 @@ type Props = {
   /** Tags secondaires du parcours, affichés sur le créneau. */
   showSecondaryTags?: boolean
   effectifSeul?: boolean
+  patientsCollectifs?: boolean
   ajoutPossible?: boolean
   onPickTranche?: (eventId: string, range: FreeInterval) => void
 }
@@ -62,6 +63,7 @@ export const EventContent = ({
   onToggleSelect,
   showSecondaryTags = true,
   effectifSeul = false,
+  patientsCollectifs = false,
   ajoutPossible = true,
   onPickTranche,
 }: Props) => {
@@ -180,6 +182,7 @@ export const EventContent = ({
         appointmentColor={appointmentColor}
         capacity={capacity}
         effectifSeul={effectifSeul}
+        patientsCollectifs={patientsCollectifs}
         ajoutPossible={ajoutPossible}
         styleFor={calculateAppointmentStyle}
         onOpen={openAppointment}
@@ -203,6 +206,7 @@ function SlotAppointments({
   appointmentColor,
   capacity,
   effectifSeul,
+  patientsCollectifs,
   ajoutPossible,
   styleFor,
   onOpen,
@@ -224,6 +228,7 @@ function SlotAppointments({
   appointmentColor: string
   capacity?: number | null
   effectifSeul: boolean
+  patientsCollectifs: boolean
   ajoutPossible: boolean
 }) {
   const hasAppointments = Boolean(appointments && appointments.length > 0)
@@ -248,17 +253,19 @@ function SlotAppointments({
         />
       )}
 
-      {isMultiple && hasAppointments && !effectifSeul && (
-        <MultipleAppointments
-          appointments={appointments ?? []}
-          isRowLayout={isRowLayout}
-          capacity={capacity}
-          styleFor={styleFor}
-          onOpen={onOpen}
-        />
-      )}
+      {isMultiple &&
+        hasAppointments &&
+        (!effectifSeul || patientsCollectifs) && (
+          <MultipleAppointments
+            appointments={appointments ?? []}
+            isRowLayout={isRowLayout}
+            capacity={capacity}
+            styleFor={styleFor}
+            onOpen={onOpen}
+          />
+        )}
 
-      {isMultiple && effectifSeul && (
+      {isMultiple && effectifSeul && !patientsCollectifs && (
         <PlacesLibres
           inscrits={inscrits}
           capacity={capacity}
