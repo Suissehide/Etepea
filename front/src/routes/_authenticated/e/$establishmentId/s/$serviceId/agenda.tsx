@@ -240,12 +240,23 @@ function Agenda() {
   }, [rows, estCible, mode, selectedSoignantIDs, allSoignants])
 
   const cibleAffichee = groups.some((g) => g.rows.some(estCible))
+  // Les lignes virtualisées n'existent qu'après leur mesure : on attend que la cible soit posée.
   useEffect(() => {
-    if (cibleAffichee) {
-      document
-        .querySelector('tr[data-cible]')
-        ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (!cibleAffichee) {
+      return
     }
+    let essais = 30
+    let frame = 0
+    const viser = () => {
+      const ligne = document.querySelector('tr[data-cible]')
+      if (ligne) {
+        ligne.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      } else if (essais-- > 0) {
+        frame = requestAnimationFrame(viser)
+      }
+    }
+    frame = requestAnimationFrame(viser)
+    return () => cancelAnimationFrame(frame)
   }, [cibleAffichee])
 
   const addPatientTarget =
