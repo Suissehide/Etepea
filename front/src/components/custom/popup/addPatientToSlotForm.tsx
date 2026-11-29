@@ -64,17 +64,6 @@ import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 
 type SearchMode = 'theme' | 'pathway'
-const SEARCH_MODE_STORAGE_KEY = 'nouveau-rdv/mode'
-
-const readSearchMode = (): SearchMode => {
-  try {
-    return localStorage.getItem(SEARCH_MODE_STORAGE_KEY) === 'theme'
-      ? 'theme'
-      : 'pathway'
-  } catch {
-    return 'pathway'
-  }
-}
 
 /** Largeur de la fenêtre de créneaux demandée au serveur, et de chaque extension. */
 const RANGE_WEEKS = 4
@@ -783,8 +772,7 @@ function TrancheTimeFields({
 
 /**
  * Recherche des créneaux (MDS-74) : par une thématique, comme avant, ou par un
- * ou plusieurs parcours. Le dernier mode choisi est retenu d'une ouverture à
- * l'autre.
+ * ou plusieurs parcours. S'ouvre toujours sur les parcours.
  */
 function useSlotSearch({
   slots,
@@ -799,7 +787,7 @@ function useSlotSearch({
   fromDate: Dayjs
   thematics: { id: string; duration?: number | null }[] | undefined
 }) {
-  const [searchMode, setSearchMode] = useState<SearchMode>(readSearchMode)
+  const [searchMode, setSearchMode] = useState<SearchMode>('pathway')
   const [pathwayIDs, setPathwayIDs] = useState<string[]>([])
   const [allPathwaysOnly, setAllPathwaysOnly] = useState(false)
   const { pathwayTemplates } = usePathwayTemplateQueries()
@@ -856,11 +844,6 @@ function useSlotSearch({
   const handleSearchModeChange = (mode: SearchMode) => {
     setSearchMode(mode)
     setAllPathwaysOnly(false)
-    try {
-      localStorage.setItem(SEARCH_MODE_STORAGE_KEY, mode)
-    } catch {
-      // Stockage indisponible : le choix vaut pour cette ouverture seulement.
-    }
   }
 
   // Par parcours, la thématique est celle du créneau (MDS-74).
