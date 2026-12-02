@@ -204,7 +204,8 @@ function Dashboard() {
   const canExportPdf = useCan('pdf:export')
   const peutAjouterDashboard = useCan('dashboard:write')
   const peutCreerRdv = useCan('appointment:create')
-  const peutAjouter = peutAjouterDashboard && peutCreerRdv
+  // Sans les patients, le Dashboard se lit seulement : on n'y inscrit plus.
+  const peutAjouter = peutAjouterDashboard && peutCreerRdv && afficherPatients
 
   // L'export part de ce que montre le tableau de bord : la sélection de soignants
   // ou de parcours devient le filtre de départ (pas d'équivalent pour les salles).
