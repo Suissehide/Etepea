@@ -106,13 +106,16 @@ function ThematicSettings() {
           </div>
         </div>
 
-        <ReactTable<Thematic>
-          data={sortedThematics}
-          columns={columns}
-          filterId="thematic"
-          isLoading={isPending}
-          virtualize={false}
-        />
+        {/* Sans `shrink-0`, la liste des sous-thématiques écrase ce tableau à zéro. */}
+        <div className="flex flex-col shrink-0">
+          <ReactTable<Thematic>
+            data={sortedThematics}
+            columns={columns}
+            filterId="thematic"
+            isLoading={isPending}
+            virtualize={false}
+          />
+        </div>
 
         <SubThematicsSection canManage={canManage} />
 

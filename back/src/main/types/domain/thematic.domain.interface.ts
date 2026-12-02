@@ -14,6 +14,7 @@ export type ThematicCreateEntityDomain = {
   internal?: boolean
   role?: ThematicRole | null
   soignantIDs: string[]
+  subThematicIDs?: string[]
 }
 export type ThematicUpdateEntityDomain = {
   name?: string

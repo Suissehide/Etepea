@@ -20,6 +20,7 @@ export type CreateThematicParams = {
   /** MDS-71 : créneaux sans patient, visibles seulement dans le Planning. */
   internal?: boolean
   soignantIDs: string[]
+  subThematicIDs?: string[]
 }
 
 export type UpdateThematicParams = {

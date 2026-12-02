@@ -14,6 +14,7 @@ import {
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import { findNameConflict } from '../../../libs/nameConflict.ts'
 import { useSoignantQueries } from '../../../queries/useSoignant.ts'
+import { useSubThematicQueries } from '../../../queries/useSubThematic.ts'
 import {
   useThematicMutations,
   useThematicQueries,
@@ -49,6 +50,7 @@ function AddThematicForm({ trigger, onShowExisting }: AddThematicFormProps) {
   const { soignants } = useSoignantQueries()
   const { thematics } = useThematicQueries()
   const { thematics: archivedThematics } = useThematicQueries(true)
+  const { subThematics } = useSubThematicQueries()
 
   const soignantOptions = useMemo(
     () =>
@@ -56,6 +58,14 @@ function AddThematicForm({ trigger, onShowExisting }: AddThematicFormProps) {
         .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
         .map((s) => ({ value: s.id, label: s.name })),
     [soignants],
+  )
+
+  const subThematicOptions = useMemo(
+    () =>
+      [...(subThematics ?? [])]
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+        .map((s) => ({ value: s.id, label: `${s.name} (${s.duration} min)` })),
+    [subThematics],
   )
 
   const form = useAppForm({
@@ -66,6 +76,7 @@ function AddThematicForm({ trigger, onShowExisting }: AddThematicFormProps) {
       role: NO_THEMATIC_ROLE,
       internal: false,
       soignantIDs: [] as string[],
+      subThematicIDs: [] as string[],
     },
     onSubmit: ({ value }) => {
       createThematic.mutate(
@@ -80,6 +91,7 @@ function AddThematicForm({ trigger, onShowExisting }: AddThematicFormProps) {
               : (value.role as ThematicRole),
           internal: value.internal,
           soignantIDs: value.soignantIDs,
+          subThematicIDs: value.internal ? [] : value.subThematicIDs,
         },
         { onSuccess: () => setOpen(false) },
       )
@@ -93,6 +105,7 @@ function AddThematicForm({ trigger, onShowExisting }: AddThematicFormProps) {
   }, [open, form])
 
   const name = useStore(form.store, (state) => state.values.name)
+  const internal = useStore(form.store, (state) => state.values.internal)
   const conflict = findNameConflict(name, thematics, archivedThematics)
   const submit = async () => {
     if (!conflict) {
@@ -166,14 +179,27 @@ function AddThematicForm({ trigger, onShowExisting }: AddThematicFormProps) {
               )}
             </form.AppField>
 
-            <form.AppField name="pdfNotice">
+            <form.AppField name="soignantIDs">
               {(field) => (
-                <field.TextArea
-                  label="Consigne affichée dans le programme PDF"
-                  description={PDF_NOTICE_HELP}
+                <field.MultiSelect
+                  label="Soignants"
+                  options={soignantOptions}
+                  placeholder="Sélectionner des soignants"
                 />
               )}
             </form.AppField>
+
+            {!internal && (
+              <form.AppField name="subThematicIDs">
+                {(field) => (
+                  <field.MultiSelect
+                    label="Sous-thématiques"
+                    options={subThematicOptions}
+                    placeholder="Sélectionner des sous-thématiques"
+                  />
+                )}
+              </form.AppField>
+            )}
 
             <form.AppField name="role">
               {(field) => (
@@ -195,12 +221,11 @@ function AddThematicForm({ trigger, onShowExisting }: AddThematicFormProps) {
               )}
             </form.AppField>
 
-            <form.AppField name="soignantIDs">
+            <form.AppField name="pdfNotice">
               {(field) => (
-                <field.MultiSelect
-                  label="Soignants"
-                  options={soignantOptions}
-                  placeholder="Sélectionner des soignants"
+                <field.TextArea
+                  label="Consigne affichée dans le programme PDF"
+                  description={PDF_NOTICE_HELP}
                 />
               )}
             </form.AppField>

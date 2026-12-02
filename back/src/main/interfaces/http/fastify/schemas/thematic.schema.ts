@@ -39,6 +39,7 @@ export const getThematicByIdParamsSchema = z.object({
 export const createThematicSchema = z.object({
   ...thematicEntity,
   soignantIDs: z.array(cuid()).default([]),
+  subThematicIDs: z.array(cuid()).default([]),
 })
 
 export const updateThematicSchema = z.object({

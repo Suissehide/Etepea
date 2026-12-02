@@ -125,6 +125,14 @@ class ThematicRepository implements ThematicRepositoryInterface {
           soignantLinks: {
             create: this.links(thematicCreateParams.soignantIDs),
           },
+          subThematicLinks: {
+            create: (thematicCreateParams.subThematicIDs ?? []).map(
+              (subThematicId) => ({
+                subThematicId,
+                establishmentId: this.scope.establishmentId,
+              }),
+            ),
+          },
         },
         ...withSoignants,
       })

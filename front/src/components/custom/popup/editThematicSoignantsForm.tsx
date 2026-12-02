@@ -166,11 +166,12 @@ function EditThematicSoignantsForm({
               )}
             </form.AppField>
 
-            <form.AppField name="pdfNotice">
+            <form.AppField name="soignantIDs">
               {(field) => (
-                <field.TextArea
-                  label="Consigne affichée dans le programme PDF"
-                  description={PDF_NOTICE_HELP}
+                <field.MultiSelect
+                  label="Soignants"
+                  options={soignantOptions}
+                  placeholder="Sélectionner des soignants"
                 />
               )}
             </form.AppField>
@@ -195,12 +196,11 @@ function EditThematicSoignantsForm({
               )}
             </form.AppField>
 
-            <form.AppField name="soignantIDs">
+            <form.AppField name="pdfNotice">
               {(field) => (
-                <field.MultiSelect
-                  label="Soignants"
-                  options={soignantOptions}
-                  placeholder="Sélectionner des soignants"
+                <field.TextArea
+                  label="Consigne affichée dans le programme PDF"
+                  description={PDF_NOTICE_HELP}
                 />
               )}
             </form.AppField>

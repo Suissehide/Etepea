@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ThematicApi } from '../api/thematic.api.ts'
 import { undoToastAction } from '../components/custom/undoToastAction.tsx'
-import { THEMATIC } from '../constants/process.constant.ts'
+import { SUB_THEMATIC, THEMATIC } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
 import {
@@ -60,6 +60,7 @@ export const useThematicMutations = () => {
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: [THEMATIC.GET_ALL] })
+      await queryClient.invalidateQueries({ queryKey: [SUB_THEMATIC.GET_ALL] })
     },
   })
 

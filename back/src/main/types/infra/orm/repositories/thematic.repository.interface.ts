@@ -15,6 +15,7 @@ export type ThematicCreateEntityRepo = {
   internal?: boolean
   role?: ThematicRole | null
   soignantIDs: string[]
+  subThematicIDs?: string[]
 }
 export type ThematicUpdateEntityRepo = {
   name?: string

@@ -120,7 +120,7 @@ export function SubThematicsSection({ canManage }: { canManage: boolean }) {
   )
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4 shrink-0">
       <div className="flex justify-between items-center gap-3">
         <h2 className="h-9 flex items-center text-text-dark text-lg font-semibold">
           Sous-thématiques
