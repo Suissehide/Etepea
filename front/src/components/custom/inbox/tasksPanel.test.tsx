@@ -1,7 +1,7 @@
 import { LocalizationProvider } from '@mui/x-date-pickers'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
@@ -267,6 +267,27 @@ describe('TasksPanel', () => {
     )
     expect(screen.getByText('Aucune tâche en cours')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Toutes' }))
+    expect(screen.getByText('Tache t2')).toBeInTheDocument()
+  })
+
+  it('retient Toutes au prochain affichage, pas le saut vers une tache', async () => {
+    const u = userEvent.setup()
+    const autre = { ...task('t2', ['u2']), authorId: 'u2', service: s1 }
+    const panel = (focus: { serviceId: string; taskId: string } | null) => (
+      <TasksPanel
+        services={[s1]}
+        tasks={[autre]}
+        focus={focus}
+        onFocusDone={() => undefined}
+      />
+    )
+    const first = render(panel({ serviceId: 's1', taskId: 't2' }), { wrapper })
+    first.unmount()
+    render(panel(null), { wrapper })
+    expect(screen.getByText('Aucune tâche en cours')).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Toutes' }))
+    cleanup()
+    render(panel(null), { wrapper })
     expect(screen.getByText('Tache t2')).toBeInTheDocument()
   })
 

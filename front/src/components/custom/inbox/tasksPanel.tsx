@@ -14,6 +14,7 @@ import {
   PanelHeader,
   Segmented,
   ServiceChips,
+  useStoredFilter,
 } from './panelChrome.tsx'
 import { TaskComposer } from './taskComposer.tsx'
 import { TaskRow } from './taskRow.tsx'
@@ -34,8 +35,16 @@ export function TasksPanel({
   const me = useAuthStore((state) => state.user?.id)
   const courant = useCurrentScale()
   const { setTaskDone } = useInboxMutations()
-  const [serviceId, setServiceId] = useState('all')
-  const [scope, setScope] = useState<'mine' | 'all'>('mine')
+  const [storedServiceId, setServiceId, showServiceId] =
+    useStoredFilter<string>('inbox.tasks.filters', 'serviceId', 'all')
+  const [scope, setScope, showScope] = useStoredFilter<'mine' | 'all'>(
+    'inbox.tasks.filters',
+    'scope',
+    'mine',
+  )
+  const serviceId = services.some((s) => s.serviceId === storedServiceId)
+    ? storedServiceId
+    : 'all'
   const [showDone, setShowDone] = useState(false)
   const [highlight, setHighlight] = useState<string | null>(null)
   const [pending, setPending] = useState<Record<string, boolean>>({})
@@ -44,12 +53,12 @@ export function TasksPanel({
     if (!focus) {
       return
     }
-    setServiceId(focus.serviceId)
-    setScope('all')
+    showServiceId(focus.serviceId)
+    showScope('all')
     setShowDone(tasks.some((t) => t.id === focus.taskId && t.doneAt !== null))
     setHighlight(focus.taskId)
     onFocusDone()
-  }, [focus, onFocusDone, tasks])
+  }, [focus, onFocusDone, tasks, showServiceId, showScope])
 
   useEffect(() => {
     if (!highlight) {

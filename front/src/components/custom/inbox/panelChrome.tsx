@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import type { InboxService } from '@/queries/useInbox.ts'
 
@@ -100,3 +100,20 @@ export const FilterBar = ({ children }: { children: ReactNode }) => (
     {children}
   </div>
 )
+
+// Le second setter ne persiste pas : un saut vers une tache ne doit pas ecraser le choix de l'utilisateur.
+export function useStoredFilter<T extends string>(
+  key: string,
+  field: string,
+  initial: T,
+) {
+  const [value, setValue] = useState<T>(
+    () => JSON.parse(localStorage.getItem(key) ?? '{}')[field] ?? initial,
+  )
+  const set = (v: T) => {
+    setValue(v)
+    const all = JSON.parse(localStorage.getItem(key) ?? '{}')
+    localStorage.setItem(key, JSON.stringify({ ...all, [field]: v }))
+  }
+  return [value, set, setValue] as const
+}

@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { Bell, CheckCheck } from 'lucide-react'
-import { useState } from 'react'
 
 import {
   type InboxNotification,
@@ -21,22 +20,8 @@ import {
   PanelHeader,
   Segmented,
   ServiceChips,
+  useStoredFilter,
 } from './panelChrome.tsx'
-
-const FILTERS_KEY = 'inbox.notifications.filters'
-
-function useStoredFilter<T extends string>(field: string, initial: T) {
-  const [value, setValue] = useState<T>(
-    () =>
-      JSON.parse(localStorage.getItem(FILTERS_KEY) ?? '{}')[field] ?? initial,
-  )
-  const set = (v: T) => {
-    setValue(v)
-    const all = JSON.parse(localStorage.getItem(FILTERS_KEY) ?? '{}')
-    localStorage.setItem(FILTERS_KEY, JSON.stringify({ ...all, [field]: v }))
-  }
-  return [value, set] as const
-}
 
 const GROUPS = ["Aujourd'hui", 'Hier', 'Cette semaine', 'Plus ancien'] as const
 
@@ -116,10 +101,15 @@ export function NotificationsPanel({
   onClose: () => void
 }) {
   const [storedServiceId, setServiceId] = useStoredFilter<string>(
+    'inbox.notifications.filters',
     'serviceId',
     'all',
   )
-  const [scope, setScope] = useStoredFilter<'unread' | 'all'>('scope', 'unread')
+  const [scope, setScope] = useStoredFilter<'unread' | 'all'>(
+    'inbox.notifications.filters',
+    'scope',
+    'unread',
+  )
   const serviceId = services.some((s) => s.serviceId === storedServiceId)
     ? storedServiceId
     : 'all'
