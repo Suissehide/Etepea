@@ -23,6 +23,21 @@ import {
   ServiceChips,
 } from './panelChrome.tsx'
 
+const FILTERS_KEY = 'inbox.notifications.filters'
+
+function useStoredFilter<T extends string>(field: string, initial: T) {
+  const [value, setValue] = useState<T>(
+    () =>
+      JSON.parse(localStorage.getItem(FILTERS_KEY) ?? '{}')[field] ?? initial,
+  )
+  const set = (v: T) => {
+    setValue(v)
+    const all = JSON.parse(localStorage.getItem(FILTERS_KEY) ?? '{}')
+    localStorage.setItem(FILTERS_KEY, JSON.stringify({ ...all, [field]: v }))
+  }
+  return [value, set] as const
+}
+
 const GROUPS = ["Aujourd'hui", 'Hier', 'Cette semaine', 'Plus ancien'] as const
 
 function NotificationRow({
@@ -100,8 +115,14 @@ export function NotificationsPanel({
   onOpenNotification: (n: InboxNotification) => void
   onClose: () => void
 }) {
-  const [serviceId, setServiceId] = useState('all')
-  const [scope, setScope] = useState<'unread' | 'all'>('unread')
+  const [storedServiceId, setServiceId] = useStoredFilter<string>(
+    'serviceId',
+    'all',
+  )
+  const [scope, setScope] = useStoredFilter<'unread' | 'all'>('scope', 'unread')
+  const serviceId = services.some((s) => s.serviceId === storedServiceId)
+    ? storedServiceId
+    : 'all'
   const { markRead, markAllRead } = useInboxMutations()
   const restore = usePlanningRestore()
   const unread = notifications.filter((n) => n.readAt === null)

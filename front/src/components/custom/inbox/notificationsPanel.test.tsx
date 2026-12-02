@@ -7,7 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { act, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -100,6 +100,31 @@ describe('NotificationsPanel', () => {
     )
     expect(await screen.findByText(/Appeler le labo/)).toBeInTheDocument()
     expect(screen.getByText(/^Notification ·/)).toBeInTheDocument()
+  })
+
+  it('retient Toutes et le service choisis au prochain affichage', async () => {
+    const u = userEvent.setup()
+    const read = {
+      ...notif('n1', 'TASK_DUE', { taskId: 't1', text: 'Lue' }),
+      readAt: new Date().toISOString(),
+    }
+    const panel = () => (
+      <NotificationsPanel
+        services={[service, { ...service, serviceId: 's2', name: 'Pneumo' }]}
+        notifications={[read]}
+        onOpenNotification={vi.fn()}
+        onClose={vi.fn()}
+      />
+    )
+    await renderPanel(panel())
+    await u.click(screen.getByRole('button', { name: 'Toutes' }))
+    await u.click(screen.getByRole('button', { name: /Cardio/ }))
+    cleanup()
+    await renderPanel(panel())
+    expect(await screen.findByText(/Lue/)).toBeInTheDocument()
+    expect(
+      JSON.parse(localStorage.getItem('inbox.notifications.filters') ?? '{}'),
+    ).toEqual({ scope: 'all', serviceId: 's1' })
   })
 
   it('le lien Preferences navigue vers /user/notifications et ferme le panneau', async () => {
