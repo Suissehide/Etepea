@@ -11,7 +11,7 @@ export type GetActivityLogsParams = {
   pageSize?: number
   // Recherche d'un auteur par son nom, faite par le serveur sur tout le journal.
   user?: string
-  action?: string
+  action?: string[]
   userID?: string
   from?: string
   // Navigation par échelle (2026-09-28) : le journal couvre tout l'établissement ; ce filtre le
@@ -35,8 +35,8 @@ export const ActivityLogApi = {
     if (params.user) {
       query.set('user', params.user)
     }
-    if (params.action) {
-      query.set('action', params.action)
+    if (params.action?.length) {
+      query.set('action', params.action.join(','))
     }
     if (params.userID) {
       query.set('userID', params.userID)

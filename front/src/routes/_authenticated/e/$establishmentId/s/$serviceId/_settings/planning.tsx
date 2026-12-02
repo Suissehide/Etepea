@@ -1315,7 +1315,14 @@ type PathwayDeleteTarget = {
 const MORE_ITEM =
   'flex cursor-pointer gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground outline-none select-none data-highlighted:bg-[#f8fafc]'
 
-// Suppressions du planning, restaurables depuis le journal du service.
+// Toutes les actions du planning ; les suppressions s'y restaurent.
+const ACTIONS_PLANNING = [
+  'planning.created',
+  'planning.updated',
+  'planning.deleted',
+  'planning.restored',
+].join(',')
+
 function HistoriqueButton() {
   const params = Route.useParams()
   if (!useCan('service-journal:read')) {
@@ -1326,7 +1333,7 @@ function HistoriqueButton() {
       <Link
         to="/e/$establishmentId/s/$serviceId/activity-log"
         params={params}
-        search={{ action: 'planning.deleted' }}
+        search={{ action: ACTIONS_PLANNING }}
       >
         <History size={16} />
         Historique

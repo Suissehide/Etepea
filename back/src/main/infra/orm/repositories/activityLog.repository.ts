@@ -104,7 +104,8 @@ class ActivityLogRepository implements ActivityLogRepositoryInterface {
     const where = {
       ...this.tenantContext.establishmentScope(),
       ...this.scopeFilter({ serviceId }),
-      ...(action ? { action } : {}),
+      // `action` : une ou plusieurs actions, separees par des virgules.
+      ...(action ? { action: { in: action.split(',') } } : {}),
       ...(userID ? { userID } : {}),
       ...(from ? { createdAt: { gte: from } } : {}),
       // Chaque mot doit figurer dans le prenom ou le nom recopies dans la ligne (ceux de
