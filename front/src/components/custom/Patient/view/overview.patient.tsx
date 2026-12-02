@@ -76,7 +76,7 @@ function libelles(slot: Slot, patientID?: string) {
   const rdv = slot.appointments?.find((a) =>
     a.appointmentPatients?.some((ap) => ap.patient.id === patientID),
   )
-  const theme = [slot.slotTemplate?.thematic, subThematicOf(slot, rdv)]
+  const theme = [slot.slotTemplate?.thematic, subThematicOf(rdv)]
     .filter(Boolean)
     .join(' › ')
   const soignants = slot.slotTemplate?.soignants?.map((s) => s.name).join(', ')

@@ -34,3 +34,20 @@ export type UpdateThematicParams = {
   /** `true` archive, `false` restaure. */
   archived?: boolean
 }
+
+export type SubThematic = {
+  id: string
+  name: string
+  duration: number
+  role: ThematicRole | null
+  thematics: { id: string; name: string }[]
+}
+
+export type SubThematicParams = {
+  name?: string
+  duration?: number
+  role?: ThematicRole | null
+  thematicIDs?: string[]
+  /** `true` archive, `false` restaure. */
+  archived?: boolean
+}

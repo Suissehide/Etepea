@@ -9,8 +9,8 @@ export type Appointment = {
   startDate: string
   endDate: string
   slot: Slot
-  thematic?: string
-  thematicId?: string | null
+  subThematic?: string
+  subThematicId?: string | null
   /** Ambulatoire, hospitalisation ou téléphonique. */
   type?: string | null
   appointmentPatients: AppointmentPatient[]
@@ -19,10 +19,10 @@ export type Appointment = {
 
 export type CreateAppointmentParams = Pick<
   Appointment,
-  'startDate' | 'endDate' | 'thematicId' | 'type'
+  'startDate' | 'endDate' | 'subThematicId' | 'type'
 > & { slotID: string; patientIDs: string[]; transmissionNotes?: string }
 
 export type UpdateAppointmentParams = Pick<
   Appointment,
-  'id' | 'thematicId' | 'type'
+  'id' | 'subThematicId' | 'type'
 > & { slotID?: string; appointmentPatients: UpdateAppointmentPatientParams[] }

@@ -123,7 +123,7 @@ export default function PlanningPatient({ patient }: PlanningPatientProps) {
           a.appointmentPatients?.some((ap) => ap.patient.id === patient.id),
         )
         const thematic =
-          apt?.thematic || slot.slotTemplate?.thematic || 'Rendez-vous'
+          apt?.subThematic || slot.slotTemplate?.thematic || 'Rendez-vous'
         const color = slot.slotTemplate?.color ?? '#2563eb'
         const soignantsLabel = slot.slotTemplate?.soignants?.length
           ? slot.slotTemplate.soignants.map((s) => s.name).join(', ')

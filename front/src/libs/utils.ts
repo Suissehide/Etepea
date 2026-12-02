@@ -128,7 +128,6 @@ export type DaySlotRow = {
   endDate: string
   thematic: string
   thematicId?: string | null
-  // Celle du rendez-vous quand elle diffère de la thématique du créneau.
   subThematic?: string
   location: string
   soignants: Soignant[]
@@ -160,11 +159,8 @@ const closedReason = (slot: Slot): DaySlotRow['closed'] => {
   return slot.locked ? 'locked' : undefined
 }
 
-export const subThematicOf = (slot: Slot, appointment?: Appointment | null) =>
-  appointment?.thematic &&
-  appointment.thematicId !== slot.slotTemplate?.thematicId
-    ? appointment.thematic
-    : undefined
+export const subThematicOf = (appointment?: Appointment | null) =>
+  appointment?.subThematic ?? undefined
 
 // Individuel : libre entre les rendez-vous ; vide, prédécoupé en tranches de sa thématique comme le Dashboard. null : pas de sous-tableau.
 const freeSubIntervals = (slot: Slot, duration?: number | null) => {
@@ -192,9 +188,9 @@ const buildDaySlotRow = (slot: Slot, duration?: number | null): DaySlotRow => {
     appointmentId: single?.id ?? null,
     startDate: slot.startDate,
     endDate: slot.endDate,
-    thematic: slot.slotTemplate?.thematic ?? single?.thematic ?? '',
-    thematicId: single?.thematicId ?? slot.slotTemplate?.thematicId,
-    subThematic: subThematicOf(slot, single),
+    thematic: slot.slotTemplate?.thematic ?? '',
+    thematicId: slot.slotTemplate?.thematicId,
+    subThematic: subThematicOf(single),
     location: slot.slotTemplate?.location?.name ?? '',
     soignants: slot.slotTemplate?.soignants ?? [],
     patients: toRowPatients(appointments),
@@ -229,9 +225,8 @@ const buildDaySlotRow = (slot: Slot, duration?: number | null): DaySlotRow => {
         appointmentId: appointment.id,
         startDate: appointment.startDate,
         endDate: appointment.endDate,
-        thematicId: appointment.thematicId,
         type: appointment.type ?? undefined,
-        subThematic: subThematicOf(slot, appointment),
+        subThematic: subThematicOf(appointment),
         patients: toRowPatients([appointment]),
         canBook: false,
       })),

@@ -27,20 +27,19 @@ const appointment = (id: string, patientID: string) => ({
 describe('buildDaySlotRows', () => {
   it('garde la thématique du créneau et donne à part la sous-thématique du rendez-vous', () => {
     const template = { soignants: [], thematic: 'ETP', thematicId: 't-etp' }
-    const rdv = (id: string, thematicId: string, thematic: string) => ({
+    const rdv = (id: string, subThematic?: string) => ({
       ...appointment(id, `p-${id}`),
-      thematicId,
-      thematic,
+      subThematic,
     })
     const [sous, meme] = buildDaySlotRows(
       [
         slot('sous', '2026-03-02T09:00:00.000Z', {
           slotTemplate: template,
-          appointments: [rdv('a1', 't-diab', 'Diabète')],
+          appointments: [rdv('a1', 'Diabète')],
         } as unknown as Partial<Slot>),
         slot('meme', '2026-03-02T10:00:00.000Z', {
           slotTemplate: template,
-          appointments: [rdv('a2', 't-etp', 'ETP')],
+          appointments: [rdv('a2')],
         } as unknown as Partial<Slot>),
       ],
       dayjs.utc('2026-03-02'),

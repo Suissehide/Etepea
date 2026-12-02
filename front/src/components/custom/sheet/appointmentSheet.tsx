@@ -14,6 +14,7 @@ import {
 import { useLocationQueries } from '../../../queries/useLocation.ts'
 import { usePatientQueries } from '../../../queries/usePatient.tsx'
 import { useSlotMutations } from '../../../queries/useSlot.ts'
+import { useSubThematicOptions } from '../../../queries/useSubThematic.ts'
 import { useThematicQueries } from '../../../queries/useThematic.ts'
 import type { UpdateAppointmentParams } from '../../../types/appointment.ts'
 import type { Pathway } from '../../../types/pathway.ts'
@@ -150,7 +151,7 @@ export default function AppointmentSheet({
 
   const form = useAppForm({
     defaultValues: {
-      thematicId: '',
+      subThematicId: '',
       type: '',
       locationID: '',
       appointmentPatients: [
@@ -171,7 +172,7 @@ export default function AppointmentSheet({
 
       const updateAppointmentData: UpdateAppointmentParams = {
         id: appointment.id,
-        thematicId: value.thematicId,
+        subThematicId: value.subThematicId,
         type: value.type || null,
         appointmentPatients: value.appointmentPatients,
       }
@@ -229,7 +230,7 @@ export default function AppointmentSheet({
           if (data) {
             form.reset(
               {
-                thematicId: data.thematicId ?? '',
+                subThematicId: data.subThematicId ?? '',
                 type: data.type ?? '',
                 locationID: data.slot?.slotTemplate?.locationID ?? '',
                 appointmentPatients:
@@ -261,29 +262,10 @@ export default function AppointmentSheet({
   const currentPatientCount = selectedPatientIDs.length
   const isAtCapacity = currentPatientCount >= capacity
 
-  const thematicOptions = useMemo(() => {
-    const map = new Map<string, { value: string; label: string }>()
-    for (const soignant of soignants) {
-      for (const t of thematics?.filter(
-        (t) => !t.internal && t.soignants.some((ss) => ss.id === soignant.id),
-      ) ?? []) {
-        map.set(t.id, { value: t.id, label: t.name })
-      }
-    }
-    // La thématique actuelle reste proposée même si aucun soignant du créneau n'y est relié.
-    const currentID = appointment?.thematicId
-    if (currentID && !map.has(currentID)) {
-      const label =
-        thematics?.find((t) => t.id === currentID)?.name ??
-        appointment?.thematic
-      if (label) {
-        map.set(currentID, { value: currentID, label })
-      }
-    }
-    return [...map.values()].sort((a, b) =>
-      a.label.localeCompare(b.label, 'fr'),
-    )
-  }, [soignants, thematics, appointment])
+  const subThematicOptions = useSubThematicOptions(
+    appointment?.slot?.slotTemplate?.thematicId,
+    { id: appointment?.subThematicId, name: appointment?.subThematic },
+  )
 
   return (
     <Sheet
@@ -360,15 +342,15 @@ export default function AppointmentSheet({
                       ) ?? 'Aucune thématique'}
                     </div>
                   </FormField>
-                  <form.AppField name="thematicId">
+                  <form.AppField name="subThematicId">
                     {(field) => (
                       <field.Select
-                        options={thematicOptions}
+                        options={subThematicOptions}
                         label="Sous-thématique"
                         wrap
-                        disabled={thematicOptions.length === 0}
+                        disabled={subThematicOptions.length === 0}
                         placeholder={
-                          thematicOptions.length === 0
+                          subThematicOptions.length === 0
                             ? 'Aucune sous-thématique associée'
                             : ''
                         }

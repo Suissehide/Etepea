@@ -405,7 +405,6 @@ function Agenda() {
                     startDate: addPatientSlot.startDate,
                     endDate: addPatientSlot.endDate,
                     slotID: addPatientSlot.id,
-                    thematicId: '',
                     type: params.type,
                     patientIDs: params.appointmentPatients.map(
                       (p) => p.patientID,

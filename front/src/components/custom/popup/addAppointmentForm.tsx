@@ -21,6 +21,10 @@ import {
 } from '../../../libs/utils.ts'
 import { usePatientQueries } from '../../../queries/usePatient.tsx'
 import { useSlotByIDQuery, useSlotMutations } from '../../../queries/useSlot.ts'
+import {
+  useSubThematicOptions,
+  useSubThematicQueries,
+} from '../../../queries/useSubThematic.ts'
 import { useThematicQueries } from '../../../queries/useThematic.ts'
 import type { CreateAppointmentParams } from '../../../types/appointment.ts'
 import type { Slot } from '../../../types/slot.ts'
@@ -98,27 +102,32 @@ function AddAppointmentForm({
         startDate && endDate
           ? dayjs.utc(endDate).diff(dayjs.utc(startDate), 'minute').toString()
           : '',
-      thematicId: '',
+      subThematicId: '',
       type: '',
       patientIDs: (defaultPatientIDs ?? []) as string[],
     },
     onSubmit: ({ value }) => {
-      if (slot && slotThematicId !== undefined) {
-        updateSlot.mutate({
-          id: slot.id,
-          slotTemplate: {
-            id: slot.slotTemplate.id,
-            thematicId: thematicId || null,
-          },
-        })
-      }
       const newAppointment: CreateAppointmentParams = {
         startDate: start.toISOString(),
         endDate: end.toISOString(),
         slotID,
-        thematicId: value.thematicId,
+        subThematicId: value.subThematicId,
         type: value.type || null,
         patientIDs: value.patientIDs,
+      }
+      if (slot && slotThematicId !== undefined) {
+        // La sous-thématique se vérifie contre la thématique du créneau : celle-ci d'abord.
+        updateSlot.mutate(
+          {
+            id: slot.id,
+            slotTemplate: {
+              id: slot.slotTemplate.id,
+              thematicId: thematicId || null,
+            },
+          },
+          { onSuccess: () => handleCreateAppointment(newAppointment) },
+        )
+        return
       }
       handleCreateAppointment(newAppointment)
     },
@@ -148,13 +157,25 @@ function AddAppointmentForm({
 
   // Individuel : débuts calés sur des tranches de la durée de la thématique du créneau (MDS-77).
   const startTime = useStore(form.store, (state) => state.values.startTime)
+  const subThematicId = useStore(
+    form.store,
+    (state) => state.values.subThematicId,
+  )
+  const { subThematics } = useSubThematicQueries()
+  const subThematicOptions = useSubThematicOptions(thematicId)
+  // La sous-thématique choisie redécoupe les tranches à sa durée.
   const { tranche } = getTrancheChoice(
     slot,
-    [thematics?.find((t) => t.id === thematicId)?.duration],
+    [
+      subThematics?.find((s) => s.id === subThematicId)?.duration,
+      thematics?.find((t) => t.id === thematicId)?.duration,
+    ],
     startTime,
   )
   // La tranche libre n'est qu'une proposition : dès qu'on touche à l'heure ou à la durée, on garde la saisie.
-  const [manual, setManual] = useState(false)
+  // Changer de sous-thématique repropose une tranche de sa durée.
+  const [manualFor, setManualFor] = useState<string | null>(null)
+  const manual = manualFor === subThematicId
   const duration = useStore(form.store, (state) => state.values.duration)
   const bounds = strictInterval ? { start: startDate, end: maxDate } : undefined
   const proposed = manual ? undefined : trancheWithin(tranche, bounds)
@@ -165,7 +186,7 @@ function AddAppointmentForm({
       form.setFieldValue('startTime', start)
       form.setFieldValue('duration', String(minutes))
     }
-    setManual(true)
+    setManualFor(subThematicId)
   }
   // Depuis l'heure choisie jusqu'à la fin du créneau (ou de l'intervalle cliqué), jamais au-delà.
   const slotEnd = bounds?.end ?? slot?.endDate ?? maxDate
@@ -262,17 +283,20 @@ function AddAppointmentForm({
               thematics={thematics ?? []}
               thematicOptions={thematicOptions}
               thematicId={thematicId}
-              onThematicChange={setSlotThematicId}
+              onThematicChange={(value) => {
+                setSlotThematicId(value)
+                form.setFieldValue('subThematicId', '')
+              }}
             />
 
-            <form.AppField name="thematicId">
+            <form.AppField name="subThematicId">
               {(field) => (
                 <field.Select
-                  options={thematicOptions}
+                  options={subThematicOptions}
                   label="Sous-thématique"
-                  disabled={thematicOptions.length === 0}
+                  disabled={subThematicOptions.length === 0}
                   placeholder={
-                    thematicOptions.length === 0
+                    subThematicOptions.length === 0
                       ? 'Aucune sous-thématique associée'
                       : ''
                   }

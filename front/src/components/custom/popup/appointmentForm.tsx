@@ -62,7 +62,6 @@ export default function AppointmentForm({
 
       onConfirm({
         id: row.appointmentId ?? '',
-        thematicId: row.thematicId,
         type: value.type || null,
         appointmentPatients: value.patientIDs.map((patientID) => {
           const existing = row.patients.find(

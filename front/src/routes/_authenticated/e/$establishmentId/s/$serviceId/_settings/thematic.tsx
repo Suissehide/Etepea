@@ -6,6 +6,7 @@ import { getThematicColumns } from '@/columns/thematic.column.tsx'
 import AddThematicForm from '@/components/custom/popup/addThematicForm.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
+import { SubThematicsSection } from '@/components/settings/subThematicsSection.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
 import { Input } from '@/components/ui/input.tsx'
@@ -78,7 +79,7 @@ function ThematicSettings() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-4">
+      <div className="flex-1 min-h-0 overflow-y-auto bg-background p-6 rounded-lg flex flex-col w-full gap-4">
         <div className="flex justify-between items-center gap-3">
           <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
             Thématiques
@@ -112,6 +113,8 @@ function ThematicSettings() {
           isLoading={isPending}
           virtualize={false}
         />
+
+        <SubThematicsSection canManage={canManage} />
 
         <ConfirmDeleteForm
           open={!!archiveTargetId}

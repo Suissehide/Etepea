@@ -38,10 +38,15 @@ import { useAppointmentMutations } from '../../../queries/useAppointment.ts'
 import { usePathwayTemplateQueries } from '../../../queries/usePathwayTemplate.ts'
 import { usePatientQueries } from '../../../queries/usePatient.tsx'
 import { useSlotsInRangeQuery } from '../../../queries/useSlot.ts'
+import {
+  useSubThematicOptions,
+  useSubThematicQueries,
+} from '../../../queries/useSubThematic.ts'
 import { useThematicQueries } from '../../../queries/useThematic.ts'
 import { useAuthStore } from '../../../store/useAuthStore.ts'
 import type { Appointment } from '../../../types/appointment.ts'
 import type { Slot } from '../../../types/slot.ts'
+import type { SubThematic } from '../../../types/thematic.ts'
 import { Button } from '../../ui/button.tsx'
 import { DatePicker } from '../../ui/datePicker.tsx'
 import { FormField } from '../../ui/formField.tsx'
@@ -63,6 +68,8 @@ import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 
 type SearchMode = 'theme' | 'pathway'
+
+const SUB_PREFIX = 'sub:'
 
 /** Largeur de la fenêtre de créneaux demandée au serveur, et de chaque extension. */
 const RANGE_WEEKS = 4
@@ -703,7 +710,6 @@ const buildJoinPayload = (
   transmissionNotes?: string,
 ) => ({
   id: target.id,
-  thematicId: target.thematicId,
   appointmentPatients: [
     ...buildExistingAppointmentPatients(target),
     { patientID, transmissionNotes },
@@ -777,12 +783,15 @@ function useSlotSearch({
   patientID,
   fromDate,
   thematics,
+  subThematic,
 }: {
   slots: Slot[] | undefined
   thematicID: string
   patientID: string
   fromDate: Dayjs
   thematics: { id: string; duration?: number | null }[] | undefined
+  // Sous-thématique cherchée : créneaux de ses thématiques, découpés à sa durée.
+  subThematic?: SubThematic
 }) {
   const [searchMode, setSearchMode] = useState<SearchMode>('pathway')
   const [pathwayIDs, setPathwayIDs] = useState<string[]>([])
@@ -831,21 +840,37 @@ function useSlotSearch({
         )
       : getUpcomingSlotSuggestions(
           slots,
-          thematicID,
+          subThematic
+            ? (slot) =>
+                subThematic.thematics.some(
+                  (t) => t.id === slot.slotTemplate?.thematicId,
+                )
+            : thematicID,
           patientID,
           fromDate.toISOString(),
           Number.POSITIVE_INFINITY,
-          durationOf(thematicID),
+          subThematic?.duration ?? durationOf(thematicID),
         )
-  }, [slots, byPathway, pathwayIDs, thematicID, patientID, fromDate, thematics])
+  }, [
+    slots,
+    byPathway,
+    pathwayIDs,
+    thematicID,
+    patientID,
+    fromDate,
+    thematics,
+    subThematic,
+  ])
   const handleSearchModeChange = (mode: SearchMode) => {
     setSearchMode(mode)
     setAllPathwaysOnly(false)
   }
 
-  // Par parcours, la thématique est celle du créneau (MDS-74).
+  // Par parcours ou par sous-thématique, la thématique est celle du créneau (MDS-74).
   const thematicOf = (slot?: Slot) =>
-    byPathway ? (slot?.slotTemplate?.thematicId ?? '') : thematicID
+    byPathway || subThematic
+      ? (slot?.slotTemplate?.thematicId ?? '')
+      : thematicID
   const isReady =
     !!patientID && (byPathway ? pathwayIDs.length > 0 : !!thematicID)
 
@@ -1080,6 +1105,7 @@ function AddPatientToSlotContent({
   const { slots, isFetching } = useSlotsInRangeQuery(upcomingRange)
   const { patients } = usePatientQueries()
   const { thematics } = useThematicQueries()
+  const { subThematics } = useSubThematicQueries()
 
   // `useAppForm` réapplique ses options à chaque rendu : des valeurs par défaut
   // recréées à chaque fois (ici un Dayjs, donc une nouvelle identité) le font
@@ -1128,16 +1154,18 @@ function AddPatientToSlotContent({
           value: thematic.id,
           label: thematicLabel(thematic),
         }))
+        .concat(
+          (subThematics ?? []).map((sub) => ({
+            value: `${SUB_PREFIX}${sub.id}`,
+            label: `${sub.name} (${sub.thematics.map((t) => t.name).join(', ')})`,
+          })),
+        )
         .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
-    [thematics],
+    [thematics, subThematics],
   )
-  // Sous-thématique sans durée : la durée reste celle de la thématique (MDS-77).
-  const subThematicOptions = useMemo(
-    () =>
-      (thematics ?? [])
-        .map((thematic) => ({ value: thematic.id, label: thematic.name }))
-        .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
-    [thematics],
+  // Une sous-thématique se cherche comme une thématique, préfixée pour les distinguer.
+  const searchedSub = subThematics?.find(
+    (sub) => `${SUB_PREFIX}${sub.id}` === thematicID,
   )
 
   const search = useSlotSearch({
@@ -1146,6 +1174,7 @@ function AddPatientToSlotContent({
     patientID,
     fromDate,
     thematics,
+    subThematic: searchedSub,
   })
   const { suggestions, searchKey } = search
   const hasMore = !isWindowExhausted(
@@ -1168,6 +1197,13 @@ function AddPatientToSlotContent({
   const selectedThematic = thematics?.find(
     (thematic) => thematic.id === effectiveThematicID,
   )
+  const subThematicID = useStore(
+    form.store,
+    (state) => state.values.subThematicID,
+  )
+  // La sous-thématique retenue à l'étape 2 découpe le créneau à sa durée.
+  const selectedSub = subThematics?.find((sub) => sub.id === subThematicID)
+  const subThematicOptions = useSubThematicOptions(effectiveThematicID)
 
   const joinedAppointment = selected?.joinableAppointmentID
     ? selected.slot.appointments?.find(
@@ -1183,7 +1219,11 @@ function AddPatientToSlotContent({
     tranches,
     tranche: proposedTranche,
     noFreeTranche,
-  } = getTrancheChoice(selected?.slot, [selectedThematic?.duration], startTime)
+  } = getTrancheChoice(
+    selected?.slot,
+    [selectedSub?.duration, selectedThematic?.duration],
+    startTime,
+  )
   const {
     tranche,
     durationOptions: trancheDurationOptions,
@@ -1226,8 +1266,9 @@ function AddPatientToSlotContent({
     const suggestionThematicID = search.thematicOf(suggestion.slot)
     const defaults = getSuggestionDefaults(
       suggestion,
-      thematics?.find((thematic) => thematic.id === suggestionThematicID)
-        ?.duration,
+      searchedSub?.duration ??
+        thematics?.find((thematic) => thematic.id === suggestionThematicID)
+          ?.duration,
     )
     form.setFieldValue(
       'startTime',
@@ -1236,9 +1277,8 @@ function AddPatientToSlotContent({
     form.setFieldValue('duration', defaults.duration)
     form.setFieldValue('type', '')
     form.setFieldValue('note', '')
-    // Sous-thématique facultative, vide comme dans « Nouveau rendez-vous » du
-    // Planning : sans choix, le rendez-vous garde la thématique du créneau.
-    form.setFieldValue('subThematicID', '')
+    // Préremplie avec la sous-thématique cherchée ; facultative sinon.
+    form.setFieldValue('subThematicID', searchedSub?.id ?? '')
 
     setSelected(suggestion)
     setStep(2)
@@ -1327,7 +1367,7 @@ function AddPatientToSlotContent({
         startDate: start.toISOString(),
         endDate: end.toISOString(),
         slotID: selected.slot.id,
-        thematicId: value.subThematicID || effectiveThematicID,
+        subThematicId: value.subThematicID,
         type: value.type || null,
         patientIDs: [value.patientID],
         transmissionNotes,
@@ -1428,7 +1468,7 @@ function AddPatientToSlotContent({
               <form.AppField name="thematicID">
                 {(field) => (
                   <field.Select
-                    label="Thématique"
+                    label="Thématique ou sous-thématique"
                     options={thematicOptions}
                     searchable
                     placeholder="Sélectionnez une thématique"

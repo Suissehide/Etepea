@@ -135,6 +135,11 @@ export const THEMATIC = {
   DELETE_FOREVER: 'delete_forever_thematic',
 }
 
+export const SUB_THEMATIC = {
+  GET_ALL: 'get_all_sub_thematics',
+  SAVE: 'save_sub_thematic',
+}
+
 export const MEMBER = {
   GET_ALL: 'get_all_members',
   UPDATE: 'update_member',
