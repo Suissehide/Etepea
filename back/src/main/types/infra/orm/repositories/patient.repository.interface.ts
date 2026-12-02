@@ -28,6 +28,7 @@ export type PatientWithTagsEntityRepo = Patient & {
   // `serviceFile.entryDate` et ne duplique pas la valeur ici.
   entryDate?: Date | null
   exitDate?: Date | null
+  referringCaregiver?: string | null
   // Valeurs configurables du sous-dossier du service courant ; seule `findAllWithTags` les pose.
   data?: FieldValues
   clinicalData?: FieldValues

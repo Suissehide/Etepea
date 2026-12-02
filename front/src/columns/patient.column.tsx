@@ -232,7 +232,7 @@ const INFOS_GENERALES = 'Informations générales'
 const PROFIL = 'Profil & Contexte'
 
 const textColumn = (
-  id: 'phone1' | 'phone2' | 'email',
+  id: 'phone1' | 'phone2' | 'email' | 'referringCaregiver',
   label: string,
   group: string,
 ) =>
@@ -272,6 +272,7 @@ const patientInfoColumns = () => [
   textColumn('phone1', 'Téléphone 1', INFOS_GENERALES),
   textColumn('phone2', 'Téléphone 2', INFOS_GENERALES),
   textColumn('email', 'Email', INFOS_GENERALES),
+  textColumn('referringCaregiver', 'Soignant référent', INFOS_GENERALES),
   patientChoiceColumn(
     'distance',
     "Distance d'habitation",

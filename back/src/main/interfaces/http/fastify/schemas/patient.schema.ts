@@ -95,6 +95,7 @@ export const patientWithTagsResponseSchema = patientResponseSchema.extend({
   // patient n'a pas encore de sous-dossier dans ce service.
   entryDate: z.coerce.date().optional().nullable(),
   exitDate: z.coerce.date().optional().nullable(),
+  referringCaregiver: z.string().optional().nullable(),
   data: z.record(z.string(), z.unknown()).optional(),
   clinicalData: z.record(z.string(), z.unknown()).optional(),
 })

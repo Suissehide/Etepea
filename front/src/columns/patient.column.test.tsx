@@ -132,6 +132,7 @@ describe('colonnes optionnelles des patients', () => {
       ['phone1', 'Informations générales'],
       ['phone2', 'Informations générales'],
       ['email', 'Informations générales'],
+      ['referringCaregiver', 'Informations générales'],
       ['distance', 'Profil & Contexte'],
       ['educationLevel', 'Profil & Contexte'],
       ['occupation', 'Profil & Contexte'],
