@@ -90,8 +90,8 @@ export const EventContent = ({
   const isSelectionMode = selectedSlotIds && selectedSlotIds.size > 0
 
   const slotColor = event.color || '#2563eb'
-  // Dashboard : l'individuel est clair, seuls ses rendez-vous sont pleins.
-  const clair = effectifSeul && isIndividual && isTimeGridView
+  // Dashboard avec les patients : l'individuel est clair, seuls ses rendez-vous sont pleins.
+  const clair = effectifSeul && patients && isIndividual && isTimeGridView
   const appointmentColor = couleurRendezVous(slotColor, clair)
   // Les trois lignes du libellé sont tronquées : le survol les rend en entier.
   const hoverTitle = [event.title, thematic, location]
@@ -177,6 +177,7 @@ export const EventContent = ({
         appointments={appointments}
         isIndividual={isIndividual}
         isMultiple={isMultiple}
+        tranches={tranches}
         locked={locked}
         isRowLayout={isRowLayout}
         appointmentColor={appointmentColor}
@@ -201,6 +202,7 @@ function SlotAppointments({
   appointments,
   isIndividual,
   isMultiple,
+  tranches,
   locked,
   isRowLayout,
   appointmentColor,
@@ -224,6 +226,7 @@ function SlotAppointments({
   appointments?: Appointment[]
   isIndividual: boolean
   isMultiple: boolean
+  tranches: SlotTranche[]
   locked?: boolean
   appointmentColor: string
   capacity?: number | null
@@ -241,7 +244,7 @@ function SlotAppointments({
     : !hasAppointments
   return (
     <>
-      {isIndividual && hasAppointments && (
+      {isIndividual && hasAppointments && noms && (
         <IndividualAppointments
           appointments={appointments ?? []}
           isRowLayout={isRowLayout}
@@ -265,10 +268,11 @@ function SlotAppointments({
         />
       )}
 
-      {isMultiple && !noms && (
+      {(isIndividual || isMultiple) && !noms && (
         <PlacesLibres
-          inscrits={inscrits}
-          capacity={capacity}
+          {...(isIndividual
+            ? placesIndividuel(tranches, appointments)
+            : { inscrits, capacity })}
           isRowLayout={isRowLayout}
           supprime={archived}
           conflit={conflit}
@@ -283,6 +287,18 @@ function SlotAppointments({
     </>
   )
 }
+
+// Sans tranches (supprimé, thématique sans durée), on compte les rendez-vous, sans capacité.
+const placesIndividuel = (
+  tranches: SlotTranche[],
+  appointments?: Appointment[],
+) =>
+  tranches.length
+    ? {
+        inscrits: tranches.filter((t) => t.taken).length,
+        capacity: tranches.length,
+      }
+    : { inscrits: appointments?.length ?? 0, capacity: null }
 
 const couleurRendezVous = (slotColor: string, clair: boolean) =>
   clair ? slotColor : darkenHex(slotColor, 0.3)
