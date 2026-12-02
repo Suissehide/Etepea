@@ -355,7 +355,7 @@ class ActivityLogSubscriber {
         return [
           rdv.appointmentPatients.map((ap) => nom(ap.patient)).join(', '),
           dayjs.utc(rdv.startDate).format('DD/MM/YYYY à HH:mm'),
-          rdv.thematic?.name,
+          rdv.subThematic?.name,
         ]
           .filter(Boolean)
           .join(', ')

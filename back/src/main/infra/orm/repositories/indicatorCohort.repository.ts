@@ -65,7 +65,7 @@ class IndicatorCohortRepository implements IndicatorCohortRepositoryInterface {
               startDate: true,
               slotID: true,
               type: true,
-              thematic: { select: { name: true, role: true } },
+              subThematic: { select: { name: true, role: true } },
               slot: {
                 select: {
                   startDate: true,
@@ -95,16 +95,16 @@ class IndicatorCohortRepository implements IndicatorCohortRepositoryInterface {
     ])
 
     const presences: CohortPresence[] = appointmentPatients.map((ap) => {
-      const thematique =
-        ap.appointment.thematic ?? ap.appointment.slot.slotTemplate.thematic
+      const sub = ap.appointment.subThematic
+      const thematique = ap.appointment.slot.slotTemplate.thematic
       return {
         patientId: ap.patientId,
         date: ap.appointment.startDate,
         type: ap.appointment.type,
         individual: ap.appointment.slot.slotTemplate.isIndividual,
         slotId: ap.appointment.slotID,
-        thematicName: thematique?.name ?? null,
-        thematicRole: thematique?.role ?? null,
+        thematicName: sub?.name ?? thematique?.name ?? null,
+        thematicRole: sub?.role ?? thematique?.role ?? null,
         honored: ap.status === 'yes',
         accompanied: ap.accompanying === ACCOMPANYING_YES,
         status: ap.status,

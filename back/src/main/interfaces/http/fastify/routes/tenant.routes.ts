@@ -38,6 +38,7 @@ import { serviceRoleRouter } from './serviceRole'
 import { slotRouter } from './slot'
 import { slotTemplateRouter } from './slotTemplate'
 import { soignantReadRouter, soignantWriteRouter } from './soignant'
+import { subThematicRouter } from './subThematic'
 import { taskRouter } from './task'
 import { thematicRouter } from './thematic'
 
@@ -184,6 +185,7 @@ const tenantRoutes: FastifyPluginAsyncZod = async (fastify) => {
   await fastify.register(soignantReadRouter, { prefix: '/soignant' })
   await fastify.register(soignantWriteRouter, { prefix: '/soignant' })
   await fastify.register(thematicRouter, { prefix: '/thematic' })
+  await fastify.register(subThematicRouter, { prefix: '/sub-thematics' })
   await fastify.register(serviceFieldRouter, { prefix: '/service-fields' })
   await fastify.register(serviceFieldCategoryRouter, {
     prefix: '/service-field-categories',

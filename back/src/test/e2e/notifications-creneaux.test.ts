@@ -441,7 +441,16 @@ describe('NotificationDispatcher, creneaux et inscriptions', () => {
         establishmentId: E,
         serviceId: A,
         slotID: slot.id,
-        thematicId: thematic.id,
+        subThematicId: (
+          await testDb.subThematic.create({
+            data: {
+              name: thematic.name,
+              duration: 30,
+              establishmentId: E,
+              serviceId: A,
+            },
+          })
+        ).id,
       },
     })
     await testDb.appointmentPatient.create({

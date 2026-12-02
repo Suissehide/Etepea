@@ -76,6 +76,7 @@ import { ServiceRoleRepository } from '../../../infra/orm/repositories/serviceRo
 import { SlotRepository } from '../../../infra/orm/repositories/slot.repository'
 import { SlotTemplateRepository } from '../../../infra/orm/repositories/slotTemplate.repository'
 import { SoignantRepository } from '../../../infra/orm/repositories/soignant.repository'
+import { SubThematicRepository } from '../../../infra/orm/repositories/subThematic.repository'
 import { TaskRepository } from '../../../infra/orm/repositories/task.repository'
 import { ThematicRepository } from '../../../infra/orm/repositories/thematic.repository'
 import { UserRepository } from '../../../infra/orm/repositories/user.repository'
@@ -149,6 +150,10 @@ class AwilixIocContainer {
     // Thematic
     this.#registerThematicDomain()
     this.#registerThematicRepository()
+    this.register(
+      'subThematicRepository',
+      asClass(SubThematicRepository).singleton(),
+    )
     // ServiceField
     this.#registerServiceFieldDomain()
     this.#registerServiceFieldRepository()

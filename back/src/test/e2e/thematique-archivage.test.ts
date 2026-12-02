@@ -79,7 +79,6 @@ describe('archivage d une thematique', () => {
         startDate: new Date('2026-04-01T09:00:00Z'),
         endDate: new Date('2026-04-01T09:30:00Z'),
         slotID: slot.id,
-        thematicId: thematic.id,
         serviceId,
         establishmentId,
       },
@@ -87,9 +86,10 @@ describe('archivage d une thematique', () => {
     return { thematic, slotTemplate, appointment }
   }
 
-  it('DELETE archive au lieu de supprimer : le rendez-vous et le modele de creneau gardent leur thematique', async () => {
-    const { thematic, slotTemplate, appointment } =
-      await creerRendezVousAvecThematique('Mes facteurs de risque')
+  it('DELETE archive au lieu de supprimer : le modele de creneau garde sa thematique', async () => {
+    const { thematic, slotTemplate } = await creerRendezVousAvecThematique(
+      'Mes facteurs de risque',
+    )
 
     const archive = await testApp.app.inject({
       method: 'DELETE',
@@ -104,11 +104,6 @@ describe('archivage d une thematique', () => {
     })
     expect(ligne).not.toBeNull()
     expect(ligne?.archivedAt).toBeInstanceOf(Date)
-
-    const rdv = await testDb.appointment.findUnique({
-      where: { id: appointment.id },
-    })
-    expect(rdv?.thematicId).toBe(thematic.id)
 
     const modele = await testDb.slotTemplate.findUnique({
       where: { id: slotTemplate.id },
@@ -161,22 +156,30 @@ describe('archivage d une thematique', () => {
     )
   })
 
-  // Le formulaire d'un rendez-vous renvoie son `thematicId` inchange a chaque
+  // Le formulaire d'un rendez-vous renvoie son `subThematicId` inchange a chaque
   // enregistrement. Si la validation de la cible filtrait les archivees, un rendez-vous
   // qui en porte une deviendrait impossible a reenregistrer.
-  it('un rendez-vous qui porte une thematique archivee reste modifiable', async () => {
+  it('un rendez-vous qui porte une sous-thematique archivee reste modifiable', async () => {
     const { thematic, appointment } =
       await creerRendezVousAvecThematique('Mon alimentation')
-    await testDb.thematic.update({
-      where: { id: thematic.id },
-      data: { archivedAt: new Date() },
+    const sub = await testDb.subThematic.create({
+      data: {
+        name: 'Mon alimentation A1',
+        duration: 15,
+        serviceId,
+        establishmentId,
+        archivedAt: new Date(),
+        thematicLinks: {
+          create: { thematicId: thematic.id, establishmentId },
+        },
+      },
     })
 
     const modification = await testApp.app.inject({
       method: 'PATCH',
       url: url(`/appointment/${appointment.id}`),
       cookies,
-      payload: { thematicId: thematic.id },
+      payload: { subThematicId: sub.id },
     })
     expect(modification.statusCode).toBe(200)
   })

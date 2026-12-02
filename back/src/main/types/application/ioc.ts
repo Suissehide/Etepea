@@ -78,6 +78,7 @@ import type { ServiceRoleRepositoryInterface } from '../infra/orm/repositories/s
 import type { SlotRepositoryInterface } from '../infra/orm/repositories/slot.repository.interface'
 import type { SlotTemplateRepositoryInterface } from '../infra/orm/repositories/slotTemplate.repository.interface'
 import type { SoignantRepositoryInterface } from '../infra/orm/repositories/soignant.repository.interface'
+import type { SubThematicRepositoryInterface } from '../infra/orm/repositories/subThematic.repository.interface'
 import type { TaskRepositoryInterface } from '../infra/orm/repositories/task.repository.interface'
 import type { ThematicRepositoryInterface } from '../infra/orm/repositories/thematic.repository.interface'
 import type { UserRepositoryInterface } from '../infra/orm/repositories/user.repository.interface'
@@ -137,6 +138,7 @@ export interface IocContainer {
   // Thematic
   readonly thematicDomain: ThematicDomainInterface
   readonly thematicRepository: ThematicRepositoryInterface
+  readonly subThematicRepository: SubThematicRepositoryInterface
   // ServiceField
   readonly serviceFieldDomain: ServiceFieldDomainInterface
   readonly serviceFieldRepository: ServiceFieldRepositoryInterface

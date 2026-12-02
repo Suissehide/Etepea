@@ -95,7 +95,11 @@ describe('journal d activite : le detail de chaque ligne', () => {
         startDate: new Date('2026-10-14T14:00:00Z'),
         endDate: new Date('2026-10-14T15:00:00Z'),
         slotID: slot.id,
-        thematicId: thematic.id,
+        subThematicId: (
+          await testDb.subThematic.create({
+            data: { ...tenant, name: thematic.name, duration: 30 },
+          })
+        ).id,
       },
     })
     const participant = await testDb.appointmentPatient.create({

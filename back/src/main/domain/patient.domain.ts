@@ -524,11 +524,7 @@ class PatientDomain implements PatientDomainInterface {
     return (slot) => durations.get(slot.slotTemplate.thematicId ?? '') ?? 30
   }
 
-  // `thematicID` finit en Appointment.thematicId (référence simple, sans
-  // clé composite) sans passer par AppointmentDomain.create ici : on vérifie
-  // donc nous-mêmes qu'il appartient au tenant, en le chargeant par son
-  // repository filtré. Indépendant de resolveDuration ci-dessus, qui ne fait
-  // ce même chargement que lorsque `duration` est absent.
+  // `thematicID` ne fixe plus que la durée : il doit tout de même appartenir au tenant.
   private async assertThematicBelongsToTenant(
     enrollment: PathwayEnrollmentInput,
   ): Promise<void> {
@@ -881,7 +877,6 @@ class PatientDomain implements PatientDomainInterface {
       patient,
       found.pathway,
       enrollment,
-      enrollment.thematicID,
       found.thematicDuration,
       found.firstAppointmentOnly,
       startDate,
@@ -1371,7 +1366,6 @@ class PatientDomain implements PatientDomainInterface {
     options: {
       type?: AppointmentType
       transmissionNotes?: string
-      thematicId?: string | null
       appointmentDuration: SlotDuration
       firstAppointmentOnly: boolean
     },
@@ -1379,7 +1373,6 @@ class PatientDomain implements PatientDomainInterface {
     const {
       type,
       transmissionNotes,
-      thematicId,
       appointmentDuration,
       firstAppointmentOnly,
     } = options
@@ -1404,7 +1397,6 @@ class PatientDomain implements PatientDomainInterface {
       const appointment = await this.appointmentRepository.create({
         startDate: nextSlot.startDate,
         endDate: nextSlot.endDate,
-        thematicId: thematicId ?? undefined,
         type,
         slotID: slot.id,
         patientIDs: [patient.id],
@@ -1447,7 +1439,6 @@ class PatientDomain implements PatientDomainInterface {
     const appointment = await this.appointmentRepository.create({
       startDate: slot.startDate,
       endDate: slot.endDate,
-      thematicId: thematicId ?? undefined,
       type,
       slotID: slot.id,
       patientIDs: [patient.id],
@@ -1467,7 +1458,6 @@ class PatientDomain implements PatientDomainInterface {
     patient: PatientWithAppointmentsDomain,
     pathway: PathwayWithSlotsRepo,
     pathwayTemplate: PathwayEnrollmentInput,
-    thematicId: string | undefined,
     appointmentDuration: SlotDuration,
     firstAppointmentOnly = false,
     enrollmentDate?: Date,
@@ -1505,7 +1495,6 @@ class PatientDomain implements PatientDomainInterface {
         const slotAppointments = await this.enrollInSlot(slot, patient, {
           type,
           transmissionNotes,
-          thematicId,
           appointmentDuration,
           firstAppointmentOnly,
         })

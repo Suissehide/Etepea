@@ -30,7 +30,7 @@ export const appointmentTypeSchema = emptyToNull(
 export const appointmentStatusSchema = emptyToNull(z.enum(['yes', 'no']))
 export const thematicIdInputSchema = emptyToNull(cuid())
 
-// En réponse, `thematic` est le nom de la relation Thematic ; l'écriture passe par `thematicId`.
+// En réponse, `thematic` (ou `subThematic`) est le nom de la relation ; l'écriture passe par l'id.
 const thematicNameFromRelation = z.codec(
   z.string().nullish(),
   z.object({ name: z.string() }).nullish(),
@@ -43,9 +43,9 @@ const thematicNameFromRelation = z.codec(
 export const appointmentSchema = z.object({
   startDate: z.coerce.date(),
   endDate: z.coerce.date(),
-  // `thematic` = nom (affichage) ; `thematicId` = FK (pré-sélection formulaire).
-  thematic: thematicNameFromRelation,
-  thematicId: cuid().nullish(),
+  // `subThematic` = nom (affichage) ; `subThematicId` = FK (pré-sélection formulaire).
+  subThematic: thematicNameFromRelation,
+  subThematicId: cuid().nullish(),
   type: appointmentTypeSchema,
 
   get slot() {

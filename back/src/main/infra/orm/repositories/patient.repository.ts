@@ -120,7 +120,7 @@ class PatientRepository implements PatientRepositoryInterface {
                 id: true,
                 startDate: true,
                 endDate: true,
-                thematic: { select: { name: true } },
+                subThematic: { select: { name: true } },
                 slot: {
                   select: {
                     archivedAt: true,
@@ -192,7 +192,7 @@ class PatientRepository implements PatientRepositoryInterface {
                 id: next.id,
                 startDate: next.startDate,
                 thematic:
-                  next.thematic?.name ??
+                  next.subThematic?.name ??
                   next.slot?.slotTemplate.thematic?.name ??
                   null,
                 location: next.slot?.slotTemplate.location?.name ?? null,

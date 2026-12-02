@@ -45,7 +45,7 @@ export interface AppointmentRepositoryInterface {
   findByID: (
     id: string,
   ) => Promise<
-    AppointmentWithSessionRepo & { thematic: { name: string } | null }
+    AppointmentWithSessionRepo & { subThematic: { name: string } | null }
   >
   create: (
     appointmentCreateParams: AppointmentCreateEntityRepo,
@@ -55,7 +55,7 @@ export interface AppointmentRepositoryInterface {
     appointmentID: string,
     appointmentUpdateParams: AppointmentUpdateEntityRepo,
   ) => Promise<
-    AppointmentWithPatientsRepo & { thematic: { name: string } | null }
+    AppointmentWithPatientsRepo & { subThematic: { name: string } | null }
   >
   addPatientToAppointment: (
     appointmentPatientUpdateParams: AppointmentPatientAddEntityRepo,

@@ -14,26 +14,26 @@ import type {
   AppointmentWithPatientsRepo,
   AppointmentWithSessionRepo,
 } from '../types/infra/orm/repositories/appointment.repository.interface'
-import type { ThematicRepositoryInterface } from '../types/infra/orm/repositories/thematic.repository.interface'
+import type { SubThematicRepositoryInterface } from '../types/infra/orm/repositories/subThematic.repository.interface'
 import type { AppEventBus } from '../utils/app-event-bus'
 
 class AppointmentDomain implements AppointmentDomainInterface {
   private readonly appointmentRepository: AppointmentRepositoryInterface
   private readonly slotDomain: SlotDomainInterface
-  private readonly thematicRepository: ThematicRepositoryInterface
+  private readonly subThematicRepository: SubThematicRepositoryInterface
   private readonly appEventBus: AppEventBus
   private readonly notificationDispatcher: NotificationDispatcherInterface
 
   constructor({
     appointmentRepository,
     slotDomain,
-    thematicRepository,
+    subThematicRepository,
     appEventBus,
     notificationDispatcher,
   }: IocContainer) {
     this.appointmentRepository = appointmentRepository
     this.slotDomain = slotDomain
-    this.thematicRepository = thematicRepository
+    this.subThematicRepository = subThematicRepository
     this.appEventBus = appEventBus
     this.notificationDispatcher = notificationDispatcher
   }
@@ -68,12 +68,10 @@ class AppointmentDomain implements AppointmentDomainInterface {
         "Ce créneau est supprimé : impossible d'y ajouter un rendez-vous.",
       )
     }
-    // `thematicId` n'a pas de clé composite en base (nullable) : on vérifie
-    // que la thématique appartient au tenant en la chargeant par son
-    // repository filtré, qui répond 404 si elle appartient à un autre service.
-    if (appointmentCreateParams.thematicId) {
-      await this.thematicRepository.findByID(appointmentCreateParams.thematicId)
-    }
+    await this.assertSubThematic(
+      appointmentCreateParams.subThematicId,
+      slot.slotTemplate.thematicId,
+    )
     const appointment = await this.appointmentRepository.create(
       appointmentCreateParams,
     )
@@ -117,13 +115,16 @@ class AppointmentDomain implements AppointmentDomainInterface {
         )
       }
     }
-    // Voir create() : même vérification d'appartenance au tenant.
-    if (typeof appointmentUpdateParams.thematicId === 'string') {
-      await this.thematicRepository.findByID(appointmentUpdateParams.thematicId)
-    }
     // Liste vide = suppression : instantané pris avant l'écriture, pas d'événement « updated ».
     const wasDeleted = appointmentUpdateParams.appointmentPatients?.length === 0
     const before = await this.appointmentRepository.findByID(appointmentID)
+    const { subThematicId } = appointmentUpdateParams
+    if (typeof subThematicId === 'string') {
+      const slot = await this.slotDomain.findByID(
+        appointmentUpdateParams.slotID ?? before.slotID,
+      )
+      await this.assertSubThematic(subThematicId, slot.slotTemplate.thematicId)
+    }
     const snapshots = wasDeleted
       ? await this.notificationDispatcher.snapshot([appointmentID])
       : []
@@ -234,6 +235,22 @@ class AppointmentDomain implements AppointmentDomainInterface {
     const deleted = await this.appointmentRepository.delete(appointmentID)
     this.notificationDispatcher.cancelled(userID, snapshots)
     return deleted
+  }
+
+  // Le repository répond 404 pour une sous-thématique d'un autre service.
+  private async assertSubThematic(
+    subThematicId: string | null | undefined,
+    slotThematicId: string | null,
+  ): Promise<void> {
+    if (!subThematicId) {
+      return
+    }
+    const sub = await this.subThematicRepository.findByID(subThematicId)
+    if (!sub.thematics.some((t) => t.id === slotThematicId)) {
+      throw Boom.badRequest(
+        "Cette sous-thématique n'est pas rattachée à la thématique du créneau.",
+      )
+    }
   }
 }
 

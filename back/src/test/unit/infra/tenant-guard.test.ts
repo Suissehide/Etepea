@@ -1591,7 +1591,7 @@ describe('assertTenantScope', () => {
             args: {
               where: { serviceId: 's1' },
               include: {
-                thematic: true,
+                subThematic: true,
                 appointmentPatients: { include: { patient: true } },
               },
             },

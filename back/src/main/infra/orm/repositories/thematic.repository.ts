@@ -170,22 +170,12 @@ class ThematicRepository implements ThematicRepositoryInterface {
   // fond vient de la base (`onDelete: Restrict`) ; ce comptage ne sert qu'a
   // dire en francais ce qui bloque, avant d'aller buter dessus.
   async deleteForever(thematicID: string): Promise<void> {
-    const comptes = await Promise.all([
-      this.prisma.appointment.count({
-        where: { thematicId: thematicID, ...this.scope },
-      }),
-      this.prisma.slotTemplate.count({
-        where: { thematicId: thematicID, ...this.scope },
-      }),
-    ])
+    const creneaux = await this.prisma.slotTemplate.count({
+      where: { thematicId: thematicID, ...this.scope },
+    })
     const bloquant = phraseDesReferences([
       {
-        count: comptes[0] as number,
-        singulier: 'rendez-vous',
-        pluriel: 'rendez-vous',
-      },
-      {
-        count: comptes[1] as number,
+        count: creneaux,
         singulier: 'créneau modèle',
         pluriel: 'créneaux modèles',
       },

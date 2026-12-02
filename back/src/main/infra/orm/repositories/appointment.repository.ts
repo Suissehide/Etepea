@@ -18,10 +18,8 @@ import {
 } from '../includes/slot-template.include'
 import type { PostgresPrismaClient } from '../postgres-client'
 
-// Include partagé : un rendez-vous embarque sa thématique (clé étrangère
-// scalaire `thematicId`, relation à un seul enregistrement — sûre par la
-// même raison que `template`/`location`/`thematic` dans
-// slot-template.include.ts, voir son commentaire d'en-tête) et ses
+// Include partagé : un rendez-vous embarque sa sous-thématique (clé composite
+// (subThematicId, serviceId), sûre par construction) et ses
 // participants. `appointmentPatients` est la relation inverse portée par la
 // clé composite (appointmentId, serviceId) : Prisma ne peut ramener que les
 // lignes dont le couple (appointmentId, serviceId) correspond à la ligne
@@ -35,7 +33,7 @@ import type { PostgresPrismaClient } from '../postgres-client'
 // construction, malgré le changement de famille (établissement) au sein
 // d'une relation de service.
 const appointmentInclude = {
-  thematic: true,
+  subThematic: true,
   appointmentPatients: { include: { patient: true } },
 } as const
 // `slot` : clé composite (slotID, serviceId), sûre par construction, même
@@ -152,7 +150,7 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
     appointmentID: string,
     appointmentUpdateParams: AppointmentUpdateEntityRepo,
   ): Promise<
-    AppointmentWithPatientsRepo & { thematic: { name: string } | null }
+    AppointmentWithPatientsRepo & { subThematic: { name: string } | null }
   > {
     const { appointmentPatients, ...appointmentData } = appointmentUpdateParams
     const { serviceId } = this.scope

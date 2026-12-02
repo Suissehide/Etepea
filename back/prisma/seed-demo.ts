@@ -275,7 +275,6 @@ async function instancierParcours(
           ...tenant,
           startDate,
           endDate,
-          thematicId: st.thematicId,
           slotID: slot.id,
           appointmentPatients: {
             create: patients.map((p) => ({ ...presence(), patientId: p.id })),
@@ -296,7 +295,6 @@ async function instancierParcours(
           ...tenant,
           startDate: debutRdv.toDate(),
           endDate: finRdv.toDate(),
-          thematicId: st.thematicId,
           slotID: slot.id,
           appointmentPatients: { create: [{ ...presence(), patientId: p.id }] },
         },

@@ -10,7 +10,7 @@ import type { PostgresPrismaClient } from '../postgres-client'
 
 // Meme forme que `appointmentWithSlotInclude` (appointment.repository.ts), deja autorisee.
 const sessionInclude = {
-  thematic: true,
+  subThematic: true,
   appointmentPatients: { include: { patient: true } },
   slot: {
     include: {
@@ -48,7 +48,7 @@ class NotificationContextRepository
       slotId: a.slotID,
       startDate: a.startDate,
       thematicName:
-        a.thematic?.name ?? a.slot.slotTemplate.thematic?.name ?? null,
+        a.subThematic?.name ?? a.slot.slotTemplate.thematic?.name ?? null,
       locationName: a.slot.slotTemplate.location?.name ?? null,
       soignantIds: a.slot.slotTemplate.soignantLinks.map((l) => l.soignantId),
       patients: a.appointmentPatients.map((ap) => ({

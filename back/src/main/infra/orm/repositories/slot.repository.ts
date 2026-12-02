@@ -23,7 +23,7 @@ const slotInclude = {
   pathway: { include: { template: true } },
   appointments: {
     include: {
-      thematic: true,
+      subThematic: true,
       appointmentPatients: { include: { patient: true } },
     },
   },

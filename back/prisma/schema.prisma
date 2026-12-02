@@ -257,7 +257,8 @@ model Appointment {
   serviceId           String
   startDate           DateTime
   endDate             DateTime
-  thematicId          String?
+  // Facultative ; la thématique du rendez-vous est toujours celle de son créneau.
+  subThematicId       String?
   // Ambulatoire, hospitalisation ou téléphonique.
   type                AppointmentType?
   slotID              String
@@ -267,11 +268,11 @@ model Appointment {
   // les AppointmentPatient). Sans cela, supprimer un créneau/parcours avec
   // des rendez-vous échoue sur une violation de clé étrangère.
   slot     Slot      @relation(fields: [slotID, serviceId], references: [id, serviceId], onDelete: Cascade)
-  thematic Thematic? @relation(fields: [thematicId], references: [id], onDelete: Restrict)
+  subThematic SubThematic? @relation(fields: [subThematicId, serviceId], references: [id, serviceId], onDelete: Restrict)
 
   @@unique([id, serviceId])
   @@index([slotID])
-  @@index([thematicId])
+  @@index([subThematicId])
   @@index([serviceId])
 }
 
@@ -401,12 +402,44 @@ model Thematic {
   // `thematicId` de tous les rendez-vous deja crees (onDelete: SetNull).
   archivedAt      DateTime?
 
-  soignantLinks SoignantThematic[]
-  appointments  Appointment[]
-  slotTemplates SlotTemplate[]
+  soignantLinks    SoignantThematic[]
+  subThematicLinks SubThematicThematic[]
+  slotTemplates    SlotTemplate[]
 
   @@unique([serviceId, name])
   @@unique([id, serviceId])
+  @@index([serviceId])
+}
+
+// Précise le rendez-vous dans une ou plusieurs thématiques ; sa durée découpe les créneaux individuels.
+model SubThematic {
+  id              String        @id @default(cuid())
+  establishmentId String
+  serviceId       String
+  name            String
+  duration        Int
+  role            ThematicRole?
+  archivedAt      DateTime?
+
+  thematicLinks SubThematicThematic[]
+  appointments  Appointment[]
+
+  @@unique([serviceId, name])
+  @@unique([id, serviceId])
+  @@index([serviceId])
+}
+
+model SubThematicThematic {
+  subThematicId   String
+  thematicId      String
+  serviceId       String
+  establishmentId String
+
+  subThematic SubThematic @relation(fields: [subThematicId, serviceId], references: [id, serviceId], onDelete: Cascade)
+  thematic    Thematic    @relation(fields: [thematicId, serviceId], references: [id, serviceId], onDelete: Cascade)
+
+  @@id([subThematicId, thematicId])
+  @@index([thematicId])
   @@index([serviceId])
 }
 

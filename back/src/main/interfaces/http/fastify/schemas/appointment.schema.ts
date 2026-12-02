@@ -47,7 +47,7 @@ export const createAppointmentSchema = appointmentSchema
   .extend({
     slotID: cuid(),
     patientIDs: z.array(cuid()),
-    thematicId: thematicIdInputSchema,
+    subThematicId: thematicIdInputSchema,
     transmissionNotes: z.string().optional(),
   })
 
@@ -56,11 +56,11 @@ export const deleteAppointmentByIdParamsSchema = getAppointmentByIdParamsSchema
 export const updateAppointmentByIdSchema = {
   params: getAppointmentByIdParamsSchema,
   body: appointmentSchema
-    .omit({ slot: true, thematic: true })
+    .omit({ slot: true, subThematic: true })
     .partial()
     .extend({
       slotID: cuid().optional(),
-      thematicId: thematicIdInputSchema,
+      subThematicId: thematicIdInputSchema,
       // Optionnel : omettre ce champ ne touche pas aux participants ;
       // un tableau vide supprime explicitement le rendez-vous.
       appointmentPatients: z

@@ -3,7 +3,8 @@ import Boom from '@hapi/boom'
 import { AppointmentDomain } from '../../../main/domain/appointment.domain'
 import type { IocContainer } from '../../../main/types/application/ioc'
 
-const buildDomain = (known: { thematics: string[] }) => {
+// Sous-thématiques connues du tenant, avec les thématiques auxquelles elles se rattachent.
+const buildDomain = (known: Record<string, string[]>) => {
   const created: unknown[] = []
   const updated: unknown[] = []
   const notFound = (name: string) =>
@@ -35,13 +36,20 @@ const buildDomain = (known: { thematics: string[] }) => {
     },
     slotDomain: {
       findByID: (id: string) =>
-        Promise.resolve({ id, locked: false, slotTemplate: {} }),
+        Promise.resolve({
+          id,
+          locked: false,
+          slotTemplate: { thematicId: 'th-A' },
+        }),
     },
-    thematicRepository: {
+    subThematicRepository: {
       findByID: (id: string) =>
-        known.thematics.includes(id)
-          ? Promise.resolve({ id })
-          : notFound('Thematic'),
+        known[id]
+          ? Promise.resolve({
+              id,
+              thematics: known[id].map((t) => ({ id: t })),
+            })
+          : notFound('SubThematic'),
     },
     appEventBus: { emit: () => undefined },
     notificationDispatcher: {
@@ -64,42 +72,48 @@ const base = {
   patientIDs: ['p1'],
 }
 
-describe('AppointmentDomain references', () => {
-  it('cree quand la thematique est connue du tenant', async () => {
-    const { domain, created } = buildDomain({ thematics: ['t1'] })
-    await domain.create({ ...base, thematicId: 't1' } as never, 'user-1')
+describe('AppointmentDomain sous-thematique', () => {
+  const known = { a1: ['th-A', 'th-B'], b1: ['th-B'] }
+
+  it('cree quand la sous-thematique est rattachee a la thematique du creneau', async () => {
+    const { domain, created } = buildDomain(known)
+    await domain.create({ ...base, subThematicId: 'a1' } as never, 'user-1')
     expect(created).toHaveLength(1)
   })
 
-  it('refuse une thematique inconnue du tenant en 404 (creation)', async () => {
-    const { domain } = buildDomain({ thematics: [] })
+  it('refuse une sous-thematique inconnue du tenant en 404 (creation)', async () => {
+    const { domain } = buildDomain(known)
     await expect(
-      domain.create({ ...base, thematicId: 'autre' } as never, 'user-1'),
+      domain.create({ ...base, subThematicId: 'autre' } as never, 'user-1'),
     ).rejects.toMatchObject({ output: { statusCode: 404 } })
   })
 
-  it('ignore une thematique nulle ou absente en creation', async () => {
-    const { domain, created } = buildDomain({ thematics: [] })
-    await domain.create({ ...base, thematicId: undefined } as never, 'user-1')
+  it('refuse une sous-thematique d une autre thematique en 400 (creation)', async () => {
+    const { domain, created } = buildDomain(known)
+    await expect(
+      domain.create({ ...base, subThematicId: 'b1' } as never, 'user-1'),
+    ).rejects.toMatchObject({ output: { statusCode: 400 } })
+    expect(created).toHaveLength(0)
+  })
+
+  it('ignore une sous-thematique absente en creation', async () => {
+    const { domain, created } = buildDomain({})
+    await domain.create(base as never, 'user-1')
     expect(created).toHaveLength(1)
   })
 
-  it('met a jour quand la thematique est connue du tenant', async () => {
-    const { domain, updated } = buildDomain({ thematics: ['t1'] })
-    await domain.update('apt-1', { thematicId: 't1' } as never, 'user-1')
-    expect(updated).toHaveLength(1)
-  })
-
-  it('refuse une thematique inconnue du tenant en 404 (mise a jour)', async () => {
-    const { domain } = buildDomain({ thematics: [] })
+  it('refuse une sous-thematique d une autre thematique en 400 (mise a jour)', async () => {
+    const { domain, updated } = buildDomain(known)
     await expect(
-      domain.update('apt-1', { thematicId: 'autre' } as never, 'user-1'),
-    ).rejects.toMatchObject({ output: { statusCode: 404 } })
+      domain.update('apt-1', { subThematicId: 'b1' } as never, 'user-1'),
+    ).rejects.toMatchObject({ output: { statusCode: 400 } })
+    expect(updated).toHaveLength(0)
   })
 
-  it('ignore une thematique nulle ou absente en mise a jour', async () => {
-    const { domain, updated } = buildDomain({ thematics: [] })
+  it('met a jour avec une sous-thematique rattachee, ou sans en parler', async () => {
+    const { domain, updated } = buildDomain(known)
+    await domain.update('apt-1', { subThematicId: 'a1' } as never, 'user-1')
     await domain.update('apt-1', {} as never, 'user-1')
-    expect(updated).toHaveLength(1)
+    expect(updated).toHaveLength(2)
   })
 })

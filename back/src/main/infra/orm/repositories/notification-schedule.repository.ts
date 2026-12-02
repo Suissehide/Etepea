@@ -38,7 +38,7 @@ class NotificationScheduleRepository
         appointmentPatients: { some: {} },
       },
       include: {
-        thematic: true,
+        subThematic: true,
         slot: {
           include: {
             slotTemplate: {
@@ -59,7 +59,7 @@ class NotificationScheduleRepository
       slotId: a.slotID,
       startDate: a.startDate,
       thematicName:
-        a.thematic?.name ?? a.slot.slotTemplate.thematic?.name ?? null,
+        a.subThematic?.name ?? a.slot.slotTemplate.thematic?.name ?? null,
       locationName: a.slot.slotTemplate.location?.name ?? null,
       soignantIds: a.slot.slotTemplate.soignantLinks.map((l) => l.soignantId),
     }))
@@ -119,7 +119,7 @@ class NotificationScheduleRepository
         establishmentId: true,
         serviceId: true,
         endDate: true,
-        thematic: { select: { role: true } },
+        subThematic: { select: { role: true } },
         slot: {
           select: {
             pathwayID: true,
@@ -143,7 +143,7 @@ class NotificationScheduleRepository
         continue
       }
       const role =
-        a.thematic?.role ?? a.slot.slotTemplate.thematic?.role ?? null
+        a.subThematic?.role ?? a.slot.slotTemplate.thematic?.role ?? null
       for (const ap of a.appointmentPatients) {
         const key = `${pathwayId}:${ap.patientId}`
         if (role === 'BILAN_DE_FIN') {

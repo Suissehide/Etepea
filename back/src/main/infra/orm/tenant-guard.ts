@@ -14,6 +14,8 @@ export const SERVICE_MODELS: readonly string[] = [
   'Appointment',
   'AppointmentPatient',
   'Thematic',
+  'SubThematic',
+  'SubThematicThematic',
   'DiagnosticEducatifTemplate',
   'DiagnosticEducatif',
   'EnrollmentIssue',
@@ -137,6 +139,7 @@ export const NESTED_RELATIONS: Record<string, Record<string, string>> = {
   PathwayTemplate: { slotTemplates: 'SlotTemplate' },
   SlotTemplate: { soignantLinks: 'SlotTemplateSoignant', slot: 'Slot' },
   Thematic: { soignantLinks: 'SoignantThematic' },
+  SubThematic: { thematicLinks: 'SubThematicThematic' },
   Soignant: {
     slotTemplateLinks: 'SlotTemplateSoignant',
     thematicLinks: 'SoignantThematic',
@@ -370,7 +373,7 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   Appointment: {
     appointmentPatients: many('AppointmentPatient'),
     slot: one('Slot'),
-    thematic: one('Thematic'),
+    subThematic: one('SubThematic'),
   },
   AppointmentPatient: {
     appointment: one('Appointment'),
@@ -378,8 +381,16 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   },
   Thematic: {
     soignantLinks: many('SoignantThematic'),
-    appointments: many('Appointment'),
+    subThematicLinks: many('SubThematicThematic'),
     slotTemplates: many('SlotTemplate'),
+  },
+  SubThematic: {
+    thematicLinks: many('SubThematicThematic'),
+    appointments: many('Appointment'),
+  },
+  SubThematicThematic: {
+    subThematic: one('SubThematic'),
+    thematic: one('Thematic'),
   },
   DiagnosticEducatifTemplate: {
     diagnostics: many('DiagnosticEducatif'),
