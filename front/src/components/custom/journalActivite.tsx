@@ -27,7 +27,7 @@ import type { Features } from '../table/features.ts'
 
 // Le journal de l'etablissement (administration) ou celui du seul service courant (chef de
 // service) : sans `services`, ni filtre ni colonne de service.
-type Props = { services?: Service[] }
+type Props = { services?: Service[]; actionInitiale?: string }
 
 // Les `member.*` sont ecrits sous l'administration : seul le journal de l'etablissement les porte.
 const ACTIONS_ETABLISSEMENT = toSelectOptions({
@@ -57,8 +57,11 @@ const DELAI_SAISIE_MS = 300
 
 const columnHelper = createColumnHelper<Features, ActivityLog>()
 
-export function JournalActivite({ services }: Props) {
-  const [filters, setFilters] = useState(DEFAULT_FILTERS)
+export function JournalActivite({ services, actionInitiale }: Props) {
+  const [filters, setFilters] = useState({
+    ...DEFAULT_FILTERS,
+    action: actionInitiale ?? '',
+  })
   const [pagination, setPagination] = useState(PREMIERE_PAGE)
 
   const hasActiveFilters = Object.values(filters).some(Boolean)

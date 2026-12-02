@@ -11,7 +11,7 @@ import interactionPlugin from '@fullcalendar/react/interaction'
 import frLocale from '@fullcalendar/react/locales/fr'
 import multiMonthPlugin from '@fullcalendar/react/multimonth'
 import breezyTheme from '@fullcalendar/react/themes/breezy'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import {
   CalendarArrowUp,
@@ -20,6 +20,7 @@ import {
   Copy,
   Ellipsis,
   GanttChart,
+  History,
   Printer,
   RefreshCw,
   Repeat,
@@ -993,6 +994,8 @@ function Planning() {
 
               <span className="flex-1" />
 
+              <HistoriqueButton />
+
               <Button
                 variant="outline"
                 className="h-[38px] rounded-lg px-3.5"
@@ -1298,6 +1301,26 @@ type PathwayDeleteTarget = {
 
 const MORE_ITEM =
   'flex cursor-pointer gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground outline-none select-none data-highlighted:bg-[#f8fafc]'
+
+// Suppressions du planning, restaurables depuis le journal du service.
+function HistoriqueButton() {
+  const params = Route.useParams()
+  if (!useCan('service-journal:read')) {
+    return null
+  }
+  return (
+    <Button variant="outline" className="h-[38px] rounded-lg px-3.5" asChild>
+      <Link
+        to="/e/$establishmentId/s/$serviceId/activity-log"
+        params={params}
+        search={{ action: 'planning.deleted' }}
+      >
+        <History size={16} />
+        Historique
+      </Link>
+    </Button>
+  )
+}
 
 // Cycle et régénération : écritures de planning, absentes sans `planning:write`.
 function PlusActions({

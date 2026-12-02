@@ -59,8 +59,13 @@ const ligne = (id: string, action: string, restoredAt: string | null) =>
 
 const reponse = vi.hoisted(() => ({ value: null as unknown }))
 
+const requete = vi.hoisted(() => ({ action: undefined as string | undefined }))
+
 vi.mock('@/queries/useActivityLog.ts', () => ({
-  useActivityLogsQuery: () => ({ isPending: false, data: reponse.value }),
+  useActivityLogsQuery: (params: { action?: string }) => {
+    requete.action = params.action
+    return { isPending: false, data: reponse.value }
+  },
 }))
 
 reponse.value = {
@@ -126,4 +131,13 @@ describe('JournalActivite, restauration', () => {
     await screen.findAllByText('Planning : suppression')
     expect(screen.queryByRole('button', { name: 'Restaurer' })).toBeNull()
   })
+})
+
+it('part du filtre donne par le lien Historique du Planning', () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <JournalActivite actionInitiale="planning.deleted" />
+    </QueryClientProvider>,
+  )
+  expect(requete.action).toBe('planning.deleted')
 })
