@@ -8,6 +8,7 @@ import { activityLogColumns } from '@/columns/activityLog.column.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { ReactTable } from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import DropdownFilter from '@/components/ui/dropdownFilter.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Select } from '@/components/ui/select.tsx'
 import {
@@ -27,7 +28,7 @@ import type { Features } from '../table/features.ts'
 
 // Le journal de l'etablissement (administration) ou celui du seul service courant (chef de
 // service) : sans `services`, ni filtre ni colonne de service.
-type Props = { services?: Service[]; actionInitiale?: string }
+type Props = { services?: Service[]; actionsInitiales?: string[] }
 
 // Les `member.*` sont ecrits sous l'administration : seul le journal de l'etablissement les porte.
 const ACTIONS_ETABLISSEMENT = toSelectOptions({
@@ -39,8 +40,19 @@ const ACTIONS_ETABLISSEMENT = toSelectOptions({
   ),
 })
 
+// Groupes du filtre « Actions », d'apres le prefixe de l'action.
+const GROUPES_ACTION: Record<string, string> = {
+  patient: 'Patients',
+  diagnostic: 'Patients',
+  appointment: 'Rendez-vous',
+  planning: 'Planning',
+  serviceMember: 'Équipe',
+  member: 'Équipe',
+  role: 'Rôles',
+}
+
 const DEFAULT_FILTERS = {
-  action: '',
+  action: [] as string[],
   periodDays: '',
   userSearch: '',
   serviceId: '',
@@ -57,14 +69,14 @@ const DELAI_SAISIE_MS = 300
 
 const columnHelper = createColumnHelper<Features, ActivityLog>()
 
-export function JournalActivite({ services, actionInitiale }: Props) {
+export function JournalActivite({ services, actionsInitiales }: Props) {
   const [filters, setFilters] = useState({
     ...DEFAULT_FILTERS,
-    action: actionInitiale ?? '',
+    action: actionsInitiales ?? [],
   })
   const [pagination, setPagination] = useState(PREMIERE_PAGE)
 
-  const hasActiveFilters = Object.values(filters).some(Boolean)
+  const hasActiveFilters = Object.values(filters).some((v) => v.length > 0)
 
   // Tout changement de filtre ramene a la premiere page, DANS la meme mise a jour que le filtre :
   // la page 7 d'une recherche plus etroite n'existe peut-etre pas, et un effet apres coup
@@ -102,7 +114,7 @@ export function JournalActivite({ services, actionInitiale }: Props) {
   const { data, isPending } = useActivityLogsQuery({
     page: pagination.pageIndex + 1,
     pageSize: pagination.pageSize,
-    action: filters.action || undefined,
+    action: filters.action,
     from,
     serviceId: filters.serviceId || undefined,
     user: userApplique || undefined,
@@ -220,13 +232,32 @@ export function JournalActivite({ services, actionInitiale }: Props) {
 
   const logs = data?.data ?? []
 
-  const set = (key: keyof typeof DEFAULT_FILTERS) => (v: string) => {
-    setFilters((prev) => ({ ...prev, [key]: v }))
-    // La recherche d'auteur revient au debut quand elle s'applique, apres le delai de saisie.
-    if (key !== 'userSearch') {
-      revenirAuDebut()
-    }
+  const optionsAction = (services ? ACTIONS_ETABLISSEMENT : ACTION_OPTIONS)
+    .map((o) => ({
+      id: o.value,
+      label: o.label,
+      group: GROUPES_ACTION[o.value.split('.')[0]] ?? 'Autres',
+      checked: filters.action.includes(o.value),
+    }))
+    .sort((a, b) => a.group.localeCompare(b.group, 'fr'))
+  const basculerAction = (id: string, coche: boolean) => {
+    setFilters((prev) => ({
+      ...prev,
+      action: coche
+        ? [...prev.action, id]
+        : prev.action.filter((a) => a !== id),
+    }))
+    revenirAuDebut()
   }
+
+  const set =
+    (key: Exclude<keyof typeof DEFAULT_FILTERS, 'action'>) => (v: string) => {
+      setFilters((prev) => ({ ...prev, [key]: v }))
+      // La recherche d'auteur revient au debut quand elle s'applique, apres le delai de saisie.
+      if (key !== 'userSearch') {
+        revenirAuDebut()
+      }
+    }
 
   return (
     <DashboardLayout>
@@ -273,15 +304,14 @@ export function JournalActivite({ services, actionInitiale }: Props) {
                   />
                 </div>
               )}
-              <div className="w-60">
-                <Select
-                  value={filters.action}
-                  onValueChange={(v) => set('action')(v ?? '')}
-                  options={services ? ACTIONS_ETABLISSEMENT : ACTION_OPTIONS}
-                  placeholder="Toutes les actions"
-                  clearable
-                />
-              </div>
+              <DropdownFilter
+                filters={optionsAction}
+                onFilterChange={basculerAction}
+                triggerLabel="Actions"
+                actif={filters.action.length > 0}
+                compteur={filters.action.length}
+                titreCompteur={`${filters.action.length} action(s) cochée(s)`}
+              />
               <div className="w-48">
                 <Select
                   value={filters.periodDays}

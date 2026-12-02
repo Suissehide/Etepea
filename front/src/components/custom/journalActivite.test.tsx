@@ -59,10 +59,12 @@ const ligne = (id: string, action: string, restoredAt: string | null) =>
 
 const reponse = vi.hoisted(() => ({ value: null as unknown }))
 
-const requete = vi.hoisted(() => ({ action: undefined as string | undefined }))
+const requete = vi.hoisted(() => ({
+  action: undefined as string[] | undefined,
+}))
 
 vi.mock('@/queries/useActivityLog.ts', () => ({
-  useActivityLogsQuery: (params: { action?: string }) => {
+  useActivityLogsQuery: (params: { action?: string[] }) => {
     requete.action = params.action
     return { isPending: false, data: reponse.value }
   },
@@ -133,11 +135,26 @@ describe('JournalActivite, restauration', () => {
   })
 })
 
-it('part du filtre donne par le lien Historique du Planning', () => {
+it('part des actions donnees par le lien Historique du Planning', () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <JournalActivite actionInitiale="planning.deleted" />
+      <JournalActivite
+        actionsInitiales={['planning.created', 'planning.deleted']}
+      />
     </QueryClientProvider>,
   )
-  expect(requete.action).toBe('planning.deleted')
+  expect(requete.action).toEqual(['planning.created', 'planning.deleted'])
+})
+
+it('coche une deuxieme action sans perdre la premiere', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <JournalActivite actionsInitiales={['planning.deleted']} />
+    </QueryClientProvider>,
+  )
+  await userEvent.click(screen.getByRole('button', { name: /Actions/ }))
+  await userEvent.click(
+    await screen.findByRole('menuitemcheckbox', { name: /Planning : ajout/ }),
+  )
+  expect(requete.action).toEqual(['planning.deleted', 'planning.created'])
 })

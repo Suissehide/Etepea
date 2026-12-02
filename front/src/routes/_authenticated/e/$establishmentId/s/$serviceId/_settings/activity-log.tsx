@@ -17,7 +17,7 @@ export const Route = createFileRoute(
       })
     }
   },
-  // `action` : filtre de départ, posé par le bouton « Historique » du Planning.
+  // `action` : actions de départ, séparées par des virgules (bouton « Historique » du Planning).
   validateSearch: (search: Record<string, unknown>): { action?: string } => ({
     action: typeof search.action === 'string' ? search.action : undefined,
   }),
@@ -26,5 +26,5 @@ export const Route = createFileRoute(
 
 function JournalDuService() {
   const { action } = Route.useSearch()
-  return <JournalActivite actionInitiale={action} />
+  return <JournalActivite actionsInitiales={action?.split(',')} />
 }

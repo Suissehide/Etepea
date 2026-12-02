@@ -125,4 +125,27 @@ describe('journal d activite : pagination et recherche', () => {
     expect(entites(res.json())).toEqual(['par-camille-durand'])
     expect(res.json().total).toBe(1)
   })
+
+  it('filtre sur plusieurs actions separees par des virgules', async () => {
+    const { E, cookies, ligne } = await scenario()
+    const action = async (entityID: string, nom: string) => {
+      const l = await ligne(entityID)
+      await testDb.activityLog.update({
+        where: { id: l.id },
+        data: { action: nom },
+      })
+    }
+    await action('ajout', 'planning.created')
+    await action('suppression', 'planning.deleted')
+    await action('patient', 'patient.created')
+
+    const res = await t.app.inject({
+      method: 'GET',
+      url: adminUrl(E.id, '/activity-log?action=planning.created,planning.deleted'),
+      cookies,
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(entites(res.json())).toEqual(['ajout', 'suppression'])
+  })
 })
