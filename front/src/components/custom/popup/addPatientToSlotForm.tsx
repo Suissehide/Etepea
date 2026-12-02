@@ -29,11 +29,7 @@ import {
   type SlotTranche,
   slotPathwayTemplateID,
 } from '../../../libs/slotAvailability.ts'
-import {
-  cn,
-  generateDurationOptions,
-  thematicLabel,
-} from '../../../libs/utils.ts'
+import { cn, generateDurationOptions } from '../../../libs/utils.ts'
 import { useAppointmentMutations } from '../../../queries/useAppointment.ts'
 import { usePathwayTemplateQueries } from '../../../queries/usePathwayTemplate.ts'
 import { usePatientQueries } from '../../../queries/usePatient.tsx'
@@ -1146,7 +1142,7 @@ function AddPatientToSlotContent({
     [patients],
   )
 
-  // Deux groupes titrés plutôt que la thématique entre parenthèses, qui masquait la durée.
+  // Deux groupes titrés, durée à droite : un nom long ne la coupe plus.
   const thematicOptions = useMemo(() => {
     const byName = (a: { label: string }, b: { label: string }) =>
       a.label.localeCompare(b.label, 'fr')
@@ -1155,14 +1151,16 @@ function AddPatientToSlotContent({
         .filter((thematic) => !thematic.internal)
         .map((thematic) => ({
           value: thematic.id,
-          label: thematicLabel(thematic),
+          label: thematic.name,
+          hint: thematic.duration ? `${thematic.duration} min` : undefined,
           group: 'Thématiques',
         }))
         .sort(byName),
       ...(subThematics ?? [])
         .map((sub) => ({
           value: `${SUB_PREFIX}${sub.id}`,
-          label: thematicLabel(sub),
+          label: sub.name,
+          hint: `${sub.duration} min`,
           group: 'Sous-thématiques',
         }))
         .sort(byName),
