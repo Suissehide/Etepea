@@ -3,7 +3,7 @@ import { ChevronDown, FilePlus, Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { useAppForm } from '../../../hooks/formConfig.tsx'
-import { combineDateAndTime, formatDuration } from '../../../libs/utils.ts'
+import { combineDateAndTime } from '../../../libs/utils.ts'
 import { usePathwayMutations } from '../../../queries/usePathway.ts'
 import { useSlotByIDQuery, useSlotMutations } from '../../../queries/useSlot.ts'
 import { useSoignantQueries } from '../../../queries/useSoignant.ts'
@@ -26,6 +26,7 @@ import { TimePicker } from '../../ui/timePicker.tsx'
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
 import { EventFormFields } from './form/EventFormFields.tsx'
 import { eventFormOpts } from './form/eventFormOpts.ts'
+import { PlageHoraire } from './plageHoraire.tsx'
 
 interface EventSheetProps {
   open: boolean
@@ -171,14 +172,7 @@ export default function EventSheet({
             </div>
             <div>
               <SheetTitle className="mb-[-4px]">Créneau</SheetTitle>
-              <div className="text-sm text-text-light">
-                {`${dayjs
-                  .utc(slot?.startDate)
-                  .format('dddd D MMMM [de] HH:mm')
-                  .replace(/^./, (c) => c.toUpperCase())}
-                    ${dayjs.utc(slot?.endDate).format('[à] HH:mm')}
-                    ${formatDuration(slot?.startDate, slot?.endDate)}`}
-              </div>
+              <PlageHoraire start={slot?.startDate} end={slot?.endDate} />
             </div>
           </div>
         </SheetHeader>

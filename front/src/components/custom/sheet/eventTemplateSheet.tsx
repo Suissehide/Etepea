@@ -1,9 +1,7 @@
-import dayjs from 'dayjs'
 import { FilePlus, Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { useAppForm } from '../../../hooks/formConfig.tsx'
-import { formatDuration } from '../../../libs/utils.ts'
 import {
   useSlotTemplateByIDQuery,
   useSlotTemplateMutations,
@@ -20,6 +18,7 @@ import {
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
 import { EventFormFields } from './form/EventFormFields.tsx'
 import { eventFormOpts } from './form/eventFormOpts.ts'
+import { PlageHoraire } from './plageHoraire.tsx'
 
 interface EventTemplateSheetProps {
   open: boolean
@@ -127,14 +126,10 @@ export default function EventTemplateSheet({
             </div>
             <div>
               <SheetTitle className="mb-[-4px]">Template de créneau</SheetTitle>
-              <div className="text-sm text-text-light">
-                {`${dayjs
-                  .utc(slotTemplate?.startTime)
-                  .format('dddd D MMMM [de] HH:mm')
-                  .replace(/^./, (c) => c.toUpperCase())}
-                    ${dayjs.utc(slotTemplate?.endTime).format('[à] HH:mm')}
-                    ${formatDuration(slotTemplate?.startTime, slotTemplate?.endTime)}`}
-              </div>
+              <PlageHoraire
+                start={slotTemplate?.startTime}
+                end={slotTemplate?.endTime}
+              />
             </div>
           </div>
         </SheetHeader>

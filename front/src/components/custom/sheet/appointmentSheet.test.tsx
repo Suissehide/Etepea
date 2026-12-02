@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -34,14 +34,14 @@ const rendezVous = {
   ],
 }
 
-const monter = async () => {
+const monter = async (role: 'LECTURE' | 'COORDINATEUR' = 'LECTURE') => {
   useAuthStore.setState({
     isAuthenticated: true,
     context: {
       establishmentId: 'e1',
       serviceId: 's1',
       establishmentRole: 'MEMBER',
-      ...ctxRole('LECTURE'),
+      ...ctxRole(role),
       soignantId: null,
     },
   })
@@ -88,19 +88,15 @@ afterEach(() => {
 describe('fiche rendez-vous sans appointment:write', () => {
   it('se lit : la ligne se déplie et mène au patient, sans geste d écriture', async () => {
     const router = await monter()
-    const ligne = await screen.findByRole('button', {
-      name: /Bernadet Sabrina/,
-    })
-    expect(ligne).toBeEnabled()
-    await userEvent.click(ligne)
+    const deplier = await screen.findByRole('button', { name: 'Déplier' })
+    expect(deplier).toBeEnabled()
+    await userEvent.click(deplier)
     expect(await screen.findByLabelText('Notes de transmission')).toHaveValue(
       'Bonne séance',
     )
     expect(screen.getByLabelText('Notes de transmission')).toBeDisabled()
 
-    expect(
-      screen.queryByRole('button', { name: 'Retirer le patient' }),
-    ).toBeNull()
+    expect(screen.queryByRole('button', { name: "Plus d'actions" })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Mettre à jour' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Supprimer' })).toBeNull()
     expect(screen.queryByText('Ajouter des patients')).toBeNull()
@@ -112,5 +108,56 @@ describe('fiche rendez-vous sans appointment:write', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/patient/p1'),
     )
+  })
+})
+
+describe('fiche rendez-vous avec appointment:write', () => {
+  it('le nom du patient mène à sa fiche', async () => {
+    const router = await monter()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Bernadet Sabrina/ }),
+    )
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/patient/p1'),
+    )
+  })
+
+  it('présence en trois états, raison de refus, et enregistrement', async () => {
+    await monter('COORDINATEUR')
+    const presence = await screen.findByLabelText('Présence')
+    await userEvent.click(within(presence).getByText('Non venu'))
+    await userEvent.click(screen.getByRole('button', { name: 'Déplier' }))
+    await userEvent.type(screen.getByLabelText('Raison de refus'), 'Malade')
+    await userEvent.click(screen.getByRole('button', { name: 'Mettre à jour' }))
+
+    await waitFor(() => {
+      const appel = vi
+        .mocked(fetch)
+        .mock.calls.find(([, init]) => init?.method && init.method !== 'GET')
+      expect(JSON.parse(String(appel?.[1]?.body))).toMatchObject({
+        appointmentPatients: [
+          expect.objectContaining({
+            status: 'no',
+            rejectionReason: 'Malade',
+            convocationSent: true,
+          }),
+        ],
+      })
+    })
+  })
+
+  it('« — » remet la présence à non renseigné', async () => {
+    await monter('COORDINATEUR')
+    const presence = await screen.findByLabelText('Présence')
+    await userEvent.click(within(presence).getByLabelText('Non renseigné'))
+    await userEvent.click(screen.getByRole('button', { name: 'Mettre à jour' }))
+    await waitFor(() => {
+      const appel = vi
+        .mocked(fetch)
+        .mock.calls.find(([, init]) => init?.method && init.method !== 'GET')
+      expect(
+        JSON.parse(String(appel?.[1]?.body)).appointmentPatients[0].status,
+      ).toBe('')
+    })
   })
 })

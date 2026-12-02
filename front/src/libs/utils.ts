@@ -391,26 +391,6 @@ export const thematicLabelByID = (
   return thematic ? thematicLabel(thematic) : fallback
 }
 
-export const formatDuration = (start?: Date | string, end?: Date | string) => {
-  if (!start || !end) {
-    return ''
-  }
-
-  const diffInMinutes = dayjs(end).diff(dayjs(start), 'minute')
-  const hours = Math.floor(diffInMinutes / 60)
-  const minutes = diffInMinutes % 60
-
-  if (hours === 0) {
-    return `(${minutes}min)`
-  }
-
-  if (minutes === 0) {
-    return `(${hours}h)`
-  }
-
-  return `(${hours}h${minutes})`
-}
-
 export const generateDurationOptions = (
   startDate?: string,
   maxDate?: string,
