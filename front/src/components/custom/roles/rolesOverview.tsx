@@ -29,7 +29,7 @@ export function RolesOverview({
           Lecture seule. Cliquez sur un rôle pour le modifier.
         </p>
       </div>
-      <div className="flex-1 min-h-0 overflow-auto px-6 pb-5">
+      <div className="relative flex-1 min-h-0 overflow-auto px-6 pb-5">
         <table className="w-full border-collapse">
           <thead className="sticky top-0 z-10 bg-background">
             <tr>
