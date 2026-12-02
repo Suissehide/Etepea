@@ -10,8 +10,15 @@ import { SubThematicsSection } from '@/components/settings/subThematicsSection.t
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
 import { Input } from '@/components/ui/input.tsx'
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui/tabs.tsx'
 import { can, useCan } from '@/hooks/useCan.ts'
 import { useSoignantQueries } from '@/queries/useSoignant.ts'
+import { useSubThematicQueries } from '@/queries/useSubThematic.ts'
 import {
   useThematicMutations,
   useThematicQueries,
@@ -42,6 +49,7 @@ function ThematicSettings() {
   const [showArchived, setShowArchived] = useState(false)
   const { thematics, isPending } = useThematicQueries(showArchived)
   const { soignants } = useSoignantQueries()
+  const { subThematics } = useSubThematicQueries()
   const { archiveThematic, restoreThematic, deleteForeverThematic } =
     useThematicMutations()
   const [archiveTargetId, setArchiveTargetId] = useState<string | null>(null)
@@ -64,6 +72,16 @@ function ThematicSettings() {
     [soignants],
   )
 
+  const subThematicsByThematic = useMemo(() => {
+    const map = new Map<string, { id: string; name: string }[]>()
+    for (const sub of subThematics ?? []) {
+      for (const t of sub.thematics) {
+        map.set(t.id, [...(map.get(t.id) ?? []), sub])
+      }
+    }
+    return map
+  }, [subThematics])
+
   const columns = useMemo(
     () =>
       getThematicColumns({
@@ -72,19 +90,31 @@ function ThematicSettings() {
         onDeleteForever: (id) => setPurgeTargetId(id),
         archived: showArchived,
         soignantOptions,
+        subThematicsByThematic,
         canManage,
       }),
-    [soignantOptions, canManage, showArchived, restoreThematic],
+    [
+      soignantOptions,
+      subThematicsByThematic,
+      canManage,
+      showArchived,
+      restoreThematic,
+    ],
   )
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 overflow-y-auto bg-background p-6 rounded-lg flex flex-col w-full gap-4">
-        <div className="flex justify-between items-center gap-3">
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Thématiques
-          </h1>
-          <div className="flex items-center gap-3">
+      <Tabs
+        defaultValue="thematics"
+        className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-4"
+      >
+        <TabsList>
+          <TabsTrigger value="thematics">Thématiques</TabsTrigger>
+          <TabsTrigger value="subThematics">Sous-thématiques</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="thematics">
+          <div className="flex justify-end items-center gap-3">
             <Input
               iconLeft={<Search className="w-4 h-4" />}
               type="text"
@@ -104,10 +134,6 @@ function ThematicSettings() {
               <AddThematicForm onShowExisting={setSearchTerm} />
             )}
           </div>
-        </div>
-
-        {/* Sans `shrink-0`, la liste des sous-thématiques écrase ce tableau à zéro. */}
-        <div className="flex flex-col shrink-0">
           <ReactTable<Thematic>
             data={sortedThematics}
             columns={columns}
@@ -115,9 +141,11 @@ function ThematicSettings() {
             isLoading={isPending}
             virtualize={false}
           />
-        </div>
+        </TabsContent>
 
-        <SubThematicsSection canManage={canManage} />
+        <TabsContent value="subThematics">
+          <SubThematicsSection canManage={canManage} />
+        </TabsContent>
 
         <ConfirmDeleteForm
           open={!!archiveTargetId}
@@ -156,7 +184,7 @@ function ThematicSettings() {
           confirmLabel="Supprimer définitivement"
           confirmLoadingLabel="Suppression..."
         />
-      </div>
+      </Tabs>
     </DashboardLayout>
   )
 }

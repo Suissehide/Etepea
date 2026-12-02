@@ -120,11 +120,8 @@ export function SubThematicsSection({ canManage }: { canManage: boolean }) {
   )
 
   return (
-    <section className="flex flex-col gap-4 shrink-0">
-      <div className="flex justify-between items-center gap-3">
-        <h2 className="h-9 flex items-center text-text-dark text-lg font-semibold">
-          Sous-thématiques
-        </h2>
+    <section className="flex flex-1 min-h-0 flex-col gap-4">
+      <div className="flex justify-end items-center gap-3">
         <div className="flex items-center gap-3">
           <VueSupprimesToggle
             showDeleted={showArchived}

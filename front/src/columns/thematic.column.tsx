@@ -18,6 +18,7 @@ type ThematicActions = {
   // changent, une archivee ne se reedite pas.
   archived: boolean
   soignantOptions: { value: string; label: string }[]
+  subThematicsByThematic: Map<string, { id: string; name: string }[]>
   // L'écran reste consultable par lecture seule ; sans `thematics:write`,
   // les actions d'écriture ne doivent pas apparaître (le menu n'est pas la
   // seule barrière, une URL se tape à la main).
@@ -30,6 +31,7 @@ export const getThematicColumns = ({
   onDeleteForever,
   archived,
   soignantOptions,
+  subThematicsByThematic,
   canManage,
 }: ThematicActions) => {
   const columns = [
@@ -87,6 +89,16 @@ export const getThematicColumns = ({
       header: 'Soignants',
       size: 300,
       cell: ({ row }) => <EtiquettesTronquees items={row.original.soignants} />,
+    }),
+    columnHelper.display({
+      id: 'subThematics',
+      header: 'Sous-thématiques',
+      size: 300,
+      cell: ({ row }) => (
+        <EtiquettesTronquees
+          items={subThematicsByThematic.get(row.original.id) ?? []}
+        />
+      ),
     }),
   ]
 
