@@ -197,9 +197,7 @@ describe('prochain rendez-vous', () => {
       screen.getByText(/09:00 – 10:00 · Rééducation › Marche/),
     ).toBeInTheDocument()
     // Le nom du parcours remplace l'étiquette colorée pleine de l'ancien écran.
-    expect(
-      screen.getAllByText('Kiné1 · RI · Salle 1')[0],
-    ).toBeInTheDocument()
+    expect(screen.getAllByText('Kiné1 · RI · Salle 1')[0]).toBeInTheDocument()
     // Sous-thématique identique à la thématique : non répétée.
     expect(screen.queryByText(/Rééducation › Rééducation/)).toBeNull()
     expect(screen.getByRole('button', { name: /Ouvrir/ })).toBeInTheDocument()
