@@ -248,12 +248,12 @@ function Dashboard() {
         location: () => filterSlotsByLocations(visible, selectedLocationIDs),
       }[mode]()
       const filtered = selection.filter((s) => !s.slotTemplate?.internal)
-      // Interne : simple bloc, sans « + » ni places libres.
+      // Interne : sans « + » ni places libres, mais en fond pour partager les colonnes des autres créneaux.
       const internes = buildCalendarEventsFromSlots(
         selection.filter((s) => s.slotTemplate?.internal),
         [],
         conflictLabels,
-      )
+      ).map((event) => ({ ...event, display: 'background' }))
 
       // Individuel : pré-découpé en tranches de la durée de sa thématique.
       const durations = new Map(thematics?.map((t) => [t.id, t.duration]))
