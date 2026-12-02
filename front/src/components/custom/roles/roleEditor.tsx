@@ -62,7 +62,7 @@ export function RoleEditor({
         enregistrer()
       }}
     >
-      <div className="flex items-end gap-3 px-6 py-4 border-b border-border">
+      <div className="flex flex-wrap items-end gap-3 px-6 py-4 border-b border-border">
         <div className="flex flex-1 flex-col gap-1">
           <label htmlFor="role-name" className="text-xs text-text-light">
             Nom du rôle
@@ -71,7 +71,7 @@ export function RoleEditor({
             id="role-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-80 font-semibold"
+            className="w-full max-w-80 font-semibold"
           />
           {conflit && (
             <p role="alert" className="text-sm text-destructive">
@@ -111,13 +111,13 @@ export function RoleEditor({
         )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto bg-surface-douce px-6 pb-5">
+      <div className="@container flex-1 min-h-0 overflow-y-auto bg-surface-douce px-6 pb-5">
         {ROLE_LAYOUT.map((section) => (
           <div key={section.title}>
             <h2 className="mt-4 mb-2 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
               {section.title}
             </h2>
-            <div className="lg:columns-2 gap-3.5">
+            <div className="@3xl:columns-2 gap-3.5">
               {section.cards.map((card) => (
                 <PermissionCard
                   key={card.title}
