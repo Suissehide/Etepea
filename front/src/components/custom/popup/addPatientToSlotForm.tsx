@@ -1146,23 +1146,28 @@ function AddPatientToSlotContent({
     [patients],
   )
 
-  const thematicOptions = useMemo(
-    () =>
-      (thematics ?? [])
+  // Deux groupes titrés plutôt que la thématique entre parenthèses, qui masquait la durée.
+  const thematicOptions = useMemo(() => {
+    const byName = (a: { label: string }, b: { label: string }) =>
+      a.label.localeCompare(b.label, 'fr')
+    return [
+      ...(thematics ?? [])
         .filter((thematic) => !thematic.internal)
         .map((thematic) => ({
           value: thematic.id,
           label: thematicLabel(thematic),
+          group: 'Thématiques',
         }))
-        .concat(
-          (subThematics ?? []).map((sub) => ({
-            value: `${SUB_PREFIX}${sub.id}`,
-            label: `${sub.name} (${sub.thematics.map((t) => t.name).join(', ')})`,
-          })),
-        )
-        .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
-    [thematics, subThematics],
-  )
+        .sort(byName),
+      ...(subThematics ?? [])
+        .map((sub) => ({
+          value: `${SUB_PREFIX}${sub.id}`,
+          label: thematicLabel(sub),
+          group: 'Sous-thématiques',
+        }))
+        .sort(byName),
+    ]
+  }, [thematics, subThematics])
   // Une sous-thématique se cherche comme une thématique, préfixée pour les distinguer.
   const searchedSub = subThematics?.find(
     (sub) => `${SUB_PREFIX}${sub.id}` === thematicID,

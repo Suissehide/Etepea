@@ -103,11 +103,16 @@ function SearchableOptions({
   }
   return options.map((option, idx) => {
     const prevGroup = idx > 0 ? options[idx - 1].group : undefined
-    const showSeparator = idx > 0 && option.group !== prevGroup
+    const newGroup = idx === 0 || option.group !== prevGroup
 
     return (
       <React.Fragment key={option.value}>
-        {showSeparator && <hr className="my-1 border-t border-border" />}
+        {newGroup && idx > 0 && <hr className="my-1 border-t border-border" />}
+        {newGroup && option.group && (
+          <li className="px-2 pt-1 pb-0.5 text-xs font-medium text-text-light">
+            {option.group}
+          </li>
+        )}
         <li className="relative flex select-none items-center rounded text-sm hover:bg-primary/20">
           <InfobulleSiCoupe>
             <button
