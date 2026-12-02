@@ -18,7 +18,7 @@ import {
 } from '../../../constants/appointment.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import { useCan } from '../../../hooks/useCan.ts'
-import { formatDuration, thematicLabelByID } from '../../../libs/utils.ts'
+import { cn, formatDuration, thematicLabelByID } from '../../../libs/utils.ts'
 import {
   useAppointmentByIDQuery,
   useAppointmentMutations,
@@ -32,7 +32,7 @@ import type { Pathway } from '../../../types/pathway.ts'
 import type { Soignant } from '../../../types/soignant.ts'
 import { Button } from '../../ui/button.tsx'
 import { FormField } from '../../ui/formField.tsx'
-import { Checkbox, Input } from '../../ui/input.tsx'
+import { Checkbox, inputVariants } from '../../ui/input.tsx'
 import { Label } from '../../ui/label.tsx'
 import { MultiSelect } from '../../ui/select.tsx'
 import {
@@ -297,19 +297,22 @@ export default function AppointmentSheet({
             >
               {/* Sans appointment:write, le rendez-vous se lit sans se modifier. */}
               <fieldset disabled={!canWrite} className="contents">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 items-start gap-3">
                   <FormField>
                     <Label>Thématique</Label>
-                    <Input
-                      value={
-                        thematicLabelByID(
-                          thematics,
-                          appointment?.slot?.slotTemplate?.thematicId,
-                          appointment?.slot?.slotTemplate?.thematic,
-                        ) ?? 'Aucune thématique'
-                      }
-                      disabled
-                    />
+                    {/* Un input tronquerait une thématique longue : ce bloc passe à la ligne. */}
+                    <div
+                      className={cn(
+                        inputVariants(),
+                        'h-auto min-h-9 py-2 opacity-50 cursor-not-allowed',
+                      )}
+                    >
+                      {thematicLabelByID(
+                        thematics,
+                        appointment?.slot?.slotTemplate?.thematicId,
+                        appointment?.slot?.slotTemplate?.thematic,
+                      ) ?? 'Aucune thématique'}
+                    </div>
                   </FormField>
                   <form.AppField name="thematicId">
                     {(field) => (
@@ -327,7 +330,7 @@ export default function AppointmentSheet({
                   </form.AppField>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 items-start gap-3">
                   <form.AppField name="type">
                     {(field) => (
                       <field.Select
