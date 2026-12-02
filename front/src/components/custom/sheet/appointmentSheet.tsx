@@ -365,6 +365,7 @@ export default function AppointmentSheet({
                       <field.Select
                         options={thematicOptions}
                         label="Sous-thématique"
+                        wrap
                         disabled={thematicOptions.length === 0}
                         placeholder={
                           thematicOptions.length === 0

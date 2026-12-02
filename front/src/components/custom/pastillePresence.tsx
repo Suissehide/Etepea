@@ -1,10 +1,10 @@
-// Vocabulaire de la présence, pour toute l'application : « Vu » / « Non venu », sans accord à
+// Vocabulaire de la présence, pour toute l'application : « Venu » / « Non venu », sans accord à
 // deviner (le genre du patient est souvent vide) et sans « absent », qui se lit comme un reproche.
 const PRESENCE: Record<
   string,
   { pastille: string; texte: string; label: string }
 > = {
-  yes: { pastille: 'bg-[#16a34a]', texte: 'text-[#15803d]', label: 'Vu' },
+  yes: { pastille: 'bg-[#16a34a]', texte: 'text-[#15803d]', label: 'Venu' },
   no: { pastille: 'bg-[#dc2626]', texte: 'text-[#b91c1c]', label: 'Non venu' },
 }
 

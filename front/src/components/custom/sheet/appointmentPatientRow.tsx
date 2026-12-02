@@ -1,23 +1,17 @@
 import {
+  ArrowUpRight,
   ChevronDown,
   ChevronUp,
-  Ellipsis,
   EyeIcon,
   FileText,
   Mail,
-  Trash2,
+  X,
 } from 'lucide-react'
 
 import { cn } from '../../../libs/utils.ts'
 import { Button } from '../../ui/button.tsx'
 import { Input, TextArea } from '../../ui/input.tsx'
 import { Label } from '../../ui/label.tsx'
-import {
-  PopoverContent,
-  PopoverMenuItem,
-  PopoverRoot,
-  PopoverTrigger,
-} from '../../ui/popover.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 import { PastillePresence } from '../pastillePresence.tsx'
@@ -62,7 +56,12 @@ function TroisEtats({
           key={o.value}
           value={o.value}
           aria-label={o.value === NEUTRE ? 'Non renseigné' : o.label}
-          className={cn(SEGMENT, 'h-6.5 px-2 text-xs', o.on)}
+          // Même graisse sélectionné ou non : un passage en gras ferait bouger les boutons.
+          className={cn(
+            SEGMENT,
+            'h-6.5 px-2 text-xs font-medium data-[state=on]:font-medium',
+            o.on,
+          )}
         >
           {o.label}
         </ToggleGroupItem>
@@ -74,7 +73,7 @@ function TroisEtats({
 const PRESENCE = [
   {
     value: 'yes',
-    label: 'Vu',
+    label: 'Venu',
     on: 'data-[state=on]:bg-[#dcfce7] data-[state=on]:text-[#166534]',
   },
   {
@@ -124,13 +123,17 @@ export function AppointmentPatientRow({
     >
       <div className="flex items-center gap-1.5 py-1">
         <PastillePresence status={value.status} />
+        {/* Comme la liste des patients : une flèche au survol dit que le nom mène à la fiche. */}
         <button
           type="button"
           onClick={onOpenPatient}
           title="Ouvrir la fiche patient"
-          className="flex-1 min-w-0 truncate text-left text-sm cursor-pointer underline decoration-border-dark underline-offset-4 hover:text-primary hover:decoration-primary"
+          className="group flex-1 min-w-0 flex items-center gap-1 text-left text-sm cursor-pointer hover:text-primary"
         >
-          <span className="font-semibold">{lastName}</span> {firstName}
+          <span className="truncate">
+            <span className="font-semibold">{lastName}</span> {firstName}
+          </span>
+          <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
         </button>
         {value.transmissionNotes && (
           <FileText
@@ -194,27 +197,16 @@ export function AppointmentPatientRow({
           <EyeIcon className="w-4 h-4 text-primary" />
         </Button>
         {canWrite && (
-          <PopoverRoot>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="icon"
-                size="icon-sm"
-                aria-label="Plus d'actions"
-              >
-                <Ellipsis className="w-4 h-4" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-56">
-              <PopoverMenuItem
-                variant="destructive"
-                icon={<Trash2 className="w-4 h-4" />}
-                onClick={onRemove}
-              >
-                Retirer le patient
-              </PopoverMenuItem>
-            </PopoverContent>
-          </PopoverRoot>
+          <Button
+            type="button"
+            variant="icon-danger"
+            size="icon-sm"
+            aria-label="Retirer le patient"
+            title="Retirer le patient"
+            onClick={onRemove}
+          >
+            <X className="w-4 h-4" />
+          </Button>
         )}
       </div>
 

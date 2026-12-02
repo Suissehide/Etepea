@@ -248,7 +248,7 @@ describe('rendez-vous groupés par jour', () => {
       await screen.findByRole('tab', { name: 'Passés · 1' }),
     )
 
-    expect(screen.getByText('Vu')).toBeInTheDocument()
+    expect(screen.getByText('Venu')).toBeInTheDocument()
     expect(screen.getByText('08:00 – 09:00')).toBeInTheDocument()
     expect(enTetesDeJour()).toHaveLength(1)
     // La liste est bien celle de l'onglet choisi, et elle seule a changé : un rendez-vous à venir

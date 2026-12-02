@@ -31,6 +31,8 @@ export interface SelectProps {
   onValueChange?: (value: string) => void
   disabled?: boolean
   'aria-describedby'?: string
+  /** Libellé long sur deux lignes au plus, le champ grandit : sinon il est tronqué. */
+  wrap?: boolean
 }
 
 // Une pastille par couleur : un meme libelle peut en porter plusieurs (un tag de parcours porte
@@ -99,6 +101,12 @@ function SearchableOptions({
   })
 }
 
+// Libellé sur deux lignes (le champ grandit) ou tronqué sur une seule.
+const enroule = (wrap: boolean) =>
+  wrap
+    ? { trigger: 'h-auto min-h-9', value: 'line-clamp-2' }
+    : { trigger: '', value: 'truncate' }
+
 export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
   (
     {
@@ -115,6 +123,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       icon,
       disabled,
       'aria-describedby': ariaDescribedBy,
+      wrap = false,
     },
     ref,
   ) => {
@@ -254,6 +263,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             aria-describedby={ariaDescribedBy}
             className={cn(
               'inline-flex w-full h-9 items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm text-left',
+              enroule(wrap).trigger,
               'focus:outline-none focus:ring-1 focus:ring-ring',
               disabled
                 ? 'opacity-50 cursor-not-allowed'
@@ -264,12 +274,13 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             <RadixSelect.Value
               placeholder={placeholder}
               className={cn(
-                'truncate',
+                enroule(wrap).value,
                 clearable && value !== '' && value !== undefined && 'pr-6',
               )}
             />
             <RadixSelect.Icon asChild>
-              <ChevronDown className="ml-2 h-4 w-4 text-text-light" />
+              {/* Taille fixe : un libellé long ne doit pas écraser le chevron. */}
+              <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-text-light" />
             </RadixSelect.Icon>
           </RadixSelect.Trigger>
 

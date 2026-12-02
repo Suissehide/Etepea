@@ -96,7 +96,9 @@ describe('fiche rendez-vous sans appointment:write', () => {
     )
     expect(screen.getByLabelText('Notes de transmission')).toBeDisabled()
 
-    expect(screen.queryByRole('button', { name: "Plus d'actions" })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Retirer le patient' }),
+    ).toBeNull()
     expect(screen.queryByRole('button', { name: 'Mettre à jour' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Supprimer' })).toBeNull()
     expect(screen.queryByText('Ajouter des patients')).toBeNull()

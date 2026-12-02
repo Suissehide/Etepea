@@ -51,6 +51,8 @@ interface SelectFieldProps extends FieldComponentProps {
   description?: string
   // Aide au survol d'une icône à côté du libellé.
   hint?: ReactNode
+  // Libellé long sur deux lignes, le champ grandit (voir `Select`).
+  wrap?: boolean
 }
 
 interface MultiSelectFieldProps extends FieldComponentProps {
@@ -150,6 +152,7 @@ function SelectField({
   clearable,
   description,
   hint,
+  wrap,
 }: SelectFieldProps) {
   const field = useFieldContext<string | number>()
   const value = field.state.value ?? ''
@@ -187,6 +190,7 @@ function SelectField({
         placeholder={placeholder}
         searchable={searchable}
         clearable={clearable}
+        wrap={wrap}
         aria-describedby={description ? descriptionId : undefined}
         onValueChange={(value) => field.handleChange(value)}
       />
