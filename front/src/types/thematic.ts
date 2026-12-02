@@ -32,6 +32,7 @@ export type UpdateThematicParams = {
   /** MDS-71 : créneaux sans patient, visibles seulement dans le Planning. */
   internal?: boolean
   soignantIDs?: string[]
+  subThematicIDs?: string[]
   /** `true` archive, `false` restaure. */
   archived?: boolean
 }

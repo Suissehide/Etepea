@@ -156,6 +156,30 @@ describe('sous-thematiques', () => {
     expect(liens.map((l) => l.thematicId)).toEqual([res.json().id])
   })
 
+  it('modifier une thematique remplace ses sous-thematiques', async () => {
+    const d1 = (await creer({ name: 'D1', duration: 20 })).json() as Sub
+    const d2 = (await creer({ name: 'D2', duration: 20 })).json() as Sub
+    const th = (
+      await testApp.app.inject({
+        method: 'POST',
+        url: url('/thematic'),
+        cookies,
+        payload: { name: 'D', subThematicIDs: [d1.id] },
+      })
+    ).json() as { id: string }
+    const res = await testApp.app.inject({
+      method: 'PATCH',
+      url: url(`/thematic/${th.id}`),
+      cookies,
+      payload: { subThematicIDs: [d2.id] },
+    })
+    expect(res.statusCode).toBe(200)
+    const liens = await testDb.subThematicThematic.findMany({
+      where: { thematicId: th.id },
+    })
+    expect(liens.map((l) => l.subThematicId)).toEqual([d2.id])
+  })
+
   it('un nom deja pris rend 409', async () => {
     await creer({ name: 'Doublon', duration: 30 })
     expect((await creer({ name: 'Doublon', duration: 30 })).statusCode).toBe(

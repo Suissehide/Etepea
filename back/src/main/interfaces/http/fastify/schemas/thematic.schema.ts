@@ -49,6 +49,7 @@ export const updateThematicSchema = z.object({
   internal: z.boolean().optional(),
   role: thematicRole.optional().nullable(),
   soignantIDs: z.array(cuid()).optional(),
+  subThematicIDs: z.array(cuid()).optional(),
   archived: z.boolean().optional(),
 })
 

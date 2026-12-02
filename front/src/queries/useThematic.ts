@@ -148,6 +148,7 @@ export const useThematicMutations = () => {
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: [THEMATIC.GET_ALL] })
+      await queryClient.invalidateQueries({ queryKey: [SUB_THEMATIC.GET_ALL] })
     },
   })
 

@@ -87,6 +87,13 @@ class ThematicRepository implements ThematicRepositoryInterface {
     }))
   }
 
+  private subLinks(subThematicIDs: string[]) {
+    return subThematicIDs.map((subThematicId) => ({
+      subThematicId,
+      establishmentId: this.scope.establishmentId,
+    }))
+  }
+
   // Le nom est unique par service, supprimees comprises : sans le dire, l'utilisateur ne sait pas quoi faire.
   private async nomDejaPris(err: unknown, name?: string): Promise<never> {
     if (
@@ -126,12 +133,7 @@ class ThematicRepository implements ThematicRepositoryInterface {
             create: this.links(thematicCreateParams.soignantIDs),
           },
           subThematicLinks: {
-            create: (thematicCreateParams.subThematicIDs ?? []).map(
-              (subThematicId) => ({
-                subThematicId,
-                establishmentId: this.scope.establishmentId,
-              }),
-            ),
+            create: this.subLinks(thematicCreateParams.subThematicIDs ?? []),
           },
         },
         ...withSoignants,
@@ -164,6 +166,12 @@ class ThematicRepository implements ThematicRepositoryInterface {
             soignantLinks: {
               deleteMany: {},
               create: this.links(thematicUpdateParams.soignantIDs),
+            },
+          }),
+          ...(thematicUpdateParams.subThematicIDs && {
+            subThematicLinks: {
+              deleteMany: {},
+              create: this.subLinks(thematicUpdateParams.subThematicIDs),
             },
           }),
         },

@@ -1,6 +1,7 @@
+import { useStore } from '@tanstack/react-form'
 import { Check, Pencil, X } from 'lucide-react'
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { SLOT_DURATION_OPTIONS } from '../../../constants/slot.constant.ts'
 import {
@@ -11,8 +12,13 @@ import {
   type ThematicRole,
 } from '../../../constants/thematic.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
+import { useSubThematicQueries } from '../../../queries/useSubThematic.ts'
 import { useThematicMutations } from '../../../queries/useThematic.ts'
-import type { Thematic, UpdateThematicParams } from '../../../types/thematic.ts'
+import type {
+  SubThematic,
+  Thematic,
+  UpdateThematicParams,
+} from '../../../types/thematic.ts'
 import { Button } from '../../ui/button.tsx'
 import {
   Popup,
@@ -32,12 +38,23 @@ type ThematicFormValues = {
   role: string
   internal: boolean
   soignantIDs: string[]
+  subThematicIDs: string[]
 }
+
+const memesIds = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id))
+
+const linkedIDs = (list: SubThematic[] | undefined, thematicId: string) =>
+  (list ?? [])
+    .filter((s) => s.thematics.some((t) => t.id === thematicId))
+    .map((s) => s.id)
 
 // Seuls les champs reellement modifies partent dans le PATCH.
 function buildThematicPatch(
   thematic: Thematic,
   value: ThematicFormValues,
+  currentSubIDs: string[],
+  archivedSubIDs: string[],
 ): Omit<UpdateThematicParams, 'id'> {
   const patch: Omit<UpdateThematicParams, 'id'> = {}
   const duration = Number(value.duration)
@@ -63,11 +80,13 @@ function buildThematicPatch(
   if (value.internal !== (thematic.internal ?? false)) {
     patch.internal = value.internal
   }
-  if (
-    value.soignantIDs.length !== currentSoignantIDs.length ||
-    value.soignantIDs.some((id) => !currentSoignantIDs.includes(id))
-  ) {
+  if (!memesIds(value.soignantIDs, currentSoignantIDs)) {
     patch.soignantIDs = value.soignantIDs
+  }
+  const subIDs = value.internal ? [] : value.subThematicIDs
+  if (!memesIds(subIDs, currentSubIDs)) {
+    // Le back remplace tous les liens : ceux des sous-thématiques supprimées sont renvoyés tels quels.
+    patch.subThematicIDs = [...subIDs, ...archivedSubIDs]
   }
 
   return patch
@@ -86,6 +105,24 @@ function EditThematicSoignantsForm({
 }: EditThematicSoignantsFormProps) {
   const [open, setOpen] = useState(false)
   const { updateThematic } = useThematicMutations()
+  const { subThematics } = useSubThematicQueries()
+  const { subThematics: archivedSubThematics } = useSubThematicQueries(true)
+
+  const currentSubIDs = useMemo(
+    () => linkedIDs(subThematics, thematic.id),
+    [subThematics, thematic.id],
+  )
+  const archivedSubIDs = useMemo(
+    () => linkedIDs(archivedSubThematics, thematic.id),
+    [archivedSubThematics, thematic.id],
+  )
+  const subThematicOptions = useMemo(
+    () =>
+      [...(subThematics ?? [])]
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+        .map((s) => ({ value: s.id, label: `${s.name} (${s.duration} min)` })),
+    [subThematics],
+  )
 
   const form = useAppForm({
     defaultValues: {
@@ -95,9 +132,15 @@ function EditThematicSoignantsForm({
       role: thematic.role ?? NO_THEMATIC_ROLE,
       internal: thematic.internal ?? false,
       soignantIDs: thematic.soignants.map((s) => s.id),
+      subThematicIDs: currentSubIDs,
     },
     onSubmit: ({ value }) => {
-      const patch = buildThematicPatch(thematic, value)
+      const patch = buildThematicPatch(
+        thematic,
+        value,
+        currentSubIDs,
+        archivedSubIDs,
+      )
 
       if (Object.keys(patch).length === 0) {
         setOpen(false)
@@ -110,6 +153,8 @@ function EditThematicSoignantsForm({
     },
   })
 
+  const internal = useStore(form.store, (state) => state.values.internal)
+
   useEffect(() => {
     if (open) {
       form.reset({
@@ -119,9 +164,10 @@ function EditThematicSoignantsForm({
         role: thematic.role ?? NO_THEMATIC_ROLE,
         internal: thematic.internal ?? false,
         soignantIDs: thematic.soignants.map((s) => s.id),
+        subThematicIDs: currentSubIDs,
       })
     }
-  }, [open, thematic, form])
+  }, [open, thematic, form, currentSubIDs])
 
   return (
     <Popup modal={true} open={open} onOpenChange={setOpen}>
@@ -175,6 +221,18 @@ function EditThematicSoignantsForm({
                 />
               )}
             </form.AppField>
+
+            {!internal && (
+              <form.AppField name="subThematicIDs">
+                {(field) => (
+                  <field.MultiSelect
+                    label="Sous-thématiques"
+                    options={subThematicOptions}
+                    placeholder="Sélectionner des sous-thématiques"
+                  />
+                )}
+              </form.AppField>
+            )}
 
             <form.AppField name="role">
               {(field) => (

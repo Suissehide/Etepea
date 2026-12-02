@@ -23,6 +23,7 @@ export type ThematicUpdateEntityDomain = {
   internal?: boolean
   role?: ThematicRole | null
   soignantIDs?: string[]
+  subThematicIDs?: string[]
   // `true` archive, `false` restaure.
   archived?: boolean
 }
