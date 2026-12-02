@@ -1,9 +1,15 @@
 import { Check, ChevronDown, X } from 'lucide-react'
 import { Popover, Select as RadixSelect } from 'radix-ui'
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 
 import { cn } from '../../libs/utils'
 import { ClearButton } from './clearButton.tsx'
+import {
+  TooltipContent,
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+} from './tooltip.tsx'
 
 // ─── Select ──────────────────────────────────────────────────────────────────
 
@@ -52,6 +58,38 @@ const ColorDot = ({ color }: { color?: string | string[] }) => {
   ) : null
 }
 
+// Infobulle du libellé complet, seulement quand l'élément [data-libelle] est coupé.
+function InfobulleSiCoupe({
+  label,
+  children,
+}: {
+  label?: string
+  children: React.ReactNode
+}) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const estCoupe = () => {
+    const el = ref.current?.querySelector('[data-libelle]')
+    return (
+      !!el &&
+      (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight)
+    )
+  }
+  return (
+    <TooltipProvider>
+      <TooltipRoot
+        open={open}
+        onOpenChange={(o) => setOpen(o && !!label && estCoupe())}
+      >
+        <TooltipTrigger asChild ref={ref}>
+          {children}
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </TooltipRoot>
+    </TooltipProvider>
+  )
+}
+
 // Options filtrees du mode recherche, un trait entre deux groupes.
 function SearchableOptions({
   options,
@@ -77,6 +115,7 @@ function SearchableOptions({
       <React.Fragment key={option.value}>
         {showSeparator && <hr className="my-1 border-t border-border" />}
         <li className="relative flex select-none items-center rounded text-sm hover:bg-primary/20">
+          <InfobulleSiCoupe label={option.label}>
           <button
             type="button"
             onClick={() => onSelect(option.value.toString())}
@@ -84,7 +123,9 @@ function SearchableOptions({
           >
             <span className="flex items-center gap-2 min-w-0">
               <ColorDot color={option.color} />
-              <span className="truncate">{option.label}</span>
+              <span data-libelle className="truncate">
+                {option.label}
+              </span>
             </span>
             {option.hint && (
               <span className="ml-auto text-xs text-text-light shrink-0">
@@ -95,6 +136,7 @@ function SearchableOptions({
               <Check className="h-4 w-4 text-primary shrink-0" />
             )}
           </button>
+          </InfobulleSiCoupe>
         </li>
       </React.Fragment>
     )
@@ -157,6 +199,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       return (
         <Popover.Root open={open} onOpenChange={setOpen}>
           <div className="relative w-full">
+            <InfobulleSiCoupe label={selectedLabel}>
             <Popover.Trigger asChild>
               <button
                 ref={ref}
@@ -184,13 +227,14 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                 >
                   {icon}
                   <ColorDot color={selectedOption?.color} />
-                  <span className="truncate">
+                  <span data-libelle className="truncate">
                     {selectedLabel || placeholder}
                   </span>
                 </span>
                 <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-text-light" />
               </button>
             </Popover.Trigger>
+            </InfobulleSiCoupe>
 
             {clearable && value && (
               <button
@@ -257,6 +301,12 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           onValueChange={onValueChange}
           disabled={disabled}
         >
+          <InfobulleSiCoupe
+            label={
+              options.find((o) => o.value.toString() === value?.toString())
+                ?.label
+            }
+          >
           <RadixSelect.Trigger
             ref={ref}
             id={id}
@@ -272,6 +322,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             )}
           >
             <RadixSelect.Value
+              data-libelle
               placeholder={placeholder}
               className={cn(
                 enroule(wrap).value,
@@ -283,6 +334,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
               <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-text-light" />
             </RadixSelect.Icon>
           </RadixSelect.Trigger>
+          </InfobulleSiCoupe>
 
           <RadixSelect.Portal>
             <RadixSelect.Content
