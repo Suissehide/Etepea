@@ -32,7 +32,7 @@ import type { Pathway } from '../../../types/pathway.ts'
 import type { Soignant } from '../../../types/soignant.ts'
 import { Button } from '../../ui/button.tsx'
 import { FormField } from '../../ui/formField.tsx'
-import { Checkbox, Input } from '../../ui/input.tsx'
+import { Checkbox } from '../../ui/input.tsx'
 import { Label } from '../../ui/label.tsx'
 import { MultiSelect } from '../../ui/select.tsx'
 import {
@@ -271,6 +271,19 @@ export default function AppointmentSheet({
                     ${dayjs.utc(appointment?.endDate).format('[à] HH:mm')}
                     ${formatDuration(appointment?.startDate, appointment?.endDate)}`}
               </div>
+              <div className="text-sm text-text-light">
+                <span className="font-medium text-foreground">
+                  {thematicLabelByID(
+                    thematics,
+                    appointment?.slot?.slotTemplate?.thematicId,
+                    appointment?.slot?.slotTemplate?.thematic,
+                  ) ?? 'Aucune thématique'}
+                </span>
+                {' · '}
+                {soignants.length > 0
+                  ? soignants.map((s) => s.name).join(', ')
+                  : 'Aucun soignant associé'}
+              </div>
               <PathwayName pathway={appointment?.slot?.pathway} />
             </div>
           </div>
@@ -288,36 +301,10 @@ export default function AppointmentSheet({
                 await form.validate('submit')
                 await form.handleSubmit()
               }}
-              className="w-full flex-1 flex flex-col min-h-0 gap-3 px-4"
+              className="w-full flex-1 flex flex-col min-h-0 gap-2 px-4"
             >
               {/* Sans appointment:write, le rendez-vous se lit sans se modifier. */}
               <fieldset disabled={!canWrite} className="contents">
-                <FormField>
-                  <Label>Soignants</Label>
-                  <Input
-                    value={
-                      soignants.length > 0
-                        ? soignants.map((s) => s.name).join(', ')
-                        : 'Aucun soignant associé'
-                    }
-                    disabled
-                  />
-                </FormField>
-
-                <FormField>
-                  <Label>Thématique</Label>
-                  <Input
-                    value={
-                      thematicLabelByID(
-                        thematics,
-                        appointment?.slot?.slotTemplate?.thematicId,
-                        appointment?.slot?.slotTemplate?.thematic,
-                      ) ?? 'Aucune thématique'
-                    }
-                    disabled
-                  />
-                </FormField>
-
                 <form.AppField name="thematicId">
                   {(field) => (
                     <field.Select
@@ -333,27 +320,29 @@ export default function AppointmentSheet({
                   )}
                 </form.AppField>
 
-                <form.AppField name="type">
-                  {(field) => (
-                    <field.Select
-                      options={APPOINTMENT_TYPE_OPTIONS}
-                      label="Type"
-                      placeholder="Non renseigné"
-                    />
-                  )}
-                </form.AppField>
+                <div className="grid grid-cols-2 gap-3">
+                  <form.AppField name="type">
+                    {(field) => (
+                      <field.Select
+                        options={APPOINTMENT_TYPE_OPTIONS}
+                        label="Type"
+                        placeholder="Non renseigné"
+                      />
+                    )}
+                  </form.AppField>
 
-                <form.AppField name="locationID">
-                  {(field) => (
-                    <field.Select
-                      options={locationOptions}
-                      label="Salle"
-                      placeholder="Aucune salle associée"
-                    />
-                  )}
-                </form.AppField>
+                  <form.AppField name="locationID">
+                    {(field) => (
+                      <field.Select
+                        options={locationOptions}
+                        label="Salle"
+                        placeholder="Aucune salle associée"
+                      />
+                    )}
+                  </form.AppField>
+                </div>
               </fieldset>
-              <div className="mt-2 w-full border-t border-border"></div>
+              <div className="mt-1 w-full border-t border-border"></div>
 
               <form.Field
                 name="appointmentPatients"
@@ -415,7 +404,7 @@ export default function AppointmentSheet({
                         </Button>
                       </div>
                     )}
-                    <div className="flex justify-between items-center gap-2 text-sm text-text-light mt-3 mb-0.5 shrink-0">
+                    <div className="flex justify-between items-center gap-2 text-sm text-text-light mt-2 mb-0.5 shrink-0">
                       <span>Liste des patients</span>
                       <span className="shrink-0">
                         {currentPatientCount}/{capacity} patient
@@ -427,7 +416,7 @@ export default function AppointmentSheet({
                         )}
                       </span>
                     </div>
-                    <div className="flex-1 min-h-0 overflow-y-scroll space-y-2">
+                    <div className="flex-1 min-h-0 overflow-y-scroll space-y-1.5">
                       {field.state.value.map((appointmentPatient, index) => {
                         // Le rendez-vous porte déjà ses patients ; la liste complète,
                         // chargée à part, ne sert qu'aux patients tout juste ajoutés.
@@ -449,7 +438,7 @@ export default function AppointmentSheet({
                         return (
                           <div
                             key={`index_${patientData?.id}`}
-                            className="border border-border rounded-md py-2 px-4"
+                            className="border border-border rounded-md py-1 px-3"
                           >
                             <div className="flex justify-between items-center gap-2">
                               <button
@@ -530,9 +519,9 @@ export default function AppointmentSheet({
                             {isExpanded && (
                               <fieldset
                                 disabled={!canWrite}
-                                className="flex flex-col gap-3 pb-2 pt-2"
+                                className="flex flex-col gap-2 pb-2 pt-1"
                               >
-                                <div className="w-full flex gap-4">
+                                <div className="w-full flex gap-3">
                                   {/* accompanying */}
                                   <form.AppField
                                     name={`appointmentPatients[${index}].accompanying`}
