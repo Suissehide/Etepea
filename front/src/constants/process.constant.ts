@@ -224,7 +224,6 @@ export const DIAGNOSTIC_EDUCATIF_TEMPLATE = {
   UPDATE: 'update_diagnostic_template',
   ARCHIVE: 'archive_diagnostic_template',
   RESTORE: 'restore_diagnostic_template',
-  DELETE_FOREVER: 'delete_forever_diagnostic_template',
 }
 
 export const ACTIVITY_LOG = {

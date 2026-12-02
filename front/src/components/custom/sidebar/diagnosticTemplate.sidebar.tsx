@@ -1,12 +1,4 @@
-import {
-  LayoutTemplate,
-  Loader2Icon,
-  Plus,
-  Trash,
-  Trash2,
-  Undo2,
-} from 'lucide-react'
-import { useState } from 'react'
+import { LayoutTemplate, Loader2Icon, Plus, Trash } from 'lucide-react'
 
 import { useCan } from '../../../hooks/useCan.ts'
 import {
@@ -14,9 +6,7 @@ import {
   useDiagnosticTemplatesQuery,
 } from '../../../queries/useDiagnosticEducatif.ts'
 import { useDiagnosticTemplateStore } from '../../../store/useDiagnosticTemplateStore.ts'
-import { VueSupprimesToggle } from '../../settings/vueSupprimesToggle.tsx'
 import { Button } from '../../ui/button.tsx'
-import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
 
 function SidebarDiagnosticTemplate() {
   // Le menu ne montre cet écran qu'aux détenteurs de `diagnostic-templates:write`,
@@ -24,15 +14,8 @@ function SidebarDiagnosticTemplate() {
   // ici, indépendamment du menu.
   const canManage = useCan('diagnostic-templates:write')
   const { selectedId, setSelectedId } = useDiagnosticTemplateStore()
-  const [showArchived, setShowArchived] = useState(false)
-  const [purgeTargetId, setPurgeTargetId] = useState<string | null>(null)
-  const { templates, isPending } = useDiagnosticTemplatesQuery(showArchived)
-  const {
-    createTemplate,
-    archiveTemplate,
-    restoreTemplate,
-    deleteForeverTemplate,
-  } = useDiagnosticTemplateMutations()
+  const { templates, isPending } = useDiagnosticTemplatesQuery()
+  const { createTemplate, archiveTemplate } = useDiagnosticTemplateMutations()
 
   const handleCreate = () => {
     createTemplate.mutate(
@@ -45,18 +28,12 @@ function SidebarDiagnosticTemplate() {
     <>
       <div className="pl-4 pr-2 flex justify-between items-center text-text-sidebar py-2">
         <p>Modèles</p>
-        {canManage && !showArchived && (
+        {canManage && (
           <Button variant="gradient" size="icon" onClick={handleCreate}>
             <Plus className="w-5 h-5" />
           </Button>
         )}
       </div>
-      <VueSupprimesToggle
-        showDeleted={showArchived}
-        onShowDeletedChange={setShowArchived}
-        label="Modèles à afficher"
-        className="mx-4 mb-2"
-      />
 
       <div className="px-2 pb-2 flex-1 flex flex-col min-h-0">
         {isPending ? (
@@ -68,7 +45,7 @@ function SidebarDiagnosticTemplate() {
             {(!templates || templates.length === 0) && (
               <li className="bg-sidebar rounded-xl text-xs text-text-sidebar text-center py-36 flex flex-col items-center gap-2">
                 <LayoutTemplate className="w-6 h-6 opacity-40" />
-                {showArchived ? 'Aucun modèle supprimé' : 'Aucun modèle'}
+                Aucun modèle
               </li>
             )}
             {templates?.map((t) => {
@@ -100,29 +77,7 @@ function SidebarDiagnosticTemplate() {
                         </div>
                       </div>
                     </button>
-                    {canManage && showArchived && (
-                      <>
-                        <Button
-                          variant="none"
-                          size="icon-sm"
-                          aria-label={`Restaurer ${t.name}`}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
-                          onClick={() => restoreTemplate.mutate(t.id)}
-                        >
-                          <Undo2 className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="none"
-                          size="icon-sm"
-                          aria-label={`Supprimer définitivement ${t.name}`}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
-                          onClick={() => setPurgeTargetId(t.id)}
-                        >
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      </>
-                    )}
-                    {canManage && !showArchived && (
+                    {canManage && (
                       <Button
                         variant="none"
                         size="icon-sm"
@@ -148,26 +103,6 @@ function SidebarDiagnosticTemplate() {
           </ul>
         )}
       </div>
-
-      <ConfirmDeleteForm
-        open={!!purgeTargetId}
-        setOpen={(open) => {
-          if (!open) {
-            setPurgeTargetId(null)
-          }
-        }}
-        onConfirm={() => {
-          if (purgeTargetId) {
-            deleteForeverTemplate.mutate(purgeTargetId)
-          }
-          setPurgeTargetId(null)
-        }}
-        loading={deleteForeverTemplate.isPending}
-        title="Supprimer définitivement"
-        description="Ce modèle disparaîtra pour de bon. L'opération est refusée tant que des diagnostics déjà remplis le portent."
-        confirmLabel="Supprimer définitivement"
-        confirmLoadingLabel="Suppression..."
-      />
     </>
   )
 }
