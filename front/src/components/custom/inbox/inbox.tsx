@@ -88,7 +88,7 @@ export function Inbox() {
       navigate({
         to: '/e/$establishmentId/s/$serviceId/agenda',
         params,
-        search: { date: target.date },
+        search: { date: target.date, rdv: target.rdv },
       })
     } else if (target.kind === 'planning') {
       navigate({

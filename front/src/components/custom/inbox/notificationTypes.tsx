@@ -24,7 +24,7 @@ import { memberName } from './inbox.utils.ts'
 
 export type NotificationTarget =
   | { kind: 'task'; taskId: string }
-  | { kind: 'agenda'; date: string }
+  | { kind: 'agenda'; date: string; rdv?: string }
   | { kind: 'patient'; patientId: string }
   | { kind: 'planning'; date?: string }
 
@@ -337,8 +337,13 @@ export const notificationTarget = (n: Notification): NotificationTarget => {
       return {
         kind: 'agenda',
         date: str(obj(p, 'after'), 'startDate').slice(0, 10),
+        rdv: str(p, 'appointmentId') || undefined,
       }
     default:
-      return { kind: 'agenda', date: str(p, 'startDate').slice(0, 10) }
+      return {
+        kind: 'agenda',
+        date: str(p, 'startDate').slice(0, 10),
+        rdv: str(p, 'appointmentId') || undefined,
+      }
   }
 }

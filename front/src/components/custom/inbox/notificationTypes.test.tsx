@@ -364,14 +364,15 @@ describe('notificationText', () => {
 })
 
 describe('notificationTarget', () => {
-  it('rendez-vous deplace -> agenda a la date apres', () => {
+  it('rendez-vous deplace -> agenda a la date apres, sur le rendez-vous', () => {
     expect(
       notificationTarget(
         n('APPOINTMENT_MOVED', {
+          appointmentId: 'a1',
           after: { startDate: '2026-10-22T07:00:00.000Z' },
         }),
       ),
-    ).toEqual({ kind: 'agenda', date: '2026-10-22' })
+    ).toEqual({ kind: 'agenda', date: '2026-10-22', rdv: 'a1' })
   })
 
   it('absence -> fiche patient', () => {
@@ -408,9 +409,12 @@ describe('notificationTarget', () => {
   it('patient ajoute, rappel, annulation, creneau presque complet -> agenda', () => {
     expect(
       notificationTarget(
-        n('PATIENT_ADDED', { startDate: '2026-10-22T07:00:00.000Z' }),
+        n('PATIENT_ADDED', {
+          appointmentId: 'a2',
+          startDate: '2026-10-22T07:00:00.000Z',
+        }),
       ),
-    ).toEqual({ kind: 'agenda', date: '2026-10-22' })
+    ).toEqual({ kind: 'agenda', date: '2026-10-22', rdv: 'a2' })
     expect(
       notificationTarget(
         n('REMINDER', { startDate: '2026-10-23T07:00:00.000Z' }),

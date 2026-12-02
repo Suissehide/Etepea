@@ -347,6 +347,7 @@ describe('Inbox', () => {
       s.serviceId === 's1'
         ? [
             notifOf('n1', 'APPOINTMENT_MOVED', {
+              appointmentId: 'a1',
               thematicName: 'Alimentation',
               before: { startDate: '2026-10-20T07:00:00.000Z' },
               after: { startDate: '2026-10-22T07:00:00.000Z' },
@@ -362,7 +363,7 @@ describe('Inbox', () => {
     expect(navigateMock).toHaveBeenCalledWith({
       to: '/e/$establishmentId/s/$serviceId/agenda',
       params: { establishmentId: 'e1', serviceId: 's1' },
-      search: { date: '2026-10-22' },
+      search: { date: '2026-10-22', rdv: 'a1' },
     })
     expect(screen.queryByRole('heading', { name: /Notifications/ })).toBeNull()
   })
