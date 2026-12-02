@@ -1,6 +1,6 @@
--- Reconstruit une thematique supprimee par erreur et les liens que
--- `onDelete: SetNull` / `Cascade` ont effaces (rendez-vous, modeles de creneau,
--- soignants).
+-- Reconstruit une thematique supprimee par erreur et ses liens (modeles de
+-- creneau, soignants, sous-thematiques). Le dump doit etre posterieur a la migration des
+-- sous-thematiques (2026-12-02).
 --
 -- A jouer sur une base restauree dans l'etat D'AVANT la suppression ; la sortie
 -- est le SQL de reparation a rejouer sur la base de PROD.
@@ -30,9 +30,9 @@ FROM "SoignantThematic" l JOIN "Thematic" t ON t.id = l."thematicId"
 WHERE t.name = :'name';
 
 SELECT format(
-  'UPDATE "Appointment" SET "thematicId" = %L WHERE id = %L AND "thematicId" IS NULL;',
-  a."thematicId", a.id)
-FROM "Appointment" a JOIN "Thematic" t ON t.id = a."thematicId"
+  'INSERT INTO "SubThematicThematic" ("subThematicId", "thematicId", "establishmentId", "serviceId") VALUES (%L, %L, %L, %L) ON CONFLICT DO NOTHING;',
+  l."subThematicId", l."thematicId", l."establishmentId", l."serviceId")
+FROM "SubThematicThematic" l JOIN "Thematic" t ON t.id = l."thematicId"
 WHERE t.name = :'name';
 
 SELECT format(

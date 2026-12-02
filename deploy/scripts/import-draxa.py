@@ -323,7 +323,6 @@ INSERT INTO clgx_soi SELECT {old}, (SELECT id FROM "Soignant" WHERE "serviceId" 
     appt_rows, ap_rows = [], []
     for sid, group in by_slot.items():
         s = all_slots[sid]
-        them = f"(SELECT id FROM clgx_them WHERE name = {q(s['them'])})"
         if s["place"] <= 1:
             seen = set()
             for r in sorted(group, key=lambda r: -r["id"]):  # un patient une fois par créneau
@@ -333,30 +332,31 @@ INSERT INTO clgx_soi SELECT {old}, (SELECT id FROM "Soignant" WHERE "serviceId" 
                 start = ts(r["date"], r["heure"])
                 end = s["end"] if s["end"] > start else start + timedelta(minutes=30)
                 aid = f"clgx_ap_{r['id']}"
-                appt_rows.append(appt(aid, start, end, them, sid, group_type([r])))
+                appt_rows.append(appt(aid, start, end, sid, group_type([r])))
                 ap_rows.append(appt_patient(aid, r))
         else:
             aid = f"clgx_ap_s{sid[8:]}"
-            appt_rows.append(appt(aid, s["start"], s["end"], them, sid, group_type(group)))
+            appt_rows.append(appt(aid, s["start"], s["end"], sid, group_type(group)))
             seen = set()
             for r in sorted(group, key=lambda r: -r["id"]):  # un patient une fois par créneau : rdv le plus récent
                 if r["patient_id"] not in seen:
                     seen.add(r["patient_id"])
                     ap_rows.append(appt_patient(aid, r))
     out.append(insert("Appointment", ["id", "establishmentId", "serviceId", "startDate", "endDate",
-                                      "thematicId", "slotID", "type"], appt_rows))
+                                      "slotID", "type"], appt_rows))
     out.append(insert("AppointmentPatient", ["id", "establishmentId", "serviceId", "appointmentId", "patientId",
                                              "accompanying", "status", "rejectionReason", "transmissionNotes",
                                              "convocationSent"],
                       ap_rows))
-    # Thématique sans soignant : relier les soignants de ses rendez-vous.
+    # Thématique sans soignant : relier les soignants des créneaux de ses rendez-vous.
     out.append("""INSERT INTO "SoignantThematic"("soignantId","thematicId","serviceId","establishmentId")
-SELECT DISTINCT sts."soignantId", a."thematicId", a."serviceId", a."establishmentId"
+SELECT DISTINCT sts."soignantId", st."thematicId", st."serviceId", st."establishmentId"
 FROM "Appointment" a
 JOIN "Slot" s ON s.id = a."slotID"
-JOIN "SlotTemplateSoignant" sts ON sts."slotTemplateId" = s."slotTemplateID"
-WHERE a."serviceId" = :'svc' AND a."thematicId" IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM "SoignantThematic" x WHERE x."thematicId" = a."thematicId")
+JOIN "SlotTemplate" st ON st.id = s."slotTemplateID"
+JOIN "SlotTemplateSoignant" sts ON sts."slotTemplateId" = st.id
+WHERE a."serviceId" = :'svc' AND st."thematicId" IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM "SoignantThematic" x WHERE x."thematicId" = st."thematicId")
 ON CONFLICT DO NOTHING;""")
     # Rejeu : un créneau passé d'individuel à collectif laisse son ancien rendez-vous
     # sans patient (la ligne AppointmentPatient, de même id, est reprise par le nouveau).
@@ -375,8 +375,8 @@ WHERE a."serviceId" = :'svc'
         print(f"valeurs hors liste {f}: {dict(c)}", file=sys.stderr)
 
 
-def appt(aid, start, end, them, sid, typ):
-    return f"({q(aid)},:'est',:'svc',{q(str(start))},{q(str(end))},{them},{q(sid)},{typ})"
+def appt(aid, start, end, sid, typ):
+    return f"({q(aid)},:'est',:'svc',{q(str(start))},{q(str(end))},{q(sid)},{typ})"
 
 
 def appt_patient(aid, r):
