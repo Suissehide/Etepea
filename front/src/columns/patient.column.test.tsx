@@ -119,7 +119,7 @@ const colonnes = getPatientColumns({
 })
 
 describe('colonnes optionnelles des patients', () => {
-  it('une colonne par champ actif hors texte long, groupée sous le libellé de sa catégorie, catégories puis champs dans l ordre, date de sortie dans sa catégorie', () => {
+  it('les champs du patient, puis une colonne par champ actif hors texte long, groupée sous le libellé de sa catégorie, catégories puis champs dans l ordre, date de sortie dans sa catégorie', () => {
     const optionnelles = colonnes
       .filter((c) => (c.meta as { optional?: unknown } | undefined)?.optional)
       .map((c) => [
@@ -127,6 +127,16 @@ describe('colonnes optionnelles des patients', () => {
         (c.meta as { optional: { group: string } }).optional.group,
       ])
     expect(optionnelles).toEqual([
+      ['gender', 'Informations générales'],
+      ['birthDate', 'Informations générales'],
+      ['phone1', 'Informations générales'],
+      ['phone2', 'Informations générales'],
+      ['email', 'Informations générales'],
+      ['referringCaregiver', 'Informations générales'],
+      ['distance', 'Profil & Contexte'],
+      ['educationLevel', 'Profil & Contexte'],
+      ['occupation', 'Profil & Contexte'],
+      ['currentActivity', 'Profil & Contexte'],
       ['diag', 'Admission'],
       ['hba1c', 'Admission'],
       ['comorb', 'Admission'],

@@ -13,6 +13,13 @@ import { Etiquette } from '../components/table/etiquette.tsx'
 import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
 import {
+  CURRENT_ACTIVITY_OPTIONS,
+  DISTANCE_OPTIONS,
+  EDUCATION_LEVEL_OPTIONS,
+  GENDER_OPTIONS,
+  OCCUPATION_OPTIONS,
+} from '../constants/patient.constant.ts'
+import {
   fieldValue,
   formatFieldValue,
 } from '../constants/serviceFieldTypes.tsx'
@@ -221,6 +228,72 @@ const exitDateColumn = (group: string) =>
     meta: { optional: { label: 'Date de sortie', group } },
   })
 
+const INFOS_GENERALES = 'Informations générales'
+const PROFIL = 'Profil & Contexte'
+
+const textColumn = (
+  id: 'phone1' | 'phone2' | 'email' | 'referringCaregiver',
+  label: string,
+  group: string,
+) =>
+  columnHelper.accessor((row) => row[id] || undefined, {
+    id,
+    header: label,
+    sortUndefined: 'last',
+    meta: { optional: { label, group } },
+  })
+
+const patientChoiceColumn = (
+  id:
+    | 'gender'
+    | 'distance'
+    | 'educationLevel'
+    | 'occupation'
+    | 'currentActivity',
+  label: string,
+  group: string,
+  choices: Choice[],
+) =>
+  choiceColumn<PatientWithTags>(id, (row) => row[id], { label, group, choices })
+
+// Champs du patient (onglets « Informations générales » et « Profil & Contexte » de la fiche).
+const patientInfoColumns = () => [
+  patientChoiceColumn('gender', 'Genre', INFOS_GENERALES, GENDER_OPTIONS),
+  columnHelper.accessor((row) => row.birthDate ?? undefined, {
+    id: 'birthDate',
+    header: 'Date de naissance',
+    sortUndefined: 'last',
+    cell: ({ getValue }) => {
+      const value = getValue()
+      return value ? dayjs.utc(value).format('DD/MM/YYYY') : null
+    },
+    meta: { optional: { label: 'Date de naissance', group: INFOS_GENERALES } },
+  }),
+  textColumn('phone1', 'Téléphone 1', INFOS_GENERALES),
+  textColumn('phone2', 'Téléphone 2', INFOS_GENERALES),
+  textColumn('email', 'Email', INFOS_GENERALES),
+  textColumn('referringCaregiver', 'Soignant référent', INFOS_GENERALES),
+  patientChoiceColumn(
+    'distance',
+    "Distance d'habitation",
+    PROFIL,
+    DISTANCE_OPTIONS,
+  ),
+  patientChoiceColumn(
+    'educationLevel',
+    "Niveau d'étude",
+    PROFIL,
+    EDUCATION_LEVEL_OPTIONS,
+  ),
+  patientChoiceColumn('occupation', 'Profession', PROFIL, OCCUPATION_OPTIONS),
+  patientChoiceColumn(
+    'currentActivity',
+    'Activité actuelle',
+    PROFIL,
+    CURRENT_ACTIVITY_OPTIONS,
+  ),
+]
+
 export const getPatientColumns = ({
   onView,
   fields,
@@ -313,6 +386,7 @@ export const getPatientColumns = ({
         )
       },
     }),
+    ...patientInfoColumns(),
     ...categoryColumns,
     columnHelper.display({
       id: 'actions',

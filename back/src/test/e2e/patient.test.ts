@@ -236,6 +236,10 @@ describe('routes du patient', () => {
     expect(pierreFetched.referringCaregiver).toBe(
       pierreValues.referringCaregiver,
     )
+    const liste = (await get('/patient/with-tags')).json()
+    expect(
+      liste.find((p: { id: string }) => p.id === pierreId).referringCaregiver,
+    ).toBe(pierreValues.referringCaregiver)
     expect(pierreFetched.followUpToDo).toBe(pierreValues.followUpToDo)
     expect(pierreFetched.notes).toBe(pierreValues.notes)
     expect(pierreFetched.details).toBe(pierreValues.details)

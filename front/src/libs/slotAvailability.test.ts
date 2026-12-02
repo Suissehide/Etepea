@@ -342,6 +342,21 @@ describe('getUpcomingSlotSuggestions', () => {
     expect(suggestions.map((s) => s.slot.id)).toEqual(['vivant'])
   })
 
+  it('ne propose pas une activite interne, sans patient', () => {
+    const suggestions = getUpcomingSlotSuggestions(
+      [
+        proposable('ouvert'),
+        proposable('interne', {
+          slotTemplate: { thematicId: 'them-1', capacity: 5, internal: true },
+        } as Partial<Slot>),
+      ],
+      'them-1',
+      'p1',
+    )
+
+    expect(suggestions.map((s) => s.slot.id)).toEqual(['ouvert'])
+  })
+
   it('decoupe un creneau individuel en heures quand la thematique a une duree', () => {
     const individuel = proposable('indiv', {
       slotTemplate: { thematicId: 'them-1', capacity: 1, isIndividual: true },

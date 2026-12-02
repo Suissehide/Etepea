@@ -308,6 +308,7 @@ export const getUpcomingSlotSuggestions = (
         matches(slot) &&
         !slot.locked &&
         !slot.archivedAt &&
+        !slot.slotTemplate?.internal &&
         dayjs.utc(slot.startDate).isAfter(lowerBound),
     )
     .sort((a, b) => dayjs.utc(a.startDate).diff(dayjs.utc(b.startDate)))

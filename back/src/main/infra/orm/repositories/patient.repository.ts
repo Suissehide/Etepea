@@ -158,6 +158,7 @@ class PatientRepository implements PatientRepositoryInterface {
             enrollmentIssues: true,
             entryDate: true,
             exitDate: true,
+            referringCaregiver: true,
             data: true,
             clinicalData: true,
           },
@@ -208,6 +209,7 @@ class PatientRepository implements PatientRepositoryInterface {
           enrollmentIssues: serviceFiles.flatMap((f) => f.enrollmentIssues),
           entryDate: serviceFiles[0]?.entryDate ?? null,
           exitDate: serviceFiles[0]?.exitDate ?? null,
+          referringCaregiver: serviceFiles[0]?.referringCaregiver ?? null,
           data: asValues(serviceFiles[0]?.data),
           clinicalData: asValues(serviceFiles[0]?.clinicalData),
         }

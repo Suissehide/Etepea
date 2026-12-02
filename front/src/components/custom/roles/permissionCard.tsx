@@ -67,7 +67,7 @@ function Row({
   const id = useId()
   const on = isGranted(row, permissions)
   return (
-    <div className="flex items-center gap-3 py-2 border-t border-muted">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2 border-t border-muted">
       <label
         htmlFor={row.kind === 'toggle' ? id : undefined}
         id={`${id}-label`}

@@ -204,7 +204,8 @@ function Dashboard() {
   const canExportPdf = useCan('pdf:export')
   const peutAjouterDashboard = useCan('dashboard:write')
   const peutCreerRdv = useCan('appointment:create')
-  const peutAjouter = peutAjouterDashboard && peutCreerRdv
+  // Sans les patients, le Dashboard se lit seulement : on n'y inscrit plus.
+  const peutAjouter = peutAjouterDashboard && peutCreerRdv && afficherPatients
 
   // L'export part de ce que montre le tableau de bord : la sélection de soignants
   // ou de parcours devient le filtre de départ (pas d'équivalent pour les salles).
@@ -248,12 +249,12 @@ function Dashboard() {
         location: () => filterSlotsByLocations(visible, selectedLocationIDs),
       }[mode]()
       const filtered = selection.filter((s) => !s.slotTemplate?.internal)
-      // Interne : simple bloc, sans « + » ni places libres.
+      // Interne : sans « + » ni places libres, mais en fond pour partager les colonnes des autres créneaux.
       const internes = buildCalendarEventsFromSlots(
         selection.filter((s) => s.slotTemplate?.internal),
         [],
         conflictLabels,
-      )
+      ).map((event) => ({ ...event, display: 'background' }))
 
       // Individuel : pré-découpé en tranches de la durée de sa thématique.
       const durations = new Map(thematics?.map((t) => [t.id, t.duration]))

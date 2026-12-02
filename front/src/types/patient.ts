@@ -62,6 +62,7 @@ export type PatientWithTags = Patient & {
   // `Patient` en général (création/édition, qui passent par `PatientServiceFileApi`).
   entryDate?: string
   exitDate?: string
+  referringCaregiver?: string | null
 }
 
 export type EnrollmentIssue = {
