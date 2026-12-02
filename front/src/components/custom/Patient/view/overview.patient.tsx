@@ -71,7 +71,7 @@ function EtiquetteConflit({ conflits }: { conflits: string[] }) {
   )
 }
 
-// Thématique › sous-thématique en titre, sauf si les soignants l'occupent déjà.
+// Thématique › sous-thématique en titre, soignants en dessous.
 function libelles(slot: Slot, patientID?: string) {
   const rdv = slot.appointments?.find((a) =>
     a.appointmentPatients?.some((ap) => ap.patient.id === patientID),
@@ -81,8 +81,8 @@ function libelles(slot: Slot, patientID?: string) {
     .join(' › ')
   const soignants = slot.slotTemplate?.soignants?.map((s) => s.name).join(', ')
   return {
-    intitule: soignants || theme || 'Rendez-vous',
-    theme: soignants ? theme : '',
+    intitule: theme || soignants || 'Rendez-vous',
+    detail: theme ? soignants : '',
   }
 }
 
@@ -102,7 +102,7 @@ function ProchainRendezVous({
   const { start, end } = getSlotDisplayRange(slot, patientID)
   const debut = dayjs.utc(start)
   const lieu = slot.slotTemplate?.location?.name
-  const { intitule, theme } = libelles(slot, patientID)
+  const { intitule, detail } = libelles(slot, patientID)
 
   return (
     <div className="flex items-center gap-5 px-5 py-4 rounded-[10px] border border-blue-200 bg-blue-50">
@@ -134,7 +134,7 @@ function ProchainRendezVous({
             style={{ backgroundColor: parcours?.couleur ?? HORS_PARCOURS }}
           />
           <span className="truncate">
-            {theme && `${theme} · `}
+            {detail && `${detail} · `}
             {parcours?.nom ?? 'Hors parcours'}
             {lieu && ` · ${lieu}`}
           </span>
@@ -298,7 +298,7 @@ function AppointmentRow({
 }) {
   const { start, end } = getSlotDisplayRange(slot, patientID)
   const lieu = slot.slotTemplate?.location?.name
-  const { intitule, theme } = libelles(slot, patientID)
+  const { intitule, detail } = libelles(slot, patientID)
   const status = slot.appointments
     ?.flatMap((a) => a.appointmentPatients ?? [])
     .find((ap) => ap.patient.id === patientID)?.status
@@ -327,7 +327,7 @@ function AppointmentRow({
           )}
         </span>
         <span className="text-xs text-text-light truncate">
-          {theme && `${theme} · `}
+          {detail && `${detail} · `}
           {parcours?.nom ?? 'Hors parcours'}
         </span>
       </span>
