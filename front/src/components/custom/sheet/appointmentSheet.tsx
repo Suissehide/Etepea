@@ -32,7 +32,7 @@ import type { Pathway } from '../../../types/pathway.ts'
 import type { Soignant } from '../../../types/soignant.ts'
 import { Button } from '../../ui/button.tsx'
 import { FormField } from '../../ui/formField.tsx'
-import { Checkbox } from '../../ui/input.tsx'
+import { Checkbox, Input } from '../../ui/input.tsx'
 import { Label } from '../../ui/label.tsx'
 import { MultiSelect } from '../../ui/select.tsx'
 import {
@@ -272,14 +272,6 @@ export default function AppointmentSheet({
                     ${formatDuration(appointment?.startDate, appointment?.endDate)}`}
               </div>
               <div className="text-sm text-text-light">
-                <span className="font-medium text-foreground">
-                  {thematicLabelByID(
-                    thematics,
-                    appointment?.slot?.slotTemplate?.thematicId,
-                    appointment?.slot?.slotTemplate?.thematic,
-                  ) ?? 'Aucune thématique'}
-                </span>
-                {' · '}
                 {soignants.length > 0
                   ? soignants.map((s) => s.name).join(', ')
                   : 'Aucun soignant associé'}
@@ -305,20 +297,35 @@ export default function AppointmentSheet({
             >
               {/* Sans appointment:write, le rendez-vous se lit sans se modifier. */}
               <fieldset disabled={!canWrite} className="contents">
-                <form.AppField name="thematicId">
-                  {(field) => (
-                    <field.Select
-                      options={thematicOptions}
-                      label="Sous-thématique"
-                      disabled={thematicOptions.length === 0}
-                      placeholder={
-                        thematicOptions.length === 0
-                          ? 'Aucune sous-thématique associée'
-                          : ''
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField>
+                    <Label>Thématique</Label>
+                    <Input
+                      value={
+                        thematicLabelByID(
+                          thematics,
+                          appointment?.slot?.slotTemplate?.thematicId,
+                          appointment?.slot?.slotTemplate?.thematic,
+                        ) ?? 'Aucune thématique'
                       }
+                      disabled
                     />
-                  )}
-                </form.AppField>
+                  </FormField>
+                  <form.AppField name="thematicId">
+                    {(field) => (
+                      <field.Select
+                        options={thematicOptions}
+                        label="Sous-thématique"
+                        disabled={thematicOptions.length === 0}
+                        placeholder={
+                          thematicOptions.length === 0
+                            ? 'Aucune sous-thématique associée'
+                            : ''
+                        }
+                      />
+                    )}
+                  </form.AppField>
+                </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <form.AppField name="type">
