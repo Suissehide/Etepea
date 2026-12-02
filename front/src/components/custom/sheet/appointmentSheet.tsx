@@ -1,25 +1,12 @@
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
-import dayjs from 'dayjs'
-import {
-  ChevronDown,
-  ChevronUp,
-  EyeIcon,
-  FilePlus,
-  Loader2Icon,
-  Stethoscope,
-  TrashIcon,
-} from 'lucide-react'
+import { FilePlus, Loader2Icon, Stethoscope } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-import {
-  APPOINTMENT_ACCOMPANYING_OPTIONS,
-  APPOINTMENT_STATUS_OPTIONS,
-  APPOINTMENT_TYPE_OPTIONS,
-} from '../../../constants/appointment.constant.ts'
+import { APPOINTMENT_TYPE_OPTIONS } from '../../../constants/appointment.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import { useCan } from '../../../hooks/useCan.ts'
-import { cn, formatDuration, thematicLabelByID } from '../../../libs/utils.ts'
+import { cn, thematicLabelByID } from '../../../libs/utils.ts'
 import {
   useAppointmentByIDQuery,
   useAppointmentMutations,
@@ -33,7 +20,7 @@ import type { Pathway } from '../../../types/pathway.ts'
 import type { Soignant } from '../../../types/soignant.ts'
 import { Button } from '../../ui/button.tsx'
 import { FormField } from '../../ui/formField.tsx'
-import { Checkbox, inputVariants } from '../../ui/input.tsx'
+import { inputVariants } from '../../ui/input.tsx'
 import { Label } from '../../ui/label.tsx'
 import { MultiSelect } from '../../ui/select.tsx'
 import {
@@ -42,8 +29,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from '../../ui/sheet.tsx'
-import { PastillePresence } from '../pastillePresence.tsx'
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
+import { AppointmentPatientRow } from './appointmentPatientRow.tsx'
+import { PlageHoraire } from './plageHoraire.tsx'
 
 interface AppointmentSheetProps {
   open: boolean
@@ -63,6 +51,56 @@ const PathwayName = ({ pathway }: { pathway?: Pathway | null }) =>
       {pathway.template?.name ?? 'Parcours sans modèle'}
     </div>
   ) : null
+
+// Ajout de patients sous la liste : la sélection, puis le bouton (Entrée valide aussi la
+// sélection dans la liste). Grisés, avec l'explication, quand le créneau est complet.
+function AddPatients({
+  options,
+  selected,
+  onSelect,
+  remaining,
+  onAdd,
+}: {
+  options: { value: string; label: string }[]
+  selected: string[]
+  onSelect: (ids: string[]) => void
+  remaining: number
+  onAdd: () => void
+}) {
+  const full = remaining === 0
+  return (
+    <div className="shrink-0 border-t border-border pt-2.5 mt-1 flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <div className="flex-1 min-w-0">
+          <Label htmlFor="patient-selection" className="sr-only">
+            Ajouter des patients
+          </Label>
+          <MultiSelect
+            options={options}
+            value={selected}
+            onChange={onSelect}
+            placeholder="Sélectionner un ou plusieurs patients"
+            maxSelected={remaining}
+            disabled={full}
+          />
+        </div>
+        <Button
+          type="button"
+          variant="default"
+          disabled={full || selected.length === 0}
+          onClick={onAdd}
+        >
+          Ajouter
+        </Button>
+      </div>
+      {full && (
+        <p className="text-xs text-destructive-foreground">
+          Capacité atteinte : retirez un patient pour en ajouter un.
+        </p>
+      )}
+    </div>
+  )
+}
 
 export default function AppointmentSheet({
   open,
@@ -264,21 +302,27 @@ export default function AppointmentSheet({
             </div>
             <div>
               <SheetTitle className="mb-[-4px]">Rendez-vous</SheetTitle>
-              <div className="text-sm text-text-light">
-                {`${dayjs
-                  .utc(appointment?.startDate)
-                  .format('dddd D MMMM [de] HH:mm')
-                  .replace(/^./, (c) => c.toUpperCase())}
-                    ${dayjs.utc(appointment?.endDate).format('[à] HH:mm')}
-                    ${formatDuration(appointment?.startDate, appointment?.endDate)}`}
+              <PlageHoraire
+                start={appointment?.startDate}
+                end={appointment?.endDate}
+              />
+              {/* Soignants et parcours sur une même ligne, qui passe à la ligne si elle déborde. */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-sm">
+                <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <Stethoscope className="size-4 shrink-0 text-primary" />
+                  {soignants.length > 0
+                    ? soignants.map((s) => s.name).join(', ')
+                    : 'Aucun soignant associé'}
+                </span>
+                {appointment?.slot?.pathway && (
+                  <>
+                    <span aria-hidden="true" className="text-border-dark">
+                      ·
+                    </span>
+                    <PathwayName pathway={appointment.slot.pathway} />
+                  </>
+                )}
               </div>
-              <div className="flex items-center gap-1.5 mt-1 text-sm font-semibold text-foreground">
-                <Stethoscope className="size-4 shrink-0 text-primary" />
-                {soignants.length > 0
-                  ? soignants.map((s) => s.name).join(', ')
-                  : 'Aucun soignant associé'}
-              </div>
-              <PathwayName pathway={appointment?.slot?.pathway} />
             </div>
           </div>
         </SheetHeader>
@@ -373,62 +417,23 @@ export default function AppointmentSheet({
               >
                 {(field) => (
                   <div className="flex-1 flex flex-col min-h-0">
-                    {canWrite && (
-                      <div className="flex items-end gap-4 shrink-0">
-                        <FormField className="flex-1">
-                          <Label htmlFor={'patient-selection'}>
-                            Ajouter des patients
-                          </Label>
-                          <MultiSelect
-                            options={patientOptions}
-                            value={selectedPatients}
-                            onChange={setSelectedPatients}
-                            placeholder="Sélectionner un ou plusieurs patients"
-                            maxSelected={
-                              isIndividual
-                                ? Math.max(0, 1 - currentPatientCount)
-                                : Math.max(0, capacity - currentPatientCount)
-                            }
-                            disabled={isAtCapacity}
-                          />
-                        </FormField>
-                        <Button
-                          type="button"
-                          variant="default"
-                          disabled={
-                            isAtCapacity || selectedPatients.length === 0
-                          }
-                          onClick={() => {
-                            for (const patientID of selectedPatients) {
-                              field.pushValue({
-                                accompanying: '',
-                                status: '',
-                                rejectionReason: '',
-                                transmissionNotes: '',
-                                convocationSent: false,
-                                patientID,
-                              })
-                            }
-                            setSelectedPatients([])
-                          }}
-                        >
-                          Ajouter
-                        </Button>
-                      </div>
-                    )}
-                    <div className="flex justify-between items-center gap-2 text-sm text-text-light mt-2 mb-0.5 shrink-0">
-                      <span>Liste des patients</span>
-                      <span className="shrink-0">
-                        {currentPatientCount}/{capacity} patient
-                        {capacity > 1 ? 's' : ''}
-                        {isAtCapacity && (
-                          <span className="text-destructive ml-1">
-                            — capacité maximale atteinte
-                          </span>
+                    <div className="flex items-center gap-2 mt-2 mb-1 shrink-0">
+                      <span className="text-sm font-bold text-text-dark">
+                        Patients
+                      </span>
+                      <span
+                        className={cn(
+                          'rounded-full px-2 text-xs font-semibold',
+                          isAtCapacity
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-muted text-text-light',
                         )}
+                      >
+                        {currentPatientCount}/{capacity}
+                        {isAtCapacity && ' · complet'}
                       </span>
                     </div>
-                    <div className="flex-1 min-h-0 overflow-y-scroll space-y-1.5">
+                    <div className="flex-1 min-h-0 overflow-y-auto">
                       {field.state.value.map((appointmentPatient, index) => {
                         // Le rendez-vous porte déjà ses patients ; la liste complète,
                         // chargée à part, ne sert qu'aux patients tout juste ajoutés.
@@ -440,152 +445,56 @@ export default function AppointmentSheet({
                           patients?.find(
                             (p) => p.id === appointmentPatient.patientID,
                           )
-                        const isExpanded = expandedSections[index] ?? false
-                        const toggleExpand = () =>
-                          setExpandedSections((prev) => ({
-                            ...prev,
-                            [index]: !prev[index],
-                          }))
-
                         return (
-                          <div
-                            key={`index_${patientData?.id}`}
-                            className="border border-border rounded-md py-1 px-3"
-                          >
-                            <div className="flex justify-between items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={toggleExpand}
-                                aria-expanded={isExpanded}
-                                className="flex-1 self-stretch text-sm flex items-center gap-2 text-left cursor-pointer"
-                              >
-                                <PastillePresence
-                                  status={appointmentPatient.status}
-                                />
-                                {patientData
-                                  ? `${patientData.lastName} ${patientData.firstName}`
-                                  : ``}
-                              </button>
-                              <div className="flex gap-2 items-center">
-                                <form.Field
-                                  name={`appointmentPatients[${index}].convocationSent`}
-                                >
-                                  {(subField) => (
-                                    <div className="flex items-center gap-1.5 text-xs text-text-light">
-                                      <span aria-hidden="true">
-                                        Convocation
-                                      </span>
-                                      <Checkbox
-                                        aria-label="Convocation envoyée"
-                                        title="Convocation envoyée"
-                                        checked={!!subField.state.value}
-                                        disabled={!canWrite}
-                                        onChange={(e) =>
-                                          subField.handleChange(
-                                            e.target.checked,
-                                          )
-                                        }
-                                      />
-                                    </div>
-                                  )}
-                                </form.Field>
-                                <div className="h-6 border-l border-border"></div>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  type="button"
-                                  onClick={toggleExpand}
-                                >
-                                  {isExpanded ? (
-                                    <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                                  ) : (
-                                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                                  )}
-                                </Button>
-                                <div className="h-6 border-l border-border"></div>
-                                <Button
-                                  variant="outline"
-                                  size="icon"
-                                  type="button"
-                                  aria-label="Voir le patient"
-                                  onClick={() =>
-                                    handleRedirectToPatient(patientData?.id)
-                                  }
-                                >
-                                  <EyeIcon className="w-4 h-4" />
-                                </Button>
-                                {canWrite && (
-                                  <Button
-                                    variant="outline"
-                                    size="icon"
-                                    type="button"
-                                    aria-label="Retirer le patient"
-                                    onClick={() => field.removeValue(index)}
-                                  >
-                                    <TrashIcon className="w-4 h-4 text-destructive" />
-                                  </Button>
-                                )}
-                              </div>
-                            </div>
-
-                            {isExpanded && (
-                              <fieldset
-                                disabled={!canWrite}
-                                className="flex flex-col gap-2 pb-2 pt-1"
-                              >
-                                <div className="w-full flex gap-3">
-                                  {/* accompanying */}
-                                  <form.AppField
-                                    name={`appointmentPatients[${index}].accompanying`}
-                                  >
-                                    {(subField) => (
-                                      <subField.Select
-                                        label="Accompagnant"
-                                        className="flex-1"
-                                        options={
-                                          APPOINTMENT_ACCOMPANYING_OPTIONS
-                                        }
-                                      />
-                                    )}
-                                  </form.AppField>
-
-                                  {/* status */}
-                                  <form.AppField
-                                    name={`appointmentPatients[${index}].status`}
-                                  >
-                                    {(subField) => (
-                                      <subField.Select
-                                        label="Présence"
-                                        className="flex-1"
-                                        options={APPOINTMENT_STATUS_OPTIONS}
-                                      />
-                                    )}
-                                  </form.AppField>
-                                </div>
-
-                                {/* rejectionReason */}
-                                <form.AppField
-                                  name={`appointmentPatients[${index}].rejectionReason`}
-                                >
-                                  {(subField) => (
-                                    <subField.Input label="Raison de refus" />
-                                  )}
-                                </form.AppField>
-
-                                {/* transmissionNotes */}
-                                <form.AppField
-                                  name={`appointmentPatients[${index}].transmissionNotes`}
-                                >
-                                  {(subField) => (
-                                    <subField.TextArea label="Notes de transmission" />
-                                  )}
-                                </form.AppField>
-                              </fieldset>
-                            )}
-                          </div>
+                          <AppointmentPatientRow
+                            key={appointmentPatient.patientID}
+                            index={index}
+                            value={appointmentPatient}
+                            lastName={patientData?.lastName}
+                            firstName={patientData?.firstName}
+                            canWrite={canWrite}
+                            expanded={expandedSections[index] ?? false}
+                            onToggle={() =>
+                              setExpandedSections((prev) => ({
+                                ...prev,
+                                [index]: !prev[index],
+                              }))
+                            }
+                            onChange={(patch) =>
+                              field.replaceValue(index, {
+                                ...appointmentPatient,
+                                ...patch,
+                              })
+                            }
+                            onOpenPatient={() =>
+                              handleRedirectToPatient(patientData?.id)
+                            }
+                            onRemove={() => field.removeValue(index)}
+                          />
                         )
                       })}
                     </div>
+                    {canWrite && (
+                      <AddPatients
+                        options={patientOptions}
+                        selected={selectedPatients}
+                        onSelect={setSelectedPatients}
+                        remaining={Math.max(0, capacity - currentPatientCount)}
+                        onAdd={() => {
+                          for (const patientID of selectedPatients) {
+                            field.pushValue({
+                              accompanying: '',
+                              status: '',
+                              rejectionReason: '',
+                              transmissionNotes: '',
+                              convocationSent: false,
+                              patientID,
+                            })
+                          }
+                          setSelectedPatients([])
+                        }}
+                      />
+                    )}
                   </div>
                 )}
               </form.Field>
