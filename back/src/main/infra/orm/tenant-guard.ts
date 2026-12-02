@@ -138,7 +138,10 @@ export const NESTED_RELATIONS: Record<string, Record<string, string>> = {
   Pathway: { slots: 'Slot' },
   PathwayTemplate: { slotTemplates: 'SlotTemplate' },
   SlotTemplate: { soignantLinks: 'SlotTemplateSoignant', slot: 'Slot' },
-  Thematic: { soignantLinks: 'SoignantThematic' },
+  Thematic: {
+    soignantLinks: 'SoignantThematic',
+    subThematicLinks: 'SubThematicThematic',
+  },
   SubThematic: { thematicLinks: 'SubThematicThematic' },
   Soignant: {
     slotTemplateLinks: 'SlotTemplateSoignant',

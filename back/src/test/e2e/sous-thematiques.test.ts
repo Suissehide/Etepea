@@ -141,6 +141,21 @@ describe('sous-thematiques', () => {
     expect(await liste()).toContain('A1')
   })
 
+  it('une thematique creee avec des sous-thematiques les rattache', async () => {
+    const sub = (await creer({ name: 'C1', duration: 20 })).json() as Sub
+    const res = await testApp.app.inject({
+      method: 'POST',
+      url: url('/thematic'),
+      cookies,
+      payload: { name: 'C', subThematicIDs: [sub.id] },
+    })
+    expect(res.statusCode).toBe(201)
+    const liens = await testDb.subThematicThematic.findMany({
+      where: { subThematicId: sub.id },
+    })
+    expect(liens.map((l) => l.thematicId)).toEqual([res.json().id])
+  })
+
   it('un nom deja pris rend 409', async () => {
     await creer({ name: 'Doublon', duration: 30 })
     expect((await creer({ name: 'Doublon', duration: 30 })).statusCode).toBe(
