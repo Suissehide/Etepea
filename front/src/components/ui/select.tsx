@@ -58,33 +58,27 @@ const ColorDot = ({ color }: { color?: string | string[] }) => {
   ) : null
 }
 
-// Infobulle du libellé complet, seulement quand l'élément [data-libelle] est coupé.
-function InfobulleSiCoupe({
-  label,
-  children,
-}: {
-  label?: string
-  children: React.ReactNode
-}) {
+// Infobulle du texte de [data-libelle], seulement quand il est coupé.
+function InfobulleSiCoupe({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
-  const estCoupe = () => {
+  const [texte, setTexte] = useState('')
+  const texteSiCoupe = () => {
     const el = ref.current?.querySelector('[data-libelle]')
-    return (
-      !!el &&
+    const coupe =
+      el &&
       (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight)
-    )
+    return coupe ? (el.textContent ?? '') : ''
   }
   return (
     <TooltipProvider>
       <TooltipRoot
-        open={open}
-        onOpenChange={(o) => setOpen(o && !!label && estCoupe())}
+        open={!!texte}
+        onOpenChange={(o) => setTexte(o ? texteSiCoupe() : '')}
       >
         <TooltipTrigger asChild ref={ref}>
           {children}
         </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
+        <TooltipContent>{texte}</TooltipContent>
       </TooltipRoot>
     </TooltipProvider>
   )
@@ -115,27 +109,27 @@ function SearchableOptions({
       <React.Fragment key={option.value}>
         {showSeparator && <hr className="my-1 border-t border-border" />}
         <li className="relative flex select-none items-center rounded text-sm hover:bg-primary/20">
-          <InfobulleSiCoupe label={option.label}>
-          <button
-            type="button"
-            onClick={() => onSelect(option.value.toString())}
-            className="cursor-pointer flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left"
-          >
-            <span className="flex items-center gap-2 min-w-0">
-              <ColorDot color={option.color} />
-              <span data-libelle className="truncate">
-                {option.label}
+          <InfobulleSiCoupe>
+            <button
+              type="button"
+              onClick={() => onSelect(option.value.toString())}
+              className="cursor-pointer flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <ColorDot color={option.color} />
+                <span data-libelle className="truncate">
+                  {option.label}
+                </span>
               </span>
-            </span>
-            {option.hint && (
-              <span className="ml-auto text-xs text-text-light shrink-0">
-                {option.hint}
-              </span>
-            )}
-            {option.value.toString() === value?.toString() && (
-              <Check className="h-4 w-4 text-primary shrink-0" />
-            )}
-          </button>
+              {option.hint && (
+                <span className="ml-auto text-xs text-text-light shrink-0">
+                  {option.hint}
+                </span>
+              )}
+              {option.value.toString() === value?.toString() && (
+                <Check className="h-4 w-4 text-primary shrink-0" />
+              )}
+            </button>
           </InfobulleSiCoupe>
         </li>
       </React.Fragment>
@@ -199,41 +193,43 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       return (
         <Popover.Root open={open} onOpenChange={setOpen}>
           <div className="relative w-full">
-            <InfobulleSiCoupe label={selectedLabel}>
-            <Popover.Trigger asChild>
-              <button
-                ref={ref}
-                type="button"
-                id={id}
-                aria-describedby={ariaDescribedBy}
-                disabled={disabled}
-                className={cn(
-                  'inline-flex w-full h-9 items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm text-left cursor-pointer',
-                  'focus:outline-none focus:ring-1 focus:ring-inset focus:ring-ring',
-                  disabled ? 'opacity-50 cursor-not-allowed' : 'text-text-dark',
-                  className,
-                )}
-              >
-                <span
+            <InfobulleSiCoupe>
+              <Popover.Trigger asChild>
+                <button
+                  ref={ref}
+                  type="button"
+                  id={id}
+                  aria-describedby={ariaDescribedBy}
+                  disabled={disabled}
                   className={cn(
-                    'flex items-center gap-2 min-w-0',
-                    !selectedLabel && 'text-muted-foreground',
-                    // La croix d'effacement se pose PAR-DESSUS le libelle, entre lui et le
-                    // chevron : sans cette reserve, un libelle long lui passe dessous. Elle va
-                    // sur le libelle, pas sur le bouton — un padding sur le bouton deplacerait
-                    // le chevron sous la croix.
-                    clearable && value && 'pr-6',
+                    'inline-flex w-full h-9 items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm text-left cursor-pointer',
+                    'focus:outline-none focus:ring-1 focus:ring-inset focus:ring-ring',
+                    disabled
+                      ? 'opacity-50 cursor-not-allowed'
+                      : 'text-text-dark',
+                    className,
                   )}
                 >
-                  {icon}
-                  <ColorDot color={selectedOption?.color} />
-                  <span data-libelle className="truncate">
-                    {selectedLabel || placeholder}
+                  <span
+                    className={cn(
+                      'flex items-center gap-2 min-w-0',
+                      !selectedLabel && 'text-muted-foreground',
+                      // La croix d'effacement se pose PAR-DESSUS le libelle, entre lui et le
+                      // chevron : sans cette reserve, un libelle long lui passe dessous. Elle va
+                      // sur le libelle, pas sur le bouton — un padding sur le bouton deplacerait
+                      // le chevron sous la croix.
+                      clearable && value && 'pr-6',
+                    )}
+                  >
+                    {icon}
+                    <ColorDot color={selectedOption?.color} />
+                    <span data-libelle className="truncate">
+                      {selectedLabel || placeholder}
+                    </span>
                   </span>
-                </span>
-                <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-text-light" />
-              </button>
-            </Popover.Trigger>
+                  <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-text-light" />
+                </button>
+              </Popover.Trigger>
             </InfobulleSiCoupe>
 
             {clearable && value && (
@@ -301,39 +297,34 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           onValueChange={onValueChange}
           disabled={disabled}
         >
-          <InfobulleSiCoupe
-            label={
-              options.find((o) => o.value.toString() === value?.toString())
-                ?.label
-            }
-          >
-          <RadixSelect.Trigger
-            ref={ref}
-            id={id}
-            aria-describedby={ariaDescribedBy}
-            className={cn(
-              'inline-flex w-full h-9 items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm text-left',
-              enroule(wrap).trigger,
-              'focus:outline-none focus:ring-1 focus:ring-ring',
-              disabled
-                ? 'opacity-50 cursor-not-allowed'
-                : 'cursor-pointer text-text-dark',
-              className,
-            )}
-          >
-            <RadixSelect.Value
-              data-libelle
-              placeholder={placeholder}
+          <InfobulleSiCoupe>
+            <RadixSelect.Trigger
+              ref={ref}
+              id={id}
+              aria-describedby={ariaDescribedBy}
               className={cn(
-                enroule(wrap).value,
-                clearable && value !== '' && value !== undefined && 'pr-6',
+                'inline-flex w-full h-9 items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm text-left',
+                enroule(wrap).trigger,
+                'focus:outline-none focus:ring-1 focus:ring-ring',
+                disabled
+                  ? 'opacity-50 cursor-not-allowed'
+                  : 'cursor-pointer text-text-dark',
+                className,
               )}
-            />
-            <RadixSelect.Icon asChild>
-              {/* Taille fixe : un libellé long ne doit pas écraser le chevron. */}
-              <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-text-light" />
-            </RadixSelect.Icon>
-          </RadixSelect.Trigger>
+            >
+              <RadixSelect.Value
+                data-libelle
+                placeholder={placeholder}
+                className={cn(
+                  enroule(wrap).value,
+                  clearable && value !== '' && value !== undefined && 'pr-6',
+                )}
+              />
+              <RadixSelect.Icon asChild>
+                {/* Taille fixe : un libellé long ne doit pas écraser le chevron. */}
+                <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-text-light" />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
           </InfobulleSiCoupe>
 
           <RadixSelect.Portal>
