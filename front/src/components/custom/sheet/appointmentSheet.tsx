@@ -7,6 +7,7 @@ import {
   EyeIcon,
   FilePlus,
   Loader2Icon,
+  Stethoscope,
   TrashIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -271,7 +272,8 @@ export default function AppointmentSheet({
                     ${dayjs.utc(appointment?.endDate).format('[à] HH:mm')}
                     ${formatDuration(appointment?.startDate, appointment?.endDate)}`}
               </div>
-              <div className="text-sm text-text-light">
+              <div className="flex items-center gap-1.5 mt-1 text-sm font-semibold text-foreground">
+                <Stethoscope className="size-4 shrink-0 text-primary" />
                 {soignants.length > 0
                   ? soignants.map((s) => s.name).join(', ')
                   : 'Aucun soignant associé'}
