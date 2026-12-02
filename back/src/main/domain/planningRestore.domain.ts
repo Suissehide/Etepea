@@ -9,6 +9,11 @@ import type { AppEventBus } from '../utils/app-event-bus'
 
 const jour = (date: string) => dayjs(date).format('DD/MM/YYYY')
 
+const dateOf = (data: unknown): string | undefined => {
+  const d = data as Partial<PathwayRestoreData & { startOfWeek: string }>
+  return d?.startOfWeek ?? d?.pathway?.startDate
+}
+
 const statusOf = (err: unknown) =>
   Boom.isBoom(err) ? err.output.statusCode : null
 
@@ -53,6 +58,7 @@ class PlanningRestoreDomain implements PlanningRestoreDomainInterface {
           entityType: line.entityType as 'pathway',
           entityID: line.entityID,
           detail: detail || undefined,
+          date: dateOf(line.restoreData),
         })
       }
     } catch (err) {

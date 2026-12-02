@@ -91,6 +91,7 @@ class SlotDomain implements SlotDomainInterface {
       archiving ? 'deleted' : restoring ? 'restored' : 'updated',
       userID,
       slotID,
+      after.startDate,
     )
     if (archiving) {
       this.notificationDispatcher.cancelled(userID, snapshots)
@@ -126,7 +127,7 @@ class SlotDomain implements SlotDomainInterface {
       archivedAt: new Date(),
     })
     this.notificationDispatcher.cancelled(userID, snapshots)
-    this.#emit('deleted', userID, slotID)
+    this.#emit('deleted', userID, slotID, before.startDate)
     return archived
   }
 
@@ -134,11 +135,13 @@ class SlotDomain implements SlotDomainInterface {
     action: 'deleted' | 'restored' | 'updated',
     userID: string,
     slotID: string,
+    date: Date,
   ): void {
     this.appEventBus.emit(`planning.${action}`, {
       userID,
       entityType: 'slot',
       entityID: slotID,
+      date,
     })
   }
 }

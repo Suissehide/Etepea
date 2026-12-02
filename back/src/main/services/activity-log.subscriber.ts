@@ -188,6 +188,7 @@ class ActivityLogSubscriber {
             action,
             entityType: p.entityType,
             detail: recorded.detail,
+            date: p.date ? new Date(p.date).toISOString().slice(0, 10) : null,
           })
         }
       })

@@ -56,30 +56,34 @@ type AppEvents = {
   'role.updated': { userID: string; roleId: string }
   'role.archived': { userID: string; roleId: string }
   'role.restored': { userID: string; roleId: string }
-  // Planning : `restoreData` porte de quoi annuler une suppression.
+  // Planning : `restoreData` porte de quoi annuler une suppression, `date` le jour visé.
   'planning.created': {
     userID: string
     entityType: PlanningEntity
     entityID: string
     restoreData?: Record<string, unknown>
+    date?: Date | string
   }
   'planning.updated': {
     userID: string
     entityType: PlanningEntity
     entityID: string
     restoreData?: Record<string, unknown>
+    date?: Date | string
   }
   'planning.deleted': {
     userID: string
     entityType: PlanningEntity
     entityID: string
     restoreData?: Record<string, unknown>
+    date?: Date | string
   }
   'planning.restored': {
     userID: string
     entityType: PlanningEntity
     entityID: string
     restoreData?: Record<string, unknown>
+    date?: Date | string
   }
 }
 

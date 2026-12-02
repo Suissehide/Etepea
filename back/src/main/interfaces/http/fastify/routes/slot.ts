@@ -124,6 +124,7 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
         userID: request.user.userID,
         entityType: 'slot',
         entityID: slot.id,
+        date: slot.startDate,
       })
       reply.code(201)
       return { ...slot, conflicts: await slotDomain.conflictsOf(slot) }

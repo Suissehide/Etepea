@@ -115,6 +115,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
         userID: request.user.userID,
         entityType: 'pathway',
         entityID: pathway.id,
+        date: pathway.startDate,
       })
       reply.code(201)
       return pathway
@@ -144,6 +145,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
         userID: request.user.userID,
         entityType: 'pathway',
         entityID: pathwayID,
+        date: updated.startDate,
       })
       return updated
     },
@@ -173,6 +175,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
         entityType: 'pathway',
         entityID: pathwayID,
         restoreData,
+        date: restoreData.pathway.startDate,
       })
       reply.code(204).send()
     },
@@ -261,6 +264,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
         userID: request.user.userID,
         entityType: 'pathway',
         entityID: pathway.id,
+        date: pathway.startDate,
       })
       return pathway
     },
@@ -290,6 +294,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
         entityType: 'pathway',
         entityID: pathwayTemplateIDs.join(','),
         detail: `${result.pathwaysUpdated} parcours régénérés`,
+        date: fromDate,
       })
       return result
     },

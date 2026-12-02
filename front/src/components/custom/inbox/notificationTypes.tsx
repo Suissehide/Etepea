@@ -26,7 +26,7 @@ export type NotificationTarget =
   | { kind: 'task'; taskId: string }
   | { kind: 'agenda'; date: string }
   | { kind: 'patient'; patientId: string }
-  | { kind: 'planning' }
+  | { kind: 'planning'; date?: string }
 
 // Table `TYPES` du handoff (tour 15), couleurs/icones figees par la spec d'etape 2.
 export const NOTIFICATION_TYPES: Record<
@@ -332,7 +332,7 @@ export const notificationTarget = (n: Notification): NotificationTarget => {
     case 'PATHWAY_END':
       return { kind: 'patient', patientId: str(p, 'patientId') }
     case 'PLANNING_CHANGED':
-      return { kind: 'planning' }
+      return { kind: 'planning', date: str(p, 'date') || undefined }
     case 'APPOINTMENT_MOVED':
       return {
         kind: 'agenda',

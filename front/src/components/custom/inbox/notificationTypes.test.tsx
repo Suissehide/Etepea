@@ -427,4 +427,13 @@ describe('notificationTarget', () => {
       ),
     ).toEqual({ kind: 'agenda', date: '2026-10-25' })
   })
+
+  it('planning modifie -> planning, a la date visee quand il y en a une', () => {
+    expect(
+      notificationTarget(n('PLANNING_CHANGED', { date: '2026-08-10' })),
+    ).toEqual({ kind: 'planning', date: '2026-08-10' })
+    expect(notificationTarget(n('PLANNING_CHANGED', {}))).toEqual({
+      kind: 'planning',
+    })
+  })
 })

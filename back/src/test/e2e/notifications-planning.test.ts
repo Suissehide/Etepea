@@ -154,6 +154,7 @@ describe('notification PLANNING_CHANGED', () => {
       entityType: 'forbiddenWeek',
       actorId: ids['coord@plan-notif.fr'],
       activityLogId: ligne.id,
+      date: '2026-08-10',
     })
     expect(await recues('admin@plan-notif.fr', 1)).toHaveLength(1)
     expect(await recues('admin-off@plan-notif.fr', 0)).toHaveLength(0)

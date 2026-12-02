@@ -49,6 +49,7 @@ const forbiddenWeekRouter: FastifyPluginAsync = (fastify) => {
         entityType: 'forbiddenWeek',
         entityID: forbiddenWeek.id,
         detail: semaine(forbiddenWeek.startOfWeek),
+        date: forbiddenWeek.startOfWeek,
       })
       reply.code(201)
       return forbiddenWeek
@@ -76,6 +77,7 @@ const forbiddenWeekRouter: FastifyPluginAsync = (fastify) => {
         entityID: request.params.id,
         restoreData,
         detail: semaine(restoreData.startOfWeek),
+        date: restoreData.startOfWeek,
       })
       reply.code(204).send()
     },

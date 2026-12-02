@@ -35,5 +35,6 @@ export interface NotificationDispatcherInterface {
       | 'planning.restored'
     entityType: PlanningEntity
     detail: string | null
+    date: string | null
   }) => void
 }

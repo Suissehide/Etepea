@@ -91,7 +91,11 @@ export function Inbox() {
         search: { date: target.date },
       })
     } else if (target.kind === 'planning') {
-      navigate({ to: '/e/$establishmentId/s/$serviceId/planning', params })
+      navigate({
+        to: '/e/$establishmentId/s/$serviceId/planning',
+        params,
+        search: { date: target.date },
+      })
     } else {
       navigate({
         to: '/e/$establishmentId/s/$serviceId/patient/$patientID',

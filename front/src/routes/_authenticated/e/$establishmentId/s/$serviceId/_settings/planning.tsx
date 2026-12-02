@@ -136,6 +136,10 @@ export const Route = createFileRoute(
       })
     }
   },
+  // `date` (YYYY-MM-DD) : jour visé par une notification « Planning modifié ».
+  validateSearch: (search: Record<string, unknown>): { date?: string } => ({
+    date: typeof search.date === 'string' ? search.date : undefined,
+  }),
   component: Planning,
 })
 
@@ -251,6 +255,13 @@ function Planning() {
   )
 
   const [view, setView] = useState<'calendar' | 'timeline'>('calendar')
+  const { date } = Route.useSearch()
+  // Un lien daté ouvre la semaine visée, même depuis la vue Timeline.
+  useEffect(() => {
+    if (date) {
+      setView('calendar')
+    }
+  }, [date])
   const [isForbiddenWeekMode, setIsForbiddenWeekMode] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<PathwayDeleteTarget | null>(
     null,
@@ -921,6 +932,7 @@ function Planning() {
     : {
         forbiddenWeeks: forbiddenWeekList,
         weekAnchorDate: undefined,
+        initialDate: date,
         planningCycle,
         barre: 'complete' as const,
         filtresBarre: (
@@ -1082,6 +1094,7 @@ function Planning() {
           <div className="flex-1 min-h-0 overflow-hidden">
             {view === 'calendar' ? (
               <Calendar
+                key={date}
                 events={mergedEvents}
                 overlap={false}
                 handleSelectEvent={handleSelectSlot}

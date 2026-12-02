@@ -209,6 +209,7 @@ describe('ActivityLogSubscriber – un evenement de planning sans contexte de te
       userID: 'user-1',
       entityType: 'forbiddenWeek',
       entityID: 'fw-1',
+      date: new Date('2026-08-10T00:00:00.000Z'),
     })
 
   it('ne rejette pas, tente l ecriture et previent quand elle reussit', async () => {
@@ -226,7 +227,11 @@ describe('ActivityLogSubscriber – un evenement de planning sans contexte de te
     expect(rejections).toEqual([])
     expect(activityLogRepository.create).toHaveBeenCalledTimes(1)
     expect(notificationDispatcher.planningChanged).toHaveBeenCalledWith(
-      expect.objectContaining({ activityLogId: 'log-1', actorId: 'user-1' }),
+      expect.objectContaining({
+        activityLogId: 'log-1',
+        actorId: 'user-1',
+        date: '2026-08-10',
+      }),
     )
   })
 
