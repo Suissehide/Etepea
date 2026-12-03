@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { NO_SOIGNANT_KEY } from '../../../../constants/soignant.constant.ts'
 import type { Slot } from '../../../../types/slot.ts'
+import { NO_LOCATION_KEY } from '../locationFilter.tsx'
 import PlanningExportModal, {
   isSlotExported,
 } from './planning-export-modal.tsx'
@@ -53,6 +54,9 @@ vi.mock('../../../../queries/useSoignant.ts', () => ({
       { id: 'psy', name: 'Psychologue', color: '#9333ea' },
     ],
   }),
+}))
+vi.mock('../../../../queries/useLocation.ts', () => ({
+  useLocationQueries: () => ({ locations: [{ id: 'b1', name: 'Bureau 1' }] }),
 }))
 vi.mock('../../../../queries/usePathwayTemplate.ts', () => ({
   usePathwayTemplateQueries: () => ({
@@ -293,6 +297,18 @@ describe('isSlotExported', () => {
     expect(isSlotExported(slot('ic', []), none, none)).toBe(true)
     expect(
       isSlotExported(slot('ic', []), none, new Set([NO_SOIGNANT_KEY])),
+    ).toBe(false)
+  })
+
+  it('écarte les créneaux des salles décochées, « Sans salle » compris', () => {
+    const none = new Set<string>()
+    const inRoom = {
+      slotTemplate: { soignants: [], location: { id: 'b1' } },
+    } as unknown as Slot
+    expect(isSlotExported(inRoom, none, none, new Set(['b1']))).toBe(false)
+    expect(isSlotExported(inRoom, none, none, new Set(['b2']))).toBe(true)
+    expect(
+      isSlotExported(slot('ic', []), none, none, new Set([NO_LOCATION_KEY])),
     ).toBe(false)
   })
 })

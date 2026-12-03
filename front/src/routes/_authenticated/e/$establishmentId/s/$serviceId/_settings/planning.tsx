@@ -1290,6 +1290,7 @@ function Planning() {
           <PlanningExportModal
             initialDate={usePlanningStore.getState().viewStart}
             initialExcludedPathwayIds={hiddenPathwayIds}
+            initialExcludedLocationIds={hiddenLocationIds}
             onClose={() => setExportOpen(false)}
           />
         )}

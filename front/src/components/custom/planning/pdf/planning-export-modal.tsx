@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   Clock,
+  DoorOpen,
   Download,
   FileDown,
   Lock,
@@ -23,6 +24,7 @@ import { Fragment, useCallback, useMemo, useState } from 'react'
 import { NO_SOIGNANT_KEY } from '../../../../constants/soignant.constant.ts'
 import { cn } from '../../../../libs/utils.ts'
 import { useForbiddenWeekQueries } from '../../../../queries/useForbiddenWeek.ts'
+import { useLocationQueries } from '../../../../queries/useLocation.ts'
 import { usePathwayTemplateQueries } from '../../../../queries/usePathwayTemplate.ts'
 import { usePlanningCycleQueries } from '../../../../queries/usePlanningCycle.ts'
 import { useSlotsInRangeQuery } from '../../../../queries/useSlot.ts'
@@ -36,6 +38,7 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from '../../../ui/popover.tsx'
+import { NO_LOCATION_KEY } from '../locationFilter.tsx'
 import { NO_PATHWAY_COLOR, NO_PATHWAY_KEY } from '../pathwayFilter.tsx'
 import ExportCustomPeriod, {
   type PeriodBound,
@@ -79,6 +82,8 @@ interface PlanningExportModalProps {
   initialExcludedPathwayIds?: Set<string>
   /** Soignants à écarter au départ (ceux non cochés sur le tableau de bord). */
   initialExcludedSoignantIds?: Set<string>
+  /** Salles masquées dans le planning, reprises comme exclusions de départ. */
+  initialExcludedLocationIds?: Set<string>
   onClose: () => void
 }
 
@@ -90,17 +95,25 @@ const toggleIn = (prev: Set<string>, id: string) => {
   return next
 }
 
-// Un créneau sort s'il est dans un parcours retenu ET a au moins un soignant
-// retenu (« Sans soignant » pour ceux qui n'en ont pas).
+// Un créneau sort s'il est dans un parcours retenu, dans une salle retenue ET a
+// au moins un soignant retenu (« Sans soignant » pour ceux qui n'en ont pas).
 export const isSlotExported = (
   slot: Slot,
   excludedPathwayIds: Set<string>,
   excludedSoignantIds: Set<string>,
+  excludedLocationIds: Set<string> = new Set(),
 ) => {
   if (slot.archivedAt) {
     return false
   }
   if (excludedPathwayIds.has(slot.pathway?.template?.id ?? NO_PATHWAY_KEY)) {
+    return false
+  }
+  const locationId =
+    slot.slotTemplate?.location?.id ??
+    slot.slotTemplate?.locationID ??
+    NO_LOCATION_KEY
+  if (excludedLocationIds.has(locationId)) {
     return false
   }
   const soignants = slot.slotTemplate?.soignants ?? []
@@ -113,6 +126,7 @@ export default function PlanningExportModal({
   initialDate,
   initialExcludedPathwayIds,
   initialExcludedSoignantIds,
+  initialExcludedLocationIds,
   onClose,
 }: PlanningExportModalProps) {
   const [weekStart, setWeekStart] = useState<Dayjs>(() =>
@@ -140,10 +154,14 @@ export default function PlanningExportModal({
   const [excludedSoignantIds, setExcludedSoignantIds] = useState<Set<string>>(
     () => new Set(initialExcludedSoignantIds),
   )
+  const [excludedLocationIds, setExcludedLocationIds] = useState<Set<string>>(
+    () => new Set(initialExcludedLocationIds),
+  )
   const [showLocked, setShowLocked] = useState(false)
 
   const { pathwayTemplates } = usePathwayTemplateQueries()
   const { soignants } = useSoignantQueries()
+  const { locations } = useLocationQueries()
   const { planningCycle } = usePlanningCycleQueries()
   const { forbiddenWeeks } = useForbiddenWeekQueries()
 
@@ -230,21 +248,48 @@ export default function PlanningExportModal({
     [soignants],
   )
 
+  // Même ordre que le filtre « Salles » du planning.
+  const locationItems = useMemo<FilterItem[]>(
+    () => [
+      { id: NO_LOCATION_KEY, name: 'Sans salle', color: NO_SOIGNANT_COLOR },
+      ...(locations ?? []).map(({ id, name }) => ({
+        id,
+        name,
+        color: NO_SOIGNANT_COLOR,
+      })),
+    ],
+    [locations],
+  )
+
   const countIncluded = (items: FilterItem[], excluded: Set<string>) =>
     items.filter((item) => !excluded.has(item.id))
   const includedPathways = countIncluded(pathwayItems, excludedPathwayIds)
   const includedSoignants = countIncluded(soignantItems, excludedSoignantIds)
+  const includedLocations = countIncluded(locationItems, excludedLocationIds)
   const noneIncluded =
-    includedPathways.length === 0 || includedSoignants.length === 0
+    includedPathways.length === 0 ||
+    includedSoignants.length === 0 ||
+    includedLocations.length === 0
 
   const selectedSlots = useMemo(
     () =>
       (slots ?? []).filter(
         (slot) =>
           (showLocked || !slot.locked) &&
-          isSlotExported(slot, excludedPathwayIds, excludedSoignantIds),
+          isSlotExported(
+            slot,
+            excludedPathwayIds,
+            excludedSoignantIds,
+            excludedLocationIds,
+          ),
       ),
-    [slots, excludedPathwayIds, excludedSoignantIds, showLocked],
+    [
+      slots,
+      excludedPathwayIds,
+      excludedSoignantIds,
+      excludedLocationIds,
+      showLocked,
+    ],
   )
 
   const forbiddenWeekStarts = useMemo(
@@ -265,7 +310,13 @@ export default function PlanningExportModal({
   )
 
   // Rappelé en tête de chaque page : un planning filtré ne doit pas passer pour complet.
-  const filterNote = soignantNote(includedSoignants, soignantItems.length)
+  const filterNote =
+    [
+      filterNoteOf('Salles', includedLocations, locationItems.length),
+      filterNoteOf('Soignants', includedSoignants, soignantItems.length),
+    ]
+      .filter(Boolean)
+      .join(' ; ') || undefined
 
   const pdfDocument = useMemo(
     () => <PlanningWeeksPDF weeks={weeks} filterNote={filterNote} />,
@@ -637,6 +688,24 @@ export default function PlanningExportModal({
                     )
                   }
                 />
+                <FilterPicker
+                  icon={DoorOpen}
+                  label="Salles"
+                  allLabel="Toutes les salles"
+                  noneLabel="Aucune salle"
+                  searchPlaceholder="Rechercher une salle"
+                  items={locationItems}
+                  excludedIds={excludedLocationIds}
+                  onToggle={(id) =>
+                    setExcludedLocationIds((prev) => toggleIn(prev, id))
+                  }
+                  onSelectAll={() => setExcludedLocationIds(new Set())}
+                  onClear={() =>
+                    setExcludedLocationIds(
+                      new Set(locationItems.map((item) => item.id)),
+                    )
+                  }
+                />
                 <Button
                   variant={showLocked ? 'default' : 'outline'}
                   className="h-10 justify-start rounded-lg font-normal"
@@ -647,7 +716,8 @@ export default function PlanningExportModal({
                   Afficher verrouillés
                 </Button>
                 <span className="text-xs leading-normal text-text-light">
-                  Un créneau est exporté s’il appartient à un parcours coché{' '}
+                  Un créneau est exporté s’il appartient à un parcours coché, se
+                  tient dans une salle cochée{' '}
                   <b className="text-text-dark">et</b> a au moins un soignant
                   coché.
                 </span>
@@ -703,12 +773,12 @@ export default function PlanningExportModal({
   )
 }
 
-/** « Soignants : … » quand le filtre écarte au moins un soignant, sans les écarter tous. */
-function soignantNote(included: FilterItem[], total: number) {
+/** « Soignants : … » quand le filtre écarte au moins un élément, sans les écarter tous. */
+function filterNoteOf(label: string, included: FilterItem[], total: number) {
   if (included.length === 0 || included.length === total) {
     return undefined
   }
-  return `Soignants : ${included.map((item) => item.name).join(', ')}`
+  return `${label} : ${included.map((item) => item.name).join(', ')}`
 }
 
 function ExportSummary({
