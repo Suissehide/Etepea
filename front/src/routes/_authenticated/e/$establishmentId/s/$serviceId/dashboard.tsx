@@ -21,6 +21,7 @@ import OptionsAffichage, {
 } from '@/components/custom/optionsAffichage.tsx'
 import { NO_PATHWAY_KEY } from '@/components/custom/planning/pathwayFilter.tsx'
 import PlanningExportModal from '@/components/custom/planning/pdf/planning-export-modal.tsx'
+import { useExportExclusions } from '@/components/custom/planning/pdf/useExportExclusions.ts'
 import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx'
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
@@ -205,30 +206,7 @@ function Dashboard() {
   // Sans les patients, le Dashboard se lit seulement : on n'y inscrit plus.
   const peutAjouter = peutAjouterDashboard && peutCreerRdv && afficherPatients
 
-  // L'export part de ce que montre le tableau de bord : la sélection de soignants
-  // ou de parcours devient le filtre de départ (pas d'équivalent pour les salles).
-  const exportExclusions = () => {
-    if (mode === 'soignant' && selectedIDs.length > 0) {
-      return {
-        initialExcludedSoignantIds: new Set([
-          ...(selectedIDs.includes(NO_SOIGNANT_KEY) ? [] : [NO_SOIGNANT_KEY]),
-          ...soignants
-            .filter((s) => !selectedIDs.includes(s.id))
-            .map((s) => s.id),
-        ]),
-      }
-    }
-    if (mode === 'pathway' && selectedPathwayTemplateIDs.length > 0) {
-      return {
-        initialExcludedPathwayIds: new Set(
-          [NO_PATHWAY_KEY, ...(pathwayTemplates ?? []).map((t) => t.id)].filter(
-            (id) => !selectedPathwayTemplateIDs.includes(id),
-          ),
-        ),
-      }
-    }
-    return {}
-  }
+  const exportExclusions = useExportExclusions(selectedIDs)
 
   useEffect(() => {
     if (slots) {
@@ -544,7 +522,7 @@ function Dashboard() {
         {exportOpen && (
           <PlanningExportModal
             initialDate={visibleRange?.from ?? savedDate}
-            {...exportExclusions()}
+            {...exportExclusions}
             onClose={() => setExportOpen(false)}
           />
         )}

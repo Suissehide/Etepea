@@ -73,7 +73,7 @@ const MONTHS_OF: Record<Exclude<PeriodMode, 'weeks'>, number> = {
   year: 12,
 }
 
-type FilterItem = { id: string; name: string; color: string; group?: string }
+type FilterItem = { id: string; name: string; color?: string; group?: string }
 
 interface PlanningExportModalProps {
   /** Date affichée dans le planning, utilisée comme semaine de départ. */
@@ -251,12 +251,8 @@ export default function PlanningExportModal({
   // Même ordre que le filtre « Salles » du planning.
   const locationItems = useMemo<FilterItem[]>(
     () => [
-      { id: NO_LOCATION_KEY, name: 'Sans salle', color: NO_SOIGNANT_COLOR },
-      ...(locations ?? []).map(({ id, name }) => ({
-        id,
-        name,
-        color: NO_SOIGNANT_COLOR,
-      })),
+      { id: NO_LOCATION_KEY, name: 'Sans salle' },
+      ...(locations ?? []).map(({ id, name }) => ({ id, name })),
     ],
     [locations],
   )
@@ -1080,13 +1076,16 @@ function FilterPicker({
           <Icon size={16} className="shrink-0 text-text-light" />
           <span className="w-[76px] shrink-0 text-text-light">{label}</span>
           <span className="flex pl-1">
-            {included.slice(0, 4).map((item) => (
-              <span
-                key={item.id}
-                className="-ml-1 h-3 w-3 rounded-full border-2 border-white"
-                style={{ backgroundColor: item.color }}
-              />
-            ))}
+            {included
+              .filter((item) => item.color)
+              .slice(0, 4)
+              .map((item) => (
+                <span
+                  key={item.id}
+                  className="-ml-1 h-3 w-3 rounded-full border-2 border-white"
+                  style={{ backgroundColor: item.color }}
+                />
+              ))}
           </span>
           <span className="flex-1 truncate font-medium">{summary}</span>
           <ChevronsUpDown size={16} className="text-text-light" />
@@ -1153,10 +1152,12 @@ function FilterPicker({
                       <Check size={11} strokeWidth={3} className="text-white" />
                     )}
                   </span>
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: item.color }}
-                  />
+                  {item.color && (
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                  )}
                   <span className="flex-1 truncate">{item.name}</span>
                 </button>
               </Fragment>

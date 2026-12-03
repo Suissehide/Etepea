@@ -1008,14 +1008,7 @@ function Planning() {
 
               <HistoriqueButton />
 
-              <Button
-                variant="outline"
-                className="h-[38px] rounded-lg px-3.5"
-                onClick={() => setExportOpen(true)}
-              >
-                <Printer size={16} />
-                Exporter
-              </Button>
+              <ExportButton onClick={() => setExportOpen(true)} />
 
               <PlusActions
                 onCycle={() => setCycleOpen(true)}
@@ -1323,6 +1316,22 @@ const ACTIONS_PLANNING = [
   'planning.deleted',
   'planning.restored',
 ].join(',')
+
+function ExportButton({ onClick }: { onClick: () => void }) {
+  if (!useCan('pdf:export')) {
+    return null
+  }
+  return (
+    <Button
+      variant="outline"
+      className="h-[38px] rounded-lg px-3.5"
+      onClick={onClick}
+    >
+      <Printer size={16} />
+      Exporter
+    </Button>
+  )
+}
 
 function HistoriqueButton() {
   const params = Route.useParams()
