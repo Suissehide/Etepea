@@ -21,7 +21,7 @@ function SidebarDiagnostic() {
 
   return (
     <>
-      <div className="pl-4 pr-2 flex justify-between items-center text-text-sidebar py-2">
+      <div className="pl-4 pr-2 flex justify-between items-center text-text-light py-2">
         <p>Diagnostics éducatifs</p>
         <AddDiagnosticForm
           patientId={patientID}
@@ -41,7 +41,7 @@ function SidebarDiagnostic() {
         ) : (
           <ul className="flex-1 flex flex-col min-h-0 space-y-2 overflow-y-auto">
             {(!diagnostics || diagnostics.length === 0) && (
-              <li className="bg-sidebar rounded-xl text-xs text-text-sidebar text-center py-36 flex flex-col items-center gap-2">
+              <li className="bg-white rounded-xl text-xs text-text-light text-center py-36 flex flex-col items-center gap-2">
                 <BriefcaseMedical className="w-6 h-6 opacity-40" />
                 Aucun diagnostic éducatif
               </li>
@@ -54,7 +54,7 @@ function SidebarDiagnostic() {
                   className={`group rounded border transition-all ${
                     isSelected
                       ? 'border-border-dark shadow-sm bg-primary/10'
-                      : 'border-border-sidebar bg-sidebar'
+                      : 'border-border bg-white'
                   }`}
                 >
                   <button
@@ -67,7 +67,7 @@ function SidebarDiagnostic() {
                         <BriefcaseMedical className="w-4 h-4" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-text truncate">
+                        <div className="text-sm font-medium text-foreground truncate">
                           {diag.title ?? 'Sans titre'}
                         </div>
                         <div className="text-xs text-text-light">

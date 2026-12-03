@@ -22,7 +22,9 @@ import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ANNEES, anneeCivile } from '@/components/custom/periodPicker.tsx'
 import { useAuthStore } from '@/store/useAuthStore.ts'
+import { usePilotagePeriodeStore } from '@/store/usePilotagePeriodeStore.ts'
 import { ctxRole, svcRole } from '@/test/roles.ts'
 import type { AuthState, User } from '@/types/auth.ts'
 import { Route as serviceLayoutRoute } from '../$serviceId.tsx'
@@ -317,6 +319,8 @@ const monter = (
 }
 
 beforeEach(() => {
+  // La periode vit dans le panneau, d'un ecran a l'autre : chaque test repart de l'annee en cours.
+  usePilotagePeriodeStore.setState({ periode: anneeCivile(ANNEES[0]) })
   useAuthStore.setState({
     isAuthenticated: true,
     user: coordinateur,

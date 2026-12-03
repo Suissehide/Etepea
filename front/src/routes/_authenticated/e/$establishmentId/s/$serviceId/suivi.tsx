@@ -15,8 +15,6 @@ import {
   BarreCalendrier,
   type ControleurBarre,
 } from '@/components/custom/Calendar/barreCalendrier.tsx'
-import AddPatientForm from '@/components/custom/popup/addPatientForm.tsx'
-import AddPatientToSlotForm from '@/components/custom/popup/addPatientToSlotForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { type Features, features } from '@/components/table/features.ts'
 import { HeaderTable } from '@/components/table/headerTable.tsx'
@@ -365,12 +363,7 @@ function SuiviPage() {
   }
 
   return (
-    <DashboardLayout
-      quickActions={[
-        <AddPatientForm key="add-patient" />,
-        <AddPatientToSlotForm key="add-patient-to-slot" />,
-      ]}
-    >
+    <DashboardLayout>
       <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4 overflow-hidden">
         <h1 className="sr-only">Suivi</h1>
         <PopoverRoot

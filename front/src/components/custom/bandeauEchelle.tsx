@@ -87,7 +87,7 @@ export const BandeauEchelle = ({ bandeau }: { bandeau: Bandeau }) => {
 
   return (
     <div
-      className={`fixed top-16 left-0 right-0 z-40 h-9 px-4 flex items-center justify-between gap-3 text-sm text-white ${
+      className={`shrink-0 h-9 px-4 flex items-center justify-between gap-3 text-sm text-white ${
         bandeau.kind === 'establishment' ? 'bg-primary' : 'bg-secondary-dark'
       }`}
     >

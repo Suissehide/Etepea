@@ -11,6 +11,9 @@ export type ServiceUpdateEntityRepo = {
   deactivatedAt?: Date | null
   stopReasonFieldKey?: string | null
   completedChoiceKey?: string | null
+  infoEnabled?: boolean
+  infoTitle?: string | null
+  infoText?: string | null
 }
 
 export interface ServiceRepositoryInterface {

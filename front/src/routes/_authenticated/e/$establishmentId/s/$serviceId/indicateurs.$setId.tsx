@@ -8,12 +8,7 @@ import { IndicatorSetApi } from '@/api/indicatorSet.api.ts'
 import { Bandeau } from '@/components/custom/indicators/bandeau.tsx'
 import { CarteGroupe } from '@/components/custom/indicators/carteGroupe.tsx'
 import type { Filtre } from '@/components/custom/indicators/statut.ts'
-import {
-  ANNEES,
-  anneeCivile,
-  PERIOD_FORMAT,
-  PeriodPicker,
-} from '@/components/custom/periodPicker.tsx'
+import { PERIOD_FORMAT } from '@/components/custom/periodPicker.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { can } from '@/hooks/useCan.ts'
@@ -25,6 +20,7 @@ import {
   useIndicatorResultsQuery,
   useIndicatorSetsQuery,
 } from '@/queries/useIndicatorSet.ts'
+import { usePilotagePeriodeStore } from '@/store/usePilotagePeriodeStore.ts'
 import { resolveTenantContext } from '@/utils/tenant-context.ts'
 
 // Ce module lit `dayjs.utc` des son chargement : il enregistre le greffon lui-meme, comme
@@ -58,7 +54,7 @@ function IndicatorSetPage() {
   const serviceName = useServiceName(params.establishmentId, params.serviceId)
   const { sets } = useIndicatorSetsQuery()
   const nom = sets?.find((set) => set.id === setId)?.name ?? 'Indicateurs'
-  const [periode, setPeriode] = useState(() => anneeCivile(ANNEES[0]))
+  const periode = usePilotagePeriodeStore((state) => state.periode)
   const from = periode.from.format(PERIOD_FORMAT)
   const to = periode.to.format(PERIOD_FORMAT)
   const { indicators, manualYear, isPending, error, refetch } =
@@ -111,7 +107,6 @@ function IndicatorSetPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <PeriodPicker periode={periode} onChange={setPeriode} />
               <Button
                 onClick={exporterExcel}
                 disabled={etat !== 'ready' || exportEnCours}

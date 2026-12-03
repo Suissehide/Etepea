@@ -52,7 +52,7 @@ export const Route = createFileRoute('/_authenticated')({
   // barre de navigation, rendue par `dashboard.layout.tsx` donc aussi par
   // `/user/settings`. Son panneau des taches, seul widget de la barre qui
   // lise une API de service, se garde par une correspondance de route dans
-  // `navbar.tsx` — jamais par le contexte du store, qui porte encore le
+  // `rail.tsx` — jamais par le contexte du store, qui porte encore le
   // dernier service visite sur ces ecrans-la.
   component: () => <Outlet />,
 })

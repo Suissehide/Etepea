@@ -22,8 +22,6 @@ import OptionsAffichage, {
 import { NO_PATHWAY_KEY } from '@/components/custom/planning/pathwayFilter.tsx'
 import PlanningExportModal from '@/components/custom/planning/pdf/planning-export-modal.tsx'
 import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx'
-import AddPatientForm from '@/components/custom/popup/addPatientForm.tsx'
-import AddPatientToSlotForm from '@/components/custom/popup/addPatientToSlotForm.tsx'
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
@@ -403,13 +401,7 @@ function Dashboard() {
   }[mode]
 
   return (
-    <DashboardLayout
-      components={['dashboardFilter']}
-      quickActions={[
-        <AddPatientForm key="add-patient" />,
-        <AddPatientToSlotForm key="add-patient-to-slot" />,
-      ]}
-    >
+    <DashboardLayout components={['dashboardFilter']}>
       <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
         <div className="flex flex-col h-full">
           <div className="px-6 mt-6 mb-4 min-h-9 flex gap-2 items-center">

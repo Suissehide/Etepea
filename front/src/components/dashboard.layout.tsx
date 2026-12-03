@@ -1,14 +1,88 @@
 import { useRouterState } from '@tanstack/react-router'
+import { Menu } from 'lucide-react'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 
+import { tenantKey } from '../hooks/useTenantSwitch.ts'
+import { famillesDe } from '../navigation/navigation.ts'
 import { BandeauEchelle, useBandeauEchelle } from './custom/bandeauEchelle.tsx'
-import Sidebar from './custom/sidebar/sidebar.tsx'
-import Navbar from './navbar.tsx'
+import { Inbox } from './custom/inbox/inbox.tsx'
+import { Panneau } from './panneau.tsx'
+import {
+  BadgeDuService,
+  LienSection,
+  MenuDuCompte,
+  Rail,
+  useNavigation,
+} from './rail.tsx'
 
 interface DashboardLayoutProps {
   components?: string[]
+  // Actions propres a la page, sous les actions rapides du panneau.
   quickActions?: React.ReactNode[]
+}
+
+// Repere au-dessus du titre de la page, dans les sections a sommaire : « Reglages › Organisation ».
+function Repere() {
+  const { sectionActive, itemActif } = useNavigation()
+  if (!sectionActive?.groupe || !itemActif) {
+    return null
+  }
+  const famille = famillesDe(sectionActive).familles.find((f) =>
+    f.items.includes(itemActif),
+  )?.nom
+  return (
+    <p className="mb-1 text-sm text-text-light">
+      {sectionActive.label}
+      {famille && ` › ${famille}`}
+    </p>
+  )
+}
+
+// Sous `md` : une tete (tiroir du panneau, service, notifications, compte) et les sections en bas.
+function TeteMobile({ ouvrirPanneau }: { ouvrirPanneau: () => void }) {
+  const { user, context, sectionActive } = useNavigation()
+  return (
+    <div className="md:hidden shrink-0 h-14 px-2 flex items-center gap-2 border-b border-border bg-white">
+      <button
+        type="button"
+        onClick={ouvrirPanneau}
+        aria-label="Ouvrir le panneau"
+        className="cursor-pointer w-10 h-10 rounded-lg flex items-center justify-center text-text-light hover:bg-muted"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
+      <BadgeDuService />
+      <span className="flex-1 min-w-0 truncate font-semibold text-foreground">
+        {sectionActive?.label}
+      </span>
+      {user && <Inbox key={tenantKey(context)} />}
+      <MenuDuCompte />
+    </div>
+  )
+}
+
+function BarreMobile() {
+  const { sections, sectionActive, params } = useNavigation()
+  if (sections.length === 0) {
+    return null
+  }
+  return (
+    <nav
+      aria-label="Sections"
+      className="md:hidden shrink-0 h-16 px-1 flex items-center justify-around border-t border-border bg-white"
+    >
+      {sections.map((section) => (
+        <LienSection
+          key={section.cle}
+          section={section}
+          actif={section === sectionActive}
+          params={params}
+          className="flex-1 h-14 max-w-20"
+        />
+      ))}
+    </nav>
+  )
 }
 
 function DashboardLayout({
@@ -19,18 +93,13 @@ function DashboardLayout({
   children: React.ReactNode
 }) {
   // Sous `md`, le panneau est un tiroir : ferme par defaut, referme a chaque navigation.
-  const [mobile] = useState(() => window.innerWidth < 768)
-  const [sidebarVisible, setSidebarVisible] = useState(!mobile)
-  const tiroirOuvert = mobile && sidebarVisible
+  const [tiroirOuvert, setTiroirOuvert] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const [cheminVu, setCheminVu] = useState(pathname)
   if (pathname !== cheminVu) {
     setCheminVu(pathname)
-    if (mobile) {
-      setSidebarVisible(false)
-    }
+    setTiroirOuvert(false)
   }
-  // Le bandeau d'echelle (36px) s'ajoute sous la barre : tout le reste descend d'autant.
   const bandeau = useBandeauEchelle()
 
   useEffect(() => {
@@ -39,57 +108,54 @@ function DashboardLayout({
     }
     const fermer = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setSidebarVisible(false)
+        setTiroirOuvert(false)
       }
     }
     document.addEventListener('keydown', fermer)
     return () => document.removeEventListener('keydown', fermer)
   }, [tiroirOuvert])
 
-  const toggleSidebar = () => {
-    setSidebarVisible(!sidebarVisible)
-  }
+  // Le panneau est toujours visible a partir de `md` ; `inert` ne vaut que pour le tiroir ferme.
+  const [ecranLarge, setEcranLarge] = useState(
+    () => window.matchMedia?.('(min-width: 768px)').matches ?? true,
+  )
+  useEffect(() => {
+    const requete = window.matchMedia?.('(min-width: 768px)')
+    if (!requete) {
+      return
+    }
+    const suivre = () => setEcranLarge(requete.matches)
+    requete.addEventListener('change', suivre)
+    return () => requete.removeEventListener('change', suivre)
+  }, [])
 
   return (
-    <div className="h-dvh overflow-hidden bg-foreground">
-      <Navbar toggleSidebar={toggleSidebar} />
+    <div className="h-dvh flex flex-col overflow-hidden bg-white text-foreground">
       {bandeau && <BandeauEchelle bandeau={bandeau} />}
-      <div
-        className={`flex overflow-hidden ${
-          bandeau
-            ? 'mt-[100px] h-[calc(100dvh-100px)]'
-            : 'mt-16 h-[calc(100dvh-4rem)]'
-        }`}
-      >
+      <TeteMobile ouvrirPanneau={() => setTiroirOuvert(true)} />
+      <div className="flex flex-1 min-h-0">
+        <Rail />
         {tiroirOuvert && (
           <button
             type="button"
-            aria-label="Fermer le menu"
-            onClick={() => setSidebarVisible(false)}
-            className="md:hidden fixed inset-0 z-30 bg-black/50"
+            aria-label="Fermer le panneau"
+            onClick={() => setTiroirOuvert(false)}
+            className="md:hidden fixed inset-0 z-30 bg-black/40"
           />
         )}
-        <Sidebar
-          sousUnBandeau={bandeau !== null}
+        <Panneau
           components={components ?? []}
-          quickActions={quickActions}
-          isVisible={sidebarVisible}
+          actionsDeLaPage={quickActions}
+          ouvert={ecranLarge || tiroirOuvert}
         />
-
-        <main
-          className={`flex-1 min-w-0 overflow-hidden bg-background rounded transition-all duration-300 ${
-            sidebarVisible ? 'md:ml-64' : 'ml-0'
-          }`}
-        >
-          <div className="h-full bg-foreground p-2 flex flex-col overflow-hidden">
-            <div className="flex-1 min-h-0 bg-card p-3 md:p-6 rounded-xl flex flex-col overflow-hidden">
-              <div className="flex-1 min-h-0 flex flex-col overflow-auto">
-                {children}
-              </div>
-            </div>
+        <main className="flex-1 min-w-0 flex flex-col overflow-hidden px-3 py-3 md:px-6 md:py-5">
+          <Repere />
+          <div className="flex-1 min-h-0 flex flex-col overflow-auto">
+            {children}
           </div>
         </main>
       </div>
+      <BarreMobile />
     </div>
   )
 }

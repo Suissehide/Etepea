@@ -212,6 +212,19 @@ const probes: {
     payload: { stopReasonFieldKey: null, completedChoiceKey: null },
     heldStatus: 200,
   },
+  {
+    permission: 'referentials:read',
+    method: 'GET',
+    path: '/service-info',
+    heldStatus: 200,
+  },
+  {
+    permission: 'service-members:manage',
+    method: 'PATCH',
+    path: '/service-info',
+    payload: { infoEnabled: false, infoTitle: null, infoText: null },
+    heldStatus: 200,
+  },
 ]
 
 const roles: ServiceRole[] = [

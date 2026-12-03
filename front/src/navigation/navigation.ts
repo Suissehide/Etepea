@@ -1,4 +1,19 @@
 import { useMatchRoute } from '@tanstack/react-router'
+import {
+  Activity,
+  Building2,
+  CalendarDays,
+  ChartColumn,
+  FileText,
+  History,
+  KeyRound,
+  LayoutDashboard,
+  type LucideIcon,
+  ScrollText,
+  SlidersHorizontal,
+  UserCog,
+  Users,
+} from 'lucide-react'
 
 import type { FileRouteTypes } from '@/routeTree.gen.ts'
 import type { Permission } from '@/utils/permissions.ts'
@@ -25,9 +40,7 @@ export type NavItem = {
   // la matrice ne represente.
   // Une liste : visible des qu'une des permissions est detenue.
   permission?: Permission | readonly Permission[]
-  // Regroupement par nature du travail : un separateur vertical fin est dessine entre deux
-  // groupes consecutifs. Un groupe de `MENU_GROUPS` sort des onglets : il devient un bouton a
-  // droite de la barre, dont le menu deroulant presente ses ecrans en sous-categories decalees.
+  // Regroupement par nature du travail ; un groupe de `GROUPES_DU_RAIL` devient une section.
   group: string
   // Une ligne sous l'intitule, dans un menu deroulant : a quoi sert l'ecran.
   description?: string
@@ -45,6 +58,10 @@ export type NavItem = {
   // Famille dans le menu Administration (titre discret au-dessus de ses ecrans). Absente : une
   // tache temporaire, rendue en encart sous les familles plutot que comme un reglage.
   rubrique?: Rubrique
+  // Icone de la section du rail quand l'ecran en est une a lui seul (hors `GROUPES_DU_RAIL`).
+  icon?: LucideIcon
+  // Intitule sous l'icone du rail, quand il differe du titre de l'ecran.
+  railLabel?: string
 }
 
 // Familles du menu Administration, dans l'ordre d'affichage (maquette 23b, 2026-11-27).
@@ -62,13 +79,73 @@ export function parRubrique(items: readonly NavItem[]) {
   return { rubriques, temporaires }
 }
 
-// Groupes affiches en menu deroulant plutot qu'en onglets : l'administration du service tient une
-// douzaine d'ecrans, ranges en familles (`RUBRIQUES`), qui en onglets satureraient la barre, et releve d'un autre travail que le quotidien.
-export const MENU_GROUPS: ReadonlySet<string> = new Set(['Administration'])
+// Le sommaire d'une section a menu : les Reglages par famille, le Pilotage en Activite puis jeux.
+export function famillesDe(section: Pick<Section, 'cle' | 'items'>) {
+  if (section.cle === 'Administration') {
+    const { rubriques, temporaires } = parRubrique(section.items)
+    return { familles: rubriques as Famille[], temporaires }
+  }
+  const familles: Famille[] = [
+    { nom: null, items: section.items.filter((item) => !item.parJeu) },
+    {
+      nom: "Jeux d'indicateurs",
+      items: section.items.filter((item) => item.parJeu),
+    },
+  ].filter((famille) => famille.items.length > 0)
+  return { familles, temporaires: [] as NavItem[] }
+}
 
-// Groupes affiches comme UN onglet a menu, a leur place parmi les onglets ; reduits a un onglet
-// simple portant le nom du groupe quand le role n'en voit qu'un ecran.
-export const TAB_MENU_GROUPS: ReadonlySet<string> = new Set(['Pilotage'])
+export type Famille = { nom: string | null; items: NavItem[] }
+
+// Rail (maquette 26b, 2026-12-04) : un ecran est une section a lui seul, sauf les groupes
+// ci-dessous, reunis en UNE section dont le panneau liste les ecrans. `bas` : sous les autres.
+export const GROUPES_DU_RAIL: Readonly<
+  Record<string, { label: string; icon: LucideIcon; bas?: boolean }>
+> = {
+  Pilotage: { label: 'Pilotage', icon: ChartColumn },
+  Administration: { label: 'Réglages', icon: SlidersHorizontal, bas: true },
+}
+
+export type Section = {
+  cle: string
+  label: string
+  icon: LucideIcon
+  items: NavItem[]
+  bas: boolean
+  // Groupe de `GROUPES_DU_RAIL` : panneau en sommaire, derniere page rouverte.
+  groupe: boolean
+}
+
+// Les sections du rail, dans l'ordre de la table ; une section sans ecran autorise n'existe pas.
+export function sections(items: readonly NavItem[]): Section[] {
+  const resultat: Section[] = []
+  for (const item of items) {
+    const groupe = GROUPES_DU_RAIL[item.group]
+    const existante = groupe && resultat.find((s) => s.cle === item.group)
+    if (existante) {
+      existante.items.push(item)
+    } else if (groupe) {
+      resultat.push({
+        cle: item.group,
+        label: groupe.label,
+        icon: groupe.icon,
+        items: [item],
+        bas: groupe.bas ?? false,
+        groupe: true,
+      })
+    } else {
+      resultat.push({
+        cle: item.to,
+        label: item.railLabel ?? item.label,
+        icon: item.icon ?? LayoutDashboard,
+        items: [item],
+        bas: false,
+        groupe: false,
+      })
+    }
+  }
+  return resultat
+}
 
 export const SCALE_ROOTS = {
   service: '/e/$establishmentId/s/$serviceId',
@@ -80,18 +157,22 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
   service: [
     {
       label: 'Dashboard',
+      railLabel: 'Accueil',
+      icon: LayoutDashboard,
       to: '/e/$establishmentId/s/$serviceId/dashboard',
       permission: 'dashboard:read',
       group: 'Quotidien',
     },
     {
       label: 'Agenda',
+      icon: CalendarDays,
       to: '/e/$establishmentId/s/$serviceId/agenda',
       permission: 'agenda:read',
       group: 'Quotidien',
     },
     {
       label: 'Patients',
+      icon: Users,
       to: '/e/$establishmentId/s/$serviceId/patient',
       permission: 'patients:read',
       group: 'Quotidien',
@@ -99,6 +180,7 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
     },
     {
       label: 'Suivi',
+      icon: Activity,
       to: '/e/$establishmentId/s/$serviceId/suivi',
       permission: 'suivi:read',
       group: 'Quotidien',
@@ -211,6 +293,14 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       description: 'Qui a fait quoi, et quand',
     },
     {
+      label: 'Infos du service',
+      to: '/e/$establishmentId/s/$serviceId/infos-du-service',
+      permission: 'service-members:manage',
+      group: 'Administration',
+      rubrique: 'Équipe',
+      description: "Encart affiché à toute l'équipe",
+    },
+    {
       label: "RDV de l'ancienne app",
       to: '/e/$establishmentId/s/$serviceId/rdv-ancienne-app',
       permission: 'appointment:create',
@@ -222,29 +312,36 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
   establishment: [
     {
       label: 'Résumé',
+      icon: LayoutDashboard,
       to: '/e/$establishmentId/admin',
       group: 'Accès',
     },
     {
       label: 'Services',
+      icon: Building2,
       to: '/e/$establishmentId/admin/services',
       permission: 'services:manage',
       group: 'Accès',
     },
     {
       label: 'Membres',
+      icon: Users,
       to: '/e/$establishmentId/admin/members',
       permission: 'members:manage',
       group: 'Accès',
     },
     {
       label: 'Accès temporaires',
+      railLabel: 'Accès',
+      icon: KeyRound,
       to: '/e/$establishmentId/admin/grants',
       permission: 'members:manage',
       group: 'Accès',
     },
     {
       label: "Journal d'activité",
+      railLabel: 'Journal',
+      icon: History,
       to: '/e/$establishmentId/admin/activity-log',
       permission: 'activity-log:read',
       group: 'Traçabilité',
@@ -253,13 +350,26 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
   platform: [
     {
       label: 'Établissements',
+      railLabel: 'Établ.',
+      icon: Building2,
       to: '/super-admin',
       group: '',
       activeAlso: ['/super-admin/$establishmentId'],
     },
-    { label: 'Comptes', to: '/super-admin/users', group: '' },
-    { label: 'Journaux', to: '/super-admin/access-log', group: '' },
-    { label: 'Documents patient', to: '/super-admin/pdf-presets', group: '' },
+    { label: 'Comptes', to: '/super-admin/users', group: '', icon: UserCog },
+    {
+      label: 'Journaux',
+      to: '/super-admin/access-log',
+      group: '',
+      icon: ScrollText,
+    },
+    {
+      label: 'Documents patient',
+      railLabel: 'Documents',
+      to: '/super-admin/pdf-presets',
+      group: '',
+      icon: FileText,
+    },
   ],
 }
 

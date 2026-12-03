@@ -67,6 +67,10 @@ model Service {
   completedChoiceKey String?
   // Fonctionnalités activées pour ce service, en plus de celles de l'établissement.
   features           String[]  @default([])
+  // Encart « Infos du service » du panneau, lu par toute l'équipe.
+  infoEnabled        Boolean   @default(false)
+  infoTitle          String?
+  infoText           String?
 
   establishment       Establishment            @relation(fields: [establishmentId], references: [id])
   memberships         ServiceMembership[]

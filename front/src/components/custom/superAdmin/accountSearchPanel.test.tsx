@@ -12,7 +12,7 @@ import { AccountSearchPanel } from './accountSearchPanel.tsx'
 // `main.tsx` enregistre ce greffon au démarrage ; l'affichage du dernier
 // accès en dépend (`dayjs.utc`). Le harnais de test ne passe pas par
 // `main.tsx` et doit donc le reproduire (même convention que
-// `navbar.test.tsx`, `addPatientForm.test.tsx`).
+// `rail.test.tsx`, `addPatientForm.test.tsx`).
 dayjs.extend(utc)
 
 // « la recherche d'un compte, qui répond à

@@ -41,7 +41,7 @@ function PathwayTemplateFilterSection({
 
   return (
     <>
-      <div className="pl-4 pr-2 flex justify-between items-center text-text-sidebar py-2">
+      <div className="pl-4 pr-2 flex justify-between items-center text-text-light py-2">
         <div className="flex items-center gap-2 min-w-0">
           {title}
           {templates.length > 0 &&
@@ -71,11 +71,11 @@ function PathwayTemplateFilterSection({
       </div>
 
       {isPending ? (
-        <div className="mx-2 px-2 py-2 bg-sidebar flex-1 flex justify-center items-center rounded-lg">
-          <Loader2Icon className="size-8 animate-spin text-text-sidebar" />
+        <div className="mx-2 px-2 py-2 flex-1 flex justify-center items-center rounded-lg">
+          <Loader2Icon className="size-8 animate-spin text-text-light" />
         </div>
       ) : (
-        <ul className="mx-2 px-2 py-2 bg-sidebar flex-1 flex flex-col min-h-0 overflow-y-auto rounded-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ul className="mx-2 px-2 py-2 flex-1 flex flex-col min-h-0 overflow-y-auto rounded-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((pathwayTemplate) => {
             const isSelected = selectedPathwayTemplateIDs.includes(
               pathwayTemplate.id,
@@ -83,7 +83,7 @@ function PathwayTemplateFilterSection({
             return (
               <li
                 key={pathwayTemplate.id}
-                className={`relative w-full flex justify-between items-center gap-2 rounded-lg text-white ${isSelected ? 'bg-[#ffffff10]' : ''} hover:bg-[#ffffff20]`}
+                className={`relative w-full flex justify-between items-center gap-2 rounded-lg text-text-dark ${isSelected ? 'bg-primary/10' : ''} hover:bg-muted`}
               >
                 <button
                   type="button"

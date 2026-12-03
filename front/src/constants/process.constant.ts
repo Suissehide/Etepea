@@ -282,3 +282,7 @@ export const LEGACY_APPOINTMENT = {
   SET_REPORTED: 'set_reported_legacy_appointment',
   DELETE: 'delete_legacy_appointment',
 }
+
+export const SERVICE_INFO = {
+  GET: 'get_service_info',
+}

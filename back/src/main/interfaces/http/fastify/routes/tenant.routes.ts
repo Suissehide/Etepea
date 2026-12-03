@@ -33,6 +33,7 @@ import { planningCycleRouter } from './planningCycle'
 import { planningRestoreRouter } from './planningRestore'
 import { serviceFieldRouter } from './serviceField'
 import { serviceFieldCategoryRouter } from './serviceFieldCategory'
+import { serviceInfoRouter } from './serviceInfo'
 import { serviceMembersRouter } from './serviceMembers'
 import { serviceRoleRouter } from './serviceRole'
 import { slotRouter } from './slot'
@@ -226,6 +227,7 @@ const tenantRoutes: FastifyPluginAsyncZod = async (fastify) => {
   await fastify.register(activitySettingsRouter, {
     prefix: '/activity-settings',
   })
+  await fastify.register(serviceInfoRouter, { prefix: '/service-info' })
   await fastify.register(taskRouter, { prefix: '/taches' })
   await fastify.register(notificationRouter, { prefix: '/notifications' })
 }

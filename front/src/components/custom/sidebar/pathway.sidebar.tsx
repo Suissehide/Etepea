@@ -82,7 +82,7 @@ function SidebarPathway() {
 
   return (
     <>
-      <div className="pl-4 pr-2 flex justify-between items-center text-text-sidebar py-2">
+      <div className="pl-4 pr-2 flex justify-between items-center text-text-light py-2">
         <p>Parcours</p>
         <div className="flex items-center gap-1">
           <PathwayTemplatesSummary
@@ -123,7 +123,7 @@ function SidebarPathway() {
                   className={`group rounded border transition-all hover:shadow-md ${
                     isSelected
                       ? 'border-border-dark shadow-sm'
-                      : 'border-border-sidebar bg-sidebar'
+                      : 'border-border bg-white'
                   }`}
                   style={{
                     borderLeftColor: pathwayTemplate.color,
@@ -153,7 +153,7 @@ function SidebarPathway() {
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-text truncate">
+                        <div className="text-sm font-medium text-foreground truncate">
                           {pathwayTemplate.name}
                         </div>
                         <div className="flex flex-wrap gap-1 mt-1">
@@ -171,7 +171,7 @@ function SidebarPathway() {
                           {(pathwayTemplate.secondaryTags ?? []).map((tag) => (
                             <span
                               key={tag}
-                              className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-white/10 leading-none"
+                              className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted leading-none"
                             >
                               {tag}
                             </span>

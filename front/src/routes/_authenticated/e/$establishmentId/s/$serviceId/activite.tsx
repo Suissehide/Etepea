@@ -2,12 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { BookOpen, Download, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 
-import {
-  ANNEES,
-  anneeCivile,
-  PERIOD_FORMAT,
-  PeriodPicker,
-} from '@/components/custom/periodPicker.tsx'
+import { PERIOD_FORMAT } from '@/components/custom/periodPicker.tsx'
 import { CarteAbsences } from '@/components/custom/pilotage/absences.tsx'
 import { Bilans } from '@/components/custom/pilotage/bilans.tsx'
 import { EntreesSorties } from '@/components/custom/pilotage/entreesSorties.tsx'
@@ -24,6 +19,7 @@ import { slugify, telechargerCsv } from '@/libs/csv.ts'
 import { queryState } from '@/libs/queryState.ts'
 import { useActivityQuery } from '@/queries/useActivity.ts'
 import { usePathwayTemplateQueries } from '@/queries/usePathwayTemplate.ts'
+import { usePilotagePeriodeStore } from '@/store/usePilotagePeriodeStore.ts'
 import type { ActivityReport } from '@/types/activity.ts'
 import { resolveTenantContext } from '@/utils/tenant-context.ts'
 
@@ -53,7 +49,7 @@ function ActivitePage() {
   const params = Route.useParams()
   const serviceName = useServiceName(params.establishmentId, params.serviceId)
 
-  const [periode, setPeriode] = useState(() => anneeCivile(ANNEES[0]))
+  const periode = usePilotagePeriodeStore((state) => state.periode)
   const [parcours, setParcours] = useState('')
   const [definitions, setDefinitions] = useState(false)
   const from = periode.from.format(PERIOD_FORMAT)
@@ -93,7 +89,6 @@ function ActivitePage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <PeriodPicker periode={periode} onChange={setPeriode} presets />
               <div className="w-56">
                 <label htmlFor="filtre-parcours" className="sr-only">
                   Parcours

@@ -19,7 +19,7 @@ import EditPatient from './edit.patient.tsx'
 
 // `main.tsx` enregistre ce greffon au démarrage de l'application ; les champs `DatePicker` du
 // sous-dossier (`entryDate`, `exitDate`) en dépendent via `AdapterDayjs`. Le harnais de test ne
-// passe pas par `main.tsx` et doit donc le reproduire (même convention que `navbar.test.tsx`).
+// passe pas par `main.tsx` et doit donc le reproduire (même convention que `rail.test.tsx`).
 dayjs.extend(utc)
 
 // Décision 2.3 de la spec (`docs/superpowers/specs/2026-09-24-multi-tenant-etape-3-dossier-patient-design.md`) :

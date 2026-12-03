@@ -14,6 +14,12 @@ export type ActivitySettingsUpdateEntityDomain = {
   completedChoiceKey: string | null
 }
 
+export type ServiceInfoEntityDomain = {
+  infoEnabled: boolean
+  infoTitle: string | null
+  infoText: string | null
+}
+
 // Décision 3.6 (spec §3.6) : ce que rend l'écran avant de désactiver — voir
 // `PatientServiceFileDeactivationImpactRepo` (types/infra/orm/repositories/
 // patientServiceFile.repository.interface.ts) pour ce que chaque nombre signifie.
@@ -38,4 +44,5 @@ export interface ServiceDomainInterface {
   updateActivitySettings: (
     params: ActivitySettingsUpdateEntityDomain,
   ) => Promise<ServiceEntityDomain>
+  updateInfo: (params: ServiceInfoEntityDomain) => Promise<ServiceEntityDomain>
 }

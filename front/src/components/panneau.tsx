@@ -1,0 +1,217 @@
+import { Link, useParams } from '@tanstack/react-router'
+import { ArrowRight, CalendarPlus, Clock, UserPlus } from 'lucide-react'
+import { Fragment, type JSX, type ReactNode } from 'react'
+
+import { famillesDe, type Section } from '../navigation/navigation.ts'
+import { usePilotagePeriodeStore } from '../store/usePilotagePeriodeStore.ts'
+import { EncartInfosDuService } from './custom/infosDuService.tsx'
+import { PeriodPicker } from './custom/periodPicker.tsx'
+import AddPatientForm from './custom/popup/addPatientForm.tsx'
+import AddPatientToSlotForm from './custom/popup/addPatientToSlotForm.tsx'
+import SidebarDashboardFilter from './custom/sidebar/dashboardFilter.sidebar.tsx'
+import SidebarDiagnostic from './custom/sidebar/diagnostic.sidebar.tsx'
+import SidebarDiagnosticTemplate from './custom/sidebar/diagnosticTemplate.sidebar.tsx'
+import SidebarPathway from './custom/sidebar/pathway.sidebar.tsx'
+import { cle, useNavigation } from './rail.tsx'
+import { Button } from './ui/button.tsx'
+
+const CONTENUS: Record<string, () => JSX.Element> = {
+  dashboardFilter: () => <SidebarDashboardFilter />,
+  pathway: () => <SidebarPathway />,
+  diagnostic: () => <SidebarDiagnostic />,
+  diagnosticTemplate: () => <SidebarDiagnosticTemplate />,
+}
+
+const TITRE_FAMILLE =
+  'px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]'
+
+// Actions rapides, en tete du panneau sur toutes les sections du service.
+function ActionsRapides() {
+  // Sur une fiche patient, le rendez-vous part pour ce patient.
+  const { patientID } = useParams({ strict: false })
+  return (
+    <div className="flex gap-2 empty:hidden">
+      <AddPatientToSlotForm
+        patientID={patientID}
+        trigger={
+          <Button className="flex-1 min-w-0 px-2">
+            <CalendarPlus aria-hidden="true" className="w-4 h-4" />
+            Nouveau RDV
+          </Button>
+        }
+      />
+      <AddPatientForm
+        trigger={
+          <Button variant="outline" className="flex-1 min-w-0 px-2 bg-white">
+            <UserPlus aria-hidden="true" className="w-4 h-4" />
+            Patient
+          </Button>
+        }
+      />
+    </div>
+  )
+}
+
+function Sommaire({ section, params }: { section: Section; params: object }) {
+  const { familles } = famillesDe(section)
+  return (
+    <nav aria-label={section.label} className="flex flex-col">
+      {familles.map((famille, index) => (
+        <Fragment key={famille.nom ?? `famille-${index}`}>
+          {famille.nom && <p className={TITRE_FAMILLE}>{famille.nom}</p>}
+          {famille.items.map((item) => (
+            <Link
+              key={cle(item)}
+              to={item.to}
+              params={{ ...params, ...item.params }}
+              className="group flex flex-col rounded-lg px-3 py-1.5 text-text-dark outline-none hover:bg-muted focus-visible:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+            >
+              <span className="text-sm font-medium">{item.label}</span>
+              {item.description && (
+                <span className="text-xs text-text-light group-aria-[current=page]:text-primary/80">
+                  {item.description}
+                </span>
+              )}
+            </Link>
+          ))}
+        </Fragment>
+      ))}
+    </nav>
+  )
+}
+
+// Tache temporaire des Reglages (RDV de l'ancienne app) : encart ambre, avec ce qu'il reste a faire.
+function Temporaires({
+  section,
+  params,
+  rdvAReporter,
+}: {
+  section: Section
+  params: object
+  rdvAReporter?: number
+}) {
+  return famillesDe(section).temporaires.map((item) => (
+    <Link
+      key={cle(item)}
+      to={item.to}
+      params={{ ...params, ...item.params }}
+      className="flex items-center gap-2.5 rounded-[10px] border border-amber-200 bg-amber-50 px-3 py-2.5 text-a-saisir-texte hover:bg-amber-100 outline-none focus-visible:ring-1 focus-visible:ring-a-saisir"
+    >
+      <Clock aria-hidden="true" className="w-4 h-4 shrink-0" />
+      <span className="flex flex-1 flex-col">
+        <span className="text-sm font-semibold">{item.label}</span>
+        <span className="text-xs">
+          {rdvAReporter
+            ? `${rdvAReporter} à reporter · temporaire`
+            : 'Temporaire'}
+        </span>
+      </span>
+      <ArrowRight aria-hidden="true" className="w-4 h-4 shrink-0" />
+    </Link>
+  ))
+}
+
+function PeriodeDuPilotage() {
+  const periode = usePilotagePeriodeStore((state) => state.periode)
+  const setPeriode = usePilotagePeriodeStore((state) => state.setPeriode)
+  return (
+    <div className="flex flex-col gap-2 pt-3 border-t border-border">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
+        Période
+      </p>
+      <div className="flex flex-col items-start gap-2">
+        <PeriodPicker periode={periode} onChange={setPeriode} presets />
+      </div>
+    </div>
+  )
+}
+
+// Sous le titre : le service et son etablissement, a defaut l'echelle ou le compte.
+const sousTitreDu = ({
+  courant,
+  user,
+  etablissement,
+  service,
+}: Pick<
+  ReturnType<typeof useNavigation>,
+  'courant' | 'user' | 'etablissement' | 'service'
+>) => {
+  if (service) {
+    return `${service.name} · ${etablissement?.name ?? ''}`
+  }
+  if (etablissement) {
+    return etablissement.name
+  }
+  return courant?.scale === 'platform'
+    ? 'Plateforme'
+    : `${user?.firstName ?? ''} ${user?.lastName ?? ''}`
+}
+
+export function Panneau({
+  components,
+  actionsDeLaPage,
+  ouvert,
+}: {
+  components: string[]
+  actionsDeLaPage?: ReactNode[]
+  // Sous `md`, le panneau est un tiroir.
+  ouvert: boolean
+}) {
+  const {
+    courant,
+    user,
+    params,
+    sectionActive,
+    etablissement,
+    service,
+    rdvAReporter,
+  } = useNavigation()
+
+  const titre = sectionActive?.label ?? (courant ? '' : 'Mon compte')
+  const sousTitre = sousTitreDu({ courant, user, etablissement, service })
+  const contenus = components.flatMap((key) => {
+    const Contenu = CONTENUS[key]
+    return Contenu ? [<Contenu key={key} />] : []
+  })
+
+  return (
+    <section
+      inert={!ouvert}
+      aria-label="Panneau"
+      className={`z-40 fixed inset-y-0 left-0 w-[min(18rem,85vw)] md:static md:w-[248px] shrink-0 flex flex-col gap-3 px-3 py-4 bg-surface-douce border-r border-border text-sm text-text-dark overflow-y-auto transition-transform duration-300 md:translate-x-0 ${
+        ouvert ? 'translate-x-0' : '-translate-x-full'
+      }`}
+    >
+      <div className="px-1">
+        {/* Pas un titre : la page porte le sien, souvent le meme mot. */}
+        <p className="text-lg font-bold text-foreground leading-tight">
+          {titre}
+        </p>
+        <p className="text-xs text-text-light truncate">{sousTitre}</p>
+      </div>
+
+      {courant?.scale === 'service' && <ActionsRapides />}
+      {actionsDeLaPage && actionsDeLaPage.length > 0 && (
+        <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
+      )}
+
+      <div className="flex flex-col flex-1 min-h-0 -mx-1">
+        {contenus.length > 0
+          ? contenus
+          : sectionActive?.groupe && (
+              <Sommaire section={sectionActive} params={params} />
+            )}
+      </div>
+
+      {sectionActive?.cle === 'Pilotage' && <PeriodeDuPilotage />}
+      {sectionActive?.groupe && (
+        <Temporaires
+          section={sectionActive}
+          params={params}
+          rdvAReporter={rdvAReporter}
+        />
+      )}
+      <EncartInfosDuService />
+    </section>
+  )
+}

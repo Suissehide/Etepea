@@ -98,7 +98,7 @@ const routeTree = rootRoute.addChildren([
 
 const monter = (user: User) => {
   // Navigation par echelle (2026-09-28) : les onglets de la plateforme viennent de la barre du
-  // haut (`navbar.tsx`), qui lit le compte dans le store, et non plus d'un bandeau dans la page.
+  // haut (`rail.tsx`), qui lit le compte dans le store, et non plus d'un bandeau dans la page.
   useAuthStore.setState({ user })
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -259,15 +259,13 @@ describe("discretion de l'ecran plateforme du journal des acces", () => {
         screen.getByRole('heading', { name: 'Journaux' }),
       ).toBeInTheDocument()
     })
-    // Les onglets existent aussi dans la barre mobile : on lit ceux du bureau.
+    // Les sections existent aussi dans la barre mobile : on lit celles du rail.
     const onglets = within(
       screen.getByRole('navigation', { name: 'Navigation' }),
     )
     expect(onglets.getByRole('link', { name: 'Journaux' })).toBeInTheDocument()
     expect(onglets.getByRole('link', { name: 'Comptes' })).toBeInTheDocument()
-    expect(
-      onglets.getByRole('link', { name: 'Établissements' }),
-    ).toBeInTheDocument()
+    expect(onglets.getByRole('link', { name: 'Établ.' })).toBeInTheDocument()
     expect(screen.queryByText('Not Found')).not.toBeInTheDocument()
   })
 })

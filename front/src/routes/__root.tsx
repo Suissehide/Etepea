@@ -79,12 +79,12 @@ function RootErrorComponent({ error }: ErrorComponentProps) {
 // des ecrans, la barre de navigation, rendue par `DashboardLayout` donc
 // aussi par `/user/settings`, qui vit hors des deux layouts. Son panneau des
 // taches lit une API de service ; il se garde par une CORRESPONDANCE DE
-// ROUTE (`useMatchRoute`, dans `navbar.tsx`) et non par le contexte du
+// ROUTE (`useMatchRoute`, dans `rail.tsx`) et non par le contexte du
 // store, lequel porte encore le dernier service visite sur ces ecrans-la. Y
 // ajouter un widget qui lit une API de tenant exige la meme garde.
 //
 // Verrouille par `_authenticated/e/$establishmentId/remontage.test.tsx` et
-// `components/navbar.test.tsx`.
+// `components/rail.test.tsx`.
 function Root() {
   return (
     <>

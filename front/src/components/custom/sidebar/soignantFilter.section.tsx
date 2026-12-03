@@ -1,10 +1,13 @@
-import { CheckCheck, Stethoscope, X } from 'lucide-react'
+import { Check, CheckCheck, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { NO_SOIGNANT_KEY } from '../../../constants/soignant.constant.ts'
 import { useSoignantQueries } from '../../../queries/useSoignant.ts'
 import { useSoignantStore } from '../../../store/useSoignantStore.ts'
 import { selectionPillClass } from './sidebarFilter.styles.ts'
+
+// Sans couleur propre (« Sans soignant »), la case prend le gris des textes discrets.
+const couleur = (soignant: { color?: string }) => soignant.color ?? '#94a3b8'
 
 interface SoignantFilterSectionProps {
   /** Titre de la section : texte simple ou sélecteur de mode. */
@@ -30,7 +33,7 @@ function SoignantFilterSection({ title }: SoignantFilterSectionProps) {
 
   return (
     <>
-      <div className="pl-4 pr-2 flex justify-between items-center text-text-sidebar py-2">
+      <div className="pl-4 pr-2 flex justify-between items-center text-text-light py-2">
         <div className="flex items-center gap-2 min-w-0">
           {title}
           {soignants.length > 0 &&
@@ -55,24 +58,40 @@ function SoignantFilterSection({ title }: SoignantFilterSectionProps) {
             ))}
         </div>
       </div>
-      <ul className="mx-2 px-2 py-2 bg-sidebar flex-1 flex flex-col min-h-0 overflow-y-auto rounded-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="mx-2 px-2 py-2 flex-1 flex flex-col min-h-0 overflow-y-auto rounded-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {soignants.map((soignant) => {
           const isSelected = selectedSoignantIDs.includes(soignant.id)
           return (
             <li
               key={soignant.id}
-              className={`w-full flex justify-between items-center gap-2 rounded-lg text-white ${isSelected ? 'bg-[#ffffff10]' : ''} hover:bg-[#ffffff20]`}
+              className={`w-full flex justify-between items-center gap-2 rounded-lg text-text-dark ${isSelected ? 'bg-primary/10' : ''} hover:bg-muted`}
             >
               <button
                 type="button"
                 onClick={() => toggleSoignant(soignant.id)}
-                className="cursor-pointer w-full py-2 px-2"
+                aria-pressed={isSelected}
+                className="cursor-pointer w-full py-1.5 px-2"
               >
-                <span className="flex items-center gap-2">
-                  <span className="w-5 h-5 shrink-0">
-                    {isSelected && <Stethoscope className="w-5 h-5" />}
+                <span className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="w-4 h-4 shrink-0 rounded flex items-center justify-center border-[1.5px]"
+                    style={{
+                      borderColor: couleur(soignant),
+                      backgroundColor: isSelected
+                        ? couleur(soignant)
+                        : undefined,
+                    }}
+                  >
+                    {isSelected && (
+                      <Check className="w-3 h-3 text-white" strokeWidth={3} />
+                    )}
                   </span>
-                  <span className="truncate">{soignant.name}</span>
+                  <span
+                    className={`truncate ${isSelected ? '' : 'text-text-light'}`}
+                  >
+                    {soignant.name}
+                  </span>
                 </span>
               </button>
             </li>

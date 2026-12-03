@@ -41,14 +41,14 @@ function IconButton({
         type="button"
         aria-label={label}
         title={label}
-        className={`cursor-pointer relative w-10 h-10 rounded-[10px] flex items-center justify-center text-white ${open ? 'bg-white/15' : 'hover:bg-white/10'}`}
+        className={`cursor-pointer relative w-10 h-10 rounded-[10px] flex items-center justify-center ${open ? 'bg-muted text-foreground' : 'text-text-light hover:bg-muted hover:text-foreground'}`}
       >
         <Icon className="w-5 h-5" />
         {count > 0 && (
           <span
             data-testid={label === 'Tâches' ? 'badge-tasks' : 'badge-notifs'}
             style={{ backgroundColor: color }}
-            className="absolute top-1 right-[3px] min-w-[18px] h-[18px] px-1 rounded-full border-2 border-foreground text-[11px] font-bold leading-[14px] text-white text-center"
+            className="absolute top-1 right-[3px] min-w-[18px] h-[18px] px-1 rounded-full border-2 border-white text-[11px] font-bold leading-[14px] text-white text-center"
           >
             {count}
           </span>
@@ -58,7 +58,8 @@ function IconButton({
   )
 }
 
-export function Inbox() {
+// `vertical` : dans le rail, les panneaux s'ouvrent a droite.
+export function Inbox({ vertical = false }: { vertical?: boolean }) {
   const me = useAuthStore((state) => state.user?.id)
   const navigate = useNavigate()
   const services = useInboxServices()
@@ -116,7 +117,7 @@ export function Inbox() {
   const unread = notifications.filter((n) => n.readAt === null).length
 
   return (
-    <div className="flex gap-2">
+    <div className={`flex gap-1 ${vertical ? 'flex-col' : ''}`}>
       {services.some((s) => s.canTasks) && (
         <PopoverRoot open={open === 'tasks'} onOpenChange={toggle('tasks')}>
           <IconButton
@@ -127,6 +128,7 @@ export function Inbox() {
             open={open === 'tasks'}
           />
           <PopoverContent
+            side={vertical ? 'right' : 'bottom'}
             align="end"
             sideOffset={9}
             className={PANEL_CLASS}
@@ -156,7 +158,12 @@ export function Inbox() {
           color="#dc2626"
           open={open === 'notifs'}
         />
-        <PopoverContent align="end" sideOffset={9} className={PANEL_CLASS}>
+        <PopoverContent
+          side={vertical ? 'right' : 'bottom'}
+          align="end"
+          sideOffset={9}
+          className={PANEL_CLASS}
+        >
           <NotificationsPanel
             services={services}
             notifications={notifications}

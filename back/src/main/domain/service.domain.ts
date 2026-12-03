@@ -7,6 +7,7 @@ import type {
   ServiceDeactivationImpactDomain,
   ServiceDomainInterface,
   ServiceEntityDomain,
+  ServiceInfoEntityDomain,
   ServiceUpdateEntityDomain,
 } from '../types/domain/service.domain.interface'
 import type { PatientServiceFileRepositoryInterface } from '../types/infra/orm/repositories/patientServiceFile.repository.interface'
@@ -109,6 +110,11 @@ class ServiceDomain implements ServiceDomainInterface {
         throw Boom.badRequest(`Choix inconnu : ${params.completedChoiceKey}`)
       }
     }
+    const { serviceId } = this.tenantContext.scope()
+    return this.serviceRepository.update(serviceId, params)
+  }
+
+  updateInfo(params: ServiceInfoEntityDomain): Promise<ServiceEntityDomain> {
     const { serviceId } = this.tenantContext.scope()
     return this.serviceRepository.update(serviceId, params)
   }
