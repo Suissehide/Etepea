@@ -34,7 +34,7 @@ function ActionsRapides() {
       <AddPatientToSlotForm
         patientID={patientID}
         trigger={
-          <Button className="flex-1 min-w-0 px-2">
+          <Button className="flex-1 min-w-0 px-2 gap-1.5 whitespace-nowrap">
             <CalendarPlus aria-hidden="true" className="w-4 h-4" />
             Nouveau RDV
           </Button>
@@ -42,7 +42,10 @@ function ActionsRapides() {
       />
       <AddPatientForm
         trigger={
-          <Button variant="outline" className="flex-1 min-w-0 px-2 bg-white">
+          <Button
+            variant="outline"
+            className="flex-1 min-w-0 px-2 gap-1.5 whitespace-nowrap bg-white"
+          >
             <UserPlus aria-hidden="true" className="w-4 h-4" />
             Patient
           </Button>
@@ -178,7 +181,7 @@ export function Panneau({
     <section
       inert={!ouvert}
       aria-label="Panneau"
-      className={`z-40 fixed inset-y-0 left-0 w-[min(18rem,85vw)] md:static md:w-[248px] shrink-0 flex flex-col gap-3 px-3 py-4 bg-surface-douce border-r border-border text-sm text-text-dark overflow-y-auto transition-transform duration-300 md:translate-x-0 ${
+      className={`z-40 fixed inset-y-0 left-0 w-[min(18rem,85vw)] md:static md:w-[248px] shrink-0 flex flex-col gap-3 px-3 py-4 bg-surface-douce border-r border-border text-sm text-text-dark transition-transform duration-300 md:translate-x-0 ${
         ouvert ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
@@ -195,7 +198,7 @@ export function Panneau({
         <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
       )}
 
-      <div className="flex flex-col flex-1 min-h-0 -mx-1">
+      <div className="flex flex-col flex-1 min-h-0 -mx-1 overflow-y-auto">
         {contenus.length > 0
           ? contenus
           : sectionActive?.groupe && (

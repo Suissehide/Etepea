@@ -6,8 +6,9 @@ import { useSoignantQueries } from '../../../queries/useSoignant.ts'
 import { useSoignantStore } from '../../../store/useSoignantStore.ts'
 import { selectionPillClass } from './sidebarFilter.styles.ts'
 
-// Sans couleur propre (« Sans soignant »), la case prend le gris des textes discrets.
-const couleur = (soignant: { color?: string }) => soignant.color ?? '#94a3b8'
+// Sans couleur propre, la case prend le bleu de la sélection.
+const couleur = (soignant: { color?: string }) =>
+  soignant.color ?? 'var(--primary)'
 
 interface SoignantFilterSectionProps {
   /** Titre de la section : texte simple ou sélecteur de mode. */
@@ -64,7 +65,7 @@ function SoignantFilterSection({ title }: SoignantFilterSectionProps) {
           return (
             <li
               key={soignant.id}
-              className={`w-full flex justify-between items-center gap-2 rounded-lg text-text-dark ${isSelected ? 'bg-primary/10' : ''} hover:bg-muted`}
+              className="w-full flex justify-between items-center gap-2 rounded-lg text-text-dark hover:bg-muted"
             >
               <button
                 type="button"
