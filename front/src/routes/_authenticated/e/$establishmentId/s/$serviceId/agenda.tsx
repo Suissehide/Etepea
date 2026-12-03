@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import dayjs, { type Dayjs } from 'dayjs'
+import { Printer } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { getDayAppointmentColumns } from '@/columns/dayAppointment.column.tsx'
@@ -12,6 +13,8 @@ import OptionsAffichage, {
   useAfficherInternes,
   useAfficherVerrouilles,
 } from '@/components/custom/optionsAffichage.tsx'
+import PlanningExportModal from '@/components/custom/planning/pdf/planning-export-modal.tsx'
+import { useExportExclusions } from '@/components/custom/planning/pdf/useExportExclusions.ts'
 import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx'
 import AddPatientForm from '@/components/custom/popup/addPatientForm.tsx'
 import AddPatientToSlotForm from '@/components/custom/popup/addPatientToSlotForm.tsx'
@@ -22,6 +25,7 @@ import WeekDayStrip from '@/components/custom/weekDayStrip.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Etiquette } from '@/components/table/etiquette.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import { useCan } from '@/hooks/useCan.ts'
 import { styleSoignant } from '@/libs/color.ts'
 import { labelConflicts } from '@/libs/planningConflicts.ts'
@@ -311,7 +315,15 @@ function Agenda() {
           controller={controleur}
           onChoisirDate={setAnchorEl}
           className="px-0 pb-0 flex-wrap"
-          filtres={<OptionsAffichage options={['verrouilles', 'internes']} />}
+          filtres={
+            <>
+              <OptionsAffichage options={['verrouilles', 'internes']} />
+              <ExportButton
+                initialDate={selectedDay.format('YYYY-MM-DD')}
+                selectedSoignantIDs={selectedSoignantIDs}
+              />
+            </>
+          }
         />
         <div className="-mx-6 border-y border-border bg-surface-douce px-6 py-2.5">
           <WeekDayStrip value={selectedDay} onChange={handleDayChange} />
@@ -458,5 +470,38 @@ function Agenda() {
         />
       </div>
     </DashboardLayout>
+  )
+}
+
+function ExportButton({
+  initialDate,
+  selectedSoignantIDs,
+}: {
+  initialDate: string
+  selectedSoignantIDs: string[]
+}) {
+  const [open, setOpen] = useState(false)
+  const exportExclusions = useExportExclusions(selectedSoignantIDs)
+  if (!useCan('pdf:export')) {
+    return null
+  }
+  return (
+    <>
+      <Button
+        variant="outline"
+        className="rounded-lg px-3.5"
+        onClick={() => setOpen(true)}
+      >
+        <Printer size={16} />
+        Exporter
+      </Button>
+      {open && (
+        <PlanningExportModal
+          initialDate={initialDate}
+          {...exportExclusions}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
   )
 }
