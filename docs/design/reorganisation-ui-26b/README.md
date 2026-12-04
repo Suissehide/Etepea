@@ -16,6 +16,8 @@ du service, noms de patients) sont fictives.
 | `26b-agenda.png` | Agenda : rail, panneau (actions rapides, mini-calendrier, soignants, verrouillés, infos du service), journée par soignant |
 | `26b-reglages.png` | Réglages : panneau = sommaire de l'administration par famille |
 | `26b-pilotage.png` | Pilotage : panneau = Activité + un lien par jeu d'indicateurs, période en bas |
+| `26b-panneau-replie.png` | Panneau replié : poignée sur le bord du rail, contenu non décalé |
+| `26b-panneau-ouvert-poignee.png` | Panneau ouvert : la même poignée sur le bord du panneau |
 | `26b-changer-de-service.png` | Badge du service en haut du rail, liste des services ouverte |
 | `26b-survol-reglages.png` | Menu flottant au survol de l'icône Réglages |
 | `26b-infos-du-service.png` | Réglage « Infos du service » |
@@ -70,6 +72,27 @@ La barre du haut actuelle (`Navbar`) disparaît. Ce qu'elle portait est réparti
   `NAVIGATION` aujourd'hui). Une famille vide n'a pas de titre, et une section sans aucune page
   autorisée disparaît du rail.
 
+## Replier le panneau (correctif)
+
+Constat dans le code actuel (`dashboard.layout.tsx`) : replié, le bouton « Déplier » est en absolu
+(`absolute left-3 top-5`) dans une marge ajoutée au contenu (`md:pl-14` au lieu de `md:pl-6`). Il crée
+une colonne vide et ne s'aligne pas sur la ligne de titre des pages.
+
+À faire :
+
+- une **poignée** ronde de 26 px (fond blanc, filet `border`, légère ombre, chevron 14 px),
+  **à cheval sur le bord droit** de la colonne qui précède le contenu :
+  - panneau replié : sur le bord du rail, chevron vers la droite, « Déplier le panneau » ;
+  - panneau ouvert : sur le bord du panneau, chevron vers la gauche, « Replier le panneau ».
+
+  Elle remplace le bouton `PanelLeftClose` de l'en-tête du panneau et le bouton `PanelLeftOpen`
+  de `main`.
+- Verticalement, elle est **centrée sur l'axe de la ligne de titre** : marge haute du contenu
+  (20 px en `md:py-5`) + la moitié de la hauteur du titre (36 px, `h-9`), soit un centre à 38 px.
+- Le contenu garde **la même marge** replié ou non (`md:pl-6`). Seule la largeur du panneau
+  s'anime.
+- La poignée est cachée sous `md`, où le panneau est un tiroir.
+
 ## Panneau par section
 
 - **Agenda** (`26b-agenda.png`) :
@@ -86,7 +109,7 @@ La barre du haut actuelle (`Navbar`) disparaît. Ce qu'elle portait est réparti
 - **Réglages** (`26b-reglages.png`) :
   - le sommaire de l'administration par famille, en reprenant `RUBRIQUES` et `parRubrique` de
     `navigation.ts` (Organisation, Patients, Équipe), avec la description d'une ligne de chaque
-    page ;
+    page ; « Infos du service » fait partie d'Équipe ;
   - la page ouverte en surbrillance ;
   - « RDV de l'ancienne app » en encart ambre en bas, avec le nombre de rendez-vous à reporter,
     affiché seulement si la fonctionnalité est active (logique actuelle de `MenuAdministration`).
