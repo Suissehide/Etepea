@@ -22,18 +22,20 @@ interface DashboardLayoutProps {
 }
 
 // Sous `md` : une tete (tiroir du panneau, service, notifications, compte) et les sections en bas.
-function TeteMobile({ ouvrirPanneau }: { ouvrirPanneau: () => void }) {
+function TeteMobile({ ouvrirPanneau }: { ouvrirPanneau: (() => void) | null }) {
   const { user, context, sectionActive } = useNavigation()
   return (
     <div className="md:hidden shrink-0 h-14 px-2 flex items-center gap-2 border-b border-border bg-white">
-      <button
-        type="button"
-        onClick={ouvrirPanneau}
-        aria-label="Ouvrir le panneau"
-        className="cursor-pointer w-10 h-10 rounded-lg flex items-center justify-center text-text-light hover:bg-muted"
-      >
-        <Menu className="w-5 h-5" />
-      </button>
+      {ouvrirPanneau && (
+        <button
+          type="button"
+          onClick={ouvrirPanneau}
+          aria-label="Ouvrir le panneau"
+          className="cursor-pointer w-10 h-10 rounded-lg flex items-center justify-center text-text-light hover:bg-muted"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+      )}
       <BadgeDuService />
       <span className="flex-1 min-w-0 truncate font-semibold text-foreground">
         {sectionActive?.label}
@@ -85,6 +87,8 @@ function DashboardLayout({
     setTiroirOuvert(false)
   }
   const bandeau = useBandeauEchelle()
+  // L'administration d'établissement n'a rien à mettre dans le panneau.
+  const avecPanneau = useNavigation().courant?.scale !== 'establishment'
   // A partir de `md`, le panneau se replie ; le choix est retenu d'une page a l'autre.
   const [replie, setReplie] = useState(
     () => localStorage.getItem(CLE_REPLIE) === '1',
@@ -124,10 +128,12 @@ function DashboardLayout({
   return (
     <div className="h-dvh flex flex-col overflow-hidden bg-white text-foreground">
       {bandeau && <BandeauEchelle bandeau={bandeau} />}
-      <TeteMobile ouvrirPanneau={() => setTiroirOuvert(true)} />
+      <TeteMobile
+        ouvrirPanneau={avecPanneau ? () => setTiroirOuvert(true) : null}
+      />
       <div className="relative flex flex-1 min-h-0">
         <Rail />
-        {tiroirOuvert && (
+        {avecPanneau && tiroirOuvert && (
           <button
             type="button"
             aria-label="Fermer le panneau"
@@ -135,31 +141,35 @@ function DashboardLayout({
             className="md:hidden fixed inset-0 z-30 bg-black/40"
           />
         )}
-        <Panneau
-          components={components ?? []}
-          actionsDeLaPage={quickActions}
-          ouvert={(ecranLarge && !replie) || tiroirOuvert}
-          replie={replie}
-        />
-        {/* Hors du panneau et de `main` : leur overflow-hidden couperait la moitie qui deborde. */}
-        <button
-          type="button"
-          onClick={() => replier(!replie)}
-          aria-label={replie ? 'Déplier le panneau' : 'Replier le panneau'}
-          aria-expanded={!replie}
-          title={replie ? 'Déplier le panneau' : 'Replier le panneau'}
-          className={`hidden md:flex absolute top-[23px] z-20 -translate-x-1/2 w-[30px] h-[30px] rounded-full items-center justify-center bg-white border border-border shadow-sm text-text-light hover:text-text-dark hover:bg-muted cursor-pointer transition-[left] duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-            replie
-              ? 'left-rail'
-              : 'left-[calc(var(--spacing-rail)_+_var(--spacing-panneau))]'
-          }`}
-        >
-          {replie ? (
-            <ChevronRight className="w-4 h-4" />
-          ) : (
-            <ChevronLeft className="w-4 h-4" />
-          )}
-        </button>
+        {avecPanneau && (
+          <>
+            <Panneau
+              components={components ?? []}
+              actionsDeLaPage={quickActions}
+              ouvert={(ecranLarge && !replie) || tiroirOuvert}
+              replie={replie}
+            />
+            {/* Hors du panneau et de `main` : leur overflow-hidden couperait la moitie qui deborde. */}
+            <button
+              type="button"
+              onClick={() => replier(!replie)}
+              aria-label={replie ? 'Déplier le panneau' : 'Replier le panneau'}
+              aria-expanded={!replie}
+              title={replie ? 'Déplier le panneau' : 'Replier le panneau'}
+              className={`hidden md:flex absolute top-[23px] z-20 -translate-x-1/2 w-[30px] h-[30px] rounded-full items-center justify-center bg-white border border-border shadow-sm text-text-light hover:text-text-dark hover:bg-muted cursor-pointer transition-[left] duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                replie
+                  ? 'left-rail'
+                  : 'left-[calc(var(--spacing-rail)_+_var(--spacing-panneau))]'
+              }`}
+            >
+              {replie ? (
+                <ChevronRight className="w-4 h-4" />
+              ) : (
+                <ChevronLeft className="w-4 h-4" />
+              )}
+            </button>
+          </>
+        )}
         <main className="relative flex-1 min-w-0 flex flex-col overflow-hidden px-3 py-3 md:py-5 md:pl-6 md:pr-6">
           <div className="flex-1 min-h-0 flex flex-col overflow-auto">
             {children}
