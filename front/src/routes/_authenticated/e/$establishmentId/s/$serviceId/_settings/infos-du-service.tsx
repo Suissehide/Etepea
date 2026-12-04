@@ -108,7 +108,7 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
           }}
         >
           <div className="flex items-center justify-between gap-4">
-            <Label htmlFor="infos-actif" className="text-base font-semibold">
+            <Label htmlFor="infos-actif">
               Afficher l'encart à l'équipe
             </Label>
             <Switch
