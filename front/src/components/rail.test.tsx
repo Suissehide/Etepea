@@ -257,6 +257,7 @@ describe('sections du rail', () => {
         'Membres',
         'Accès',
         'Journal',
+        'Réglages',
       ])
     })
   })

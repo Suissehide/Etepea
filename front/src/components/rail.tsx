@@ -195,7 +195,7 @@ export const initiales = (nom: string) => {
   ).toUpperCase()
 }
 
-function Pastille({
+export function Pastille({
   id,
   nom,
   className = 'w-7 h-7 text-[11px]',

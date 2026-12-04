@@ -62,6 +62,8 @@ export type NavItem = {
   icon?: LucideIcon
   // Intitule sous l'icone du rail, quand il differe du titre de l'ecran.
   railLabel?: string
+  // Section seule placee en bas du rail, apres le separateur.
+  bas?: boolean
 }
 
 // Familles du menu Administration, dans l'ordre d'affichage (maquette 23b, 2026-11-27).
@@ -139,7 +141,7 @@ export function sections(items: readonly NavItem[]): Section[] {
         label: item.railLabel ?? item.label,
         icon: item.icon ?? LayoutDashboard,
         items: [item],
-        bas: false,
+        bas: item.bas ?? false,
         groupe: false,
       })
     }
@@ -345,6 +347,15 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       to: '/e/$establishmentId/admin/activity-log',
       permission: 'activity-log:read',
       group: 'Traçabilité',
+    },
+    {
+      label: "Réglages de l'établissement",
+      railLabel: 'Réglages',
+      icon: SlidersHorizontal,
+      to: '/e/$establishmentId/admin/settings',
+      permission: 'establishment:rename',
+      group: 'Réglages',
+      bas: true,
     },
   ],
   platform: [

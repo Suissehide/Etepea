@@ -39,7 +39,11 @@ const ESTABLISHMENT_ROLE_OPTIONS = toSelectOptions(ESTABLISHMENT_ROLE_LABEL)
 // s'affiche UNE SEULE FOIS, ici, avec un bouton de copie — jamais ailleurs
 // (voir `useMemberMutations`, `createMemberAccount`, dont la donnée ne vit
 // que dans le cache des MUTATIONS, jamais dans une clé de requête).
-function CreateMemberAccountForm() {
+function CreateMemberAccountForm({
+  variant = 'default',
+}: {
+  variant?: 'default' | 'outline'
+}) {
   const [open, setOpen] = useState(false)
   const { createMemberAccount } = useMemberMutations()
   const establishmentId = useAuthStore(
@@ -128,7 +132,7 @@ function CreateMemberAccountForm() {
       onOpenChange={(next) => (next ? setOpen(true) : closeAndReset())}
     >
       <PopupTrigger asChild>
-        <Button variant="default" onClick={() => setOpen(true)}>
+        <Button variant={variant} onClick={() => setOpen(true)}>
           <Plus className="w-4 h-4" />
           Inviter un membre
         </Button>

@@ -43,6 +43,7 @@ import { Route as AuthenticatedEEstablishmentIdAdminActivityLogRouteImport } fro
 import { Route as AuthenticatedEEstablishmentIdAdminGrantsRouteImport } from './routes/_authenticated/e/$establishmentId/admin/grants'
 import { Route as AuthenticatedEEstablishmentIdAdminMembersRouteImport } from './routes/_authenticated/e/$establishmentId/admin/members'
 import { Route as AuthenticatedEEstablishmentIdAdminServicesRouteImport } from './routes/_authenticated/e/$establishmentId/admin/services'
+import { Route as AuthenticatedEEstablishmentIdAdminSettingsRouteImport } from './routes/_authenticated/e/$establishmentId/admin/settings'
 import { Route as AuthenticatedEEstablishmentIdSServiceIdRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId'
 import { Route as AuthenticatedEEstablishmentIdSServiceIdIndexRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId/index'
 import { Route as AuthenticatedEEstablishmentIdSServiceIdSettingsRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId/_settings'
@@ -263,6 +264,12 @@ const AuthenticatedEEstablishmentIdAdminServicesRoute =
     path: '/services',
     getParentRoute: () => AuthenticatedEEstablishmentIdAdminRoute,
   } as any)
+const AuthenticatedEEstablishmentIdAdminSettingsRoute =
+  AuthenticatedEEstablishmentIdAdminSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedEEstablishmentIdAdminRoute,
+  } as any)
 const AuthenticatedEEstablishmentIdSServiceIdRoute =
   AuthenticatedEEstablishmentIdSServiceIdRouteImport.update({
     id: '/e/$establishmentId/s/$serviceId',
@@ -474,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/e/$establishmentId/admin/grants': typeof AuthenticatedEEstablishmentIdAdminGrantsRoute
   '/e/$establishmentId/admin/members': typeof AuthenticatedEEstablishmentIdAdminMembersRoute
   '/e/$establishmentId/admin/services': typeof AuthenticatedEEstablishmentIdAdminServicesRoute
+  '/e/$establishmentId/admin/settings': typeof AuthenticatedEEstablishmentIdAdminSettingsRoute
   '/e/$establishmentId/s/$serviceId': typeof AuthenticatedEEstablishmentIdSServiceIdRouteWithChildren
   '/e/$establishmentId/admin/': typeof AuthenticatedEEstablishmentIdAdminIndexRoute
   '/e/$establishmentId/s/$serviceId/activite': typeof AuthenticatedEEstablishmentIdSServiceIdActiviteRoute
@@ -532,6 +540,7 @@ export interface FileRoutesByTo {
   '/e/$establishmentId/admin/grants': typeof AuthenticatedEEstablishmentIdAdminGrantsRoute
   '/e/$establishmentId/admin/members': typeof AuthenticatedEEstablishmentIdAdminMembersRoute
   '/e/$establishmentId/admin/services': typeof AuthenticatedEEstablishmentIdAdminServicesRoute
+  '/e/$establishmentId/admin/settings': typeof AuthenticatedEEstablishmentIdAdminSettingsRoute
   '/e/$establishmentId/admin': typeof AuthenticatedEEstablishmentIdAdminIndexRoute
   '/e/$establishmentId/s/$serviceId': typeof AuthenticatedEEstablishmentIdSServiceIdIndexRoute
   '/e/$establishmentId/s/$serviceId/activite': typeof AuthenticatedEEstablishmentIdSServiceIdActiviteRoute
@@ -593,6 +602,7 @@ export interface FileRoutesById {
   '/_authenticated/e/$establishmentId/admin/grants': typeof AuthenticatedEEstablishmentIdAdminGrantsRoute
   '/_authenticated/e/$establishmentId/admin/members': typeof AuthenticatedEEstablishmentIdAdminMembersRoute
   '/_authenticated/e/$establishmentId/admin/services': typeof AuthenticatedEEstablishmentIdAdminServicesRoute
+  '/_authenticated/e/$establishmentId/admin/settings': typeof AuthenticatedEEstablishmentIdAdminSettingsRoute
   '/_authenticated/e/$establishmentId/s/$serviceId': typeof AuthenticatedEEstablishmentIdSServiceIdRouteWithChildren
   '/_authenticated/e/$establishmentId/admin/': typeof AuthenticatedEEstablishmentIdAdminIndexRoute
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsRouteWithChildren
@@ -656,6 +666,7 @@ export interface FileRouteTypes {
     | '/e/$establishmentId/admin/grants'
     | '/e/$establishmentId/admin/members'
     | '/e/$establishmentId/admin/services'
+    | '/e/$establishmentId/admin/settings'
     | '/e/$establishmentId/s/$serviceId'
     | '/e/$establishmentId/admin/'
     | '/e/$establishmentId/s/$serviceId/activite'
@@ -714,6 +725,7 @@ export interface FileRouteTypes {
     | '/e/$establishmentId/admin/grants'
     | '/e/$establishmentId/admin/members'
     | '/e/$establishmentId/admin/services'
+    | '/e/$establishmentId/admin/settings'
     | '/e/$establishmentId/admin'
     | '/e/$establishmentId/s/$serviceId'
     | '/e/$establishmentId/s/$serviceId/activite'
@@ -774,6 +786,7 @@ export interface FileRouteTypes {
     | '/_authenticated/e/$establishmentId/admin/grants'
     | '/_authenticated/e/$establishmentId/admin/members'
     | '/_authenticated/e/$establishmentId/admin/services'
+    | '/_authenticated/e/$establishmentId/admin/settings'
     | '/_authenticated/e/$establishmentId/s/$serviceId'
     | '/_authenticated/e/$establishmentId/admin/'
     | '/_authenticated/e/$establishmentId/s/$serviceId/_settings'
@@ -1051,6 +1064,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEEstablishmentIdAdminServicesRouteImport
       parentRoute: typeof AuthenticatedEEstablishmentIdAdminRoute
     }
+    '/_authenticated/e/$establishmentId/admin/settings': {
+      id: '/_authenticated/e/$establishmentId/admin/settings'
+      path: '/settings'
+      fullPath: '/e/$establishmentId/admin/settings'
+      preLoaderRoute: typeof AuthenticatedEEstablishmentIdAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedEEstablishmentIdAdminRoute
+    }
     '/_authenticated/e/$establishmentId/s/$serviceId': {
       id: '/_authenticated/e/$establishmentId/s/$serviceId'
       path: '/e/$establishmentId/s/$serviceId'
@@ -1269,6 +1289,7 @@ interface AuthenticatedEEstablishmentIdAdminRouteChildren {
   AuthenticatedEEstablishmentIdAdminGrantsRoute: typeof AuthenticatedEEstablishmentIdAdminGrantsRoute
   AuthenticatedEEstablishmentIdAdminMembersRoute: typeof AuthenticatedEEstablishmentIdAdminMembersRoute
   AuthenticatedEEstablishmentIdAdminServicesRoute: typeof AuthenticatedEEstablishmentIdAdminServicesRoute
+  AuthenticatedEEstablishmentIdAdminSettingsRoute: typeof AuthenticatedEEstablishmentIdAdminSettingsRoute
   AuthenticatedEEstablishmentIdAdminIndexRoute: typeof AuthenticatedEEstablishmentIdAdminIndexRoute
 }
 
@@ -1282,6 +1303,8 @@ const AuthenticatedEEstablishmentIdAdminRouteChildren: AuthenticatedEEstablishme
       AuthenticatedEEstablishmentIdAdminMembersRoute,
     AuthenticatedEEstablishmentIdAdminServicesRoute:
       AuthenticatedEEstablishmentIdAdminServicesRoute,
+    AuthenticatedEEstablishmentIdAdminSettingsRoute:
+      AuthenticatedEEstablishmentIdAdminSettingsRoute,
     AuthenticatedEEstablishmentIdAdminIndexRoute:
       AuthenticatedEEstablishmentIdAdminIndexRoute,
   }
