@@ -200,56 +200,59 @@ export function Panneau({
     <section
       inert={!ouvert}
       aria-label="Panneau"
-      className={`z-40 fixed inset-y-0 left-0 w-[min(18rem,85vw)] md:static md:w-[272px] shrink-0 flex flex-col gap-3 px-3 py-4 bg-surface-douce border-r border-border text-sm text-text-dark transition-transform duration-300 md:translate-x-0 ${
+      className={`z-40 fixed inset-y-0 left-0 md:static shrink-0 overflow-hidden bg-surface-douce border-r border-border text-sm text-text-dark transition-[transform,width] duration-300 ease-out motion-reduce:transition-none md:translate-x-0 ${
         ouvert ? 'translate-x-0' : '-translate-x-full'
-      } ${replie ? 'md:hidden' : ''}`}
+      } ${replie ? 'md:w-0 md:border-r-0' : 'md:w-[272px]'}`}
     >
-      <div className="flex items-start gap-1 pl-1">
-        <div className="flex-1 min-w-0">
-          {/* Pas un titre : la page porte le sien, souvent le meme mot. */}
-          <p className="text-lg font-bold text-foreground leading-tight">
-            {titre}
-          </p>
-          <p className="text-xs text-text-light truncate">{sousTitre}</p>
+      {/* Largeur fixe : le contenu glisse sans se recomposer pendant le repli. */}
+      <div className="h-full w-[min(18rem,85vw)] md:w-[272px] flex flex-col gap-3 px-3 py-4">
+        <div className="flex items-start gap-1 pl-1">
+          <div className="flex-1 min-w-0">
+            {/* Pas un titre : la page porte le sien, souvent le meme mot. */}
+            <p className="text-lg font-bold text-foreground leading-tight">
+              {titre}
+            </p>
+            <p className="text-xs text-text-light truncate">{sousTitre}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onReplier}
+            aria-label="Replier le panneau"
+            title="Replier le panneau"
+            className="hidden md:flex cursor-pointer w-8 h-8 shrink-0 rounded-lg items-center justify-center text-text-light hover:bg-muted hover:text-text-dark"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onReplier}
-          aria-label="Replier le panneau"
-          title="Replier le panneau"
-          className="hidden md:flex cursor-pointer w-8 h-8 shrink-0 rounded-lg items-center justify-center text-text-light hover:bg-muted hover:text-text-dark"
-        >
-          <PanelLeftClose className="w-4 h-4" />
-        </button>
+
+        {courant?.scale === 'service' &&
+          sectionActive?.cle !== 'Administration' && <ActionsRapides />}
+        {actionsDeLaPage && actionsDeLaPage.length > 0 && (
+          <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
+        )}
+
+        {/* Chaque contenu fait défiler sa propre liste ; le sommaire défile en entier. */}
+        <div className="flex flex-col flex-1 min-h-0 -mx-1">
+          {contenus.length > 0
+            ? contenus
+            : sectionActive?.groupe && (
+                <div className="flex-1 min-h-0 overflow-y-auto">
+                  <Sommaire section={sectionActive} params={params} />
+                </div>
+              )}
+        </div>
+
+        {options.length > 0 && <OptionsAffichage options={options} />}
+        {sectionActive?.cle === 'Pilotage' && <PeriodeDuPilotage />}
+        {sectionActive?.groupe && (
+          <Temporaires
+            section={sectionActive}
+            params={params}
+            rdvAReporter={rdvAReporter}
+          />
+        )}
+        <EncartInfosDuService />
       </div>
-
-      {courant?.scale === 'service' &&
-        sectionActive?.cle !== 'Administration' && <ActionsRapides />}
-      {actionsDeLaPage && actionsDeLaPage.length > 0 && (
-        <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
-      )}
-
-      {/* Chaque contenu fait défiler sa propre liste ; le sommaire défile en entier. */}
-      <div className="flex flex-col flex-1 min-h-0 -mx-1">
-        {contenus.length > 0
-          ? contenus
-          : sectionActive?.groupe && (
-              <div className="flex-1 min-h-0 overflow-y-auto">
-                <Sommaire section={sectionActive} params={params} />
-              </div>
-            )}
-      </div>
-
-      {options.length > 0 && <OptionsAffichage options={options} />}
-      {sectionActive?.cle === 'Pilotage' && <PeriodeDuPilotage />}
-      {sectionActive?.groupe && (
-        <Temporaires
-          section={sectionActive}
-          params={params}
-          rdvAReporter={rdvAReporter}
-        />
-      )}
-      <EncartInfosDuService />
     </section>
   )
 }

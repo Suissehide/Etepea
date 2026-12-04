@@ -135,19 +135,6 @@ function DashboardLayout({
             className="md:hidden fixed inset-0 z-30 bg-black/40"
           />
         )}
-        {replie && (
-          <div className="hidden md:flex w-11 shrink-0 justify-center py-4 bg-surface-douce border-r border-border">
-            <button
-              type="button"
-              onClick={() => replier(false)}
-              aria-label="Déplier le panneau"
-              title="Déplier le panneau"
-              className="cursor-pointer w-8 h-8 rounded-lg flex items-center justify-center text-text-light hover:bg-muted hover:text-text-dark"
-            >
-              <PanelLeftOpen className="w-4 h-4" />
-            </button>
-          </div>
-        )}
         <Panneau
           components={components ?? []}
           actionsDeLaPage={quickActions}
@@ -155,7 +142,22 @@ function DashboardLayout({
           replie={replie}
           onReplier={() => replier(true)}
         />
-        <main className="flex-1 min-w-0 flex flex-col overflow-hidden px-3 py-3 md:px-6 md:py-5">
+        <main
+          className={`relative flex-1 min-w-0 flex flex-col overflow-hidden px-3 py-3 md:py-5 md:pr-6 transition-[padding] duration-300 ease-out motion-reduce:transition-none ${
+            replie ? 'md:pl-14' : 'md:pl-6'
+          }`}
+        >
+          {replie && (
+            <button
+              type="button"
+              onClick={() => replier(false)}
+              aria-label="Déplier le panneau"
+              title="Déplier le panneau"
+              className="hidden md:flex absolute left-3 top-5 z-10 cursor-pointer w-8 h-8 rounded-lg items-center justify-center text-text-light hover:bg-muted hover:text-text-dark"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+          )}
           <div className="flex-1 min-h-0 flex flex-col overflow-auto">
             {children}
           </div>
