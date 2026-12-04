@@ -10,7 +10,7 @@ import {
   type ControleurBarre,
 } from '@/components/custom/Calendar/barreCalendrier.tsx'
 import CalendarDatePickerButton from '@/components/custom/Calendar/calendarDatePickerButton.tsx'
-import OptionsAffichage, {
+import {
   useAfficherInternes,
   useAfficherVerrouilles,
 } from '@/components/custom/optionsAffichage.tsx'
@@ -20,7 +20,6 @@ import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx
 import AppointmentForm from '@/components/custom/popup/appointmentForm.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
-import WeekDayStrip from '@/components/custom/weekDayStrip.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Etiquette } from '@/components/table/etiquette.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
@@ -49,7 +48,7 @@ import { useDashboardFilterStore } from '@/store/useDashboardFilterStore.ts'
 import { useSoignantStore } from '@/store/useSoignantStore.ts'
 import type { Slot } from '@/types/slot.ts'
 import { dailyTabGuard } from '@/utils/tab-guard.ts'
-import { libelleSemaineDu, plageSemaine } from '@/utils/weekCycle.ts'
+import { libelleSemaineDu } from '@/utils/weekCycle.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/agenda',
@@ -127,6 +126,9 @@ const useDefilerVersCible = (cibleAffichee: string | null | undefined) => {
   }, [cibleAffichee])
 }
 
+const majuscule = (texte: string) =>
+  texte.charAt(0).toUpperCase() + texte.slice(1)
+
 const VUES = [
   { type: 'liste', libelle: 'Liste' },
   { type: 'soignant', libelle: 'Par soignant' },
@@ -177,20 +179,19 @@ function Agenda() {
   const { planningCycle } = usePlanningCycleQueries()
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
 
-  // La barre des autres calendriers. Les flèches avancent d'une semaine (même jour de la
-  // semaine) : la bande des jours, sous la barre, sert à changer de jour.
+  // La barre des autres calendriers, jour par jour ; le mini-calendrier du panneau saute plus loin.
   const controleur: ControleurBarre = {
-    prev: () => handleDayChange(selectedDay.subtract(1, 'week')),
-    next: () => handleDayChange(selectedDay.add(1, 'week')),
+    prev: () => handleDayChange(selectedDay.subtract(1, 'day')),
+    next: () => handleDayChange(selectedDay.add(1, 'day')),
     today: () => handleDayChange(today),
     changeView: changerDeVue,
     view: {
       type: vue,
-      title: `${libelleSemaineDu(selectedDay, planningCycle)} · ${plageSemaine(selectedDay)}`,
+      title: `${majuscule(selectedDay.format('dddd D MMMM'))} · ${libelleSemaineDu(selectedDay, planningCycle)}`,
     },
     getButtonState: () => ({
-      prev: { text: '', hint: 'Semaine précédente', isDisabled: false },
-      next: { text: '', hint: 'Semaine suivante', isDisabled: false },
+      prev: { text: '', hint: 'Jour précédent', isDisabled: false },
+      next: { text: '', hint: 'Jour suivant', isDisabled: false },
       today: {
         text: "Aujourd'hui",
         hint: "Aujourd'hui",
@@ -313,25 +314,19 @@ function Agenda() {
 
   return (
     <DashboardLayout components={['agenda']}>
-      <div className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-4">
+      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
         <BarreCalendrier
           controller={controleur}
           onChoisirDate={setAnchorEl}
-          className="px-0 pb-0 flex-wrap"
+          className="pb-0 flex-wrap"
           vues={VUES}
           filtres={
-            <>
-              <OptionsAffichage options={['internes']} />
-              <ExportButton
-                initialDate={selectedDay.format('YYYY-MM-DD')}
-                selectedSoignantIDs={selectedSoignantIDs}
-              />
-            </>
+            <ExportButton
+              initialDate={selectedDay.format('YYYY-MM-DD')}
+              selectedSoignantIDs={selectedSoignantIDs}
+            />
           }
         />
-        <div className="-mx-6 border-y border-border bg-surface-douce px-6 py-2.5">
-          <WeekDayStrip value={selectedDay} onChange={handleDayChange} />
-        </div>
         <CalendarDatePickerButton
           anchorEl={anchorEl}
           setAnchorEl={setAnchorEl}
@@ -345,10 +340,6 @@ function Agenda() {
             setAnchorEl(null)
           }}
         />
-
-        <h2 className="text-base font-semibold text-text-dark first-letter:uppercase">
-          {selectedDay.format('dddd D MMMM')}
-        </h2>
 
         <Journee
           isPending={isPending}

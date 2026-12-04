@@ -473,7 +473,7 @@ export function SommaireFlottant({
       </PopoverAnchor>
       <PopoverContent
         side="right"
-        align={section.bas ? 'end' : 'start'}
+        align="start"
         sideOffset={8}
         onMouseEnter={ouvrir}
         onMouseLeave={fermer}
@@ -654,8 +654,11 @@ export function Rail() {
         <BadgeDuService />
       </div>
       {lesSections.filter((s) => !s.bas).map(lien)}
-      <div className="flex-1" />
+      {lesSections.some((s) => s.bas) && (
+        <hr className="w-8 my-1 border-border" />
+      )}
       {lesSections.filter((s) => s.bas).map(lien)}
+      <div className="flex-1" />
       {user && (
         // Remonte a chaque changement de contexte : le client de requetes est remplace.
         <Inbox key={tenantKey(context)} vertical />

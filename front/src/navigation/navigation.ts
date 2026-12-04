@@ -98,7 +98,7 @@ export function famillesDe(section: Pick<Section, 'cle' | 'items'>) {
 export type Famille = { nom: string | null; items: NavItem[] }
 
 // Rail (maquette 26b, 2026-12-04) : un ecran est une section a lui seul, sauf les groupes
-// ci-dessous, reunis en UNE section dont le panneau liste les ecrans. `bas` : sous les autres.
+// ci-dessous, reunis en UNE section dont le panneau liste les ecrans. `bas` : apres un separateur.
 export const GROUPES_DU_RAIL: Readonly<
   Record<string, { label: string; icon: LucideIcon; bas?: boolean }>
 > = {

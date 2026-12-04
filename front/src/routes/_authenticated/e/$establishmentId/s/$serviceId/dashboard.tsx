@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Calendar, {
   type CalendarEvent,
 } from '@/components/custom/Calendar/calendar.tsx'
-import OptionsAffichage, {
+import {
   useAfficherInternes,
   useAfficherPatients,
   useAfficherVerrouilles,
@@ -50,6 +50,7 @@ import {
   useSlotsInRangeQuery,
 } from '@/queries/useSlot.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
+import { useAgendaStore } from '@/store/useAgendaStore.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import { useDashboardFilterStore } from '@/store/useDashboardFilterStore.ts'
 import { usePlanningStore } from '@/store/usePlanningStore.ts'
@@ -173,10 +174,16 @@ function Dashboard() {
   )
 
   const [visibleRange, setVisibleRange] = useState<SlotDateRange | null>(null)
+  // Jour partagé avec l'Agenda et le mini-calendrier : il suit la période affichée.
+  const jour = useAgendaStore((state) => state.jour)
   const handleRangeChange = useCallback((next: SlotDateRange) => {
     setVisibleRange((prev) =>
       prev && prev.from === next.from && prev.to === next.to ? prev : next,
     )
+    const { jour: choisi, setJour } = useAgendaStore.getState()
+    if (choisi < next.from || choisi >= next.to) {
+      setJour(next.from)
+    }
   }, [])
   const { slots, dataUpdatedAt } = useSlotsInRangeQuery(visibleRange)
   const conflicts = useSlotConflictsQuery(visibleRange, dataUpdatedAt)
@@ -379,10 +386,10 @@ function Dashboard() {
   }[mode]
 
   return (
-    <DashboardLayout components={['dashboardFilter']}>
+    <DashboardLayout components={['semaine']}>
       <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
         <div className="flex flex-col h-full">
-          <div className="px-6 mt-6 mb-4 min-h-9 flex gap-2 items-center">
+          <div className="mb-4 min-h-9 flex gap-2 items-center">
             <div className="flex items-center justify-center bg-foreground p-2 rounded-full">
               <Icon className="h-4 w-4 text-white" />
             </div>
@@ -423,15 +430,11 @@ function Dashboard() {
               effectifSeul
               patients={afficherPatients}
               ajoutPossible={peutAjouter}
-              initialDate={savedDate}
+              initialDate={jour}
+              date={jour}
               initialView={initialView}
               planningCycle={planningCycle}
-              classeBarre="px-6 pb-4"
-              filtresBarre={
-                <OptionsAffichage
-                  options={['verrouilles', 'internes', 'patients']}
-                />
-              }
+              classeBarre="pb-4"
               onViewChange={(view) =>
                 localStorage.setItem(VIEW_STORAGE_KEY, view)
               }

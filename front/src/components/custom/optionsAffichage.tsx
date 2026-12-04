@@ -1,14 +1,9 @@
 import { Briefcase, Lock, Users } from 'lucide-react'
-import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
+import { useId } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import {
-  SEGMENT,
-  SEGMENTS,
-} from '@/components/custom/Calendar/barreCalendrier.tsx'
-import { ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
-import { cn } from '@/libs/utils.ts'
+import { Switch } from '@/components/ui/switch.tsx'
 
 const option = (name: string) =>
   create<{ afficher: boolean; setAfficher: (afficher: boolean) => void }>()(
@@ -29,56 +24,49 @@ export const useAfficherInternes = option('afficher-internes')
 export const useAfficherPatients = option('afficher-patients')
 
 const OPTIONS = {
-  verrouilles: {
-    label: 'Verrouillés',
-    titre: 'Afficher les créneaux verrouillés',
-    Icon: Lock,
-  },
-  internes: {
-    label: 'Internes',
-    titre: 'Afficher les activités internes, sans patient',
-    Icon: Briefcase,
-  },
-  patients: {
-    label: 'Patients',
-    titre: 'Afficher les noms des patients',
-    Icon: Users,
-  },
+  verrouilles: { label: 'Créneaux verrouillés', Icon: Lock },
+  internes: { label: 'Activités internes', Icon: Briefcase },
+  patients: { label: 'Noms des patients', Icon: Users },
 }
 
-type Option = keyof typeof OPTIONS
+export type Option = keyof typeof OPTIONS
 
+// Interrupteurs d'affichage, en bas du panneau.
 export default function OptionsAffichage({ options }: { options: Option[] }) {
-  const verrouilles = useAfficherVerrouilles()
-  const internes = useAfficherInternes()
-  const patients = useAfficherPatients()
-  const etats = { verrouilles, internes, patients }
+  const etats = {
+    verrouilles: useAfficherVerrouilles(),
+    internes: useAfficherInternes(),
+    patients: useAfficherPatients(),
+  }
   return (
-    <ToggleGroupPrimitive.Root
-      type="multiple"
-      aria-label="Afficher"
-      className={cn('flex', SEGMENTS)}
-      value={options.filter((o) => etats[o].afficher)}
-      onValueChange={(actives: string[]) => {
-        for (const o of options) {
-          etats[o].setAfficher(actives.includes(o))
-        }
-      }}
-    >
-      {options.map((o) => {
-        const { label, titre, Icon } = OPTIONS[o]
-        return (
-          <ToggleGroupItem
-            key={o}
-            value={o}
-            title={titre}
-            className={cn(SEGMENT, 'h-[30px] px-2.5')}
-          >
-            <Icon className="size-3.5" />
-            {label}
-          </ToggleGroupItem>
-        )
-      })}
-    </ToggleGroupPrimitive.Root>
+    <div className="flex flex-col gap-2.5 border-t border-border px-2 pt-3">
+      {options.map((o) => (
+        <Interrupteur key={o} option={o} etat={etats[o]} />
+      ))}
+    </div>
+  )
+}
+
+function Interrupteur({
+  option,
+  etat,
+}: {
+  option: Option
+  etat: { afficher: boolean; setAfficher: (afficher: boolean) => void }
+}) {
+  const id = useId()
+  const { label, Icon } = OPTIONS[option]
+  return (
+    <div className="flex items-center gap-2.5">
+      <Icon aria-hidden="true" className="w-4 h-4 text-text-light" />
+      <label htmlFor={id} className="flex-1 cursor-pointer">
+        {label}
+      </label>
+      <Switch
+        id={id}
+        checked={etat.afficher}
+        onCheckedChange={etat.setAfficher}
+      />
+    </div>
   )
 }

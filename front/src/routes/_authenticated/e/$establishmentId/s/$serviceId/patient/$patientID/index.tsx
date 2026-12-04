@@ -102,8 +102,8 @@ function PatientDetails() {
 
   return (
     <DashboardLayout components={['diagnostic']}>
-      <div className="flex-1 bg-background p-2 rounded flex flex-col w-full">
-        <div className="flex-1 bg-background p-6 rounded-lg flex flex-col w-full gap-4 min-h-0">
+      <div className="flex-1 bg-background flex flex-col w-full">
+        <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4 min-h-0">
           {/* `flex-wrap` : sans lui, le bloc titre est le SEUL element flexible de la ligne,
               donc il se reduit jusqu'a DISPARAITRE avant que les boutons ne cedent un pixel.
               Mesure avant correction : a 700 px de carte le nom etait deja tronque, a 560 le

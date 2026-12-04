@@ -465,7 +465,6 @@ export default function PlanningPatient({ patient }: PlanningPatientProps) {
             planningCycle={planningCycle}
             showSecondaryTags={false}
             barre="navigation"
-            classeBarre="px-0"
             filtresBarre={
               <>
                 <SelectAllButton

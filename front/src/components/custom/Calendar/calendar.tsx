@@ -169,6 +169,8 @@ interface CalendarProps {
   /** false : les créneaux simultanés se partagent la colonne au lieu de se recouvrir. */
   overlap?: boolean
   initialDate?: string
+  /** Jour choisi ailleurs (mini-calendrier) : la vue s'y rend s'il est hors de la période. */
+  date?: string
   forbiddenWeeks?: { id: string; startOfWeek: string }[]
   onForbiddenWeekCreate?: (date: string) => void
   onForbiddenWeekDelete?: (id: string) => void
@@ -212,6 +214,7 @@ function Calendar({
   editable = false,
   overlap = true,
   initialDate,
+  date,
   forbiddenWeeks = [],
   onForbiddenWeekCreate,
   onForbiddenWeekDelete,
@@ -242,6 +245,18 @@ function Calendar({
   const lastDropTimeRef = useRef<number>(0)
   const calendarRef = useRef<CalendarRef | null>(null)
   const controller = useCalendarController()
+
+  useEffect(() => {
+    const api = calendarRef.current?.getApi()
+    if (!date || !api) {
+      return
+    }
+    const jour = dayjs.utc(date)
+    const { activeStart, activeEnd } = api.view
+    if (jour.isBefore(activeStart) || !jour.isBefore(activeEnd)) {
+      api.gotoDate(jour.toDate())
+    }
+  }, [date])
 
   useEffect(() => {
     if (unselectRef) {

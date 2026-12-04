@@ -106,7 +106,7 @@ function ThematicSettings() {
     <DashboardLayout>
       <Tabs
         defaultValue="thematics"
-        className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-4"
+        className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4"
       >
         <TabsList>
           <TabsTrigger value="thematics">Thématiques</TabsTrigger>

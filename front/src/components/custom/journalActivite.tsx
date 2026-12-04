@@ -261,7 +261,7 @@ export function JournalActivite({ services, actionsInitiales }: Props) {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-4">
+      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
         <div className="flex items-center justify-between">
           <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
             Journal d'activité

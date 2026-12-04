@@ -61,7 +61,7 @@ function PdfPatientSettings() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-7 overflow-auto">
+      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-7 overflow-auto">
         <div className="flex flex-wrap justify-between items-start gap-3">
           <div className="flex flex-col gap-1">
             <h1 className="text-text-dark text-[22px] font-semibold">

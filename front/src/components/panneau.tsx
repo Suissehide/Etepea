@@ -6,6 +6,7 @@ import { famillesDe, type Section } from '../navigation/navigation.ts'
 import { usePilotagePeriodeStore } from '../store/usePilotagePeriodeStore.ts'
 import PanneauAgenda from './custom/agenda/panneauAgenda.tsx'
 import { EncartInfosDuService } from './custom/infosDuService.tsx'
+import OptionsAffichage, { type Option } from './custom/optionsAffichage.tsx'
 import { PeriodPicker } from './custom/periodPicker.tsx'
 import AddPatientForm from './custom/popup/addPatientForm.tsx'
 import AddPatientToSlotForm from './custom/popup/addPatientToSlotForm.tsx'
@@ -17,11 +18,18 @@ import { cle, useNavigation } from './rail.tsx'
 import { Button } from './ui/button.tsx'
 
 const CONTENUS: Record<string, () => JSX.Element> = {
-  agenda: () => <PanneauAgenda />,
+  agenda: () => <PanneauAgenda page="agenda" />,
+  semaine: () => <PanneauAgenda page="semaine" />,
   dashboardFilter: () => <SidebarDashboardFilter />,
   pathway: () => <SidebarPathway />,
   diagnostic: () => <SidebarDiagnostic />,
   diagnosticTemplate: () => <SidebarDiagnosticTemplate />,
+}
+
+// Interrupteurs d'affichage, en bas du panneau.
+const OPTIONS: Record<string, Option[]> = {
+  agenda: ['verrouilles', 'internes'],
+  semaine: ['verrouilles', 'internes', 'patients'],
 }
 
 const TITRE_FAMILLE =
@@ -178,6 +186,7 @@ export function Panneau({
     const Contenu = CONTENUS[key]
     return Contenu ? [<Contenu key={key} />] : []
   })
+  const options = components.flatMap((key) => OPTIONS[key] ?? [])
 
   return (
     <section
@@ -208,6 +217,7 @@ export function Panneau({
             )}
       </div>
 
+      {options.length > 0 && <OptionsAffichage options={options} />}
       {sectionActive?.cle === 'Pilotage' && <PeriodeDuPilotage />}
       {sectionActive?.groupe && (
         <Temporaires

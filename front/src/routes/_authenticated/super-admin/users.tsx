@@ -15,7 +15,7 @@ export const Route = createFileRoute('/_authenticated/super-admin/users')({
 function SuperAdminUsers() {
   return (
     <DashboardLayout>
-      <div className="flex-1 bg-background p-6 rounded-lg flex flex-col w-full gap-4">
+      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
         <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
           Rechercher un compte
         </h1>

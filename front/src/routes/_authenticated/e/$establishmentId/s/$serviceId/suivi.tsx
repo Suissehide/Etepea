@@ -374,7 +374,7 @@ function SuiviPage() {
           <BarreCalendrier
             controller={controleur}
             onChoisirDate={setAnchorEl}
-            className="px-6 pt-6 pb-0 flex-wrap"
+            className="pb-0 flex-wrap"
             filtres={
               <>
                 <div className="w-56">
@@ -426,7 +426,7 @@ function SuiviPage() {
           </PopoverContent>
         </PopoverRoot>
 
-        <div className="px-6 pb-6 flex-1 min-h-0 flex flex-col">
+        <div className="flex-1 min-h-0 flex flex-col">
           {isPending ? (
             <div className="text-center text-text-light text-sm px-6">
               Chargement...

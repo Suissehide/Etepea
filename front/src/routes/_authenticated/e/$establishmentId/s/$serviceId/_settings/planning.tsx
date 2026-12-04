@@ -975,7 +975,7 @@ function Planning() {
       }
     >
       <div className="relative flex-1 bg-background rounded-lg flex flex-col w-full">
-        <div className="flex items-center gap-4 px-7 pt-[22px] pb-3.5">
+        <div className="flex items-center gap-4 pb-3.5">
           <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
             Planning
           </h1>
@@ -1462,7 +1462,7 @@ function PlanningTimeline({
         filtres={filtres}
       />
       {isForbiddenWeekMode && (
-        <p className="mx-7 mb-3 rounded-md bg-red-100 px-3 py-2 text-sm text-red-700">
+        <p className="mb-3 rounded-md bg-red-100 px-3 py-2 text-sm text-red-700">
           Ajout de semaines interdites : cliquez sur une semaine pour
           l'interdire ou la rétablir.
         </p>

@@ -354,7 +354,7 @@ function FichePatientSettings() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-5 overflow-y-auto">
+      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-5 overflow-y-auto">
         <SettingsPageHeader
           title="Fiche patient"
           subtitle="Champs remplis sur la fiche de chaque patient du service."

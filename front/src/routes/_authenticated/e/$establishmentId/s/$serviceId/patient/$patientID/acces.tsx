@@ -69,7 +69,7 @@ function PatientAccessLogPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-4">
+      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
         <div className="flex items-center gap-3">
           <Button
             asChild

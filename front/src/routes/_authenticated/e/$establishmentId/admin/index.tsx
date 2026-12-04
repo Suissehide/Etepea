@@ -36,7 +36,7 @@ function ResumeEtablissement() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-6 overflow-auto">
+      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-6 overflow-auto">
         <div className="flex items-center gap-2">
           <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
             {establishment?.name ?? 'Établissement'}

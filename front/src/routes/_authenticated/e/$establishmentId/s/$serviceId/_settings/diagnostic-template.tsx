@@ -62,7 +62,7 @@ function DiagnosticTemplateSettings() {
   return (
     <DashboardLayout components={['diagnosticTemplate']}>
       <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
-        <div className="p-6 flex-1 flex flex-col justify-between">
+        <div className="flex-1 flex flex-col justify-between">
           <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
             Templates de diagnostic éducatif
           </h1>
