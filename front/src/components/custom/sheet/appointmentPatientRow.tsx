@@ -237,7 +237,6 @@ export function AppointmentPatientRow({
             <Input
               id={`rejection-${index}`}
               value={value.rejectionReason}
-              placeholder="Si le patient refuse le rendez-vous"
               onChange={(e) => onChange({ rejectionReason: e.target.value })}
             />
           </div>
