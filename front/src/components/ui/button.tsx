@@ -23,7 +23,7 @@ const buttonVariants = cva(
         link: 'text-primary underline-offset-4 hover:underline',
         none: 'text-primary bg-transparent border-none shadow-none p-0 hover:bg-primary/20',
         gradient:
-          'text-white [background:linear-gradient(90deg,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0)_100%)] hover:[background:linear-gradient(90deg,rgba(255,255,255,0.15)_0%,rgba(255,255,255,0.05)_100%)]',
+          'border border-border bg-white text-text-dark shadow-xs hover:bg-muted',
         transparent:
           'text-primary bg-transparent border-none shadow-none p-0 focus-visible:ring-0',
         absolute:

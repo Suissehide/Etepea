@@ -82,7 +82,7 @@ function SidebarPathway() {
 
   return (
     <>
-      <div className="pl-4 pr-2 flex justify-between items-center text-text-light py-2">
+      <div className="pl-2 pr-1 flex justify-between items-center text-text-light py-1">
         <p>Parcours</p>
         <div className="flex items-center gap-1">
           <PathwayTemplatesSummary
@@ -101,16 +101,13 @@ function SidebarPathway() {
           )}
         </div>
       </div>
-      <div
-        ref={containerRef}
-        className="mx-2 px-2 pb-2 flex-1 flex flex-col min-h-0"
-      >
+      <div ref={containerRef} className="pb-1 flex-1 flex flex-col min-h-0">
         {isPending ? (
           <div className="h-full flex justify-center items-center">
             <Loader2Icon className="size-10 animate-spin text-foreground" />
           </div>
         ) : (
-          <ul className="flex-1 flex flex-col min-h-0 space-y-2 overflow-y-auto">
+          <ul className="flex-1 flex flex-col min-h-0 space-y-1.5 overflow-y-auto">
             {pathwayTemplates?.map((pathwayTemplate, index) => {
               const isSelected =
                 currentPathwayTemplate?.id === pathwayTemplate.id
@@ -137,10 +134,10 @@ function SidebarPathway() {
                     <button
                       type="button"
                       onClick={() => handleEditPathwayTemplate(pathwayTemplate)}
-                      className="w-full flex items-center gap-3 px-3 py-2 text-left cursor-pointer"
+                      className="w-full flex items-center gap-2 px-2 py-1.5 text-left cursor-pointer"
                     >
                       <div
-                        className="flex-shrink-0 w-8 h-8 rounded-md flex items-center justify-center"
+                        className="flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center"
                         style={{
                           backgroundColor: hexToRGBA(
                             pathwayTemplate.color,

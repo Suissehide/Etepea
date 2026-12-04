@@ -197,6 +197,8 @@ interface CalendarProps {
   onViewChange?: (view: string) => void
   /** Faux : la période affichée n'écrase pas celle mémorisée du planning. */
   saveDates?: boolean
+  /** Une colonne de l'Agenda « Par soignant » : sans barre, l'en-tête donné, à sa hauteur. */
+  colonne?: { entete: React.ReactNode; heures: boolean }
 }
 
 function Calendar({
@@ -234,6 +236,7 @@ function Calendar({
   initialView = 'timeGridWeek',
   onViewChange,
   saveDates = true,
+  colonne,
 }: CalendarProps) {
   const anchorMonday = useMemo(
     () =>
@@ -332,7 +335,7 @@ function Calendar({
   }, [events])
 
   const showDayEmptyState = useMemo(() => {
-    if (currentView !== 'timeGridDay' || !currentViewStart) {
+    if (currentView !== 'timeGridDay' || !currentViewStart || colonne) {
       return false
     }
     const dayStart = dayjs(currentViewStart).startOf('day')
@@ -340,7 +343,7 @@ function Calendar({
     return !events.some(
       (e) => dayjs(e.start).isBefore(dayEnd) && dayjs(e.end).isAfter(dayStart),
     )
-  }, [currentView, currentViewStart, events])
+  }, [currentView, currentViewStart, events, colonne])
 
   const forbiddenWeekEvents = useMemo(() => {
     return forbiddenWeeks.map((fw) => ({
@@ -472,8 +475,9 @@ function Calendar({
   }
 
   return (
-    <div className="relative flex h-full flex-col">
+    <div className={cn('relative flex flex-col', colonne ? '' : 'h-full')}>
       <BarreCalendrier
+        className={cn(classeBarre, colonne ? 'hidden' : '')}
         controller={controller}
         vues={
           barre === 'complete'
@@ -486,7 +490,6 @@ function Calendar({
         }
         aujourdhui={barre !== 'minimale'}
         onChoisirDate={barre === 'minimale' ? undefined : setAnchorEl}
-        className={classeBarre}
         filtres={filtresBarre}
       />
       <FullCalendar
@@ -507,7 +510,6 @@ function Calendar({
         selectable={!!handleSelectEvent}
         selectOverlap={true}
         unselectAuto={true}
-        nowIndicator={true}
         headerToolbar={false}
         titleFormat={(arg) => {
           const start = dayjs.utc(arg.start.marker)
@@ -575,7 +577,7 @@ function Calendar({
           const minute = arg.date.minute.toString().padStart(2, '0')
           return minute === '00' ? `${hour}h` : `${hour}:${minute}`
         }}
-        height="100%"
+        {...reglagesColonne(colonne)}
         scrollTimeReset={false}
         slotMinTime="06:00:00"
         slotDuration="00:30:00"
@@ -728,6 +730,17 @@ function Calendar({
     </div>
   )
 }
+
+const reglagesColonne = (colonne: CalendarProps['colonne']) =>
+  colonne
+    ? {
+        nowIndicator: false,
+        height: 'auto',
+        dayHeaderContent: () => colonne.entete,
+        slotHeaderClass: colonne.heures ? undefined : 'hidden',
+        dayLaneClass: '[&>*]:pointer-events-none',
+      }
+    : { nowIndicator: true, height: '100%' }
 
 // Les créneaux (className « fc-slot » de buildSlotEvents) se séparent de leurs voisins dans la
 // grille ; en liste, le filet entre les lignes suffit.

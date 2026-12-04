@@ -1,10 +1,9 @@
 import { useRouterState } from '@tanstack/react-router'
-import { Menu } from 'lucide-react'
+import { Menu, PanelLeftOpen } from 'lucide-react'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 
 import { tenantKey } from '../hooks/useTenantSwitch.ts'
-import { famillesDe } from '../navigation/navigation.ts'
 import { BandeauEchelle, useBandeauEchelle } from './custom/bandeauEchelle.tsx'
 import { Inbox } from './custom/inbox/inbox.tsx'
 import { Panneau } from './panneau.tsx'
@@ -20,23 +19,6 @@ interface DashboardLayoutProps {
   components?: string[]
   // Actions propres a la page, sous les actions rapides du panneau.
   quickActions?: React.ReactNode[]
-}
-
-// Repere au-dessus du titre de la page, dans les sections a sommaire : « Reglages › Organisation ».
-function Repere() {
-  const { sectionActive, itemActif } = useNavigation()
-  if (!sectionActive?.groupe || !itemActif) {
-    return null
-  }
-  const famille = famillesDe(sectionActive).familles.find((f) =>
-    f.items.includes(itemActif),
-  )?.nom
-  return (
-    <p className="mb-1 text-sm text-text-light">
-      {sectionActive.label}
-      {famille && ` › ${famille}`}
-    </p>
-  )
 }
 
 // Sous `md` : une tete (tiroir du panneau, service, notifications, compte) et les sections en bas.
@@ -85,6 +67,8 @@ function BarreMobile() {
   )
 }
 
+const CLE_REPLIE = 'etepea.panneau-replie'
+
 function DashboardLayout({
   components,
   quickActions,
@@ -101,6 +85,14 @@ function DashboardLayout({
     setTiroirOuvert(false)
   }
   const bandeau = useBandeauEchelle()
+  // A partir de `md`, le panneau se replie ; le choix est retenu d'une page a l'autre.
+  const [replie, setReplie] = useState(
+    () => localStorage.getItem(CLE_REPLIE) === '1',
+  )
+  const replier = (valeur: boolean) => {
+    localStorage.setItem(CLE_REPLIE, valeur ? '1' : '0')
+    setReplie(valeur)
+  }
 
   useEffect(() => {
     if (!tiroirOuvert) {
@@ -143,13 +135,27 @@ function DashboardLayout({
             className="md:hidden fixed inset-0 z-30 bg-black/40"
           />
         )}
+        {replie && (
+          <div className="hidden md:flex w-11 shrink-0 justify-center py-4 bg-surface-douce border-r border-border">
+            <button
+              type="button"
+              onClick={() => replier(false)}
+              aria-label="Déplier le panneau"
+              title="Déplier le panneau"
+              className="cursor-pointer w-8 h-8 rounded-lg flex items-center justify-center text-text-light hover:bg-muted hover:text-text-dark"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+          </div>
+        )}
         <Panneau
           components={components ?? []}
           actionsDeLaPage={quickActions}
-          ouvert={ecranLarge || tiroirOuvert}
+          ouvert={(ecranLarge && !replie) || tiroirOuvert}
+          replie={replie}
+          onReplier={() => replier(true)}
         />
         <main className="flex-1 min-w-0 flex flex-col overflow-hidden px-3 py-3 md:px-6 md:py-5">
-          <Repere />
           <div className="flex-1 min-h-0 flex flex-col overflow-auto">
             {children}
           </div>

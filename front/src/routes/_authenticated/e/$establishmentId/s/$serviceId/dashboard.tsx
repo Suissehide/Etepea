@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Calendar, {
   type CalendarEvent,
 } from '@/components/custom/Calendar/calendar.tsx'
+import { evenementsDuDashboard } from '@/components/custom/Calendar/evenementsDuDashboard.ts'
 import {
   useAfficherInternes,
   useAfficherPatients,
@@ -30,13 +31,8 @@ import { SLOT } from '@/constants/process.constant.ts'
 import { NO_SOIGNANT_KEY } from '@/constants/soignant.constant.ts'
 import { useCan } from '@/hooks/useCan.ts'
 import { labelConflicts } from '@/libs/planningConflicts.ts'
+import { type FreeInterval, isSlotVisible } from '@/libs/slotAvailability.ts'
 import {
-  type FreeInterval,
-  getSlotTranches,
-  isSlotVisible,
-} from '@/libs/slotAvailability.ts'
-import {
-  buildCalendarEventsFromSlots,
   containsKeyword,
   filterSlotsByLocations,
   filterSlotsByPathwayTemplates,
@@ -231,42 +227,7 @@ function Dashboard() {
           filterSlotsByPathwayTemplates(visible, selectedPathwayTemplateIDs),
         location: () => filterSlotsByLocations(visible, selectedLocationIDs),
       }[mode]()
-      const filtered = selection.filter((s) => !s.slotTemplate?.internal)
-      // Interne : sans « + » ni places libres, mais en fond pour partager les colonnes des autres créneaux.
-      const internes = buildCalendarEventsFromSlots(
-        selection.filter((s) => s.slotTemplate?.internal),
-        [],
-        conflictLabels,
-      ).map((event) => ({ ...event, display: 'background' }))
-
-      // Individuel : pré-découpé en tranches de la durée de sa thématique.
-      const durations = new Map(thematics?.map((t) => [t.id, t.duration]))
-      const slotEvents = buildCalendarEventsFromSlots(
-        filtered,
-        ['fillable'],
-        conflictLabels,
-      ).map((event, i) => {
-        const template = filtered[i].slotTemplate
-        const duration =
-          template?.isIndividual &&
-          !filtered[i].archivedAt &&
-          durations.get(template.thematicId ?? '')
-        return duration
-          ? {
-              ...event,
-              extendedProps: {
-                ...event.extendedProps,
-                tranches: getSlotTranches(filtered[i], duration),
-              },
-            }
-          : event
-      })
-
-      setEvents(
-        [...slotEvents, ...internes].sort(
-          (a, b) => dayjs(a.start).valueOf() - dayjs(b.start).valueOf(),
-        ),
-      )
+      setEvents(evenementsDuDashboard(selection, thematics, conflictLabels))
     }
   }, [
     slots,

@@ -411,8 +411,9 @@ describe('section Reglages', () => {
     expect(
       within(sommaire).getByRole('link', { current: 'page' }),
     ).toHaveTextContent('ThématiquesAteliers et soignants habilités')
-    // Le repere au-dessus du contenu.
-    expect(screen.getByText('Réglages › Organisation')).toBeVisible()
+    // Ni repere au-dessus du contenu, ni actions rapides dans les Reglages.
+    expect(screen.queryByText('Réglages › Organisation')).toBeNull()
+    expect(within(panneau()).queryByText('Nouveau RDV')).toBeNull()
   })
 
   it('ouvre au survol un menu des pages, rangees par famille', async () => {

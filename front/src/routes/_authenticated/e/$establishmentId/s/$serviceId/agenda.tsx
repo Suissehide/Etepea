@@ -342,6 +342,10 @@ function Agenda() {
         />
 
         <Journee
+          jour={selectedDay}
+          slots={slots ?? []}
+          thematics={thematics}
+          conflictLabels={conflictLabels}
           isPending={isPending}
           vue={vue}
           groups={groups}
@@ -474,6 +478,10 @@ function ExportButton({
 
 // La journée : « Liste » (un tableau par soignant) ou « Par soignant » (en colonnes).
 function Journee({
+  jour,
+  slots,
+  thematics,
+  conflictLabels,
   isPending,
   vue,
   groups,
@@ -483,6 +491,10 @@ function Journee({
   onOuvrir,
   onReserver,
 }: {
+  jour: Dayjs
+  slots: Slot[]
+  thematics: { id: string; duration?: number | null }[] | undefined
+  conflictLabels: Map<string, string[]>
   isPending: boolean
   vue: VueAgenda
   groups: ReturnType<typeof groupDaySlotRowsBySoignant>
@@ -507,9 +519,12 @@ function Journee({
   if (vue === 'soignant') {
     return (
       <VueParSoignant
+        jour={jour}
         colonnes={groups}
+        slots={slots}
         soignantIDs={soignantIDs}
-        estCible={estCible}
+        thematics={thematics}
+        conflictLabels={conflictLabels}
         onOuvrir={onOuvrir}
         onReserver={onReserver}
       />

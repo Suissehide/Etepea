@@ -64,26 +64,35 @@ export default function MiniCalendrier({
           const choisi = jour.isSame(value, 'day')
           const semaine = jour.isSame(value, 'isoWeek')
           const horsMois = !jour.isSame(mois, 'month')
+          // La semaine choisie forme une seule bande, le jour choisi en bleu plein dedans.
           return (
-            <button
+            <div
               key={jour.toISOString()}
-              type="button"
-              onClick={() => onChange(jour)}
-              aria-current={choisi ? 'date' : undefined}
-              aria-label={jour.format('dddd D MMMM YYYY')}
               className={cn(
-                'mx-0.5 h-7 cursor-pointer rounded-md font-medium transition-colors',
-                choisi
-                  ? 'bg-primary text-primary-foreground'
-                  : semaine
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-text-dark hover:bg-muted',
-                horsMois && !choisi && !semaine && 'text-text-light/50',
-                jour.isSame(today, 'day') && !choisi && 'ring-1 ring-primary',
+                semaine && 'bg-primary/10',
+                semaine && jour.isoWeekday() === 1 && 'rounded-l-md',
+                semaine && jour.isoWeekday() === 7 && 'rounded-r-md',
               )}
             >
-              {jour.date()}
-            </button>
+              <button
+                type="button"
+                onClick={() => onChange(jour)}
+                aria-current={choisi ? 'date' : undefined}
+                aria-label={jour.format('dddd D MMMM YYYY')}
+                className={cn(
+                  'h-7 w-full cursor-pointer rounded-md font-medium transition-colors',
+                  choisi
+                    ? 'bg-primary text-primary-foreground'
+                    : semaine
+                      ? 'text-primary hover:bg-primary/10'
+                      : 'text-text-dark hover:bg-muted',
+                  horsMois && !choisi && !semaine && 'text-text-light/50',
+                  jour.isSame(today, 'day') && !choisi && 'ring-1 ring-primary',
+                )}
+              >
+                {jour.date()}
+              </button>
+            </div>
           )
         })}
       </div>
