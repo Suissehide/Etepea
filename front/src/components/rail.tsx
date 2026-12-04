@@ -497,8 +497,17 @@ export function SommaireFlottant({
                     <Link
                       to={item.to}
                       params={{ ...params, ...item.params }}
-                      className="block rounded-md px-2 py-1.5 text-sm text-text-dark outline-none hover:bg-muted focus-visible:bg-muted"
-                      activeProps={{ className: 'bg-muted font-medium' }}
+                      className={
+                        famille.items === temporaires
+                          ? 'mt-2 block rounded-md border border-yellow-300 bg-yellow-100 px-2 py-1.5 text-sm font-medium text-yellow-900 outline-none hover:bg-yellow-200 focus-visible:bg-yellow-200'
+                          : 'block rounded-md px-2 py-1.5 text-sm text-text-dark outline-none hover:bg-muted focus-visible:bg-muted'
+                      }
+                      activeProps={{
+                        className:
+                          famille.items === temporaires
+                            ? ''
+                            : 'bg-muted font-medium',
+                      }}
                     >
                       {item.label}
                     </Link>

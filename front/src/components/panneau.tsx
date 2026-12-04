@@ -244,7 +244,8 @@ export function Panneau({
 
         {options.length > 0 && <OptionsAffichage options={options} />}
         {sectionActive?.cle === 'Pilotage' && <PeriodeDuPilotage />}
-        {sectionActive?.groupe && (
+        {/* Une page qui remplit le panneau (Planning…) n'a pas besoin de l'encart. */}
+        {sectionActive?.groupe && contenus.length === 0 && (
           <Temporaires
             section={sectionActive}
             params={params}
