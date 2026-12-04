@@ -192,7 +192,7 @@ export function Panneau({
     <section
       inert={!ouvert}
       aria-label="Panneau"
-      className={`z-40 fixed inset-y-0 left-0 md:static shrink-0 overflow-hidden bg-surface-douce border-r border-border text-sm text-text-dark transition-[transform,width] duration-300 ease-out motion-reduce:transition-none md:translate-x-0 ${
+      className={`z-40 md:z-auto fixed inset-y-0 left-0 md:static shrink-0 overflow-hidden bg-surface-douce border-r border-border text-sm text-text-dark transition-[transform,width] duration-300 ease-out motion-reduce:transition-none md:translate-x-0 ${
         ouvert ? 'translate-x-0' : '-translate-x-full'
       } ${replie ? 'md:w-0 md:border-r-0' : 'md:w-panneau'}`}
     >

@@ -148,16 +148,16 @@ function DashboardLayout({
           aria-label={replie ? 'Déplier le panneau' : 'Replier le panneau'}
           aria-expanded={!replie}
           title={replie ? 'Déplier le panneau' : 'Replier le panneau'}
-          className={`hidden md:flex absolute top-[25px] z-20 -translate-x-1/2 w-[26px] h-[26px] rounded-full items-center justify-center bg-white border border-border shadow-sm text-text-light hover:text-text-dark hover:bg-muted cursor-pointer transition-[left] duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`hidden md:flex absolute top-[23px] z-20 -translate-x-1/2 w-[30px] h-[30px] rounded-full items-center justify-center bg-white border border-border shadow-sm text-text-light hover:text-text-dark hover:bg-muted cursor-pointer transition-[left] duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             replie
               ? 'left-rail'
               : 'left-[calc(var(--spacing-rail)_+_var(--spacing-panneau))]'
           }`}
         >
           {replie ? (
-            <ChevronRight className="w-3.5 h-3.5" />
+            <ChevronRight className="w-4 h-4" />
           ) : (
-            <ChevronLeft className="w-3.5 h-3.5" />
+            <ChevronLeft className="w-4 h-4" />
           )}
         </button>
         <main className="relative flex-1 min-w-0 flex flex-col overflow-hidden px-3 py-3 md:py-5 md:pl-6 md:pr-6">
