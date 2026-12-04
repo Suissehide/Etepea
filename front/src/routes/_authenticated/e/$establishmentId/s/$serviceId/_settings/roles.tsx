@@ -62,7 +62,7 @@ function RolesSettings() {
   return (
     <DashboardLayout>
       <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full overflow-hidden">
-        <div className="flex justify-between items-center gap-3 px-6 py-4 border-b border-border">
+        <div className="flex justify-between items-center gap-3 pb-4 border-b border-border">
           <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
             Rôles
           </h1>
@@ -85,7 +85,7 @@ function RolesSettings() {
         </div>
 
         <div className="flex flex-1 min-h-0">
-          <aside className="w-72 shrink-0 flex flex-col gap-1 overflow-y-auto border-r border-border p-3.5">
+          <aside className="w-72 shrink-0 flex flex-col gap-1 overflow-y-auto border-r border-border py-3.5 pr-3.5">
             {!showDeleted && (
               <>
                 <Button
