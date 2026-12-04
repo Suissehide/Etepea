@@ -737,7 +737,13 @@ const reglagesColonne = (colonne: CalendarProps['colonne']) =>
         nowIndicator: false,
         height: 'auto',
         dayHeaderContent: () => colonne.entete,
-        slotHeaderClass: colonne.heures ? undefined : 'hidden',
+        ...(colonne.heures
+          ? {}
+          : {
+              slotHeaderClass: 'hidden',
+              slotHeaderDividerClass: 'hidden',
+              weekNumberHeaderClass: 'hidden',
+            }),
         dayLaneClass: '[&>*]:pointer-events-none',
       }
     : { nowIndicator: true, height: '100%' }
