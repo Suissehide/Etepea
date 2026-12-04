@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import dayjs, { type Dayjs } from 'dayjs'
 import { Printer } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -132,26 +132,14 @@ const majuscule = (texte: string) =>
 const VUES = [
   { type: 'liste', libelle: 'Liste' },
   { type: 'soignant', libelle: 'Par soignant' },
-  { type: 'semaine', libelle: 'Semaine' },
 ]
-
-// « Semaine » mène au Dashboard, la vue semaine du service.
-const useChangerDeVue = () => {
-  const setVue = useAgendaStore((state) => state.setVue)
-  const navigate = useNavigate()
-  const params = Route.useParams()
-  return (type: string) =>
-    type === 'semaine'
-      ? navigate({ to: '/e/$establishmentId/s/$serviceId/dashboard', params })
-      : setVue(type as VueAgenda)
-}
 
 function Agenda() {
   const { date, rdv } = Route.useSearch()
   const jour = useAgendaStore((state) => state.jour)
   const setJour = useAgendaStore((state) => state.setJour)
   const vue = useAgendaStore((state) => state.vue)
-  const changerDeVue = useChangerDeVue()
+  const setVue = useAgendaStore((state) => state.setVue)
   const selectedDay = useMemo(() => dayjs.utc(jour).startOf('day'), [jour])
   const [openedRow, setOpenedRow] = useState<DaySlotRow | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DaySlotRow | null>(null)
@@ -184,7 +172,7 @@ function Agenda() {
     prev: () => handleDayChange(selectedDay.subtract(1, 'day')),
     next: () => handleDayChange(selectedDay.add(1, 'day')),
     today: () => handleDayChange(today),
-    changeView: changerDeVue,
+    changeView: (type) => setVue(type as VueAgenda),
     view: {
       type: vue,
       title: `${majuscule(selectedDay.format('dddd D MMMM'))} · ${libelleSemaineDu(selectedDay, planningCycle)}`,
