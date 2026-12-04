@@ -171,7 +171,8 @@ function DashboardLayout({
           </>
         )}
         <main className="relative flex-1 min-w-0 flex flex-col overflow-hidden px-3 py-3 md:py-5 md:pl-6 md:pr-6">
-          <div className="flex-1 min-h-0 flex flex-col overflow-auto">
+          {/* -m-1 p-1 : l'anneau de focus d'un champ au bord n'est pas rogné par le défilement. */}
+          <div className="flex-1 min-h-0 flex flex-col overflow-auto -m-1 p-1">
             {children}
           </div>
         </main>

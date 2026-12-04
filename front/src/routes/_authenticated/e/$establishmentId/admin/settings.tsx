@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { initiales } from '@/components/rail.tsx'
+import { Pastille } from '@/components/rail.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
@@ -82,14 +82,17 @@ function Formulaire({
         )}
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="initiales-badge">Initiales du badge</Label>
-        <Input
-          id="initiales-badge"
-          value={initiales(nom || establishment.name)}
-          readOnly
-          className="w-36"
-        />
-        <p className="text-sm text-text-light">Tirées du nom.</p>
+        <p className="text-sm text-text-light leading-none">Badge</p>
+        <div className="flex items-center gap-3">
+          <Pastille
+            id={establishment.id}
+            nom={nom || establishment.name}
+            className="w-11 h-11 text-[15px] rounded-xl"
+          />
+          <p className="text-sm text-text-light">
+            Initiales tirées du nom, mises à jour à l'enregistrement.
+          </p>
+        </div>
       </div>
       <Button
         type="submit"
