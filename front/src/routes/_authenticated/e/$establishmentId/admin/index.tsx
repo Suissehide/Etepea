@@ -259,7 +259,12 @@ function ResumeEtablissement() {
                       <span className="w-12 shrink-0 text-text-light">
                         {quand(ligne.createdAt)}
                       </span>
-                      <span className="text-text-dark">{phrase(ligne)}</span>
+                      <span
+                        className="text-text-dark line-clamp-2"
+                        title={phrase(ligne)}
+                      >
+                        {phrase(ligne)}
+                      </span>
                     </li>
                   ))}
                 </ul>
