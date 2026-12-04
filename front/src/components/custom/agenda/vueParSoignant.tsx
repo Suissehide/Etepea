@@ -13,19 +13,33 @@ const minutes = (date: string) => {
   return d.hour() * 60 + d.minute()
 }
 
-// Créneaux qui se chevauchent : côte à côte, chacun sur la première voie libre.
-// ponytail: le nombre de voies vaut pour toute la colonne, pas par groupe de chevauchement.
-export const voies = (rows: DaySlotRow[]) => {
-  const fins: number[] = []
-  const voieDe = new Map<string, number>()
+// Créneaux qui se chevauchent : côte à côte, chacun sur la première voie libre de son groupe.
+// Rangées par heure de début. `voies` : le nombre de voies du groupe de chaque créneau.
+export const disposer = (rows: DaySlotRow[]) => {
+  const voie = new Map<string, number>()
+  const voies = new Map<string, number>()
+  let fins: number[] = []
+  let groupe: string[] = []
+  const fermer = () => {
+    for (const id of groupe) {
+      voies.set(id, fins.length)
+    }
+  }
   for (const row of rows) {
     const debut = minutes(row.startDate)
+    if (fins.length > 0 && Math.max(...fins) <= debut) {
+      fermer()
+      fins = []
+      groupe = []
+    }
     const libre = fins.findIndex((fin) => fin <= debut)
-    const voie = libre === -1 ? fins.length : libre
-    fins[voie] = minutes(row.endDate)
-    voieDe.set(row.id, voie)
+    const v = libre === -1 ? fins.length : libre
+    fins[v] = minutes(row.endDate)
+    voie.set(row.id, v)
+    groupe.push(row.id)
   }
-  return { voieDe, total: Math.max(fins.length, 1) }
+  fermer()
+  return { voie, voies }
 }
 
 const remplissage = (row: DaySlotRow) =>
@@ -103,7 +117,7 @@ export default function VueParSoignant({
           ))}
         </div>
         {colonnes.map(({ soignant, rows: colonne }) => {
-          const { voieDe, total } = voies(colonne)
+          const { voie: voieDe, voies } = disposer(colonne)
           const style = soignant
             ? styleSoignant(soignant.id, soignantIDs)
             : undefined
@@ -123,6 +137,7 @@ export default function VueParSoignant({
                   ((minutes(row.endDate) - minutes(row.startDate)) / 60) *
                   HEURE_PX
                 const voie = voieDe.get(row.id) ?? 0
+                const total = voies.get(row.id) ?? 1
                 return (
                   <button
                     key={row.id}
