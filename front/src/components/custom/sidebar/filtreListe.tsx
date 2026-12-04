@@ -1,7 +1,8 @@
 import { Check, Loader2Icon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-type Item = { id: string; name: string; couleur: string }
+// apart : élément hors liste (Sans soignant, Hors parcours…), suivi d'un séparateur.
+type Item = { id: string; name: string; couleur: string; apart?: boolean }
 
 // Liste à cocher du panneau (soignants, parcours, salles) : en-tête fixe, seule la liste défile.
 export default function FiltreListe({
@@ -52,7 +53,12 @@ export default function FiltreListe({
           {items.map((item) => {
             const coche = selection.includes(item.id)
             return (
-              <li key={item.id}>
+              <li
+                key={item.id}
+                className={
+                  item.apart ? 'mb-1 pb-1 border-b border-border' : undefined
+                }
+              >
                 <button
                   type="button"
                   onClick={() => onToggle(item.id)}

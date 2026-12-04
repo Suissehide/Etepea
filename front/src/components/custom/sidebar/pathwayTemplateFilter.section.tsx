@@ -28,9 +28,18 @@ function PathwayTemplateFilterSection({
   )
 
   const items = [
-    { id: NO_PATHWAY_KEY, name: 'Hors parcours', color: NO_PATHWAY_COLOR },
-    ...(pathwayTemplates ?? []),
-  ].map((t) => ({ id: t.id, name: t.name, couleur: t.color }))
+    {
+      id: NO_PATHWAY_KEY,
+      name: 'Hors parcours',
+      couleur: NO_PATHWAY_COLOR,
+      apart: true,
+    },
+    ...(pathwayTemplates ?? []).map((t) => ({
+      id: t.id,
+      name: t.name,
+      couleur: t.color,
+    })),
+  ]
 
   return (
     <FiltreListe

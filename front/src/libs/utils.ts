@@ -3,6 +3,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { twMerge } from 'tailwind-merge'
 
 import type { CalendarEvent } from '../components/custom/Calendar/calendar.tsx'
+import { NO_LOCATION_KEY } from '../components/custom/planning/locationFilter.tsx'
 import { NO_PATHWAY_KEY } from '../components/custom/planning/pathwayFilter.tsx'
 import { NO_SOIGNANT_KEY } from '../constants/soignant.constant.ts'
 import type { Appointment } from '../types/appointment.ts'
@@ -483,7 +484,9 @@ export function filterSlotsByPathwayTemplates(
 export function filterSlotsByLocations(slots: Slot[], locationIDs: string[]) {
   return slots.filter((slot) => {
     const locationID =
-      slot.slotTemplate?.location?.id ?? slot.slotTemplate?.locationID
-    return !!locationID && locationIDs.includes(locationID)
+      slot.slotTemplate?.location?.id ??
+      slot.slotTemplate?.locationID ??
+      NO_LOCATION_KEY
+    return locationIDs.includes(locationID)
   })
 }

@@ -20,6 +20,7 @@ import {
   useAfficherPatients,
   useAfficherVerrouilles,
 } from '@/components/custom/optionsAffichage.tsx'
+import { NO_LOCATION_KEY } from '@/components/custom/planning/locationFilter.tsx'
 import { NO_PATHWAY_KEY } from '@/components/custom/planning/pathwayFilter.tsx'
 import PlanningExportModal from '@/components/custom/planning/pdf/planning-export-modal.tsx'
 import { useExportExclusions } from '@/components/custom/planning/pdf/useExportExclusions.ts'
@@ -320,8 +321,8 @@ function Dashboard() {
   } = {
     soignant: {
       labels: [
-        ...selectedSoignants.map((s) => s.name),
         ...(selectedIDs.includes(NO_SOIGNANT_KEY) ? ['Sans soignant'] : []),
+        ...selectedSoignants.map((s) => s.name),
       ],
       emptyLabel: 'Sélectionnez un soignant',
       clearSelection: unselectSoignant,
@@ -339,7 +340,12 @@ function Dashboard() {
       Icon: RouteIcon,
     },
     location: {
-      labels: selectedLocations.map((l) => l.name),
+      labels: [
+        ...(selectedLocationIDs.includes(NO_LOCATION_KEY)
+          ? ['Sans salle']
+          : []),
+        ...selectedLocations.map((l) => l.name),
+      ],
       emptyLabel: 'Sélectionnez une salle',
       clearSelection: unselectLocations,
       Icon: DoorOpen,

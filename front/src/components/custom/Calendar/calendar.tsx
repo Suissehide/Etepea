@@ -546,10 +546,12 @@ function Calendar({
         dayLaneClass={(info) =>
           cn('[&>*]:pointer-events-none', info.isToday && 'bg-primary/8')
         }
-        // Pas de cadre autour du calendrier, la carte de l'écran l'entoure déjà. En mode
+        // Cadre léger (essai), sauf en colonne : « Par soignant » encadre l'ensemble. En mode
         // édition, la vue s'encadre de rouge.
         viewClass={cn(
-          'rounded-none border-0',
+          colonne
+            ? 'rounded-none border-0'
+            : 'rounded-lg border border-border overflow-hidden',
           editMode &&
             'relative before:pointer-events-none before:absolute before:inset-0 before:z-[1] before:rounded-md before:shadow-[inset_0_0_0_2px_var(--color-destructive)]',
         )}

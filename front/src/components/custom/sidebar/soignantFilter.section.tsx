@@ -27,13 +27,20 @@ function SoignantFilterSection({
 
   // Sans couleur propre, la case prend le bleu de la sélection.
   const items = [
-    ...tous.filter((s) => !s.hidden),
-    { id: NO_SOIGNANT_KEY, name: 'Sans soignant' },
-  ].map((s) => ({
-    id: s.id,
-    name: s.name,
-    couleur: ('color' in s && s.color) || 'var(--primary)',
-  }))
+    {
+      id: NO_SOIGNANT_KEY,
+      name: 'Sans soignant',
+      couleur: 'var(--primary)',
+      apart: true,
+    },
+    ...tous
+      .filter((s) => !s.hidden)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        couleur: s.color || 'var(--primary)',
+      })),
+  ]
 
   return (
     <FiltreListe

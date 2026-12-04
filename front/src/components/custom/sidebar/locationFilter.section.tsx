@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { useLocationQueries } from '../../../queries/useLocation.ts'
 import { useDashboardFilterStore } from '../../../store/useDashboardFilterStore.ts'
+import { NO_LOCATION_KEY } from '../planning/locationFilter.tsx'
 import FiltreListe from './filtreListe.tsx'
 
 interface LocationFilterSectionProps {
@@ -27,11 +28,19 @@ function LocationFilterSection({ title }: LocationFilterSectionProps) {
   return (
     <FiltreListe
       title={title}
-      items={(locations ?? []).map((l) => ({
-        id: l.id,
-        name: l.name,
-        couleur: 'var(--primary)',
-      }))}
+      items={[
+        {
+          id: NO_LOCATION_KEY,
+          name: 'Sans salle',
+          couleur: 'var(--primary)',
+          apart: true,
+        },
+        ...(locations ?? []).map((l) => ({
+          id: l.id,
+          name: l.name,
+          couleur: 'var(--primary)',
+        })),
+      ]}
       selection={selection}
       isPending={isPending}
       onToggle={toggleLocation}
