@@ -26,16 +26,15 @@ describe('vue par soignant', () => {
     expect([voie.get('d'), voies.get('d')]).toEqual([0, 1])
   })
 
-  it('compte les créneaux par soignant, sans soignant à part', () => {
+  it('compte les créneaux par soignant, soignant masqué compris dans « Sans soignant »', () => {
     const slot = (ids: string[]) =>
       ({ slotTemplate: { soignants: ids.map((id) => ({ id })) } }) as Slot
-    const compteurs = compterParSoignant([
-      slot(['k1', 'k2']),
-      slot(['k1']),
-      slot([]),
-    ])
+    const compteurs = compterParSoignant(
+      [slot(['k1', 'k2']), slot(['k1']), slot([]), slot(['cache'])],
+      new Set(['cache']),
+    )
     expect(compteurs.get('k1')).toBe(2)
     expect(compteurs.get('k2')).toBe(1)
-    expect(compteurs.get(NO_SOIGNANT_KEY)).toBe(1)
+    expect(compteurs.get(NO_SOIGNANT_KEY)).toBe(2)
   })
 })

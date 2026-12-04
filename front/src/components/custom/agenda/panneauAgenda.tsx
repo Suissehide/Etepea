@@ -5,6 +5,7 @@ import { useId, useMemo } from 'react'
 import { NO_SOIGNANT_KEY } from '../../../constants/soignant.constant.ts'
 import { isSlotVisible } from '../../../libs/slotAvailability.ts'
 import { useSlotsInRangeQuery } from '../../../queries/useSlot.ts'
+import { useSoignantQueries } from '../../../queries/useSoignant.ts'
 import { useAgendaStore } from '../../../store/useAgendaStore.ts'
 import type { Slot } from '../../../types/slot.ts'
 import { Switch } from '../../ui/switch.tsx'
@@ -15,11 +16,14 @@ import {
 import SidebarDashboardFilter from '../sidebar/dashboardFilter.sidebar.tsx'
 import MiniCalendrier from './miniCalendrier.tsx'
 
-// Créneaux affichés du jour, par soignant (« Sans soignant » sous NO_SOIGNANT_KEY).
-export const compterParSoignant = (slots: Slot[]) => {
+// Créneaux affichés du jour, par soignant. Comme la page, un créneau sans soignant affiché
+// compte pour « Sans soignant ».
+export const compterParSoignant = (slots: Slot[], masques: Set<string>) => {
   const compteurs = new Map<string, number>()
   for (const slot of slots) {
-    const ids = (slot.slotTemplate?.soignants ?? []).map((s) => s.id)
+    const ids = (slot.slotTemplate?.soignants ?? [])
+      .map((s) => s.id)
+      .filter((id) => !masques.has(id))
     for (const id of ids.length > 0 ? ids : [NO_SOIGNANT_KEY]) {
       compteurs.set(id, (compteurs.get(id) ?? 0) + 1)
     }
@@ -34,6 +38,7 @@ export default function PanneauAgenda() {
   const verrouilles = useAfficherVerrouilles()
   const afficherInternes = useAfficherInternes((state) => state.afficher)
   const idInterrupteur = useId()
+  const { allSoignants } = useSoignantQueries()
 
   // Même requête que la page : le cache la partage.
   const range = useMemo(
@@ -50,6 +55,11 @@ export default function PanneauAgenda() {
         isSlotVisible(slot) &&
         (afficherInternes || !slot.slotTemplate?.internal) &&
         (verrouilles.afficher || !slot.locked),
+    ),
+    new Set(
+      (allSoignants ?? [])
+        .filter((s) => s.inactive || s.hidden)
+        .map((s) => s.id),
     ),
   )
 
