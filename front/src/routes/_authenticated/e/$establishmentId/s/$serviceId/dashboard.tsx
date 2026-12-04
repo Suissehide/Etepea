@@ -2,13 +2,7 @@ import type { DateSelectInfo } from '@fullcalendar/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import dayjs from 'dayjs'
-import {
-  CalendarRange,
-  DoorOpen,
-  Printer,
-  Route as RouteIcon,
-  X,
-} from 'lucide-react'
+import { Printer } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import Calendar, {
@@ -20,8 +14,6 @@ import {
   useAfficherPatients,
   useAfficherVerrouilles,
 } from '@/components/custom/optionsAffichage.tsx'
-import { NO_LOCATION_KEY } from '@/components/custom/planning/locationFilter.tsx'
-import { NO_PATHWAY_KEY } from '@/components/custom/planning/pathwayFilter.tsx'
 import PlanningExportModal from '@/components/custom/planning/pdf/planning-export-modal.tsx'
 import { useExportExclusions } from '@/components/custom/planning/pdf/useExportExclusions.ts'
 import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx'
@@ -39,8 +31,6 @@ import {
   filterSlotsByPathwayTemplates,
 } from '@/libs/utils.ts'
 import { useAppointmentMutations } from '@/queries/useAppointment.ts'
-import { useLocationQueries } from '@/queries/useLocation.ts'
-import { usePathwayTemplateQueries } from '@/queries/usePathwayTemplate.ts'
 import { usePlanningCycleQueries } from '@/queries/usePlanningCycle.ts'
 import {
   useSlotConflictsQuery,
@@ -63,17 +53,6 @@ export const Route = createFileRoute(
   beforeLoad: dailyTabGuard('dashboard:read'),
   component: Dashboard,
 })
-
-/** Au-delà, les noms sont résumés pour ne pas déborder sur le calendrier. */
-const MAX_TITLE_LABELS = 3
-
-function formatTitleLabels(labels: string[]) {
-  if (labels.length <= MAX_TITLE_LABELS) {
-    return labels.join(', ')
-  }
-  const shown = labels.slice(0, MAX_TITLE_LABELS).join(', ')
-  return `${shown} +${labels.length - MAX_TITLE_LABELS}`
-}
 
 // « Sans soignant » : aucun soignant du créneau n'est proposé dans le filtre.
 function filterSlotsBySoignants(
@@ -119,9 +98,7 @@ function Dashboard() {
       }),
     [selection, soignants],
   )
-  const unselectSoignant = useSoignantStore((state) => state.unselectSoignant)
   const savedDate = usePlanningStore((state) => state.viewStart)
-  const selectedSoignants = soignants.filter((s) => selectedIDs.includes(s.id))
   const visibleSoignantIDs = useMemo(
     () => soignants.filter((s) => !estMasque(s)).map((s) => s.id),
     [soignants],
@@ -152,22 +129,8 @@ function Dashboard() {
   const selectedPathwayTemplateIDs = useDashboardFilterStore(
     (state) => state.selectedPathwayTemplateIDs,
   )
-  const unselectPathwayTemplates = useDashboardFilterStore(
-    (state) => state.unselectPathwayTemplates,
-  )
-  const { pathwayTemplates } = usePathwayTemplateQueries()
-  const selectedPathwayTemplates = (pathwayTemplates ?? []).filter((t) =>
-    selectedPathwayTemplateIDs.includes(t.id),
-  )
   const selectedLocationIDs = useDashboardFilterStore(
     (state) => state.selectedLocationIDs,
-  )
-  const unselectLocations = useDashboardFilterStore(
-    (state) => state.unselectLocations,
-  )
-  const { locations } = useLocationQueries()
-  const selectedLocations = (locations ?? []).filter((l) =>
-    selectedLocationIDs.includes(l.id),
   )
 
   const [visibleRange, setVisibleRange] = useState<SlotDateRange | null>(null)
@@ -313,81 +276,10 @@ function Dashboard() {
   const isAppointment = openEventId.startsWith('appointment_')
   const appointmentId = openEventId.replace(/^.*?_/, '')
 
-  const {
-    labels: selectedLabels,
-    emptyLabel,
-    clearSelection,
-    Icon,
-  } = {
-    soignant: {
-      labels: [
-        ...(selectedIDs.includes(NO_SOIGNANT_KEY) ? ['Sans soignant'] : []),
-        ...selectedSoignants.map((s) => s.name),
-      ],
-      emptyLabel: 'Sélectionnez un soignant',
-      clearSelection: unselectSoignant,
-      Icon: CalendarRange,
-    },
-    pathway: {
-      labels: [
-        ...(selectedPathwayTemplateIDs.includes(NO_PATHWAY_KEY)
-          ? ['Hors parcours']
-          : []),
-        ...selectedPathwayTemplates.map((t) => t.name),
-      ],
-      emptyLabel: 'Sélectionnez un parcours',
-      clearSelection: unselectPathwayTemplates,
-      Icon: RouteIcon,
-    },
-    location: {
-      labels: [
-        ...(selectedLocationIDs.includes(NO_LOCATION_KEY)
-          ? ['Sans salle']
-          : []),
-        ...selectedLocations.map((l) => l.name),
-      ],
-      emptyLabel: 'Sélectionnez une salle',
-      clearSelection: unselectLocations,
-      Icon: DoorOpen,
-    },
-  }[mode]
-
   return (
     <DashboardLayout components={['semaine']}>
       <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
         <div className="flex flex-col h-full">
-          <div className="mb-4 min-h-9 flex gap-2 items-center">
-            <div className="flex items-center justify-center bg-foreground p-2 rounded-full">
-              <Icon className="h-4 w-4 text-white" />
-            </div>
-            <h1 className="text-text-dark text-xl font-semibold">
-              {selectedLabels.length > 0
-                ? formatTitleLabels(selectedLabels)
-                : emptyLabel}
-            </h1>
-            {selectedLabels.length > 0 && (
-              <button
-                type="button"
-                onClick={() => clearSelection()}
-                aria-label="Effacer la sélection"
-                className="cursor-pointer text-text-dark/60 hover:text-text-dark transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-            <span className="flex-1" />
-            {canExportPdf && (
-              <Button
-                variant="outline"
-                className="rounded-lg px-3.5"
-                onClick={() => setExportOpen(true)}
-              >
-                <Printer size={16} />
-                Exporter
-              </Button>
-            )}
-          </div>
-
           <div className="flex-1 min-h-0 overflow-hidden">
             <Calendar
               events={events}
@@ -402,6 +294,18 @@ function Dashboard() {
               initialView={initialView}
               planningCycle={planningCycle}
               classeBarre="pb-4"
+              filtresBarre={
+                canExportPdf && (
+                  <Button
+                    variant="outline"
+                    className="rounded-lg px-3.5"
+                    onClick={() => setExportOpen(true)}
+                  >
+                    <Printer size={16} />
+                    Exporter
+                  </Button>
+                )
+              }
               onViewChange={(view) =>
                 localStorage.setItem(VIEW_STORAGE_KEY, view)
               }
