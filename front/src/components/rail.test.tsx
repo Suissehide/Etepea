@@ -413,7 +413,7 @@ describe('section Reglages', () => {
     ).toHaveTextContent('ThématiquesAteliers et soignants habilités')
     // Ni repere au-dessus du contenu, ni actions rapides dans les Reglages.
     expect(screen.queryByText('Réglages › Organisation')).toBeNull()
-    expect(within(panneau()).queryByText('Nouveau RDV')).toBeNull()
+    expect(within(panneau()).queryByText('Nouveau rendez-vous')).toBeNull()
   })
 
   it('ouvre au survol un menu des pages, rangees par famille', async () => {

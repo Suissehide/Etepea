@@ -46,24 +46,21 @@ function ActionsRapides() {
   // Sur une fiche patient, le rendez-vous part pour ce patient.
   const { patientID } = useParams({ strict: false })
   return (
-    <div className="flex gap-2 empty:hidden">
+    <div className="flex flex-col gap-2 empty:hidden">
       <AddPatientToSlotForm
         patientID={patientID}
         trigger={
-          <Button className="flex-1 min-w-0 px-2 gap-1.5 whitespace-nowrap">
+          <Button className="w-full gap-1.5">
             <CalendarPlus aria-hidden="true" className="w-4 h-4" />
-            Nouveau RDV
+            Nouveau rendez-vous
           </Button>
         }
       />
       <AddPatientForm
         trigger={
-          <Button
-            variant="outline"
-            className="flex-1 min-w-0 px-2 gap-1.5 whitespace-nowrap bg-white"
-          >
+          <Button variant="outline" className="w-full gap-1.5 bg-white">
             <UserPlus aria-hidden="true" className="w-4 h-4" />
-            Patient
+            Ajouter un patient
           </Button>
         }
       />
@@ -232,11 +229,14 @@ export function Panneau({
         <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
       )}
 
-      <div className="flex flex-col flex-1 min-h-0 -mx-1 overflow-y-auto">
+      {/* Chaque contenu fait défiler sa propre liste ; le sommaire défile en entier. */}
+      <div className="flex flex-col flex-1 min-h-0 -mx-1">
         {contenus.length > 0
           ? contenus
           : sectionActive?.groupe && (
-              <Sommaire section={sectionActive} params={params} />
+              <div className="flex-1 min-h-0 overflow-y-auto">
+                <Sommaire section={sectionActive} params={params} />
+              </div>
             )}
       </div>
 

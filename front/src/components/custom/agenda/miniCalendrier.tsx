@@ -30,7 +30,7 @@ export default function MiniCalendrier({
   const today = dayjs.utc().startOf('day')
 
   return (
-    <div className="rounded-xl border border-border bg-white px-3 py-3">
+    <div className="shrink-0 rounded-xl border border-border bg-white px-3 py-3">
       <div className="flex items-center justify-between pb-2 pl-1">
         <p className="text-sm font-semibold text-foreground capitalize">
           {mois.format('MMMM YYYY')}

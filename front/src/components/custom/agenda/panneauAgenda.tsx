@@ -66,12 +66,12 @@ export default function PanneauAgenda({
   )
 
   return (
-    <div className="flex flex-col gap-3 px-1">
+    <div className="flex flex-col flex-1 min-h-0 gap-3 px-1">
       <MiniCalendrier
         value={jour}
         onChange={(j) => setJour(j.format('YYYY-MM-DD'))}
       />
-      <div className="flex flex-col -mx-1">
+      <div className="flex flex-col flex-1 min-h-0 -mx-1">
         <SidebarDashboardFilter
           compteurs={page === 'agenda' ? compteurs : undefined}
         />
