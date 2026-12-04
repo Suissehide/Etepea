@@ -9,6 +9,9 @@ import type { Soignant } from '../../../types/soignant.ts'
 import Calendar from '../Calendar/calendar.tsx'
 import { evenementsDuDashboard } from '../Calendar/evenementsDuDashboard.ts'
 
+// ponytail: largeur de l'axe des heures de FullCalendar, sans option pour le masquer ; à revoir si sa police change.
+const AXE_HEURES = 46
+
 type Colonne = { soignant: Soignant | null; rows: DaySlotRow[] }
 
 const lignes = (rows: DaySlotRow[]) =>
@@ -84,29 +87,35 @@ export default function VueParSoignant({
             <div
               key={soignant?.id ?? 'sans-soignant'}
               className={
-                index === 0 ? 'w-64 shrink-0' : 'w-48 shrink-0 border-l'
+                index === 0
+                  ? 'w-64 shrink-0'
+                  : 'w-48 shrink-0 overflow-hidden border-l border-border'
               }
             >
-              <Calendar
-                key={date}
-                events={evenements}
-                initialView="timeGridDay"
-                initialDate={date}
-                date={date}
-                saveDates={false}
-                effectifSeul
-                patients
-                overlap={false}
-                showSecondaryTags={false}
-                colonne={{
-                  heures: index === 0,
-                  entete: (
-                    <Entete soignant={soignant} soignantIDs={soignantIDs} />
-                  ),
-                }}
-                handleOpenEvent={ouvrir}
-                handleClickEvent={reserver}
-              />
+              {/* Les colonnes suivantes cachent leur axe des heures, déjà affiché à gauche. */}
+              <div
+                style={index === 0 ? undefined : { marginLeft: -AXE_HEURES }}
+              >
+                <Calendar
+                  key={date}
+                  events={evenements}
+                  initialView="timeGridDay"
+                  initialDate={date}
+                  date={date}
+                  saveDates={false}
+                  effectifSeul
+                  patients
+                  overlap={false}
+                  showSecondaryTags={false}
+                  colonne={{
+                    entete: (
+                      <Entete soignant={soignant} soignantIDs={soignantIDs} />
+                    ),
+                  }}
+                  handleOpenEvent={ouvrir}
+                  handleClickEvent={reserver}
+                />
+              </div>
             </div>
           )
         })}

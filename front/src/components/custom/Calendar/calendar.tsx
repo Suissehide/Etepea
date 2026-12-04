@@ -198,7 +198,7 @@ interface CalendarProps {
   /** Faux : la période affichée n'écrase pas celle mémorisée du planning. */
   saveDates?: boolean
   /** Une colonne de l'Agenda « Par soignant » : sans barre, l'en-tête donné, à sa hauteur. */
-  colonne?: { entete: React.ReactNode; heures: boolean }
+  colonne?: { entete: React.ReactNode }
 }
 
 function Calendar({
@@ -737,13 +737,6 @@ const reglagesColonne = (colonne: CalendarProps['colonne']) =>
         nowIndicator: false,
         height: 'auto',
         dayHeaderContent: () => colonne.entete,
-        ...(colonne.heures
-          ? {}
-          : {
-              slotHeaderClass: 'hidden',
-              slotHeaderDividerClass: 'hidden',
-              weekNumberHeaderClass: 'hidden',
-            }),
         dayLaneClass: '[&>*]:pointer-events-none',
       }
     : { nowIndicator: true, height: '100%' }
