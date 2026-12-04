@@ -1,11 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router'
-import {
-  ArrowRight,
-  CalendarPlus,
-  Clock,
-  PanelLeftClose,
-  UserPlus,
-} from 'lucide-react'
+import { ArrowRight, CalendarPlus, Clock, UserPlus } from 'lucide-react'
 import { Fragment, type JSX, type ReactNode } from 'react'
 
 import { famillesDe, type Section } from '../navigation/navigation.ts'
@@ -168,15 +162,13 @@ export function Panneau({
   actionsDeLaPage,
   ouvert,
   replie,
-  onReplier,
 }: {
   components: string[]
   actionsDeLaPage?: ReactNode[]
   // Sous `md`, le panneau est un tiroir.
   ouvert: boolean
-  // A partir de `md`, le panneau replie laisse la place a son bouton dans le layout.
+  // A partir de `md`, le panneau se replie a largeur nulle ; la poignee est dans le layout.
   replie: boolean
-  onReplier: () => void
 }) {
   const {
     courant,
@@ -202,27 +194,16 @@ export function Panneau({
       aria-label="Panneau"
       className={`z-40 fixed inset-y-0 left-0 md:static shrink-0 overflow-hidden bg-surface-douce border-r border-border text-sm text-text-dark transition-[transform,width] duration-300 ease-out motion-reduce:transition-none md:translate-x-0 ${
         ouvert ? 'translate-x-0' : '-translate-x-full'
-      } ${replie ? 'md:w-0 md:border-r-0' : 'md:w-[272px]'}`}
+      } ${replie ? 'md:w-0 md:border-r-0' : 'md:w-panneau'}`}
     >
       {/* Largeur fixe : le contenu glisse sans se recomposer pendant le repli. */}
-      <div className="h-full w-[min(18rem,85vw)] md:w-[272px] flex flex-col gap-3 px-3 py-4">
-        <div className="flex items-start gap-1 pl-1">
-          <div className="flex-1 min-w-0">
-            {/* Pas un titre : la page porte le sien, souvent le meme mot. */}
-            <p className="text-lg font-bold text-foreground leading-tight">
-              {titre}
-            </p>
-            <p className="text-xs text-text-light truncate">{sousTitre}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onReplier}
-            aria-label="Replier le panneau"
-            title="Replier le panneau"
-            className="hidden md:flex cursor-pointer w-8 h-8 shrink-0 rounded-lg items-center justify-center text-text-light hover:bg-muted hover:text-text-dark"
-          >
-            <PanelLeftClose className="w-4 h-4" />
-          </button>
+      <div className="h-full w-[min(18rem,85vw)] md:w-panneau flex flex-col gap-3 px-3 py-4">
+        <div className="min-w-0 pl-1">
+          {/* Pas un titre : la page porte le sien, souvent le meme mot. */}
+          <p className="text-lg font-bold text-foreground leading-tight">
+            {titre}
+          </p>
+          <p className="text-xs text-text-light truncate">{sousTitre}</p>
         </div>
 
         {courant?.scale === 'service' &&

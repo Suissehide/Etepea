@@ -1,5 +1,5 @@
 import { useRouterState } from '@tanstack/react-router'
-import { Menu, PanelLeftOpen } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Menu } from 'lucide-react'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 
@@ -125,7 +125,7 @@ function DashboardLayout({
     <div className="h-dvh flex flex-col overflow-hidden bg-white text-foreground">
       {bandeau && <BandeauEchelle bandeau={bandeau} />}
       <TeteMobile ouvrirPanneau={() => setTiroirOuvert(true)} />
-      <div className="flex flex-1 min-h-0">
+      <div className="relative flex flex-1 min-h-0">
         <Rail />
         {tiroirOuvert && (
           <button
@@ -140,24 +140,27 @@ function DashboardLayout({
           actionsDeLaPage={quickActions}
           ouvert={(ecranLarge && !replie) || tiroirOuvert}
           replie={replie}
-          onReplier={() => replier(true)}
         />
-        <main
-          className={`relative flex-1 min-w-0 flex flex-col overflow-hidden px-3 py-3 md:py-5 md:pr-6 transition-[padding] duration-300 ease-out motion-reduce:transition-none ${
-            replie ? 'md:pl-14' : 'md:pl-6'
+        {/* Hors du panneau et de `main` : leur overflow-hidden couperait la moitie qui deborde. */}
+        <button
+          type="button"
+          onClick={() => replier(!replie)}
+          aria-label={replie ? 'Déplier le panneau' : 'Replier le panneau'}
+          aria-expanded={!replie}
+          title={replie ? 'Déplier le panneau' : 'Replier le panneau'}
+          className={`hidden md:flex absolute top-[25px] z-20 -translate-x-1/2 w-[26px] h-[26px] rounded-full items-center justify-center bg-white border border-border shadow-sm text-text-light hover:text-text-dark hover:bg-muted cursor-pointer transition-[left] duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            replie
+              ? 'left-rail'
+              : 'left-[calc(var(--spacing-rail)_+_var(--spacing-panneau))]'
           }`}
         >
-          {replie && (
-            <button
-              type="button"
-              onClick={() => replier(false)}
-              aria-label="Déplier le panneau"
-              title="Déplier le panneau"
-              className="hidden md:flex absolute left-3 top-5 z-10 cursor-pointer w-8 h-8 rounded-lg items-center justify-center text-text-light hover:bg-muted hover:text-text-dark"
-            >
-              <PanelLeftOpen className="w-4 h-4" />
-            </button>
+          {replie ? (
+            <ChevronRight className="w-3.5 h-3.5" />
+          ) : (
+            <ChevronLeft className="w-3.5 h-3.5" />
           )}
+        </button>
+        <main className="relative flex-1 min-w-0 flex flex-col overflow-hidden px-3 py-3 md:py-5 md:pl-6 md:pr-6">
           <div className="flex-1 min-h-0 flex flex-col overflow-auto">
             {children}
           </div>

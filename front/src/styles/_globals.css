@@ -11,6 +11,10 @@
 @plugin "tailwindcss-animate";
 
 @theme {
+  /* Largeurs du rail et du panneau, reprises par la poignée de repli. */
+  --spacing-rail: 76px;
+  --spacing-panneau: 272px;
+
   --color-primary-light: var(--primary-light);
   --color-primary: var(--primary);
   --color-primary-dark: var(--primary-dark);
