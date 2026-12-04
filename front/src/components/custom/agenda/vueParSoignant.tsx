@@ -1,0 +1,171 @@
+import dayjs from 'dayjs'
+import { Lock, Users } from 'lucide-react'
+
+import { styleSoignant } from '../../../libs/color.ts'
+import { cn, type DaySlotRow } from '../../../libs/utils.ts'
+import type { Soignant } from '../../../types/soignant.ts'
+import { formatRange } from './slotRange.tsx'
+
+const HEURE_PX = 64
+
+const minutes = (date: string) => {
+  const d = dayjs.utc(date)
+  return d.hour() * 60 + d.minute()
+}
+
+// Créneaux qui se chevauchent : côte à côte, chacun sur la première voie libre.
+// ponytail: le nombre de voies vaut pour toute la colonne, pas par groupe de chevauchement.
+export const voies = (rows: DaySlotRow[]) => {
+  const fins: number[] = []
+  const voieDe = new Map<string, number>()
+  for (const row of rows) {
+    const debut = minutes(row.startDate)
+    const libre = fins.findIndex((fin) => fin <= debut)
+    const voie = libre === -1 ? fins.length : libre
+    fins[voie] = minutes(row.endDate)
+    voieDe.set(row.id, voie)
+  }
+  return { voieDe, total: Math.max(fins.length, 1) }
+}
+
+const remplissage = (row: DaySlotRow) =>
+  row.isIndividual
+    ? `${row.patients.length} RDV`
+    : `${row.patients.length}/${row.capacity}`
+
+type Colonne = { soignant: Soignant | null; rows: DaySlotRow[] }
+
+// La journée en colonnes, une par soignant affiché, comme un planning de ressources.
+export default function VueParSoignant({
+  colonnes,
+  soignantIDs,
+  onOuvrir,
+  onReserver,
+  estCible,
+}: {
+  colonnes: Colonne[]
+  soignantIDs: string[]
+  // Le rendez-vous s'il y en a un, sinon une réservation si le créneau en prend encore.
+  onOuvrir: (row: DaySlotRow) => void
+  onReserver: (row: DaySlotRow) => void
+  estCible: (row: DaySlotRow) => boolean
+}) {
+  const rows = colonnes.flatMap((c) => c.rows)
+  const debut = Math.min(
+    8,
+    ...rows.map((r) => Math.floor(minutes(r.startDate) / 60)),
+  )
+  const fin = Math.max(
+    18,
+    ...rows.map((r) => Math.ceil(minutes(r.endDate) / 60)),
+  )
+  const heures = Array.from({ length: fin - debut }, (_, i) => debut + i)
+  const hauteur = (fin - debut) * HEURE_PX
+
+  return (
+    <div className="flex-1 min-h-0 overflow-auto rounded-lg border border-border">
+      <div
+        className="grid min-w-fit"
+        style={{
+          gridTemplateColumns: `3.5rem repeat(${colonnes.length}, minmax(10rem, 1fr))`,
+        }}
+      >
+        <div className="sticky top-0 z-10 border-b border-border bg-white" />
+        {colonnes.map(({ soignant }) => (
+          <div
+            key={soignant?.id ?? 'sans-soignant'}
+            className="sticky top-0 z-10 flex items-center justify-center gap-2 border-b border-l border-border bg-white px-2 py-2.5 text-sm font-semibold text-text-dark"
+          >
+            <span
+              aria-hidden="true"
+              className="w-2 h-2 shrink-0 rounded-full bg-text-light"
+              style={{
+                backgroundColor: soignant
+                  ? styleSoignant(soignant.id, soignantIDs)?.borderColor
+                  : undefined,
+              }}
+            />
+            <span className="truncate">
+              {soignant?.name ?? 'Sans soignant'}
+            </span>
+          </div>
+        ))}
+
+        <div className="relative" style={{ height: hauteur }}>
+          {heures.map((h, i) => (
+            <span
+              key={h}
+              className="absolute right-2 -translate-y-1/2 text-xs text-text-light first:translate-y-0"
+              style={{ top: i * HEURE_PX }}
+            >
+              {h}h
+            </span>
+          ))}
+        </div>
+        {colonnes.map(({ soignant, rows: colonne }) => {
+          const { voieDe, total } = voies(colonne)
+          const style = soignant
+            ? styleSoignant(soignant.id, soignantIDs)
+            : undefined
+          return (
+            <div
+              key={soignant?.id ?? 'sans-soignant'}
+              className="relative border-l border-border"
+              style={{
+                height: hauteur,
+                backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${HEURE_PX}px)`,
+              }}
+            >
+              {colonne.map((row) => {
+                const haut =
+                  ((minutes(row.startDate) - debut * 60) / 60) * HEURE_PX
+                const duree =
+                  ((minutes(row.endDate) - minutes(row.startDate)) / 60) *
+                  HEURE_PX
+                const voie = voieDe.get(row.id) ?? 0
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() =>
+                      row.appointmentId
+                        ? onOuvrir(row)
+                        : row.canBook && onReserver(row)
+                    }
+                    title={`${formatRange(row)} · ${row.thematic}`}
+                    className={cn(
+                      'absolute flex flex-col items-start overflow-hidden rounded-lg border bg-muted px-2 py-1 text-left text-xs cursor-pointer hover:brightness-95',
+                      estCible(row) && 'ring-2 ring-primary',
+                    )}
+                    style={{
+                      ...style,
+                      top: haut + 2,
+                      height: Math.max(duree - 4, 20),
+                      left: `calc(${(voie / total) * 100}% + 4px)`,
+                      width: `calc(${100 / total}% - 8px)`,
+                    }}
+                  >
+                    <span className="flex w-full items-center gap-1 font-semibold text-sm leading-tight">
+                      <span className="truncate">{row.thematic}</span>
+                      {row.closed === 'locked' && (
+                        <Lock
+                          aria-label="Verrouillé"
+                          className="w-3 h-3 shrink-0"
+                        />
+                      )}
+                    </span>
+                    <span className="opacity-80">{formatRange(row)}</span>
+                    <span className="flex items-center gap-1 opacity-80">
+                      <Users aria-hidden="true" className="w-3 h-3" />
+                      {remplissage(row)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

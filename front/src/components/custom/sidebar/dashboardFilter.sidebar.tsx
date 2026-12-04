@@ -21,7 +21,11 @@ const modeLabels: Record<DashboardFilterMode, string> = {
   location: 'Salles',
 }
 
-function SidebarDashboardFilter() {
+function SidebarDashboardFilter({
+  compteurs,
+}: {
+  compteurs?: Map<string, number>
+}) {
   const mode = useDashboardFilterStore((state) => state.mode)
   const setMode = useDashboardFilterStore((state) => state.setMode)
   const [isOpen, setIsOpen] = useState(false)
@@ -70,7 +74,7 @@ function SidebarDashboardFilter() {
     return <LocationFilterSection title={title} />
   }
 
-  return <SoignantFilterSection title={title} />
+  return <SoignantFilterSection title={title} compteurs={compteurs} />
 }
 
 export default SidebarDashboardFilter

@@ -1,9 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import dayjs, { type Dayjs } from 'dayjs'
 import { Printer } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { getDayAppointmentColumns } from '@/columns/dayAppointment.column.tsx'
+import VueParSoignant from '@/components/custom/agenda/vueParSoignant.tsx'
 import {
   BarreCalendrier,
   type ControleurBarre,
@@ -43,6 +44,7 @@ import {
 } from '@/queries/useSlot.ts'
 import { useSoignantQueries } from '@/queries/useSoignant.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
+import { useAgendaStore, type VueAgenda } from '@/store/useAgendaStore.ts'
 import { useDashboardFilterStore } from '@/store/useDashboardFilterStore.ts'
 import { useSoignantStore } from '@/store/useSoignantStore.ts'
 import type { Slot } from '@/types/slot.ts'
@@ -63,8 +65,6 @@ export const Route = createFileRoute(
   }),
   component: Agenda,
 })
-
-const SELECTED_DAY_STORAGE_KEY = 'agenda/selected-day'
 
 // Popup « Nouveau rendez-vous » du Planning : sur l'intervalle libre choisi, le
 // premier intervalle libre d'un créneau individuel, ou le créneau collectif entier.
@@ -127,30 +127,40 @@ const useDefilerVersCible = (cibleAffichee: string | null | undefined) => {
   }, [cibleAffichee])
 }
 
+const VUES = [
+  { type: 'liste', libelle: 'Liste' },
+  { type: 'soignant', libelle: 'Par soignant' },
+  { type: 'semaine', libelle: 'Semaine' },
+]
+
+// « Semaine » mène au Dashboard, la vue semaine du service.
+const useChangerDeVue = () => {
+  const setVue = useAgendaStore((state) => state.setVue)
+  const navigate = useNavigate()
+  const params = Route.useParams()
+  return (type: string) =>
+    type === 'semaine'
+      ? navigate({ to: '/e/$establishmentId/s/$serviceId/dashboard', params })
+      : setVue(type as VueAgenda)
+}
+
 function Agenda() {
   const { date, rdv } = Route.useSearch()
-  const [selectedDay, setSelectedDay] = useState(() => {
-    const fromSearch = date ? dayjs.utc(date) : null
-    if (fromSearch?.isValid()) {
-      return fromSearch.startOf('day')
-    }
-    const stored = localStorage.getItem(SELECTED_DAY_STORAGE_KEY)
-    const parsed = stored ? dayjs.utc(stored) : null
-
-    return parsed?.isValid()
-      ? parsed.startOf('day')
-      : dayjs.utc().startOf('day')
-  })
+  const jour = useAgendaStore((state) => state.jour)
+  const setJour = useAgendaStore((state) => state.setJour)
+  const vue = useAgendaStore((state) => state.vue)
+  const changerDeVue = useChangerDeVue()
+  const selectedDay = useMemo(() => dayjs.utc(jour).startOf('day'), [jour])
   const [openedRow, setOpenedRow] = useState<DaySlotRow | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DaySlotRow | null>(null)
   const [addPatientTargetId, setAddPatientTargetId] = useState<string | null>(
     null,
   )
 
-  const handleDayChange = useCallback((day: Dayjs) => {
-    setSelectedDay(day)
-    localStorage.setItem(SELECTED_DAY_STORAGE_KEY, day.format('YYYY-MM-DD'))
-  }, [])
+  const handleDayChange = useCallback(
+    (day: Dayjs) => setJour(day.format('YYYY-MM-DD')),
+    [setJour],
+  )
 
   // Une notification peut changer `date` sur un agenda deja monte : on suit le nouveau parametre.
   useEffect(() => {
@@ -173,8 +183,9 @@ function Agenda() {
     prev: () => handleDayChange(selectedDay.subtract(1, 'week')),
     next: () => handleDayChange(selectedDay.add(1, 'week')),
     today: () => handleDayChange(today),
+    changeView: changerDeVue,
     view: {
-      type: 'timeGridDay',
+      type: vue,
       title: `${libelleSemaineDu(selectedDay, planningCycle)} · ${plageSemaine(selectedDay)}`,
     },
     getButtonState: () => ({
@@ -301,15 +312,16 @@ function Agenda() {
   )
 
   return (
-    <DashboardLayout components={['dashboardFilter']}>
+    <DashboardLayout components={['agenda']}>
       <div className="flex-1 min-h-0 bg-background p-6 rounded-lg flex flex-col w-full gap-4">
         <BarreCalendrier
           controller={controleur}
           onChoisirDate={setAnchorEl}
           className="px-0 pb-0 flex-wrap"
+          vues={VUES}
           filtres={
             <>
-              <OptionsAffichage options={['verrouilles', 'internes']} />
+              <OptionsAffichage options={['internes']} />
               <ExportButton
                 initialDate={selectedDay.format('YYYY-MM-DD')}
                 selectedSoignantIDs={selectedSoignantIDs}
@@ -338,45 +350,16 @@ function Agenda() {
           {selectedDay.format('dddd D MMMM')}
         </h2>
 
-        {isPending || groups.length === 0 ? (
-          <ReactTable<DaySlotRow>
-            data={[]}
-            columns={columns}
-            filterId="day-appointment"
-            isLoading={isPending}
-            fixedLayout
-            emptyState="Aucun créneau ce jour-là"
-          />
-        ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-6">
-            {groups.map(({ soignant, rows: soignantRows }) => (
-              <section
-                key={soignant?.id ?? 'sans-soignant'}
-                className="shrink-0 flex flex-col gap-2"
-              >
-                <h2>
-                  {soignant ? (
-                    <Etiquette style={styleSoignant(soignant.id, soignantIDs)}>
-                      {soignant.name}
-                    </Etiquette>
-                  ) : (
-                    <Etiquette ton="neutre">Sans soignant</Etiquette>
-                  )}
-                </h2>
-                <ReactTable<DaySlotRow>
-                  data={soignantRows}
-                  columns={columns}
-                  getSubRows={(row) => row.subRows}
-                  filterId="day-appointment"
-                  onRowClick={(row) => row.appointmentId && setOpenedRow(row)}
-                  isRowHighlighted={estCible}
-                  autoRowHeight
-                  fixedLayout
-                />
-              </section>
-            ))}
-          </div>
-        )}
+        <Journee
+          isPending={isPending}
+          vue={vue}
+          groups={groups}
+          columns={columns}
+          soignantIDs={soignantIDs}
+          estCible={estCible}
+          onOuvrir={setOpenedRow}
+          onReserver={(row) => setAddPatientTargetId(row.id)}
+        />
 
         <AppointmentSheet
           open={!!openedRow?.appointmentId}
@@ -495,5 +478,80 @@ function ExportButton({
         />
       )}
     </>
+  )
+}
+
+// La journée : « Liste » (un tableau par soignant) ou « Par soignant » (en colonnes).
+function Journee({
+  isPending,
+  vue,
+  groups,
+  columns,
+  soignantIDs,
+  estCible,
+  onOuvrir,
+  onReserver,
+}: {
+  isPending: boolean
+  vue: VueAgenda
+  groups: ReturnType<typeof groupDaySlotRowsBySoignant>
+  columns: ReturnType<typeof getDayAppointmentColumns>
+  soignantIDs: string[]
+  estCible: (row: DaySlotRow) => boolean
+  onOuvrir: (row: DaySlotRow) => void
+  onReserver: (row: DaySlotRow) => void
+}) {
+  if (isPending || groups.length === 0) {
+    return (
+      <ReactTable<DaySlotRow>
+        data={[]}
+        columns={columns}
+        filterId="day-appointment"
+        isLoading={isPending}
+        fixedLayout
+        emptyState="Aucun créneau ce jour-là"
+      />
+    )
+  }
+  if (vue === 'soignant') {
+    return (
+      <VueParSoignant
+        colonnes={groups}
+        soignantIDs={soignantIDs}
+        estCible={estCible}
+        onOuvrir={onOuvrir}
+        onReserver={onReserver}
+      />
+    )
+  }
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-6">
+      {groups.map(({ soignant, rows: soignantRows }) => (
+        <section
+          key={soignant?.id ?? 'sans-soignant'}
+          className="shrink-0 flex flex-col gap-2"
+        >
+          <h2>
+            {soignant ? (
+              <Etiquette style={styleSoignant(soignant.id, soignantIDs)}>
+                {soignant.name}
+              </Etiquette>
+            ) : (
+              <Etiquette ton="neutre">Sans soignant</Etiquette>
+            )}
+          </h2>
+          <ReactTable<DaySlotRow>
+            data={soignantRows}
+            columns={columns}
+            getSubRows={(row) => row.subRows}
+            filterId="day-appointment"
+            onRowClick={(row) => row.appointmentId && onOuvrir(row)}
+            isRowHighlighted={estCible}
+            autoRowHeight
+            fixedLayout
+          />
+        </section>
+      ))}
+    </div>
   )
 }

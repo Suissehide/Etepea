@@ -4,6 +4,7 @@ import { Fragment, type JSX, type ReactNode } from 'react'
 
 import { famillesDe, type Section } from '../navigation/navigation.ts'
 import { usePilotagePeriodeStore } from '../store/usePilotagePeriodeStore.ts'
+import PanneauAgenda from './custom/agenda/panneauAgenda.tsx'
 import { EncartInfosDuService } from './custom/infosDuService.tsx'
 import { PeriodPicker } from './custom/periodPicker.tsx'
 import AddPatientForm from './custom/popup/addPatientForm.tsx'
@@ -16,6 +17,7 @@ import { cle, useNavigation } from './rail.tsx'
 import { Button } from './ui/button.tsx'
 
 const CONTENUS: Record<string, () => JSX.Element> = {
+  agenda: () => <PanneauAgenda />,
   dashboardFilter: () => <SidebarDashboardFilter />,
   pathway: () => <SidebarPathway />,
   diagnostic: () => <SidebarDiagnostic />,

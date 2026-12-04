@@ -13,9 +13,14 @@ const couleur = (soignant: { color?: string }) =>
 interface SoignantFilterSectionProps {
   /** Titre de la section : texte simple ou sélecteur de mode. */
   title: ReactNode
+  /** Agenda : nombre de créneaux du jour par soignant, et un lien « Tous ». */
+  compteurs?: Map<string, number>
 }
 
-function SoignantFilterSection({ title }: SoignantFilterSectionProps) {
+function SoignantFilterSection({
+  title,
+  compteurs,
+}: SoignantFilterSectionProps) {
   useSoignantQueries()
 
   const tous = useSoignantStore((state) => state.soignants)
@@ -31,6 +36,7 @@ function SoignantFilterSection({ title }: SoignantFilterSectionProps) {
   const selectedSoignantIDs = useSoignantStore(
     (state) => state.selectedSoignantIDs,
   ).filter((id) => soignants.some((s) => s.id === id))
+  const tousCoches = selectedSoignantIDs.length === soignants.length
 
   return (
     <>
@@ -38,6 +44,7 @@ function SoignantFilterSection({ title }: SoignantFilterSectionProps) {
         <div className="flex items-center gap-2 min-w-0">
           {title}
           {soignants.length > 0 &&
+            !compteurs &&
             (selectedSoignantIDs.length > 0 ? (
               <button
                 type="button"
@@ -58,6 +65,19 @@ function SoignantFilterSection({ title }: SoignantFilterSectionProps) {
               </button>
             ))}
         </div>
+        {compteurs && soignants.length > 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              tousCoches
+                ? unselectSoignant()
+                : selectAllSoignants(soignants.map((s) => s.id))
+            }
+            className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+          >
+            {tousCoches ? 'Aucun' : 'Tous'}
+          </button>
+        )}
       </div>
       <ul className="mx-2 px-2 py-2 flex-1 flex flex-col min-h-0 overflow-y-auto rounded-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {soignants.map((soignant) => {
@@ -93,6 +113,11 @@ function SoignantFilterSection({ title }: SoignantFilterSectionProps) {
                   >
                     {soignant.name}
                   </span>
+                  {compteurs && (
+                    <span className="ml-auto text-xs text-text-light tabular-nums">
+                      {compteurs.get(soignant.id) ?? 0}
+                    </span>
+                  )}
                 </span>
               </button>
             </li>
