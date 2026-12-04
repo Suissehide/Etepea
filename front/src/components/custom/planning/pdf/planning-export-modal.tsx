@@ -55,7 +55,6 @@ const MIN_WEEK_COUNT = 1
 const DEFAULT_WEEK_COUNT = 4
 /** Au-delà, la génération du PDF se fait sentir : on prévient. */
 const SLOW_EXPORT_WEEKS = 12
-const NO_SOIGNANT_COLOR = '#94a3b8'
 const WEEKDAYS = [
   ['lun', 'L'],
   ['mar', 'M'],
@@ -238,12 +237,8 @@ export default function PlanningExportModal({
     () => [
       ...[...(soignants ?? [])]
         .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-        .map(({ id, name, color }) => ({
-          id,
-          name,
-          color: color ?? NO_SOIGNANT_COLOR,
-        })),
-      { id: NO_SOIGNANT_KEY, name: 'Sans soignant', color: NO_SOIGNANT_COLOR },
+        .map(({ id, name }) => ({ id, name })),
+      { id: NO_SOIGNANT_KEY, name: 'Sans soignant' },
     ],
     [soignants],
   )
