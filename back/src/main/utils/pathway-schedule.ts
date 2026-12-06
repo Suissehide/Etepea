@@ -67,11 +67,15 @@ export function findSourceSlotTemplate<T extends EtapeLike>(
   etapes: T[],
   weekMapping: Map<number, number>,
 ): T | undefined {
-  const memeJour = etapes.filter(
+  // Le décalage stocké intègre les semaines interdites ; le brut ne sert que si elles ont changé depuis.
+  const effectif = etapes.filter(
     (e) =>
-      e.offsetDays === placed.offsetDays ||
       computeEffectiveOffset(e.offsetDays, weekMapping) === placed.offsetDays,
   )
+  const memeJour =
+    effectif.length > 0
+      ? effectif
+      : etapes.filter((e) => e.offsetDays === placed.offsetDays)
   if (memeJour.length <= 1) {
     return memeJour[0]
   }

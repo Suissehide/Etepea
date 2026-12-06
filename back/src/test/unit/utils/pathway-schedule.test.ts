@@ -55,6 +55,23 @@ describe('findSourceSlotTemplate', () => {
       )?.id,
     ).toBe('semaine2')
   })
+
+  it("ne confond pas l'étape décalée avec celle dont le décalage brut tombe le même jour", () => {
+    const semaine1Interdite = new Map([
+      [0, 0],
+      [1, 2],
+      [2, 3],
+    ])
+    // Semaine 1 interdite : l'étape du jour 8 tombe au jour 15, comme le brut de l'étape du jour 15.
+    const place = etape('', 15, '09:45')
+    expect(
+      findSourceSlotTemplate(
+        place,
+        [etape('jour8', 8, '09:45'), etape('jour15', 15, '09:45')],
+        semaine1Interdite,
+      )?.id,
+    ).toBe('jour8')
+  })
 })
 
 describe('matchSlotsToEtapes', () => {
