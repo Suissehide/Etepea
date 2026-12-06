@@ -147,6 +147,21 @@ export const resolveTenantFromUser = (
   }
 }
 
+// « Voir en tant que » : l'en-tête porte un rôle du service, dont les permissions bornent
+// celles du compte ; on ne fait que retirer des droits, jamais en ajouter.
+export const VOIR_EN_TANT_QUE = 'x-voir-en-tant-que'
+
+export const restreindreAuRole = (
+  tenant: Tenant,
+  rolePermissions: readonly string[],
+): Tenant => ({
+  ...tenant,
+  establishmentRole: 'MEMBER',
+  servicePermissions:
+    tenant.servicePermissions?.filter((p) => rolePermissions.includes(p)) ??
+    null,
+})
+
 const paramsOf = (request: FastifyRequest): TenantParams =>
   request.params as TenantParams
 
@@ -312,8 +327,12 @@ const resolvePlannedAccess = (
 
 const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
   (fastify: FastifyInstance) => {
-    const { tenantContext, accessGrantRepository, patientAccessLogDomain } =
-      fastify.iocContainer
+    const {
+      tenantContext,
+      accessGrantRepository,
+      patientAccessLogDomain,
+      serviceRoleRepository,
+    } = fastify.iocContainer
 
     // Résoudre le tenant lit aussi les octrois vivants de
     // l'utilisateur (`liveGrantsForUser` — un
@@ -359,6 +378,20 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
               grants,
               new Date(),
             )
+            const roleId = request.headers[VOIR_EN_TANT_QUE]
+            if (typeof roleId !== 'string') {
+              return tenant
+            }
+            if (tenant.serviceId === null) {
+              throw Boom.notFound()
+            }
+            // Le vrai tenant le temps de lire le rôle, remplacé ensuite par le tenant restreint.
+            tenantContext.enter(tenant)
+            return serviceRoleRepository
+              .findByID(roleId)
+              .then((role) => restreindreAuRole(tenant, role.permissions))
+          })
+          .then((tenant) => {
             request.tenant = tenant
             tenantContext.enter(tenant)
             done()

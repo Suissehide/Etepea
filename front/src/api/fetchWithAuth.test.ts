@@ -1,6 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { fetchWithAuth, registerStaleTenantHandler } from './fetchWithAuth.ts'
+import { apiUrl, tenantApiUrl } from '../constants/config.constant.ts'
+import { useAuthStore } from '../store/useAuthStore.ts'
+import {
+  fetchWithAuth,
+  registerStaleTenantHandler,
+  VOIR_EN_TANT_QUE,
+} from './fetchWithAuth.ts'
 
 // Un 404 sur une route de tenant (`/e/...`) PEUT signifier que l'arbre des
 // appartenances du front est perime, mais peut tout aussi bien etre une
@@ -10,6 +16,49 @@ import { fetchWithAuth, registerStaleTenantHandler } from './fetchWithAuth.ts'
 // interroger le rappel : sur un 404 de route de tenant, avec le chemin en
 // echec — et seulement dans ce cas. Un 404 sur `/me` (hors tenant) ou sur
 // une ressource absente d'ailleurs ne doit rien provoquer.
+describe('fetchWithAuth, voir en tant que', () => {
+  const simule = {
+    establishmentId: 'e1',
+    serviceId: 's1',
+    roleId: 'r1',
+    roleName: 'Soignant',
+    permissions: [],
+  }
+  const enTete = async (url: string) => {
+    const fetch = vi.fn().mockResolvedValue({ status: 200, url })
+    vi.stubGlobal('fetch', fetch)
+    await fetchWithAuth(url)
+    const headers = fetch.mock.calls[0]?.[1].headers
+    return headers ? new Headers(headers).get(VOIR_EN_TANT_QUE) : null
+  }
+
+  beforeEach(() => {
+    useAuthStore.getState().setContext({
+      establishmentId: 'e1',
+      serviceId: 's1',
+      establishmentRole: 'ADMIN',
+      servicePermissions: [],
+      soignantId: null,
+    })
+  })
+
+  afterEach(() => {
+    useAuthStore.getState().setVoirEnTantQue(null)
+    vi.unstubAllGlobals()
+  })
+
+  it('porte le rôle simulé vers son seul service', async () => {
+    useAuthStore.getState().setVoirEnTantQue(simule)
+    expect(await enTete(`${tenantApiUrl()}/slot`)).toBe('r1')
+    expect(await enTete(`${apiUrl}/e/e1/s/s2/slot`)).toBeNull()
+    expect(await enTete(`${apiUrl}/me`)).toBeNull()
+  })
+
+  it("n'envoie rien hors simulation", async () => {
+    expect(await enTete(`${tenantApiUrl()}/slot`)).toBeNull()
+  })
+})
+
 describe('fetchWithAuth — 404 de route de tenant', () => {
   beforeEach(() => {
     vi.unstubAllGlobals()

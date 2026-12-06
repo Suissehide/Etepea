@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
+import { useAuthStore } from '../store/useAuthStore.ts'
 import { ctxRole } from '../test/roles.ts'
 import type { TenantContext } from '../types/auth.ts'
 import { can } from './useCan.ts'
@@ -33,5 +34,34 @@ describe('can', () => {
     expect(
       can({ ...base, ...ctxRole('COORDINATEUR') }, 'dashboard:write'),
     ).toBe(true)
+  })
+})
+
+describe('can, voir en tant que', () => {
+  const simule = {
+    establishmentId: 'e1',
+    serviceId: 's1',
+    roleId: 'r1',
+    roleName: 'Lecture',
+    permissions: ['planning:read', 'patient:write'],
+  }
+  afterEach(() => useAuthStore.getState().setVoirEnTantQue(null))
+
+  it('borne aux droits du rôle sans jamais en ajouter', () => {
+    useAuthStore.getState().setVoirEnTantQue(simule)
+    const admin = {
+      ...context(['planning:read', 'planning:write']),
+      establishmentRole: 'ADMIN' as const,
+    }
+    expect(can(admin, 'planning:read')).toBe(true)
+    expect(can(admin, 'planning:write')).toBe(false)
+    expect(can(admin, 'patient:write')).toBe(false)
+    expect(can(admin, 'roles:manage')).toBe(false)
+  })
+
+  it('ne touche pas un autre service', () => {
+    useAuthStore.getState().setVoirEnTantQue(simule)
+    const autre = { ...context(['planning:write']), serviceId: 's2' }
+    expect(can(autre, 'planning:write')).toBe(true)
   })
 })
