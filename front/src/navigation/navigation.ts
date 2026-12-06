@@ -241,7 +241,7 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       permission: 'patient-form:write',
       group: 'Administration',
       rubrique: 'Patients',
-      description: 'Champs des onglets Parcours et Sortie',
+      description: 'Onglets et champs de la fiche',
     },
     {
       label: 'Diagnostics éducatifs',
