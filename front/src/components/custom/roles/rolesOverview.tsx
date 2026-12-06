@@ -20,7 +20,7 @@ export function RolesOverview({
   onOpen: (role: Role) => void
 }) {
   return (
-    <div className="flex flex-col min-h-0 flex-1">
+    <div className="flex flex-col min-h-0 min-w-0 flex-1">
       <div className="px-6 py-4 border-b border-border">
         <h2 className="text-[17px] font-bold text-text-dark">
           Aperçu des rôles
@@ -30,10 +30,10 @@ export function RolesOverview({
         </p>
       </div>
       <div className="relative flex-1 min-h-0 overflow-auto px-6 pb-5">
-        <table className="w-full border-collapse">
+        <table className="w-full min-w-max border-collapse">
           <thead className="sticky top-0 z-10 bg-background">
             <tr>
-              <th className="p-3 text-left align-bottom text-xs font-semibold text-text-light border-b border-border">
+              <th className="sticky left-0 z-20 bg-background p-3 text-left align-bottom text-xs font-semibold text-text-light border-b border-border">
                 Droit
               </th>
               {roles.map((role) => (
@@ -66,7 +66,7 @@ export function RolesOverview({
                     colSpan={roles.length + 1}
                     className="px-3 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]"
                   >
-                    {section.title}
+                    <span className="sticky left-3">{section.title}</span>
                   </td>
                 </tr>
                 {section.cards.map((card) => (
@@ -76,12 +76,12 @@ export function RolesOverview({
                         colSpan={roles.length + 1}
                         className="px-3 pt-2 pb-1 text-[13px] font-bold text-text-dark border-t border-border"
                       >
-                        {card.title}
+                        <span className="sticky left-3">{card.title}</span>
                       </td>
                     </tr>
                     {card.rows.map((row) => (
                       <tr key={row.label} className="border-t border-muted">
-                        <td className="py-1.5 pl-6 pr-3 text-[13px] text-text">
+                        <td className="sticky left-0 bg-background py-1.5 pl-6 pr-3 text-[13px] text-text">
                           {row.label}
                         </td>
                         {roles.map((role) => (
