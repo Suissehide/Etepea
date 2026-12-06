@@ -88,10 +88,10 @@ const runBeforeLoad = (user: User) => {
 }
 
 describe('beforeLoad de l index authentifie', () => {
-  it('envoie vers le tableau de bord du service par defaut quand un couple existe', () => {
+  it('envoie vers l agenda du service par defaut quand un couple existe', () => {
     expect(() => runBeforeLoad(userAvecService)).toThrow(
       redirection({
-        to: '/e/$establishmentId/s/$serviceId/dashboard',
+        to: '/e/$establishmentId/s/$serviceId/agenda',
         params: { establishmentId: 'e1', serviceId: 's1' },
       }),
     )
@@ -130,10 +130,10 @@ describe('beforeLoad de l index authentifie', () => {
   // retrouve son tableau de bord de service, jamais /super-admin — la garde
   // du drapeau ne doit s'appliquer qu'en dernier recours, après le couple
   // service/établissement et l'établissement administré.
-  it('envoie un super-admin qui a par ailleurs un couple etablissement/service vers son tableau de bord, jamais vers /super-admin', () => {
+  it('envoie un super-admin qui a par ailleurs un couple etablissement/service vers son agenda, jamais vers /super-admin', () => {
     expect(() => runBeforeLoad(superAdminAvecService)).toThrow(
       redirection({
-        to: '/e/$establishmentId/s/$serviceId/dashboard',
+        to: '/e/$establishmentId/s/$serviceId/agenda',
         params: { establishmentId: 'e1', serviceId: 's1' },
       }),
     )

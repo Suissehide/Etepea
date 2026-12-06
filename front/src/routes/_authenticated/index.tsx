@@ -10,7 +10,7 @@ export const Route = createFileRoute('/_authenticated/')({
     const tenant = defaultTenantContext(context.authState.user)
     if (tenant && tenant.serviceId !== null) {
       throw redirect({
-        to: '/e/$establishmentId/s/$serviceId/dashboard',
+        to: '/e/$establishmentId/s/$serviceId/agenda',
         params: {
           establishmentId: tenant.establishmentId,
           serviceId: tenant.serviceId,

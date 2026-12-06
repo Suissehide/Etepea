@@ -499,13 +499,13 @@ describe('badge du service', () => {
 })
 
 describe('logo et compte', () => {
-  it('mene au tableau de bord du service courant', async () => {
+  it('mene a l agenda du service courant', async () => {
     await monter('/e/e1/s/s1/dashboard')
 
     await waitFor(() => {
-      expect(screen.getByTitle('Tableau de bord')).toHaveAttribute(
+      expect(screen.getByTitle('Agenda')).toHaveAttribute(
         'href',
-        '/e/e1/s/s1/dashboard',
+        '/e/e1/s/s1/agenda',
       )
     })
   })
@@ -518,7 +518,7 @@ describe('logo et compte', () => {
         'etepea',
       )
     })
-    expect(screen.queryByTitle('Tableau de bord')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Agenda')).not.toBeInTheDocument()
   })
 
   it('porte Mon compte et Deconnecter dans le menu du compte', async () => {
