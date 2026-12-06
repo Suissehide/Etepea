@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import { useGrantableRoles } from '../../../queries/useRoles.ts'
 import { useServiceMemberMutations } from '../../../queries/useServiceMembers.ts'
+import { useSoignantQueries } from '../../../queries/useSoignant.ts'
 import type { ServiceMember } from '../../../types/serviceMember.ts'
 import { Button } from '../../ui/button.tsx'
 import {
@@ -16,11 +17,15 @@ import {
   PopupTrigger,
 } from '../../ui/popup.tsx'
 
-// MDS-17 : le role de CE service, et rien d'autre. Le rattachement a l'etablissement et les
-// affectations aux autres services restent a l'administration (`members:manage`).
+// MDS-17 : le role et le soignant incarne dans CE service. Le rattachement a l'etablissement et
+// les affectations aux autres services restent a l'administration (`members:manage`).
 function EditServiceMemberForm({ member }: { member: ServiceMember }) {
   const [open, setOpen] = useState(false)
-  const { setRole } = useServiceMemberMutations()
+  const { setRole, setSoignant } = useServiceMemberMutations()
+  const { allSoignants } = useSoignantQueries()
+  const soignantOptions = (allSoignants ?? [])
+    .map((s) => ({ value: s.id, label: s.name }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
   const { roles } = useGrantableRoles()
   // Le rôle actuel reste affiché même supprimé ou hors des droits de l'appelant.
   const roleOptions = [
@@ -31,16 +36,28 @@ function EditServiceMemberForm({ member }: { member: ServiceMember }) {
   ]
 
   const form = useAppForm({
-    defaultValues: { roleId: member.role.id },
+    defaultValues: {
+      roleId: member.role.id,
+      soignantId: member.soignantId ?? '',
+    },
     onSubmit: ({ value }) => {
-      setRole.mutate({ affectationId: member.id, roleId: value.roleId })
+      if (value.roleId !== member.role.id) {
+        setRole.mutate({ affectationId: member.id, roleId: value.roleId })
+      }
+      const soignantId = value.soignantId || null
+      if (soignantId !== (member.soignantId ?? null)) {
+        setSoignant.mutate({ affectationId: member.id, soignantId })
+      }
       setOpen(false)
     },
   })
 
   useEffect(() => {
     if (open) {
-      form.reset({ roleId: member.role.id })
+      form.reset({
+        roleId: member.role.id,
+        soignantId: member.soignantId ?? '',
+      })
     }
   }, [open, member, form])
 
@@ -51,7 +68,7 @@ function EditServiceMemberForm({ member }: { member: ServiceMember }) {
           variant="outline"
           size="icon"
           onClick={() => setOpen(true)}
-          title="Changer le rôle dans le service"
+          title="Modifier le membre"
         >
           <Pencil className="w-4 h-4" />
         </Button>
@@ -60,7 +77,7 @@ function EditServiceMemberForm({ member }: { member: ServiceMember }) {
       <PopupContent>
         <PopupHeader>
           <PopupTitle className="font-bold text-xl">
-            Rôle dans le service
+            Membre du service
           </PopupTitle>
         </PopupHeader>
 
@@ -85,6 +102,16 @@ function EditServiceMemberForm({ member }: { member: ServiceMember }) {
                 />
               )}
             </form.AppField>
+
+            <form.AppField name="soignantId">
+              {(field) => (
+                <field.Select
+                  label="Soignant"
+                  options={soignantOptions}
+                  placeholder="Aucun soignant"
+                />
+              )}
+            </form.AppField>
           </form>
         </PopupBody>
 
@@ -96,7 +123,7 @@ function EditServiceMemberForm({ member }: { member: ServiceMember }) {
           <Button
             variant="default"
             onClick={() => form.handleSubmit()}
-            isLoading={setRole.isPending}
+            isLoading={setRole.isPending || setSoignant.isPending}
           >
             <Check className="w-4 h-4" />
             Enregistrer
