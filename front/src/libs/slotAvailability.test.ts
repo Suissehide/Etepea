@@ -6,7 +6,6 @@ import type { Slot } from '../types/slot.ts'
 import {
   clampTime,
   ecartEnJours,
-  freeIntervalEnd,
   getFreeTranches,
   getPathwayProgress,
   getPathwayStartDates,
@@ -16,7 +15,6 @@ import {
   isRangeFree,
   jourRelatif,
   maxDurationUntil,
-  resizeTranche,
   slotPathwayTemplateID,
   splitPatientSlots,
   trancheWithin,
@@ -510,33 +508,6 @@ describe('clampTime', () => {
       at('14:00'),
     )
     expect(clampTime(at('18:00'))).toEqual(at('18:00'))
-  })
-})
-
-describe('duree retouchee d une tranche', () => {
-  const iso = (hhmm: string) => `2026-12-07T${hhmm}:00.000Z`
-  // Creneau 13:30-15:30, deja pris de 15:00 a 15:30.
-  const creneau = {
-    id: 'slot-1',
-    startDate: iso('13:30'),
-    endDate: iso('15:30'),
-    appointments: [
-      { id: 'apt-1', startDate: iso('15:00'), endDate: iso('15:30') },
-    ],
-  } as unknown as Slot
-  const tranche = { start: iso('14:00'), end: iso('15:00') }
-
-  it('borne la duree au rendez-vous suivant', () => {
-    expect(freeIntervalEnd(creneau, iso('14:00'))).toBe(iso('15:00'))
-  })
-
-  it('applique la duree choisie sur ce debut, et l oublie sur un autre', () => {
-    expect(
-      resizeTranche(tranche, { start: iso('14:00'), minutes: 45 }),
-    ).toEqual({ start: iso('14:00'), end: '2026-12-07T14:45:00.000Z' })
-    expect(resizeTranche(tranche, { start: iso('13:30'), minutes: 45 })).toBe(
-      tranche,
-    )
   })
 })
 

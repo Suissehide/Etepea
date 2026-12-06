@@ -158,18 +158,17 @@ export const SCALE_ROOTS = {
 export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
   service: [
     {
-      label: 'Dashboard',
-      railLabel: 'Accueil',
-      icon: LayoutDashboard,
-      to: '/e/$establishmentId/s/$serviceId/dashboard',
-      permission: 'dashboard:read',
-      group: 'Quotidien',
-    },
-    {
       label: 'Agenda',
       icon: CalendarDays,
       to: '/e/$establishmentId/s/$serviceId/agenda',
       permission: 'agenda:read',
+      group: 'Quotidien',
+    },
+    {
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+      to: '/e/$establishmentId/s/$serviceId/dashboard',
+      permission: 'dashboard:read',
       group: 'Quotidien',
     },
     {
