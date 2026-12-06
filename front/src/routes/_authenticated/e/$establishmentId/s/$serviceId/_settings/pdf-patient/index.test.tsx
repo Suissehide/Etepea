@@ -69,14 +69,14 @@ const editeurRoute = createRoute({
   path: 'pdf-patient/$designId',
   component: () => <p>Editeur</p>,
 })
-const dashboardRoute = createRoute({
+const agendaRoute = createRoute({
   getParentRoute: () => serviceRoute,
-  path: 'dashboard',
-  component: () => <p>Tableau de bord</p>,
+  path: 'agenda',
+  component: () => <p>Agenda</p>,
 })
 const routeTree = rootRoute.addChildren([
   authenticatedRoute.addChildren([
-    serviceRoute.addChildren([ecranRoute, editeurRoute, dashboardRoute]),
+    serviceRoute.addChildren([ecranRoute, editeurRoute, agendaRoute]),
   ]),
 ])
 
@@ -453,7 +453,7 @@ describe('ecran des designs de PDF patient', () => {
 })
 
 describe('garde de l ecran des designs', () => {
-  it('renvoie au tableau de bord un role sans pdf-design:write', async () => {
+  it('renvoie vers l agenda un role sans pdf-design:write', async () => {
     const intervenant: User = {
       ...user,
       establishments: [
@@ -489,6 +489,6 @@ describe('garde de l ecran des designs', () => {
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByText('Tableau de bord')).toBeInTheDocument()
+    expect(await screen.findByText('Agenda')).toBeInTheDocument()
   })
 })

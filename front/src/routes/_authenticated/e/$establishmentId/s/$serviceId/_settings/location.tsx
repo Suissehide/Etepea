@@ -25,7 +25,7 @@ export const Route = createFileRoute(
     const tenant = resolveTenantContext(context.authState.user, params)
     if (!can(tenant, 'locations:write')) {
       throw redirect({
-        to: '/e/$establishmentId/s/$serviceId/dashboard',
+        to: '/e/$establishmentId/s/$serviceId/agenda',
         params,
       })
     }

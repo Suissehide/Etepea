@@ -214,7 +214,7 @@ function PatientList() {
             size="icon"
             onClick={() =>
               navigate({
-                to: '/e/$establishmentId/s/$serviceId/dashboard',
+                to: '/e/$establishmentId/s/$serviceId/agenda',
                 params: { establishmentId, serviceId },
               })
             }

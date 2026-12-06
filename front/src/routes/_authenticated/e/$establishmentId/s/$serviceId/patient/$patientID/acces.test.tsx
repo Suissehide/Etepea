@@ -354,10 +354,10 @@ describe('beforeLoad de l ecran du journal des acces — garde consultations:rea
     expect(() => runBeforeLoad(coordinateur)).not.toThrow()
   })
 
-  it("refuse un INTERVENANT (n'a pas consultations:read), redirige vers le tableau de bord", () => {
+  it("refuse un INTERVENANT (n'a pas consultations:read), redirige vers l agenda", () => {
     expect(() => runBeforeLoad(intervenant)).toThrow(
       redirection({
-        to: '/e/$establishmentId/s/$serviceId/dashboard',
+        to: '/e/$establishmentId/s/$serviceId/agenda',
       }),
     )
   })

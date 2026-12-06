@@ -74,10 +74,10 @@ const serviceRoute = createRoute({
   remountDeps: optionsDe(serviceLayoutRoute).remountDeps,
   component: () => <Outlet />,
 })
-const dashboardRoute = createRoute({
+const agendaRoute = createRoute({
   getParentRoute: () => serviceRoute,
-  path: 'dashboard',
-  component: () => <p>Tableau de bord</p>,
+  path: 'agenda',
+  component: () => <p>Agenda</p>,
 })
 const jeuScreenRoute = createRoute({
   getParentRoute: () => serviceRoute,
@@ -87,7 +87,7 @@ const jeuScreenRoute = createRoute({
 })
 const routeTree = rootRoute.addChildren([
   authenticatedRoute.addChildren([
-    serviceRoute.addChildren([dashboardRoute, jeuScreenRoute]),
+    serviceRoute.addChildren([agendaRoute, jeuScreenRoute]),
   ]),
 ])
 
@@ -779,7 +779,7 @@ describe('écran d un jeu d indicateurs', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('renvoie au tableau de bord un role sans stats:read', async () => {
+  it('renvoie vers l agenda un role sans stats:read', async () => {
     monter(
       {
         ok: true,
@@ -790,7 +790,7 @@ describe('écran d un jeu d indicateurs', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText('Tableau de bord')).toBeInTheDocument()
+      expect(screen.getByText('Agenda')).toBeInTheDocument()
     })
     expect(screen.queryByText('Grille ARS')).not.toBeInTheDocument()
   })
