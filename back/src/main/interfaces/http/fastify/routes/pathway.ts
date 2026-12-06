@@ -282,7 +282,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'pathway-templates:write' },
     },
     async (request) => {
       const { pathwayTemplateIDs, fromDate } = request.body
@@ -312,7 +312,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'pathway-templates:write' },
     },
     async (request) => {
       const { pathwayTemplateIDs, fromDate } = request.body

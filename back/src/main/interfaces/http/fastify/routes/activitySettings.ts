@@ -16,7 +16,7 @@ const activitySettingsRouter: FastifyPluginAsync = (fastify) => {
     '/',
     {
       schema: { response: { 200: activitySettingsResponseSchema } },
-      config: { permission: 'stats:read' },
+      config: { permission: ['stats:read', 'stats:write'] },
     },
     async () => {
       const service = await serviceDomain.findCurrent()

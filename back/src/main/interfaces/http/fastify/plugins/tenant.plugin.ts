@@ -50,7 +50,8 @@ declare module 'fastify' {
     patientExportCount?: number
   }
   export interface FastifyContextConfig {
-    permission?: Permission
+    // Un tableau autorise quiconque détient l'une des permissions.
+    permission?: Permission | readonly Permission[]
   }
   export interface FastifyInstance {
     // Style callback (done), pas promesse : voir le commentaire au-dessus de leur définition
@@ -154,7 +155,7 @@ const paramsOf = (request: FastifyRequest): TenantParams =>
 export const assertRoutePermission = (route: {
   method: unknown
   url: string
-  config?: { permission?: Permission }
+  config?: { permission?: Permission | readonly Permission[] }
 }): void => {
   if (!route.config?.permission) {
     throw new Error(
@@ -174,7 +175,7 @@ export const assertRoutePermission = (route: {
 export const assertTenantShapedRoute = (route: {
   method: unknown
   url: string
-  config?: { permission?: Permission }
+  config?: { permission?: Permission | readonly Permission[] }
 }): void => {
   if (route.url.includes(':establishmentId')) {
     assertRoutePermission(route)
@@ -391,7 +392,11 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
         }
         const { servicePermissions, establishmentRole } = request.tenant
         if (
-          !hasPermission({ servicePermissions, establishmentRole }, permission)
+          ![permission]
+            .flat()
+            .some((p) =>
+              hasPermission({ servicePermissions, establishmentRole }, p),
+            )
         ) {
           throw Boom.forbidden('Insufficient permission')
         }

@@ -206,6 +206,7 @@ function selectionTemplates(
 
 function Planning() {
   const canPlan = useCan('planning:write')
+  const canEditTemplates = useCan('pathway-templates:write')
   // Plage connue seulement une fois le calendrier monté : la page s'affiche
   // d'abord, les créneaux suivent.
   const [visibleRange, setVisibleRange] = useState<SlotDateRange | null>(null)
@@ -956,7 +957,7 @@ function Planning() {
 
   return (
     <DashboardLayout
-      components={['pathway']}
+      components={canEditTemplates ? ['pathway'] : []}
       quickActions={
         canPlan
           ? [
@@ -1352,7 +1353,7 @@ function HistoriqueButton() {
   )
 }
 
-// Cycle et régénération : écritures de planning, absentes sans `planning:write`.
+// Cycle et régénération touchent aux modèles : réservés à `pathway-templates:write`.
 function PlusActions({
   onCycle,
   onRegenerate,
@@ -1360,7 +1361,7 @@ function PlusActions({
   onCycle: () => void
   onRegenerate: () => void
 }) {
-  if (!useCan('planning:write')) {
+  if (!useCan('pathway-templates:write')) {
     return null
   }
   return (

@@ -75,7 +75,7 @@ associe les permissions aux rôles. C'est cette matrice qui fait foi.
 | Permission | Périmètre | Coordinateur | Intervenant | Secrétariat | Lecture |
 | --- | --- | :-: | :-: | :-: | :-: |
 | `planning:read` | Lecture des modèles de parcours et de créneaux, parcours, créneaux, cycle de planification, semaines interdites | ✔ | ✔ | ✔ | ✔ |
-| `planning:write` | Parcours, créneaux, cycle de planification, semaines interdites, restauration d'une suppression du planning (`POST /e/:e/s/:s/planning/restore/:activityLogId`) | ✔ | | | |
+| `planning:write` | Parcours, créneaux, semaines interdites, restauration d'une suppression du planning (`POST /e/:e/s/:s/planning/restore/:activityLogId`) | ✔ | | | |
 | `referentials:read` | Lecture des thématiques, modèles de diagnostic, soignants et salles du service | ✔ | ✔ | ✔ | ✔ |
 | `referentials:write` | Thématiques, modèles de diagnostic éducatif ; soignants et salles du service, et le rattachement d'un membre du service à un soignant (depuis le 2026-09-29, `decisions-navigation.md`) | ✔ | | | |
 | `patient:read` | Identité, contact, contexte social, sous-dossier hors champs cliniques, planning individuel, suivi | ✔ | ✔ | ✔ | ✔ |
@@ -99,6 +99,8 @@ associe les permissions aux rôles. C'est cette matrice qui fait foi.
 Règles associées :
 
 - Depuis le 2026-11-26, les routes `slot-template` (POST, PATCH, DELETE) exigent `pathway-templates:write` et non plus `planning:write` : un modèle de créneau est un modèle de parcours.
+- Depuis le 2026-12-06, le cycle de semaines (`POST`/`DELETE /planning-cycle`) et la mise à jour des parcours instanciés (`/pathway/regenerate`, `/pathway/refresh-appearance`) exigent `pathway-templates:write`. Le volet des parcours théoriques du Planning n'est affiché qu'avec cette clé.
+- Depuis le 2026-12-06, une route peut déclarer plusieurs permissions (l'une suffit) : la liste des jeux d'indicateurs, le catalogue et les réglages de l'Activité se lisent avec `stats:read` ou `stats:write`, pour que l'écran de réglage Indicateurs s'ouvre sans Pilotage.
 - La restauration (`planning:write`) répond 204, ou 409 (déjà restauré, autre cycle enregistré depuis, semaine déjà interdite) et 404 (ligne qui n'est pas une suppression du service, créneau disparu).
 - Les champs cliniques sont filtrés **par le back, dans les deux sens**, pas
   seulement masqués côté front. En sortie, un hook de sérialisation les

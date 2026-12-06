@@ -125,7 +125,10 @@ export const ROLE_LAYOUT: readonly PermissionSection[] = [
       {
         title: 'Organisation',
         rows: [
-          toggle('Modèles de parcours', 'pathway-templates:write'),
+          toggle(
+            'Modèles de parcours et cycle de semaines',
+            'pathway-templates:write',
+          ),
           toggle('Thématiques', 'thematics:write'),
           toggle('Soignants', 'soignants:write'),
           toggle('Salles', 'locations:write'),

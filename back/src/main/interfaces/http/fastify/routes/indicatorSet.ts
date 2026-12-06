@@ -47,7 +47,8 @@ const indicatorSetRouter: FastifyPluginAsync = (fastify) => {
     '/',
     {
       schema: { response: { 200: indicatorSetsResponseSchema } },
-      config: { permission: 'stats:read' },
+      // Lu aussi par l'écran de réglage, ouvert à `stats:write` sans Pilotage.
+      config: { permission: ['stats:read', 'stats:write'] },
     },
     async () => (await indicatorSetDomain.findAll()).map(toIndicatorSetDto),
   )
@@ -254,7 +255,7 @@ const indicatorCatalogRouter: FastifyPluginAsync = (fastify) => {
     '/',
     {
       schema: { response: { 200: indicatorCatalogResponseSchema } },
-      config: { permission: 'stats:read' },
+      config: { permission: ['stats:read', 'stats:write'] },
     },
     () => MEASURE_CATALOG,
   )
