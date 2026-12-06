@@ -81,7 +81,7 @@ export function RolesOverview({
                     </tr>
                     {card.rows.map((row) => (
                       <tr key={row.label} className="border-t border-muted">
-                        <td className="sticky -left-6 bg-background py-1.5 pl-6 pr-3 text-[13px] text-text">
+                        <td className="sticky -left-6 bg-background py-1.5 pl-6 pr-3 text-[13px] text-text-dark">
                           {row.label}
                         </td>
                         {roles.map((role) => (
