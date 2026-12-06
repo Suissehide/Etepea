@@ -202,7 +202,9 @@ export function VirtualizedBodyTable<TData extends RowData>({
               !disabled && onRowClick
                 ? (event) => {
                     // Un contrôle de la ligne (lien, bouton, case) garde son propre effet.
+                    // Un clic dans une popup portée par la ligne remonte aussi ici.
                     if (
+                      !event.currentTarget.contains(event.target as Node) ||
                       (event.target as HTMLElement).closest(
                         'a, button, input, label',
                       )

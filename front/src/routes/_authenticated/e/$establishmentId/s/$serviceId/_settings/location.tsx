@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { getLocationColumns } from '@/columns/location.column.tsx'
 import AddLocationForm from '@/components/custom/popup/addLocationForm.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
+import LocationSheet from '@/components/custom/sheet/locationSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
@@ -43,6 +44,7 @@ function LocationSettings() {
     useLocationMutations()
   const [archiveTargetId, setArchiveTargetId] = useState<string | null>(null)
   const [purgeTargetId, setPurgeTargetId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<{ location: Location; key: number }>()
 
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -99,7 +101,16 @@ function LocationSettings() {
           columns={columns}
           filterId="location"
           isLoading={isPending}
+          onRowClick={
+            canManage && !showArchived
+              ? (location) => setEditing({ location, key: Date.now() })
+              : undefined
+          }
         />
+
+        {editing && (
+          <LocationSheet key={editing.key} location={editing.location} />
+        )}
 
         <ConfirmDeleteForm
           open={!!archiveTargetId}

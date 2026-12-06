@@ -108,9 +108,7 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
           }}
         >
           <div className="flex items-center justify-between gap-4">
-            <Label htmlFor="infos-actif">
-              Afficher l'encart à l'équipe
-            </Label>
+            <Label htmlFor="infos-actif">Afficher l'encart à l'équipe</Label>
             <Switch
               id="infos-actif"
               checked={actif}

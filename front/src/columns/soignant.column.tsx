@@ -2,10 +2,7 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { Trash, Trash2, Undo2 } from 'lucide-react'
 
 import ArchiveSoignantForm from '../components/custom/popup/archiveSoignantForm.tsx'
-import EditSoignantAccountsForm, {
-  nomDuCompte,
-} from '../components/custom/popup/editSoignantAccountsForm.tsx'
-import EditSoignantThematicsForm from '../components/custom/popup/editSoignantThematicsForm.tsx'
+import { nomDuCompte } from '../components/custom/sheet/soignantSheet.tsx'
 import { EtiquettesTronquees } from '../components/table/etiquette.tsx'
 import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
@@ -27,15 +24,12 @@ type SoignantColumnOptions = {
   // changent, un archive ne se reedite pas.
   archived: boolean
   thematics: Thematic[]
-  thematicOptions: { value: string; label: string }[]
   // Membres du service et le soignant que chacun incarne (2026-09-29).
   members: ServiceMember[]
   // L'écran reste consultable par lecture seule ; sans `soignants:write`,
   // les actions d'écriture ne doivent pas apparaître (le menu n'est pas la
   // seule barrière, une URL se tape à la main).
   canManage: boolean
-  // Le rattachement d'un compte passe par `service-members:manage`, pas par `soignants:write`.
-  canLinkAccounts: boolean
   roles: Role[]
   onChangeDefaultRole: (id: string, roleId: string | null) => void
 }
@@ -47,10 +41,8 @@ export const getSoignantColumns = ({
   onToggleHidden,
   archived,
   thematics,
-  thematicOptions,
   members,
   canManage,
-  canLinkAccounts,
   roles,
   onChangeDefaultRole,
 }: SoignantColumnOptions) => {
@@ -185,14 +177,6 @@ export const getSoignantColumns = ({
         }
         return (
           <div className="flex justify-end gap-2">
-            {canLinkAccounts && (
-              <EditSoignantAccountsForm soignant={soignant} members={members} />
-            )}
-            <EditSoignantThematicsForm
-              soignant={soignant}
-              thematics={thematics}
-              thematicOptions={thematicOptions}
-            />
             <ArchiveSoignantForm
               soignant={soignant}
               trigger={

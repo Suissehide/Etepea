@@ -1,7 +1,6 @@
 import { createColumnHelper } from '@tanstack/react-table'
 import { Trash, Trash2, Undo2 } from 'lucide-react'
 
-import EditLocationForm from '../components/custom/popup/editLocationForm.tsx'
 import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
 import type { Location } from '../types/location.ts'
@@ -71,7 +70,6 @@ export const getLocationColumns = ({
         }
         return (
           <div className="flex justify-end gap-2">
-            <EditLocationForm location={location} />
             <Button
               variant="outline"
               size="icon"

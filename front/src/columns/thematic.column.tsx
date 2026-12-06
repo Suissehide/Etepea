@@ -1,7 +1,6 @@
 import { createColumnHelper } from '@tanstack/react-table'
 import { Trash, Trash2, Undo2 } from 'lucide-react'
 
-import EditThematicSoignantsForm from '../components/custom/popup/editThematicSoignantsForm.tsx'
 import { EtiquettesTronquees } from '../components/table/etiquette.tsx'
 import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
@@ -17,7 +16,6 @@ type ThematicActions = {
   // Les archivees se consultent dans la meme table : seules les actions
   // changent, une archivee ne se reedite pas.
   archived: boolean
-  soignantOptions: { value: string; label: string }[]
   subThematicsByThematic: Map<string, { id: string; name: string }[]>
   // L'écran reste consultable par lecture seule ; sans `thematics:write`,
   // les actions d'écriture ne doivent pas apparaître (le menu n'est pas la
@@ -30,7 +28,6 @@ export const getThematicColumns = ({
   onRestore,
   onDeleteForever,
   archived,
-  soignantOptions,
   subThematicsByThematic,
   canManage,
 }: ThematicActions) => {
@@ -139,10 +136,6 @@ export const getThematicColumns = ({
         }
         return (
           <div className="flex justify-end gap-2">
-            <EditThematicSoignantsForm
-              thematic={thematic}
-              soignantOptions={soignantOptions}
-            />
             <Button
               variant="outline"
               size="icon"

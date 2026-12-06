@@ -8,7 +8,7 @@ import { useToastStore } from '@/store/useToastStore.ts'
 import { ctxRole } from '@/test/roles.ts'
 import type { TenantContext } from '@/types/auth.ts'
 import type { Thematic } from '@/types/thematic.ts'
-import EditThematicSoignantsForm from './editThematicSoignantsForm.tsx'
+import ThematicSheet from './thematicSheet.tsx'
 
 const service: TenantContext = {
   establishmentId: 'e1',
@@ -60,19 +60,10 @@ const renderForm = (fetchMock: ReturnType<typeof buildFetchMock>) => {
   })
   render(
     <QueryClientProvider client={queryClient}>
-      <EditThematicSoignantsForm
-        thematic={thematicFixture}
-        soignantOptions={[]}
-      />
+      <ThematicSheet thematic={thematicFixture} soignantOptions={[]} />
     </QueryClientProvider>,
   )
   return queryClient
-}
-
-const ouvrir = async () => {
-  await userEvent.click(
-    screen.getByRole('button', { name: /modifier la thématique/i }),
-  )
 }
 
 const enregistrer = async () => {
@@ -96,10 +87,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('EditThematicSoignantsForm — rôle dans les indicateurs', () => {
+describe('ThematicSheet — rôle dans les indicateurs', () => {
   it("le survol de l'icône d'aide explique les rôles", async () => {
     renderForm(buildFetchMock([routePatch]))
-    await ouvrir()
 
     await userEvent.hover(
       await screen.findByRole('button', {
@@ -115,7 +105,6 @@ describe('EditThematicSoignantsForm — rôle dans les indicateurs', () => {
   it('choisir « Bilan de fin » envoie un PATCH avec uniquement ce champ modifié', async () => {
     const fetchMock = buildFetchMock([routePatch])
     renderForm(fetchMock)
-    await ouvrir()
 
     await waitFor(() => {
       expect(
@@ -145,7 +134,6 @@ describe('EditThematicSoignantsForm — rôle dans les indicateurs', () => {
   it('choisir « Aucun » sur une thématique qui avait un rôle envoie role:null', async () => {
     const fetchMock = buildFetchMock([routePatch])
     renderForm(fetchMock)
-    await ouvrir()
 
     await waitFor(() => {
       expect(
@@ -171,7 +159,7 @@ describe('EditThematicSoignantsForm — rôle dans les indicateurs', () => {
   })
 })
 
-describe('EditThematicSoignantsForm — nom déjà pris', () => {
+describe('ThematicSheet — nom déjà pris', () => {
   it('un 409 affiche le message du serveur, pas un libellé générique', async () => {
     const message =
       'Une thématique supprimée s’appelle déjà « Sommeil » : restaurez-la depuis « Supprimées ».'
@@ -190,7 +178,6 @@ describe('EditThematicSoignantsForm — nom déjà pris', () => {
         },
       ]),
     )
-    await ouvrir()
     await userEvent.clear(screen.getByLabelText('Nom'))
     await userEvent.type(screen.getByLabelText('Nom'), 'Sommeil')
     await enregistrer()

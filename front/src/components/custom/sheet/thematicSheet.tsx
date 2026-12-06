@@ -1,6 +1,4 @@
 import { useStore } from '@tanstack/react-form'
-import { Check, Pencil, X } from 'lucide-react'
-import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { SLOT_DURATION_OPTIONS } from '../../../constants/slot.constant.ts'
@@ -19,17 +17,8 @@ import type {
   Thematic,
   UpdateThematicParams,
 } from '../../../types/thematic.ts'
-import { Button } from '../../ui/button.tsx'
-import {
-  Popup,
-  PopupBody,
-  PopupContent,
-  PopupFooter,
-  PopupHeader,
-  PopupTitle,
-  PopupTrigger,
-} from '../../ui/popup.tsx'
 import { ThematicRoleHelp } from '../thematicRoleHelp.tsx'
+import { EditSheet } from './editSheet.tsx'
 
 type ThematicFormValues = {
   name: string
@@ -92,18 +81,14 @@ function buildThematicPatch(
   return patch
 }
 
-interface EditThematicSoignantsFormProps {
+interface ThematicSheetProps {
   thematic: Thematic
   soignantOptions: { value: string; label: string }[]
-  trigger?: React.ReactNode
 }
 
-function EditThematicSoignantsForm({
-  thematic,
-  soignantOptions,
-  trigger,
-}: EditThematicSoignantsFormProps) {
-  const [open, setOpen] = useState(false)
+// Monté à chaque ouverture (clé côté page) : le formulaire part de la thématique telle qu'elle est.
+function ThematicSheet({ thematic, soignantOptions }: ThematicSheetProps) {
+  const [open, setOpen] = useState(true)
   const { updateThematic } = useThematicMutations()
   const { subThematics } = useSubThematicQueries()
   const { subThematics: archivedSubThematics } = useSubThematicQueries(true)
@@ -155,133 +140,94 @@ function EditThematicSoignantsForm({
 
   const internal = useStore(form.store, (state) => state.values.internal)
 
+  // Les sous-thématiques peuvent arriver après l'ouverture : sans ça, enregistrer effacerait leurs liens.
   useEffect(() => {
-    if (open) {
-      form.reset({
-        name: thematic.name,
-        duration: thematic.duration ?? 15,
-        pdfNotice: thematic.pdfNotice ?? '',
-        role: thematic.role ?? NO_THEMATIC_ROLE,
-        internal: thematic.internal ?? false,
-        soignantIDs: thematic.soignants.map((s) => s.id),
-        subThematicIDs: currentSubIDs,
+    if (!form.getFieldMeta('subThematicIDs')?.isDirty) {
+      form.setFieldValue('subThematicIDs', currentSubIDs, {
+        dontUpdateMeta: true,
       })
     }
-  }, [open, thematic, form, currentSubIDs])
+  }, [form, currentSubIDs])
 
   return (
-    <Popup modal={true} open={open} onOpenChange={setOpen}>
-      <PopupTrigger asChild>
-        {trigger ?? (
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setOpen(true)}
-            title="Modifier la thématique"
-          >
-            <Pencil className="w-4 h-4" />
-          </Button>
+    <EditSheet
+      open={open}
+      onOpenChange={setOpen}
+      title="Modifier la thématique"
+      onSave={() => form.handleSubmit()}
+      saving={updateThematic.isPending}
+    >
+      <form.AppField
+        name="name"
+        validators={{
+          onSubmit: ({ value }) =>
+            value ? undefined : 'Le nom est nécessaire',
+        }}
+      >
+        {(field) => <field.Input label="Nom" />}
+      </form.AppField>
+
+      <form.AppField name="duration">
+        {(field) => (
+          <field.Select
+            options={SLOT_DURATION_OPTIONS}
+            label="Durée par défaut"
+          />
         )}
-      </PopupTrigger>
+      </form.AppField>
 
-      <PopupContent>
-        <PopupHeader>
-          <PopupTitle className="font-bold text-xl">
-            Modifier la thématique
-          </PopupTitle>
-        </PopupHeader>
+      <form.AppField name="soignantIDs">
+        {(field) => (
+          <field.MultiSelect
+            label="Soignants"
+            options={soignantOptions}
+            placeholder="Sélectionner des soignants"
+          />
+        )}
+      </form.AppField>
 
-        <PopupBody>
-          <div className="space-y-4">
-            <form.AppField
-              name="name"
-              validators={{
-                onSubmit: ({ value }) =>
-                  value ? undefined : 'Le nom est nécessaire',
-              }}
-            >
-              {(field) => <field.Input label="Nom" />}
-            </form.AppField>
+      {!internal && (
+        <form.AppField name="subThematicIDs">
+          {(field) => (
+            <field.MultiSelect
+              label="Sous-thématiques"
+              options={subThematicOptions}
+              placeholder="Sélectionner des sous-thématiques"
+            />
+          )}
+        </form.AppField>
+      )}
 
-            <form.AppField name="duration">
-              {(field) => (
-                <field.Select
-                  options={SLOT_DURATION_OPTIONS}
-                  label="Durée par défaut"
-                />
-              )}
-            </form.AppField>
+      <form.AppField name="role">
+        {(field) => (
+          <field.Select
+            options={THEMATIC_ROLE_OPTIONS}
+            label="Rôle dans les indicateurs"
+            hint={<ThematicRoleHelp />}
+            clearable={false}
+          />
+        )}
+      </form.AppField>
 
-            <form.AppField name="soignantIDs">
-              {(field) => (
-                <field.MultiSelect
-                  label="Soignants"
-                  options={soignantOptions}
-                  placeholder="Sélectionner des soignants"
-                />
-              )}
-            </form.AppField>
+      <form.AppField name="internal">
+        {(field) => (
+          <field.Checkbox
+            label="Interne, sans patient"
+            description={INTERNAL_HELP}
+          />
+        )}
+      </form.AppField>
 
-            {!internal && (
-              <form.AppField name="subThematicIDs">
-                {(field) => (
-                  <field.MultiSelect
-                    label="Sous-thématiques"
-                    options={subThematicOptions}
-                    placeholder="Sélectionner des sous-thématiques"
-                  />
-                )}
-              </form.AppField>
-            )}
-
-            <form.AppField name="role">
-              {(field) => (
-                <field.Select
-                  options={THEMATIC_ROLE_OPTIONS}
-                  label="Rôle dans les indicateurs"
-                  hint={<ThematicRoleHelp />}
-                  clearable={false}
-                />
-              )}
-            </form.AppField>
-
-            <form.AppField name="internal">
-              {(field) => (
-                <field.Checkbox
-                  label="Interne, sans patient"
-                  description={INTERNAL_HELP}
-                />
-              )}
-            </form.AppField>
-
-            <form.AppField name="pdfNotice">
-              {(field) => (
-                <field.TextArea
-                  label="Consigne affichée dans le programme PDF"
-                  description={PDF_NOTICE_HELP}
-                />
-              )}
-            </form.AppField>
-          </div>
-        </PopupBody>
-
-        <PopupFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
-            <X className="w-4 h-4" />
-            Annuler
-          </Button>
-          <Button
-            variant="default"
-            isLoading={updateThematic.isPending}
-            onClick={() => form.handleSubmit()}
-          >
-            <Check className="w-4 h-4" />
-            Enregistrer
-          </Button>
-        </PopupFooter>
-      </PopupContent>
-    </Popup>
+      <form.AppField name="pdfNotice">
+        {(field) => (
+          <field.TextArea
+            label="Consigne affichée dans le programme PDF"
+            description={PDF_NOTICE_HELP}
+          />
+        )}
+      </form.AppField>
+    </EditSheet>
   )
 }
 
-export default EditThematicSoignantsForm
+export default ThematicSheet

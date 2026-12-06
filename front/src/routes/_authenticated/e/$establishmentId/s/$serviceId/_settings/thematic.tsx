@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { getThematicColumns } from '@/columns/thematic.column.tsx'
 import AddThematicForm from '@/components/custom/popup/addThematicForm.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
+import ThematicSheet from '@/components/custom/sheet/thematicSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { SubThematicsSection } from '@/components/settings/subThematicsSection.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
@@ -54,6 +55,7 @@ function ThematicSettings() {
     useThematicMutations()
   const [archiveTargetId, setArchiveTargetId] = useState<string | null>(null)
   const [purgeTargetId, setPurgeTargetId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<{ thematic: Thematic; key: number }>()
 
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -89,17 +91,10 @@ function ThematicSettings() {
         onRestore: (id) => restoreThematic.mutate(id),
         onDeleteForever: (id) => setPurgeTargetId(id),
         archived: showArchived,
-        soignantOptions,
         subThematicsByThematic,
         canManage,
       }),
-    [
-      soignantOptions,
-      subThematicsByThematic,
-      canManage,
-      showArchived,
-      restoreThematic,
-    ],
+    [subThematicsByThematic, canManage, showArchived, restoreThematic],
   )
 
   return (
@@ -140,7 +135,19 @@ function ThematicSettings() {
             filterId="thematic"
             isLoading={isPending}
             virtualize={false}
+            onRowClick={
+              canManage && !showArchived
+                ? (thematic) => setEditing({ thematic, key: Date.now() })
+                : undefined
+            }
           />
+          {editing && (
+            <ThematicSheet
+              key={editing.key}
+              thematic={editing.thematic}
+              soignantOptions={soignantOptions}
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="subThematics">

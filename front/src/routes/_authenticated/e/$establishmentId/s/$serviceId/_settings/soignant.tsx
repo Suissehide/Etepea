@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { getSoignantColumns } from '@/columns/soignant.column.tsx'
 import AddSoignantForm from '@/components/custom/popup/addSoignantForm.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
+import SoignantSheet from '@/components/custom/sheet/soignantSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
@@ -50,6 +51,7 @@ function SoignantSettings() {
   const { restoreSoignant, deleteForeverSoignant, updateSoignant } =
     useSoignantMutations()
   const [purgeTargetId, setPurgeTargetId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<{ soignant: Soignant; key: number }>()
   const { thematics } = useThematicQueries()
   const { members } = useServiceMembersQuery()
   const { roles } = useRolesQuery()
@@ -81,20 +83,16 @@ function SoignantSettings() {
         onToggleHidden: (id, hidden) => updateSoignant.mutate({ id, hidden }),
         archived: showArchived,
         thematics: thematics ?? [],
-        thematicOptions,
         members: members ?? [],
         canManage,
-        canLinkAccounts,
         roles,
         onChangeDefaultRole: (id, defaultRoleId) =>
           updateSoignant.mutate({ id, defaultRoleId }),
       }),
     [
       thematics,
-      thematicOptions,
       members,
       canManage,
-      canLinkAccounts,
       roles,
       showArchived,
       restoreSoignant,
@@ -136,7 +134,23 @@ function SoignantSettings() {
           filterId="soignant"
           isLoading={isPending}
           virtualize={false}
+          onRowClick={
+            canManage && !showArchived
+              ? (soignant) => setEditing({ soignant, key: Date.now() })
+              : undefined
+          }
         />
+
+        {editing && (
+          <SoignantSheet
+            key={editing.key}
+            soignant={editing.soignant}
+            thematics={thematics ?? []}
+            thematicOptions={thematicOptions}
+            members={members ?? []}
+            canLinkAccounts={canLinkAccounts}
+          />
+        )}
 
         <ConfirmDeleteForm
           open={!!purgeTargetId}

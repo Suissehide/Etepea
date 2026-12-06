@@ -3,7 +3,7 @@ import { Trash } from 'lucide-react'
 
 import { CopyableId } from '../components/custom/copyableId.tsx'
 import EditServiceMemberForm from '../components/custom/popup/editServiceMemberForm.tsx'
-import { nomDuCompte } from '../components/custom/popup/editSoignantAccountsForm.tsx'
+import { nomDuCompte } from '../components/custom/sheet/soignantSheet.tsx'
 import { Etiquette, EtiquetteStatut } from '../components/table/etiquette.tsx'
 import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
