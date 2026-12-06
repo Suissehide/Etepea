@@ -1,5 +1,6 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
-import { ChevronRight, Plus, Users } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import { ChevronRight, Eye, Plus, Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
@@ -16,6 +17,7 @@ import { Button } from '@/components/ui/button.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { cn } from '@/libs/utils.ts'
 import { useRoleMutations, useRolesQuery } from '@/queries/useRoles.ts'
+import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { Role } from '@/types/role.ts'
 import { resolveTenantContext } from '@/utils/tenant-context.ts'
 
@@ -52,6 +54,19 @@ function RolesSettings() {
     setCopie(null)
   }
   const [deleteTarget, setDeleteTarget] = useState<Role | null>(null)
+  const params = Route.useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const voirEnTantQue = (role: Role) => {
+    useAuthStore.getState().setVoirEnTantQue({
+      ...params,
+      roleId: role.id,
+      roleName: role.name,
+      permissions: role.permissions,
+    })
+    void queryClient.invalidateQueries()
+    void navigate({ to: '/e/$establishmentId/s/$serviceId/agenda', params })
+  }
 
   const selected =
     selectedId === NOUVEAU
@@ -75,6 +90,12 @@ function RolesSettings() {
               }}
               label="Rôles à afficher"
             />
+            {!showDeleted && selected && (
+              <Button variant="outline" onClick={() => voirEnTantQue(selected)}>
+                <Eye className="w-4 h-4" />
+                Voir en tant que {selected.name}
+              </Button>
+            )}
             {!showDeleted && (
               <Button onClick={() => choisir(NOUVEAU)}>
                 <Plus className="w-4 h-4" />

@@ -9,6 +9,16 @@ export interface AuthStoreState {
   isInitialLoading: boolean
   user: User | null
   context: TenantContext | null
+  voirEnTantQue: VoirEnTantQue | null
+}
+
+// Rôle simulé sur un service : borne les permissions, front (`can`) et back (en-tête).
+export type VoirEnTantQue = {
+  establishmentId: string
+  serviceId: string
+  roleId: string
+  roleName: string
+  permissions: readonly string[]
 }
 
 export interface AuthStoreActions {
@@ -16,6 +26,7 @@ export interface AuthStoreActions {
   authenticate: (user: User | undefined) => void
   logout: () => void
   setContext: (context: TenantContext) => void
+  setVoirEnTantQue: (voirEnTantQue: VoirEnTantQue | null) => void
 }
 
 // Délègue à `defaultTenantContext` (front/src/utils/tenant-context.ts), le
@@ -38,8 +49,9 @@ export const useAuthStore = create<AuthStoreState & AuthStoreActions>()(
           isInitialLoading: false,
           user: null,
           context: null,
+          voirEnTantQue: null,
 
-          // Ne touche plus a `context` : `deriveContext(user)` ici tournait
+          //Ne touche plus a `context` : `deriveContext(user)` ici tournait
           // a chaque navigation (appele depuis la garde de `_authenticated`),
           // donc sur tout ecran hors service `context` valait le dernier
           // couple visite — pas seulement un flag de permission, mais le
@@ -71,13 +83,27 @@ export const useAuthStore = create<AuthStoreState & AuthStoreActions>()(
             if (userId) {
               forgetContext(userId)
             }
-            set({ isAuthenticated: false, user: null, context: null })
+            set({
+              isAuthenticated: false,
+              user: null,
+              context: null,
+              voirEnTantQue: null,
+            })
           },
 
           // Pose le contexte lu dans l'URL. Ecrit sans condition : le layout
           // l'a deja valide contre les appartenances.
           setContext: (context: TenantContext) => {
-            set({ context })
+            const simule = get().voirEnTantQue
+            set({
+              context,
+              voirEnTantQue:
+                simule?.serviceId === context.serviceId ? simule : null,
+            })
+          },
+
+          setVoirEnTantQue: (voirEnTantQue: VoirEnTantQue | null) => {
+            set({ voirEnTantQue })
           },
         }),
         {

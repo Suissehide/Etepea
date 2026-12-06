@@ -1,4 +1,9 @@
+import { tenantApiUrl } from '../constants/config.constant.ts'
+import { useAuthStore } from '../store/useAuthStore.ts'
 import { AuthApi } from './auth.api.ts'
+
+// Miroir de `VOIR_EN_TANT_QUE` (back, tenant.plugin.ts).
+export const VOIR_EN_TANT_QUE = 'x-voir-en-tant-que'
 
 let isRefreshing = false
 let refreshPromise: Promise<Response> | null = null
@@ -46,9 +51,18 @@ export const fetchWithAuth = async (
   input: RequestInfo,
   init?: RequestInit,
 ): Promise<Response> => {
+  // Le rôle simulé suit le contexte (`setContext` l'efface ailleurs) : il ne part que vers son service.
+  const simule = useAuthStore.getState().voirEnTantQue
+  const url = typeof input === 'string' ? input : input.url
+  let options = init
+  if (simule && url.startsWith(`${tenantApiUrl()}/`)) {
+    const headers = new Headers(init?.headers)
+    headers.set(VOIR_EN_TANT_QUE, simule.roleId)
+    options = { ...init, headers }
+  }
   const makeRequest = () =>
     fetch(input, {
-      ...init,
+      ...options,
       credentials: 'include',
     })
 

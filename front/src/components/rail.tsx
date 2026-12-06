@@ -66,6 +66,8 @@ export function useNavigation() {
   const courant = useCurrentScale()
   // Le store ne decide jamais de l'ECHELLE, seulement des ecrans que le role autorise.
   const context = useAuthStore((state) => state.context)
+  // `can` lit le rôle simulé : le rail se redessine quand il change.
+  useAuthStore((state) => state.voirEnTantQue)
   const user = useAuthStore((state) => state.user)
 
   const params =

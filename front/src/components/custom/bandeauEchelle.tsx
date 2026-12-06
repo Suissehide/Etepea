@@ -3,6 +3,7 @@ import { Link, useRouter } from '@tanstack/react-router'
 import {
   Check,
   ChevronDown,
+  Eye,
   Globe,
   KeyRound,
   ShieldCheck,
@@ -32,10 +33,24 @@ export type Bandeau =
   | { kind: 'establishment'; establishmentId: string }
   | { kind: 'platform' }
   | { kind: 'octroi'; establishmentId: string }
+  | {
+      kind: 'voirEnTantQue'
+      establishmentId: string
+      serviceId: string
+      roleName: string
+    }
 
 export const useBandeauEchelle = (): Bandeau | null => {
   const courant = useCurrentScale()
   const user = useAuthStore((state) => state.user)
+  const simule = useAuthStore((state) => state.voirEnTantQue)
+  if (
+    courant?.scale === 'service' &&
+    simule?.establishmentId === courant.establishmentId &&
+    simule.serviceId === courant.serviceId
+  ) {
+    return { kind: 'voirEnTantQue', ...simule }
+  }
   if (courant?.scale === 'establishment') {
     return { kind: 'establishment', establishmentId: courant.establishmentId }
   }
@@ -83,6 +98,10 @@ export const BandeauEchelle = ({ bandeau }: { bandeau: Bandeau }) => {
     icone = <KeyRound className="w-4 h-4 shrink-0" />
     titre = 'Accès temporaire'
     texte = `à ${nomDe(bandeau.establishmentId)} : chaque consultation est tracée (Origine : octroi).`
+  } else if (bandeau.kind === 'voirEnTantQue') {
+    icone = <Eye className="w-4 h-4 shrink-0" />
+    titre = `Vue en tant que ${bandeau.roleName}`
+    texte = 'Vous voyez et pouvez faire uniquement ce que ce rôle permet.'
   }
 
   return (
@@ -98,6 +117,12 @@ export const BandeauEchelle = ({ bandeau }: { bandeau: Bandeau }) => {
       </div>
       {bandeau.kind === 'octroi' && (
         <RevoquerOctroi establishmentId={bandeau.establishmentId} />
+      )}
+      {bandeau.kind === 'voirEnTantQue' && (
+        <QuitterVoirEnTantQue
+          establishmentId={bandeau.establishmentId}
+          serviceId={bandeau.serviceId}
+        />
       )}
     </div>
   )
@@ -187,6 +212,31 @@ const RevoquerOctroi = ({ establishmentId }: { establishmentId: string }) => {
     >
       <X className="w-4 h-4" />
       Révoquer l'accès
+    </button>
+  )
+}
+
+const QuitterVoirEnTantQue = (params: {
+  establishmentId: string
+  serviceId: string
+}) => {
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  return (
+    <button
+      type="button"
+      className={`${BOUTON} shrink-0`}
+      onClick={() => {
+        useAuthStore.getState().setVoirEnTantQue(null)
+        void queryClient.invalidateQueries()
+        void router.navigate({
+          to: '/e/$establishmentId/s/$serviceId/roles',
+          params,
+        })
+      }}
+    >
+      <X className="w-4 h-4" />
+      Quitter
     </button>
   )
 }

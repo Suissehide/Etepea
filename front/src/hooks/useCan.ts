@@ -1,26 +1,54 @@
-import { useAuthStore } from '../store/useAuthStore.ts'
+import { useAuthStore, type VoirEnTantQue } from '../store/useAuthStore.ts'
 import type { TenantContext } from '../types/auth.ts'
 import { hasPermission, type Permission } from '../utils/permissions.ts'
 
-// Une liste vaut « l'une quelconque ».
-export const can = (
+// Même borne que le back (`restreindreAuRole`) : on ne fait que retirer des droits.
+export const appliquerVoirEnTantQue = (
+  context: TenantContext,
+  simule: VoirEnTantQue | null,
+): TenantContext =>
+  simule?.establishmentId === context.establishmentId &&
+  simule.serviceId === context.serviceId
+    ? {
+        ...context,
+        establishmentRole: 'MEMBER',
+        servicePermissions:
+          context.servicePermissions?.filter((p) =>
+            simule.permissions.includes(p),
+          ) ?? null,
+      }
+    : context
+
+const permet = (
   context: TenantContext | null,
+  simule: VoirEnTantQue | null,
   permission: Permission | readonly Permission[],
-): boolean =>
-  context !== null &&
-  (Array.isArray(permission) ? permission : [permission]).some((p) =>
+): boolean => {
+  if (context === null) {
+    return false
+  }
+  const effectif = appliquerVoirEnTantQue(context, simule)
+  // Une liste vaut « l'une quelconque ».
+  return (Array.isArray(permission) ? permission : [permission]).some((p) =>
     hasPermission(
       {
-        servicePermissions: context.servicePermissions,
-        establishmentRole: context.establishmentRole,
+        servicePermissions: effectif.servicePermissions,
+        establishmentRole: effectif.establishmentRole,
       },
       p,
     ),
   )
+}
+
+export const can = (
+  context: TenantContext | null,
+  permission: Permission | readonly Permission[],
+): boolean => permet(context, useAuthStore.getState().voirEnTantQue, permission)
 
 export const useCan = (
   permission: Permission | readonly Permission[],
 ): boolean => {
   const context = useAuthStore((state) => state.context)
-  return can(context, permission)
+  const simule = useAuthStore((state) => state.voirEnTantQue)
+  return permet(context, simule, permission)
 }
