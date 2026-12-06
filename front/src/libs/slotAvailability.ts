@@ -87,33 +87,6 @@ export const appointmentRange = (
         end: startTime.add(Number.parseInt(duration, 10) || 0, 'minute'),
       }
 
-/** Fin de l'intervalle libre du créneau qui contient `start`, sinon `start` lui-même. */
-export const freeIntervalEnd = (slot: Slot, start: string): string => {
-  const at = dayjs.utc(start)
-  return (
-    getFreeIntervals(slot).find(
-      (interval) =>
-        !at.isBefore(dayjs.utc(interval.start)) &&
-        at.isBefore(dayjs.utc(interval.end)),
-    )?.end ?? start
-  )
-}
-
-/** La tranche, rallongée ou raccourcie à `override.minutes` si la retouche porte sur son début. */
-export const resizeTranche = (
-  tranche: FreeInterval | undefined,
-  override: { start: string; minutes: number } | undefined,
-): FreeInterval | undefined =>
-  tranche && override?.start === tranche.start
-    ? {
-        start: tranche.start,
-        end: dayjs
-          .utc(tranche.start)
-          .add(override.minutes, 'minute')
-          .toISOString(),
-      }
-    : tranche
-
 /** La tranche si elle tient dans `bounds` (ou sans bornes), sinon rien. */
 export const trancheWithin = (
   tranche: FreeInterval | undefined,
