@@ -263,7 +263,7 @@ export const aAfficher = (
 const ecranEquivalent = (item: NavItem | undefined) =>
   item?.to.startsWith('/e/$establishmentId/s/$serviceId') && !item.params
     ? item.to
-    : '/e/$establishmentId/s/$serviceId/dashboard'
+    : '/e/$establishmentId/s/$serviceId/agenda'
 
 export function BadgeDuService() {
   const { user, courant, itemActif } = useNavigation()
