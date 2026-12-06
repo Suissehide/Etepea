@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { ChevronRight, Eye, Plus, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import { RoleEditor } from '@/components/custom/roles/roleEditor.tsx'
@@ -40,10 +40,16 @@ const NOUVEAU = 'nouveau'
 // Sélection par défaut : l'aperçu de tous les rôles, en lecture seule.
 const APERCU = 'apercu'
 
+// Du rôle qui a le plus de droits à celui qui en a le moins.
+const parDroits = (roles: Role[]) =>
+  [...roles].sort((a, b) => countPermissions(b) - countPermissions(a))
+
 function RolesSettings() {
   const [showDeleted, setShowDeleted] = useState(false)
-  const { roles, isPending } = useRolesQuery(showDeleted)
-  const { roles: actifs } = useRolesQuery(false)
+  const { roles: lus, isPending } = useRolesQuery(showDeleted)
+  const { roles: actifsLus } = useRolesQuery(false)
+  const roles = useMemo(() => parDroits(lus), [lus])
+  const actifs = useMemo(() => parDroits(actifsLus), [actifsLus])
   const { deleteRole, restoreRole } = useRoleMutations()
   const [selectedId, setSelectedId] = useState<string>(APERCU)
   const [copie, setCopie] = useState<Role | null>(null)
