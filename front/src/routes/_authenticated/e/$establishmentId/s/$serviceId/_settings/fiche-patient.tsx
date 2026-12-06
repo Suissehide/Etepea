@@ -1,18 +1,19 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import {
-  ArrowRightLeft,
   Check,
+  ChevronRight,
+  GripVertical,
   Lock,
-  Pencil,
   Plus,
   Trash2,
   X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { type DragEvent, useState } from 'react'
 
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import ServiceFieldForm from '@/components/custom/popup/serviceFieldForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
+import { DetailChampFiche } from '@/components/settings/detailChampFiche.tsx'
 import {
   ActionSeparator,
   IconButton,
@@ -21,6 +22,7 @@ import {
 } from '@/components/settings/iconButton.tsx'
 import {
   CardFooterButton,
+  poserImageDeGlisser,
   SettingsCard,
   SettingsRow,
 } from '@/components/settings/settingsCard.tsx'
@@ -32,12 +34,6 @@ import { Tag } from '@/components/settings/tag.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
-import {
-  PopoverContent,
-  PopoverMenuItem,
-  PopoverRoot,
-  PopoverTrigger,
-} from '@/components/ui/popover.tsx'
 import {
   Popup,
   PopupBody,
@@ -51,7 +47,9 @@ import {
   SERVICE_FIELD_TYPE_ICONS,
   SERVICE_FIELD_TYPE_LABELS,
 } from '@/constants/serviceFieldTypes.tsx'
+import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
+import { useToast } from '@/hooks/useToast.ts'
 import { cn } from '@/libs/utils.ts'
 import {
   useServiceFieldCategoriesQuery,
@@ -65,6 +63,7 @@ import type {
 import {
   BUILT_IN_FIELD_LABELS,
   BUILT_IN_HOME,
+  type CategoryItem,
   categoryItems,
   hiddenBuiltIns,
   REQUIRED_BUILT_IN_FIELDS,
@@ -104,10 +103,14 @@ function AjouterCategorie() {
   return (
     <Popup modal open={open} onOpenChange={setOpen}>
       <PopupTrigger asChild>
-        <Button variant="default" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-semibold text-primary cursor-pointer hover:bg-primary/5"
+        >
           <Plus className="w-4 h-4" />
-          Ajouter une catégorie
-        </Button>
+          Nouvelle catégorie
+        </button>
       </PopupTrigger>
 
       <PopupContent>
@@ -221,92 +224,208 @@ function CategoryActions({
   )
 }
 
-type RowDrag = NonNullable<Parameters<typeof SettingsRow>[0]['drag']>
+// Ce qu'on glisse : un champ (vers une ligne ou une catégorie du sommaire), ou une catégorie du sommaire.
+type Dragged =
+  | { kind: 'field'; id: string; categoryId: string }
+  | { kind: 'category'; id: string }
 
-interface FieldRowProps {
-  drag?: RowDrag
-  field: ServiceField
-  categoryId: string
-  categoryArchived: boolean
+const itemLabel = (id: string, field?: ServiceField) =>
+  field?.label ?? BUILT_IN_FIELD_LABELS[id] ?? id
+
+const activeCount = (category: ServiceFieldCategory, fields: ServiceField[]) =>
+  categoryItems(category, fields).filter((item) => !item.field?.archived).length
+
+interface SommaireProps {
+  categories: ServiceFieldCategory[]
+  fields: ServiceField[]
+  selectedId?: string
   canManage: boolean
-  canMoveUp: boolean
-  canMoveDown: boolean
-  isReorderPending: boolean
-  onMoveUp: () => void
-  onMoveDown: () => void
-  isUpdatePending: boolean
-  onDelete: () => void
+  dragged: Dragged | null
+  dropTargetId: string | null
+  onSelect: (id: string) => void
+  onDragStart: (id: string) => void
+  onDragOver: (category: ServiceFieldCategory) => void
+  onDragLeave: (category: ServiceFieldCategory) => void
+  onDrop: (category: ServiceFieldCategory) => void
+  onDragEnd: () => void
+}
+
+// Colonne de gauche : les catégories, cibles de dépôt pour changer un champ de catégorie.
+function Sommaire({
+  categories,
+  fields,
+  selectedId,
+  canManage,
+  dragged,
+  dropTargetId,
+  onSelect,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
+}: SommaireProps) {
+  const champGlisse = dragged?.kind === 'field'
+  return (
+    <nav aria-label="Catégories" className="flex flex-col gap-0.5 lg:w-[240px]">
+      <p className="px-2.5 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
+        Catégories
+      </p>
+      {categories.map((c) => {
+        const cible =
+          dropTargetId === c.id && !c.archived && dragged?.id !== c.id
+        const courante = c.id === selectedId
+        const glissable = canManage && !c.archived
+        return (
+          <button
+            key={c.id}
+            type="button"
+            data-testid="sommaire-categorie"
+            aria-current={courante ? 'true' : undefined}
+            draggable={glissable}
+            onClick={() => onSelect(c.id)}
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = 'move'
+              onDragStart(c.id)
+            }}
+            onDragOver={(e) => {
+              if (dragged && !c.archived) {
+                e.preventDefault()
+                onDragOver(c)
+              }
+            }}
+            onDragLeave={() => onDragLeave(c)}
+            onDrop={(e) => {
+              e.preventDefault()
+              onDrop(c)
+            }}
+            onDragEnd={onDragEnd}
+            className={cn(
+              'flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-sm border border-transparent cursor-pointer',
+              courante
+                ? 'bg-primary/10 text-primary-dark font-semibold'
+                : 'text-text-dark hover:bg-muted',
+              c.archived && 'text-text-light',
+              cible &&
+                champGlisse &&
+                'border-dashed border-primary bg-primary/5 text-primary-dark',
+              cible && !champGlisse && 'border-t-primary',
+            )}
+          >
+            <GripVertical
+              aria-hidden="true"
+              className={cn(
+                'w-3.5 h-3.5 shrink-0 text-[#cbd5e1]',
+                glissable ? 'cursor-grab' : 'invisible',
+              )}
+            />
+            <span className="flex-1 truncate">{c.label}</span>
+            {cible && champGlisse ? (
+              <span className="text-[11px] font-semibold">Déposer ici</span>
+            ) : (
+              <span className="text-xs font-medium text-[#94a3b8] tabular-nums">
+                {activeCount(c, fields)}
+              </span>
+            )}
+          </button>
+        )
+      })}
+      {canManage && <AjouterCategorie />}
+    </nav>
+  )
+}
+
+interface ItemRowProps {
+  id: string
+  field?: ServiceField
+  deleted: boolean
+  categoryArchived: boolean
+  selected: boolean
+  canManage: boolean
+  isPending: boolean
+  drag?: Parameters<typeof SettingsRow>[0]['drag']
+  dropHint?: 'before' | 'after'
+  dragging?: boolean
+  onSelect: () => void
   onRestore: () => void
 }
 
-function FieldRowActions({
+function ItemActions({
+  id,
   field,
-  categoryId,
+  deleted,
   categoryArchived,
-  canMoveUp,
-  canMoveDown,
-  isReorderPending,
-  onMoveUp,
-  onMoveDown,
-  isUpdatePending,
-  onDelete,
+  canManage,
+  isPending,
+  onSelect,
   onRestore,
-}: Omit<FieldRowProps, 'canManage'>) {
-  if (field.archived) {
-    return categoryArchived ? (
+}: Omit<ItemRowProps, 'selected' | 'drag' | 'dropHint' | 'dragging'>) {
+  const required = !field && REQUIRED_BUILT_IN_FIELDS.has(id)
+  if (deleted) {
+    if (!canManage) {
+      return null
+    }
+    return field && categoryArchived ? (
       <span title="Restaurez d'abord sa catégorie">
         <RestoreButton disabled />
       </span>
     ) : (
-      <RestoreButton disabled={isUpdatePending} onClick={onRestore} />
+      <RestoreButton disabled={isPending} onClick={onRestore} />
     )
   }
   return (
     <>
-      <MoveButtons
-        upDisabled={!canMoveUp || isReorderPending}
-        downDisabled={!canMoveDown || isReorderPending}
-        onUp={onMoveUp}
-        onDown={onMoveDown}
-      />
-      <ActionSeparator />
-      <ServiceFieldForm
-        categoryId={categoryId}
-        field={field}
-        trigger={
-          <IconButton label="Modifier">
-            <Pencil className="w-4 h-4 text-text-dark" />
-          </IconButton>
-        }
-      />
-      <IconButton danger label="Supprimer" onClick={onDelete}>
-        <Trash2 className="w-4 h-4" />
+      {required && (
+        <span
+          title="Champ obligatoire : il se déplace, mais ne se supprime pas"
+          className="flex w-8 h-8 items-center justify-center text-[#94a3b8]"
+        >
+          <Lock aria-label="Obligatoire" className="w-3.5 h-3.5" />
+        </span>
+      )}
+      <IconButton
+        label={`Détail de ${itemLabel(id, field)}`}
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect()
+        }}
+      >
+        <ChevronRight className="w-4 h-4" />
       </IconButton>
     </>
   )
 }
 
-function FieldRow({ canManage, drag, ...props }: FieldRowProps) {
-  const { field } = props
-  const TypeIcon = SERVICE_FIELD_TYPE_ICONS[field.type]
+function ItemRow(props: ItemRowProps) {
+  const { id, field, deleted, selected, drag, dropHint, dragging, onSelect } =
+    props
+  const TypeIcon = field ? SERVICE_FIELD_TYPE_ICONS[field.type] : null
   return (
     <SettingsRow
       drag={drag}
-      deleted={field.archived}
-      actions={canManage && <FieldRowActions {...props} />}
+      deleted={deleted}
+      selected={selected}
+      dropHint={dropHint}
+      dragging={dragging}
+      onSelect={deleted ? undefined : onSelect}
+      actions={<ItemActions {...props} />}
     >
       <span
         className={cn(
           'truncate text-[15px] font-medium',
-          field.archived ? 'text-text-light' : 'text-foreground',
+          deleted ? 'text-text-light' : 'text-foreground',
         )}
       >
-        {field.label}
+        {itemLabel(id, field)}
       </span>
-      <Tag icon={<TypeIcon aria-hidden="true" className="w-[13px] h-[13px]" />}>
-        {SERVICE_FIELD_TYPE_LABELS[field.type]}
-      </Tag>
-      {field.clinical && (
+      {field && TypeIcon && (
+        <Tag
+          icon={<TypeIcon aria-hidden="true" className="w-[13px] h-[13px]" />}
+        >
+          {SERVICE_FIELD_TYPE_LABELS[field.type]}
+        </Tag>
+      )}
+      {field?.clinical && (
         <Tag
           variant="primary"
           icon={<Lock aria-hidden="true" className="w-3 h-3" />}
@@ -319,111 +438,18 @@ function FieldRow({ canManage, drag, ...props }: FieldRowProps) {
   )
 }
 
-// Liste des onglets vers lesquels envoyer un champ natif.
-function MoveToMenu({
-  targets,
-  onSelect,
-}: {
-  targets: ServiceFieldCategory[]
-  onSelect: (categoryId: string) => void
-}) {
-  const [open, setOpen] = useState(false)
-  return (
-    <PopoverRoot open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <IconButton label="Changer d'onglet" disabled={targets.length === 0}>
-          <ArrowRightLeft className="w-4 h-4 text-text-dark" />
-        </IconButton>
-      </PopoverTrigger>
-      <PopoverContent align="end">
-        {targets.map((c) => (
-          <PopoverMenuItem
-            key={c.id}
-            onClick={() => {
-              setOpen(false)
-              onSelect(c.id)
-            }}
-          >
-            {c.label}
-          </PopoverMenuItem>
-        ))}
-      </PopoverContent>
-    </PopoverRoot>
-  )
-}
-
-interface BuiltInRowProps {
-  fieldKey: string
-  hidden: boolean
-  canManage: boolean
-  canMoveUp: boolean
-  canMoveDown: boolean
-  isPending: boolean
-  targets: ServiceFieldCategory[]
-  drag?: RowDrag
-  onMoveUp: () => void
-  onMoveDown: () => void
-  onMoveTo: (categoryId: string) => void
-  onHide: () => void
-  onRestore: () => void
-}
-
-// Champ natif : libellé figé ; il change d'onglet, et se retire de la fiche s'il n'est pas obligatoire.
-function BuiltInRow({
-  fieldKey,
-  hidden,
-  canManage,
-  canMoveUp,
-  canMoveDown,
-  isPending,
-  targets,
-  drag,
-  onMoveUp,
-  onMoveDown,
-  onMoveTo,
-  onHide,
-  onRestore,
-}: BuiltInRowProps) {
-  const required = REQUIRED_BUILT_IN_FIELDS.has(fieldKey)
-  const actions = hidden ? (
-    <RestoreButton disabled={isPending} onClick={onRestore} />
-  ) : (
-    <>
-      <MoveButtons
-        upDisabled={!canMoveUp || isPending}
-        downDisabled={!canMoveDown || isPending}
-        onUp={onMoveUp}
-        onDown={onMoveDown}
-      />
-      <ActionSeparator />
-      <MoveToMenu targets={targets} onSelect={onMoveTo} />
-      {!required && (
-        <IconButton danger label="Supprimer" onClick={onHide}>
-          <Trash2 className="w-4 h-4" />
-        </IconButton>
-      )}
-    </>
-  )
-  return (
-    <SettingsRow drag={drag} deleted={hidden} actions={canManage && actions}>
-      <span
-        className={cn(
-          'truncate text-[15px] font-medium',
-          hidden ? 'text-text-light' : 'text-foreground',
-        )}
-      >
-        {BUILT_IN_FIELD_LABELS[fieldKey] ?? fieldKey}
-      </span>
-      {required && (
-        <Tag
-          icon={<Lock aria-hidden="true" className="w-3 h-3" />}
-          title="Champ obligatoire : il se déplace, mais ne se supprime pas"
-        >
-          Obligatoire
-        </Tag>
-      )}
-    </SettingsRow>
-  )
+// Ordre complet des catégories (supprimées comprises, exigé par le back), `id` placé avant `beforeId`.
+const categoryOrderWith = (
+  categories: ServiceFieldCategory[],
+  id: string,
+  beforeId: string,
+) => {
+  const ids = [...categories]
+    .sort((a, b) => a.order - b.order)
+    .map((c) => c.id)
+    .filter((x) => x !== id)
+  ids.splice(ids.indexOf(beforeId), 0, id)
+  return ids
 }
 
 function FichePatientSettings() {
@@ -434,10 +460,15 @@ function FichePatientSettings() {
   const { categories } = useServiceFieldCategoriesQuery()
   const { update, reorder, updateCategory, reorderCategories, moveBuiltIn } =
     useServiceFieldMutations()
-  const [dragged, setDragged] = useState<{
-    id: string
-    categoryId: string
-  } | null>(null)
+  const { toast } = useToast()
+  const [dragged, setDragged] = useState<Dragged | null>(null)
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null)
+  // Ligne survolée pendant le glisser d'un champ : repère de l'endroit où il atterrira.
+  const [overRowId, setOverRowId] = useState<string | null>(null)
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
+    null,
+  )
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   const homeCategory = (key: string) =>
     categories.find((c) => c.builtIn === BUILT_IN_HOME[key])
   const hidden = hiddenBuiltIns(categories).filter(homeCategory)
@@ -454,13 +485,24 @@ function FichePatientSettings() {
     ...activeCategories,
     ...(showDeleted ? categories.filter((c) => c.archived) : []),
   ].sort((a, b) => a.order - b.order)
+  const category =
+    shownCategories.find((c) => c.id === selectedCategoryId) ??
+    shownCategories[0]
+
+  const isField = (id: string) => fields.some((f) => f.id === id)
+
+  // Change un champ (ajouté ou natif) de catégorie ; le back le range en fin de catégorie.
+  const moveToCategory = (id: string, categoryId: string) =>
+    isField(id)
+      ? update.mutateAsync({ id, categoryId })
+      : moveBuiltIn.mutateAsync({ key: id, categoryId })
 
   const moveField = (
-    category: ServiceFieldCategory,
+    target: ServiceFieldCategory,
     currentId: string,
     direction: 'up' | 'down',
   ) => {
-    const all = categoryItems(category, fields)
+    const all = categoryItems(target, fields)
     const active = all.filter((item) => !item.field?.archived)
     const index = active.findIndex((item) => item.id === currentId)
     const targetIndex = direction === 'up' ? index - 1 : index + 1
@@ -472,14 +514,14 @@ function FichePatientSettings() {
     const i = ids.indexOf(currentId)
     const j = ids.indexOf(active[targetIndex].id)
     ;[ids[i], ids[j]] = [ids[j], ids[i]]
-    reorder.mutate({ categoryId: category.id, ids })
+    reorder.mutate({ categoryId: target.id, ids })
   }
 
   // Change d'onglet si besoin, puis place l'élément avant (ou après, en descendant) la ligne visée.
   const dropOn = async (target: ServiceFieldCategory, targetId?: string) => {
     const source = dragged
     setDragged(null)
-    if (!source || source.id === targetId) {
+    if (source?.kind !== 'field' || source.id === targetId) {
       return
     }
     const sourceItems = categoryItems(
@@ -487,11 +529,7 @@ function FichePatientSettings() {
       fields,
     ).map((item) => item.id)
     if (source.categoryId !== target.id) {
-      if (fields.some((f) => f.id === source.id)) {
-        await update.mutateAsync({ id: source.id, categoryId: target.id })
-      } else {
-        await moveBuiltIn.mutateAsync({ key: source.id, categoryId: target.id })
-      }
+      await moveToCategory(source.id, target.id)
     }
     if (!targetId) {
       return
@@ -506,23 +544,82 @@ function FichePatientSettings() {
     reorder.mutate({ categoryId: target.id, ids })
   }
 
-  const rowDrag = (
-    category: ServiceFieldCategory,
-    id: string,
-  ): RowDrag | undefined =>
-    canManage && !category.archived && !showDeleted
+  // Dépôt sur une catégorie du sommaire : un champ y part (avec « Annuler »), une catégorie s'y insère.
+  const dropOnSommaire = async (target: ServiceFieldCategory) => {
+    const source = dragged
+    setDragged(null)
+    setDropTargetId(null)
+    setOverRowId(null)
+    if (!source || target.archived) {
+      return
+    }
+    if (source.kind === 'category') {
+      if (source.id !== target.id) {
+        reorderCategories.mutate({
+          ids: categoryOrderWith(categories, source.id, target.id),
+        })
+      }
+      return
+    }
+    if (source.categoryId === target.id) {
+      return
+    }
+    const label = itemLabel(
+      source.id,
+      fields.find((f) => f.id === source.id),
+    )
+    await moveToCategory(source.id, target.id)
+    if (selectedItemId === source.id) {
+      setSelectedItemId(null)
+    }
+    const { dismiss } = toast({
+      title: `${label} déplacé dans ${target.label}`,
+      severity: TOAST_SEVERITY.SUCCESS,
+      action: (
+        <Button
+          variant="none"
+          size="sm"
+          className="h-7 px-2 text-xs"
+          onClick={() => {
+            dismiss()
+            void moveToCategory(source.id, source.categoryId)
+          }}
+        >
+          Annuler
+        </Button>
+      ),
+    })
+  }
+
+  const rowDrag = (target: ServiceFieldCategory, id: string) =>
+    canManage && !target.archived && !showDeleted
       ? {
-          onDragStart: (e) => {
+          onDragStart: (e: DragEvent<HTMLLIElement>) => {
             e.dataTransfer.effectAllowed = 'move'
-            setDragged({ id, categoryId: category.id })
+            poserImageDeGlisser(
+              e.dataTransfer,
+              itemLabel(
+                id,
+                fields.find((f) => f.id === id),
+              ),
+            )
+            setDragged({ kind: 'field', id, categoryId: target.id })
           },
-          onDragOver: (e) => e.preventDefault(),
-          onDrop: (e) => {
+          onDragOver: (e: DragEvent<HTMLLIElement>) => {
+            e.preventDefault()
+            setOverRowId(id)
+          },
+          onDrop: (e: DragEvent<HTMLLIElement>) => {
             e.preventDefault()
             e.stopPropagation()
-            void dropOn(category, id)
+            setOverRowId(null)
+            void dropOn(target, id)
           },
-          onDragEnd: () => setDragged(null),
+          onDragEnd: () => {
+            setDragged(null)
+            setDropTargetId(null)
+            setOverRowId(null)
+          },
         }
       : undefined
 
@@ -541,6 +638,11 @@ function FichePatientSettings() {
     reorderCategories.mutate({ ids })
   }
 
+  const selectCategory = (id: string) => {
+    setSelectedCategoryId(id)
+    setSelectedItemId(null)
+  }
+
   return (
     <DashboardLayout>
       <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-5 overflow-y-auto">
@@ -548,9 +650,11 @@ function FichePatientSettings() {
           title="Fiche patient"
           subtitle="Champs remplis sur la fiche de chaque patient du service."
           showDeleted={showDeleted}
-          onShowDeletedChange={setShowDeleted}
+          onShowDeletedChange={(checked) => {
+            setShowDeleted(checked)
+            setSelectedItemId(null)
+          }}
           deletedCount={fields.filter((f) => f.archived).length + hidden.length}
-          action={canManage && <AjouterCategorie />}
         />
 
         {showDeleted && (
@@ -560,145 +664,57 @@ function FichePatientSettings() {
           </DeletedBanner>
         )}
 
-        {shownCategories.map((category) => {
-          const categoryId = category.id
-          const items = categoryItems(category, fields)
-          // Un champ natif retiré se montre, avec « Restaurer », dans son onglet d'origine.
-          const shownItems = showDeleted
-            ? [
-                ...items.filter((item) => item.field?.archived),
-                ...hidden
-                  .filter((key) => homeCategory(key)?.id === categoryId)
-                  .map((key) => ({ id: key, order: 0, field: undefined })),
-              ]
-            : items.filter((item) => !item.field?.archived)
-          const activeInCategory = items.filter((item) => !item.field?.archived)
-          const categoryIndex = activeCategories.findIndex(
-            (c) => c.id === categoryId,
-          )
-          const n = activeInCategory.length
-
-          return (
-            // Déposer sur la carte (hors ligne) range l'élément en fin d'onglet.
-            <fieldset
-              aria-label={category.label}
-              className="min-w-0"
-              key={categoryId}
-              onDragOver={(e) => dragged && e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault()
-                void dropOn(category)
-              }}
-            >
-              <SettingsCard
-                title={category.label}
-                onRename={
-                  canManage
-                    ? (label) =>
-                        updateCategory.mutate({ id: categoryId, label })
-                    : undefined
-                }
-                renameLabel="Renommer la catégorie"
-                inputLabel="Libellé de la catégorie"
-                count={`${n} champ${n > 1 ? 's' : ''}`}
-                actions={
-                  canManage && (
-                    <CategoryActions
-                      category={category}
-                      canMoveUp={categoryIndex > 0}
-                      canMoveDown={categoryIndex < activeCategories.length - 1}
-                      isReorderPending={reorderCategories.isPending}
-                      onMoveUp={() => moveCategory(categoryId, 'up')}
-                      onMoveDown={() => moveCategory(categoryId, 'down')}
-                      hasActiveFields={n > 0}
-                      isCategoryMutationPending={updateCategory.isPending}
-                      onDelete={() => setDeleteCategoryTarget(category)}
-                      onRestore={() =>
-                        updateCategory.mutate({
-                          id: categoryId,
-                          archived: false,
-                        })
-                      }
-                    />
-                  )
-                }
-                empty={
-                  shownItems.length === 0
-                    ? showDeleted
-                      ? 'Aucun champ supprimé'
-                      : 'Aucun champ'
-                    : undefined
-                }
-                footer={
-                  canManage &&
-                  !category.archived &&
-                  !showDeleted && (
-                    <ServiceFieldForm
-                      categoryId={categoryId}
-                      trigger={
-                        <CardFooterButton>Ajouter un champ</CardFooterButton>
-                      }
-                    />
-                  )
-                }
-              >
-                <ul>
-                  {shownItems.map(({ id, field: f }) => {
-                    const index = activeInCategory.findIndex((x) => x.id === id)
-                    if (!f) {
-                      return (
-                        <BuiltInRow
-                          key={id}
-                          fieldKey={id}
-                          hidden={showDeleted}
-                          canManage={canManage}
-                          canMoveUp={index > 0}
-                          canMoveDown={index < n - 1}
-                          isPending={reorder.isPending || moveBuiltIn.isPending}
-                          targets={activeCategories.filter(
-                            (c) => c.id !== categoryId,
-                          )}
-                          drag={rowDrag(category, id)}
-                          onMoveUp={() => moveField(category, id, 'up')}
-                          onMoveDown={() => moveField(category, id, 'down')}
-                          onMoveTo={(target) =>
-                            moveBuiltIn.mutate({ key: id, categoryId: target })
-                          }
-                          onHide={() =>
-                            moveBuiltIn.mutate({ key: id, categoryId: null })
-                          }
-                          onRestore={() =>
-                            moveBuiltIn.mutate({ key: id, categoryId })
-                          }
-                        />
-                      )
-                    }
-                    return (
-                      <FieldRow
-                        key={f.id}
-                        drag={rowDrag(category, f.id)}
-                        field={f}
-                        categoryId={categoryId}
-                        categoryArchived={category.archived}
-                        canManage={canManage}
-                        canMoveUp={index > 0}
-                        canMoveDown={index < n - 1}
-                        isReorderPending={reorder.isPending}
-                        onMoveUp={() => moveField(category, f.id, 'up')}
-                        onMoveDown={() => moveField(category, f.id, 'down')}
-                        isUpdatePending={update.isPending}
-                        onDelete={() => setDeleteFieldTarget(f)}
-                        onRestore={() =>
-                          update.mutate({ id: f.id, archived: false })
-                        }
-                      />
-                    )
-                  })}
-                </ul>
-              </SettingsCard>
-            </fieldset>
-          )
-        })}
+        <div className="flex flex-col lg:flex-row gap-5 items-start">
+          <Sommaire
+            categories={shownCategories}
+            fields={fields}
+            selectedId={category?.id}
+            canManage={canManage}
+            dragged={dragged}
+            dropTargetId={dropTargetId}
+            onSelect={selectCategory}
+            onDragStart={(id) => setDragged({ kind: 'category', id })}
+            onDragOver={(c) => {
+              setDropTargetId(c.id)
+              setOverRowId(null)
+            }}
+            onDragLeave={(c) =>
+              setDropTargetId((current) => (current === c.id ? null : current))
+            }
+            onDrop={(c) => void dropOnSommaire(c)}
+            onDragEnd={() => {
+              setDragged(null)
+              setDropTargetId(null)
+              setOverRowId(null)
+            }}
+          />
+          {category && (
+            <CategorieOuverte
+              key={category.id}
+              category={category}
+              fields={fields}
+              hidden={hidden}
+              homeCategory={homeCategory}
+              showDeleted={showDeleted}
+              canManage={canManage}
+              activeCategories={activeCategories}
+              categories={categories}
+              selectedItemId={selectedItemId}
+              onSelectItem={setSelectedItemId}
+              dragged={dragged}
+              overRowId={overRowId}
+              dropOn={dropOn}
+              rowDrag={rowDrag}
+              moveField={moveField}
+              moveCategory={moveCategory}
+              onDeleteField={setDeleteFieldTarget}
+              onDeleteCategory={setDeleteCategoryTarget}
+              onFollowMove={(target) => setSelectedCategoryId(target)}
+              isReorderPending={reorder.isPending}
+              isReorderCategoriesPending={reorderCategories.isPending}
+            />
+          )}
+        </div>
 
         <ConfirmDeleteForm
           open={!!deleteFieldTarget}
@@ -710,6 +726,9 @@ function FichePatientSettings() {
           onConfirm={() => {
             if (deleteFieldTarget) {
               update.mutate({ id: deleteFieldTarget.id, archived: true })
+              if (selectedItemId === deleteFieldTarget.id) {
+                setSelectedItemId(null)
+              }
             }
             setDeleteFieldTarget(null)
           }}
@@ -740,5 +759,204 @@ function FichePatientSettings() {
         />
       </div>
     </DashboardLayout>
+  )
+}
+
+interface CategorieOuverteProps {
+  category: ServiceFieldCategory
+  fields: ServiceField[]
+  hidden: string[]
+  homeCategory: (key: string) => ServiceFieldCategory | undefined
+  showDeleted: boolean
+  canManage: boolean
+  activeCategories: ServiceFieldCategory[]
+  categories: ServiceFieldCategory[]
+  selectedItemId: string | null
+  onSelectItem: (id: string | null) => void
+  dragged: Dragged | null
+  overRowId: string | null
+  dropOn: (target: ServiceFieldCategory, targetId?: string) => Promise<void>
+  rowDrag: (
+    target: ServiceFieldCategory,
+    id: string,
+  ) => ItemRowProps['drag'] | undefined
+  moveField: (
+    target: ServiceFieldCategory,
+    id: string,
+    direction: 'up' | 'down',
+  ) => void
+  moveCategory: (id: string, direction: 'up' | 'down') => void
+  onDeleteField: (field: ServiceField) => void
+  onDeleteCategory: (category: ServiceFieldCategory) => void
+  onFollowMove: (categoryId: string) => void
+  // Mutations portées par l'écran : leur état « en cours » désactive les flèches.
+  isReorderPending: boolean
+  isReorderCategoriesPending: boolean
+}
+
+// Colonnes du centre et de droite : les champs de la catégorie choisie, et le détail du champ choisi.
+function CategorieOuverte({
+  category,
+  fields,
+  hidden,
+  homeCategory,
+  showDeleted,
+  canManage,
+  activeCategories,
+  categories,
+  selectedItemId,
+  onSelectItem,
+  dragged,
+  overRowId,
+  dropOn,
+  rowDrag,
+  moveField,
+  moveCategory,
+  onDeleteField,
+  onDeleteCategory,
+  onFollowMove,
+  isReorderPending,
+  isReorderCategoriesPending,
+}: CategorieOuverteProps) {
+  const { update, updateCategory, moveBuiltIn } = useServiceFieldMutations()
+  const items = categoryItems(category, fields)
+  // Un champ natif retiré se montre, avec « Restaurer », dans son onglet d'origine.
+  const shownItems: CategoryItem[] = showDeleted
+    ? [
+        ...items.filter((item) => item.field?.archived),
+        ...hidden
+          .filter((key) => homeCategory(key)?.id === category.id)
+          .map((key) => ({ id: key, order: 0, field: undefined })),
+      ]
+    : items.filter((item) => !item.field?.archived)
+  const active = items.filter((item) => !item.field?.archived)
+  const categoryIndex = activeCategories.findIndex((c) => c.id === category.id)
+  const n = active.length
+  const selectedIndex = active.findIndex((item) => item.id === selectedItemId)
+  const selected =
+    !showDeleted && selectedIndex >= 0 ? active[selectedIndex] : undefined
+
+  // Même règle que le dépôt : dans sa catégorie, un champ qui descend se place après la ligne visée.
+  const dropHint = (id: string): 'before' | 'after' | undefined => {
+    if (dragged?.kind !== 'field' || id !== overRowId || id === dragged.id) {
+      return undefined
+    }
+    const ids = items.map((item) => item.id)
+    return dragged.categoryId === category.id &&
+      ids.indexOf(dragged.id) < ids.indexOf(id)
+      ? 'after'
+      : 'before'
+  }
+
+  const restore = (item: CategoryItem) =>
+    item.field
+      ? update.mutate({ id: item.field.id, archived: false })
+      : moveBuiltIn.mutate({ key: item.id, categoryId: category.id })
+
+  return (
+    <>
+      {/* Déposer sur la carte (hors ligne) range l'élément en fin d'onglet. */}
+      <fieldset
+        aria-label={category.label}
+        className="min-w-0 flex-1 w-full lg:flex-[3]"
+        onDragOver={(e) => dragged?.kind === 'field' && e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          void dropOn(category)
+        }}
+      >
+        <SettingsCard
+          title={category.label}
+          onRename={
+            canManage
+              ? (label) => updateCategory.mutate({ id: category.id, label })
+              : undefined
+          }
+          renameLabel="Renommer la catégorie"
+          inputLabel="Libellé de la catégorie"
+          count={`${n} champ${n > 1 ? 's' : ''}`}
+          actions={
+            canManage && (
+              <CategoryActions
+                category={category}
+                canMoveUp={categoryIndex > 0}
+                canMoveDown={categoryIndex < activeCategories.length - 1}
+                isReorderPending={isReorderCategoriesPending}
+                onMoveUp={() => moveCategory(category.id, 'up')}
+                onMoveDown={() => moveCategory(category.id, 'down')}
+                hasActiveFields={n > 0}
+                isCategoryMutationPending={updateCategory.isPending}
+                onDelete={() => onDeleteCategory(category)}
+                onRestore={() =>
+                  updateCategory.mutate({ id: category.id, archived: false })
+                }
+              />
+            )
+          }
+          empty={
+            shownItems.length === 0
+              ? showDeleted
+                ? 'Aucun champ supprimé'
+                : 'Aucun champ'
+              : undefined
+          }
+          footer={
+            canManage &&
+            !category.archived &&
+            !showDeleted && (
+              <ServiceFieldForm
+                categoryId={category.id}
+                trigger={<CardFooterButton>Ajouter un champ</CardFooterButton>}
+              />
+            )
+          }
+        >
+          <ul>
+            {shownItems.map((item) => (
+              <ItemRow
+                key={item.id}
+                id={item.id}
+                field={item.field}
+                deleted={showDeleted}
+                categoryArchived={category.archived}
+                selected={item.id === selected?.id}
+                canManage={canManage}
+                isPending={update.isPending || moveBuiltIn.isPending}
+                drag={rowDrag(category, item.id)}
+                dropHint={dropHint(item.id)}
+                dragging={dragged?.kind === 'field' && dragged.id === item.id}
+                onSelect={() => onSelectItem(item.id)}
+                onRestore={() => restore(item)}
+              />
+            ))}
+          </ul>
+        </SettingsCard>
+      </fieldset>
+
+      {selected && canManage && (
+        <DetailChampFiche
+          key={selected.id}
+          itemId={selected.id}
+          field={selected.field}
+          categoryId={category.id}
+          categories={categories}
+          canMoveUp={selectedIndex > 0}
+          canMoveDown={selectedIndex < n - 1}
+          isReorderPending={isReorderPending}
+          onMoveUp={() => moveField(category, selected.id, 'up')}
+          onMoveDown={() => moveField(category, selected.id, 'down')}
+          onClose={() => onSelectItem(null)}
+          onDelete={() => {
+            if (selected.field) {
+              onDeleteField(selected.field)
+            } else {
+              moveBuiltIn.mutate({ key: selected.id, categoryId: null })
+              onSelectItem(null)
+            }
+          }}
+          onMoved={onFollowMove}
+        />
+      )}
+    </>
   )
 }

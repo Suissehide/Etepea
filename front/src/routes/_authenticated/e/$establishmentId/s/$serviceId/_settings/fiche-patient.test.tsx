@@ -19,6 +19,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useAuthStore } from '@/store/useAuthStore.ts'
+import { useToastStore } from '@/store/useToastStore.ts'
 import { ctxRole, svcRole } from '@/test/roles.ts'
 import type { AuthState, User } from '@/types/auth.ts'
 import type {
@@ -292,15 +293,49 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// Écran en trois colonnes (maquette 31c) : sommaire des catégories, champs de la catégorie ouverte, détail.
+const sommaire = () => screen.getByRole('navigation', { name: 'Catégories' })
+
+const ecranPret = () => screen.findByTestId('carte-titre')
+
+const ouvrirCategorie = async (label: string) => {
+  await ecranPret()
+  await userEvent.click(
+    within(sommaire()).getByRole('button', { name: new RegExp(label) }),
+  )
+  await waitFor(() =>
+    expect(screen.getByTestId('carte-titre')).toHaveTextContent(label),
+  )
+}
+
+const ouvrirDetail = async (label: string) => {
+  await userEvent.click(
+    await screen.findByRole('button', { name: `Détail de ${label}` }),
+  )
+  return screen.findByRole('complementary', { name: 'Détail du champ' })
+}
+
+const choisirOption = async (champ: HTMLElement, option: string) => {
+  await userEvent.click(champ)
+  await userEvent.click(await screen.findByRole('option', { name: option }))
+}
+
+const editerTitre = async () =>
+  userEvent.click(within(screen.getByTestId('carte-titre')).getByRole('button'))
+
 describe('ecran de configuration de la fiche patient', () => {
-  it('affiche les deux blocs avec les champs actifs, dans l ordre, type en clair', async () => {
+  it('affiche la première catégorie ouverte, type en clair ; le sommaire ouvre les autres', async () => {
     monter([routeGetServiceFields([orientation, motifSortie])])
 
     await screen.findByText('Orientation')
-    expect(screen.getByText('Parcours & Inclusion')).toBeInTheDocument()
-    expect(screen.getByText('Sortie & Bilan')).toBeInTheDocument()
     expect(screen.getByText(/Choix unique/)).toBeInTheDocument()
-    expect(screen.getByText('Motif de sortie')).toBeInTheDocument()
+    expect(
+      within(sommaire()).getByRole('button', { name: /Sortie & Bilan/ }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Motif de sortie')).not.toBeInTheDocument()
+
+    await ouvrirCategorie('Sortie & Bilan')
+    expect(await screen.findByText('Motif de sortie')).toBeInTheDocument()
   })
 
   it('cree un champ « Comorbidités » de type choix multiple avec deux choix', async () => {
@@ -309,11 +344,10 @@ describe('ecran de configuration de la fiche patient', () => {
       routeCreate(),
     ])
 
-    await screen.findByText('Parcours & Inclusion')
-    const boutonsAjouter = screen.getAllByRole('button', {
-      name: /ajouter un champ/i,
-    })
-    await userEvent.click(boutonsAjouter[0])
+    await screen.findByText('Orientation')
+    await userEvent.click(
+      screen.getByRole('button', { name: /ajouter un champ/i }),
+    )
 
     await userEvent.type(screen.getByLabelText('Libellé'), 'Comorbidités')
     await userEvent.click(screen.getByLabelText('Type'))
@@ -343,14 +377,62 @@ describe('ecran de configuration de la fiche patient', () => {
     })
   })
 
-  it('desactive le type et la case Clinique dans la popup d un champ existant', async () => {
+  it('un clic sur la ligne ouvre le détail ; « Fermer le détail » le referme', async () => {
+    monter([routeGetServiceFields([orientation])])
+
+    await userEvent.click(await screen.findByText('Orientation'))
+    const detail = await screen.findByRole('complementary', {
+      name: 'Détail du champ',
+    })
+    expect(within(detail).getByLabelText('Libellé')).toHaveValue('Orientation')
+    expect(within(detail).getByLabelText('Type')).toBeDisabled()
+    expect(within(detail).getByLabelText('Clinique')).toBeDisabled()
+
+    await userEvent.click(
+      within(detail).getByRole('button', { name: 'Fermer le détail' }),
+    )
+    expect(
+      screen.queryByRole('complementary', { name: 'Détail du champ' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('le détail enregistre un nouveau libellé, et seulement lui', async () => {
+    const fetchMock = monter([
+      routeGetServiceFields([orientation]),
+      routePatch('f1'),
+    ])
+
+    await screen.findByText('Orientation')
+    const detail = await ouvrirDetail('Orientation')
+    const enregistrer = within(detail).getByRole('button', {
+      name: /^enregistrer$/i,
+    })
+    expect(enregistrer).toBeDisabled()
+    const libelle = within(detail).getByLabelText('Libellé')
+    await userEvent.clear(libelle)
+    await userEvent.type(libelle, 'Orientation initiale')
+    await userEvent.click(enregistrer)
+
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/f1')).toEqual({
+        label: 'Orientation initiale',
+      }),
+    )
+  })
+
+  it('« Gérer les choix » ouvre la popup du champ, type et Clinique désactivés', async () => {
     monter([routeGetServiceFields([orientation])])
 
     await screen.findByText('Orientation')
-    await userEvent.click(screen.getByRole('button', { name: /^modifier$/i }))
+    const detail = await ouvrirDetail('Orientation')
+    expect(within(detail).getByText('Choix A')).toBeInTheDocument()
+    await userEvent.click(
+      within(detail).getByRole('button', { name: 'Gérer les choix' }),
+    )
 
-    expect(await screen.findByLabelText('Type')).toBeDisabled()
-    expect(screen.getByLabelText('Clinique')).toBeDisabled()
+    const dialogue = await screen.findByRole('dialog')
+    expect(within(dialogue).getByLabelText('Type')).toBeDisabled()
+    expect(within(dialogue).getByLabelText('Clinique')).toBeDisabled()
   })
 
   it('la fleche descendre du premier champ inverse les deux identifiants ; monter est desactivee', async () => {
@@ -359,28 +441,21 @@ describe('ecran de configuration de la fiche patient', () => {
       routeReorder(),
     ])
 
-    await screen.findByText('Orientation')
     await screen.findByText('Comorbidité')
+    const detail = await ouvrirDetail('Orientation')
+    expect(
+      within(detail).getByRole('button', { name: 'Monter' }),
+    ).toBeDisabled()
+    await userEvent.click(
+      within(detail).getByRole('button', { name: 'Descendre' }),
+    )
 
-    const monterBoutons = screen.getAllByRole('button', { name: 'Monter' })
-    const descendreBoutons = screen.getAllByRole('button', {
-      name: 'Descendre',
-    })
-    expect(monterBoutons[0]).toBeDisabled()
-    await userEvent.click(descendreBoutons[0])
-
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-fields/order') &&
-          init?.method === 'PUT',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/order')).toEqual({
         categoryId: 'cat-parcours',
         ids: ['f4', 'f1'],
-      })
-    })
+      }),
+    )
   })
 
   it('la fleche descendre porte le jeu complet des identifiants de la categorie, champ supprime inclus', async () => {
@@ -389,26 +464,18 @@ describe('ecran de configuration de la fiche patient', () => {
       routeReorder(),
     ])
 
-    await screen.findByText('Orientation')
     await screen.findByText('Comorbidité')
+    const detail = await ouvrirDetail('Orientation')
+    await userEvent.click(
+      within(detail).getByRole('button', { name: 'Descendre' }),
+    )
 
-    const descendreBoutons = screen.getAllByRole('button', {
-      name: 'Descendre',
-    })
-    await userEvent.click(descendreBoutons[0])
-
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-fields/order') &&
-          init?.method === 'PUT',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/order')).toEqual({
         categoryId: 'cat-parcours',
         ids: ['f4', 'f1', 'f3'],
-      })
-    })
+      }),
+    )
   })
 
   it('deux clics rapides sur Descendre n envoient qu un seul reordonnancement', async () => {
@@ -459,15 +526,12 @@ describe('ecran de configuration de la fiche patient', () => {
       </QueryClientProvider>,
     )
 
-    await screen.findByText('Orientation')
     await screen.findByText('Comorbidité')
-
-    const descendreBoutons = screen.getAllByRole('button', {
-      name: 'Descendre',
-    })
-    await userEvent.click(descendreBoutons[0])
+    const detail = await ouvrirDetail('Orientation')
+    const descendre = within(detail).getByRole('button', { name: 'Descendre' })
+    await userEvent.click(descendre)
     // Le bouton se desactive pendant la mutation en cours : ce second clic doit etre ignore.
-    await userEvent.click(descendreBoutons[0])
+    await userEvent.click(descendre)
 
     resoudrePut()
 
@@ -481,55 +545,61 @@ describe('ecran de configuration de la fiche patient', () => {
     })
   })
 
-  it('supprime un champ apres confirmation, et l affiche avec Restaurer quand Supprimes est coche', async () => {
+  it('supprime un champ depuis le détail, après confirmation', async () => {
     const fetchMock = monter([
       routeGetServiceFields([orientation]),
       routePatch('f1'),
     ])
 
     await screen.findByText('Orientation')
-    await userEvent.click(screen.getByRole('button', { name: /^supprimer$/i }))
+    const detail = await ouvrirDetail('Orientation')
+    await userEvent.click(
+      within(detail).getByRole('button', { name: 'Supprimer du formulaire' }),
+    )
     const dialogue = await screen.findByRole('dialog')
     await userEvent.click(
       within(dialogue).getByRole('button', { name: /^supprimer$/i }),
     )
 
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-fields/f1') &&
-          init?.method === 'PATCH',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ archived: true })
-    })
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/f1')).toEqual({
+        archived: true,
+      }),
+    )
   })
 
   it('affiche Restaurer pour un champ supprime quand Supprimes est coche', async () => {
     monter([routeGetServiceFields([ancienDiagnostic])])
 
-    await screen.findByText('Parcours & Inclusion')
+    await ecranPret()
     await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
 
     expect(await screen.findByText('Ancien diagnostic')).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /^restaurer$/i }),
     ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Détail de Ancien diagnostic' }),
+    ).not.toBeInTheDocument()
   })
 
-  it("n'affiche jamais le mot « Archiver » ou « Archivés », ni dans l'écran ni dans la popup d'un champ", async () => {
+  it("n'affiche jamais le mot « Archiver » ou « Archivés », ni dans l'écran, ni dans le détail, ni dans la popup", async () => {
     monter([routeGetServiceFields([orientation])])
 
     await screen.findByText('Orientation')
     expect(document.body.textContent).not.toMatch(/archiv/i)
 
-    await userEvent.click(screen.getByRole('button', { name: /^modifier$/i }))
-    await screen.findByLabelText('Libellé')
+    const detail = await ouvrirDetail('Orientation')
+    expect(document.body.textContent).not.toMatch(/archiv/i)
+    await userEvent.click(
+      within(detail).getByRole('button', { name: 'Gérer les choix' }),
+    )
+    await screen.findByRole('dialog')
     expect(document.body.textContent).not.toMatch(/archiv/i)
   })
 })
 
-describe('ecran de configuration — blocs de catégories', () => {
+describe('ecran de configuration — sommaire des catégories', () => {
   it('suit l’ordre des catégories (champ `order`), pas celui du tableau reçu', async () => {
     const dansLeDesordre = [
       category({
@@ -556,12 +626,29 @@ describe('ecran de configuration — blocs de catégories', () => {
     ]
     monter([routeGetServiceFields([])], dansLeDesordre)
 
-    const titres = await screen.findAllByTestId('carte-titre')
-    expect(titres.map((t) => t.textContent)).toEqual([
+    const entrees = await screen.findAllByTestId('sommaire-categorie')
+    expect(entrees.map((e) => e.textContent?.replace(/\d+$/, ''))).toEqual([
       'Parcours & Inclusion',
       'Sortie & Bilan',
       'Suivi diététique',
     ])
+    expect(screen.getByTestId('carte-titre')).toHaveTextContent(
+      'Parcours & Inclusion',
+    )
+  })
+
+  it('compte les champs actifs de chaque catégorie', async () => {
+    monter([
+      routeGetServiceFields([orientation, comorbidite, ancienDiagnostic]),
+    ])
+
+    await screen.findByText('Orientation')
+    expect(
+      within(sommaire()).getByRole('button', { name: /Parcours & Inclusion/ }),
+    ).toHaveTextContent(/2$/)
+    expect(
+      within(sommaire()).getByRole('button', { name: /Sortie & Bilan/ }),
+    ).toHaveTextContent(/0$/)
   })
 
   it('avec « Supprimés », une catégorie supprimée apparaît avec « Restaurer »', async () => {
@@ -576,12 +663,12 @@ describe('ecran de configuration — blocs de catégories', () => {
     ]
     monter([routeGetServiceFields([])], avecSupprimee)
 
-    await screen.findByText('Parcours & Inclusion')
+    await ecranPret()
     expect(screen.queryByText('Suivi diététique')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
+    await ouvrirCategorie('Suivi diététique')
 
-    expect(await screen.findByText('Suivi diététique')).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /^restaurer la catégorie$/i }),
     ).toBeInTheDocument()
@@ -605,8 +692,9 @@ describe('ecran de configuration — blocs de catégories', () => {
       [...categories, categorieSupprimee],
     )
 
-    await screen.findByText('Parcours & Inclusion')
+    await ecranPret()
     await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
+    await ouvrirCategorie('Suivi diététique')
 
     expect(await screen.findByText('Comorbidité')).toBeInTheDocument()
     const restaurer = screen.getByRole('button', { name: /^restaurer$/i })
@@ -616,12 +704,76 @@ describe('ecran de configuration — blocs de catégories', () => {
       'title',
       "Restaurez d'abord sa catégorie",
     )
-    expect(
-      screen.queryByRole('button', { name: /^modifier$/i }),
-    ).not.toBeInTheDocument()
   })
 
-  it('un onglet fixe liste ses champs natifs, deplacables avec les champs ajoutes', async () => {
+  it('glisser une catégorie sur une autre du sommaire l’insère avant elle', async () => {
+    const fetchMock = monter([
+      routeGetServiceFields([]),
+      routeReorderCategories(),
+    ])
+
+    await ecranPret()
+    const sortie = within(sommaire()).getByRole('button', {
+      name: /Sortie & Bilan/,
+    })
+    const parcours = within(sommaire()).getByRole('button', {
+      name: /Parcours & Inclusion/,
+    })
+    fireEvent.dragStart(sortie, { dataTransfer: { effectAllowed: '' } })
+    fireEvent.dragOver(parcours)
+    fireEvent.drop(parcours)
+
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-field-categories/order')).toEqual({
+        ids: ['cat-sortie', 'cat-parcours'],
+      }),
+    )
+  })
+
+  it('« Nouvelle catégorie » exige un libellé', async () => {
+    monter([routeGetServiceFields([])])
+
+    await ecranPret()
+    await userEvent.click(
+      screen.getByRole('button', { name: /^nouvelle catégorie$/i }),
+    )
+
+    const ajouter = within(await screen.findByRole('dialog')).getByRole(
+      'button',
+      { name: /^ajouter$/i },
+    )
+    expect(ajouter).toBeDisabled()
+  })
+
+  it('« Nouvelle catégorie » envoie le libellé saisi', async () => {
+    const fetchMock = monter([
+      routeGetServiceFields([]),
+      routeCreateCategory(category({ id: 'new', label: 'Nouvelle', order: 2 })),
+    ])
+
+    await ecranPret()
+    await userEvent.click(
+      screen.getByRole('button', { name: /^nouvelle catégorie$/i }),
+    )
+    const dialogue = await screen.findByRole('dialog')
+    await userEvent.type(within(dialogue).getByLabelText('Libellé'), 'Nouvelle')
+    await userEvent.click(
+      within(dialogue).getByRole('button', { name: /^ajouter$/i }),
+    )
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/service-field-categories') &&
+          init?.method === 'POST',
+      )
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ label: 'Nouvelle' })
+    })
+  })
+})
+
+describe('ecran de configuration — champs natifs', () => {
+  it('un onglet fixe liste ses champs natifs, ordonnables avec les champs ajoutes', async () => {
     const profil = category({
       id: 'cat-profil',
       label: 'Profil & Contexte',
@@ -643,31 +795,26 @@ describe('ecran de configuration — blocs de catégories', () => {
     )
 
     await screen.findByText('Situation familiale')
-    // Ni distance ni profession ne sont obligatoires : ils changent d'onglet et se suppriment.
-    expect(screen.queryByText('Obligatoire')).toBeNull()
-    expect(
-      screen.getAllByRole('button', { name: "Changer d'onglet" }),
-    ).toHaveLength(2)
+    // Ni distance ni profession ne sont obligatoires.
+    expect(screen.queryByLabelText('Obligatoire')).toBeNull()
     expect(
       screen.queryByRole('button', { name: 'Supprimer la catégorie' }),
     ).toBeNull()
-    // Seul le champ ajouté se modifie et se supprime.
-    expect(screen.getAllByRole('button', { name: 'Modifier' })).toHaveLength(1)
 
+    const detail = await ouvrirDetail("Distance d'habitation")
+    expect(
+      within(detail).getByText('Champ natif de la fiche'),
+    ).toBeInTheDocument()
+    expect(within(detail).getByLabelText('Libellé')).toBeDisabled()
     await userEvent.click(
-      screen.getAllByRole('button', { name: 'Descendre' })[0],
+      within(detail).getByRole('button', { name: 'Descendre' }),
     )
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-fields/order') &&
-          init?.method === 'PUT',
-      )
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/order')).toEqual({
         categoryId: 'cat-profil',
         ids: ['f-situation', 'distance', 'occupation'],
-      })
-    })
+      }),
+    )
   })
 
   it('un champ natif obligatoire ne se supprime pas ; les autres se retirent de la fiche', async () => {
@@ -686,16 +833,19 @@ describe('ecran de configuration — blocs de catégories', () => {
     const ligneNom = (await screen.findByText('Nom')).closest(
       'li',
     ) as HTMLElement
-    expect(within(ligneNom).getByText('Obligatoire')).toBeInTheDocument()
+    expect(within(ligneNom).getByLabelText('Obligatoire')).toBeInTheDocument()
+    const detailNom = await ouvrirDetail('Nom')
     expect(
-      within(ligneNom).queryByRole('button', { name: 'Supprimer' }),
+      within(detailNom).queryByRole('button', {
+        name: 'Supprimer du formulaire',
+      }),
     ).toBeNull()
 
-    const ligneTel = screen
-      .getByText('Téléphone 2')
-      .closest('li') as HTMLElement
+    const detailTel = await ouvrirDetail('Téléphone 2')
     await userEvent.click(
-      within(ligneTel).getByRole('button', { name: 'Supprimer' }),
+      within(detailTel).getByRole('button', {
+        name: 'Supprimer du formulaire',
+      }),
     )
     await waitFor(() =>
       expect(bodyOf(fetchMock, '/built-in-fields/phone2')).toEqual({
@@ -750,7 +900,7 @@ describe('ecran de configuration — blocs de catégories', () => {
     )
   })
 
-  it('« Changer d’onglet » envoie le champ natif dans l’onglet choisi', async () => {
+  it('la catégorie du détail envoie le champ natif dans la catégorie choisie', async () => {
     const identite = category({
       id: 'cat-identite',
       label: 'Informations générales',
@@ -764,13 +914,13 @@ describe('ecran de configuration — blocs de catégories', () => {
     )
 
     await screen.findByText('Téléphone 2')
-    await userEvent.click(
-      screen.getByRole('button', { name: "Changer d'onglet" }),
+    const detail = await ouvrirDetail('Téléphone 2')
+    await choisirOption(
+      within(detail).getByLabelText('Catégorie'),
+      'Sortie & Bilan',
     )
     await userEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {
-        name: 'Sortie & Bilan',
-      }),
+      within(detail).getByRole('button', { name: /^enregistrer$/i }),
     )
     await waitFor(() =>
       expect(bodyOf(fetchMock, '/built-in-fields/phone2')).toEqual({
@@ -779,7 +929,8 @@ describe('ecran de configuration — blocs de catégories', () => {
     )
   })
 
-  it('glisser un champ natif sur la ligne d’un autre onglet l’y déplace puis l’y range', async () => {
+  it('glisser un champ sur une catégorie du sommaire l’y envoie et propose « Annuler »', async () => {
+    useToastStore.setState({ toasts: [] })
     const identite = category({
       id: 'cat-identite',
       label: 'Informations générales',
@@ -795,75 +946,105 @@ describe('ecran de configuration — blocs de catégories', () => {
       builtInOrder: { distance: 1, occupation: 2 },
     })
     const fetchMock = monter(
-      [routeGetServiceFields([]), routeMoveBuiltIn('phone2'), routeReorder()],
+      [routeGetServiceFields([]), routeMoveBuiltIn('phone2')],
       [identite, profil, ...categories],
     )
 
     const source = (await screen.findByText('Téléphone 2')).closest(
       'li',
     ) as HTMLElement
-    const cible = screen.getByText('Profession').closest('li') as HTMLElement
+    const cible = within(sommaire()).getByRole('button', {
+      name: /Profil & Contexte/,
+    })
     fireEvent.dragStart(source, { dataTransfer: { effectAllowed: '' } })
     fireEvent.dragOver(cible)
+    expect(cible).toHaveTextContent('Déposer ici')
     fireEvent.drop(cible)
 
     await waitFor(() =>
-      expect(bodyOf(fetchMock, '/service-fields/order')).toEqual({
+      expect(bodyOf(fetchMock, '/built-in-fields/phone2')).toEqual({
         categoryId: 'cat-profil',
-        ids: ['distance', 'phone2', 'occupation'],
       }),
     )
-    expect(bodyOf(fetchMock, '/built-in-fields/phone2')).toEqual({
-      categoryId: 'cat-profil',
-    })
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts[0]?.title).toBe(
+        'Téléphone 2 déplacé dans Profil & Contexte',
+      ),
+    )
   })
+
+  it('glisser un champ sur une autre ligne de sa catégorie le range à cette place', async () => {
+    const identite = category({
+      id: 'cat-identite',
+      label: 'Informations générales',
+      order: -2,
+      builtIn: 'identity',
+      builtInOrder: { lastName: 0, firstName: 1, phone2: 2 },
+    })
+    const fetchMock = monter(
+      [routeGetServiceFields([]), routeReorder()],
+      [identite, ...categories],
+    )
+
+    const source = (await screen.findByText('Téléphone 2')).closest(
+      'li',
+    ) as HTMLElement
+    const cible = screen.getByText('Prénom').closest('li') as HTMLElement
+    fireEvent.dragStart(source, { dataTransfer: { effectAllowed: '' } })
+    fireEvent.dragOver(cible)
+    // Repère d'atterrissage sur la ligne visée ; la ligne déplacée est estompée.
+    expect(within(cible).getByTestId('repere-depot')).toBeInTheDocument()
+    expect(source).toHaveClass('opacity-40')
+    fireEvent.drop(cible)
+    expect(screen.queryByTestId('repere-depot')).not.toBeInTheDocument()
+
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/order')).toEqual({
+        categoryId: 'cat-identite',
+        ids: ['lastName', 'phone2', 'firstName'],
+      }),
+    )
+  })
+})
+
+describe('ecran de configuration — catégorie ouverte', () => {
+  const avecSuivi = [
+    ...categories,
+    category({ id: 'cat-suivi', label: 'Suivi diététique', order: 2 }),
+  ]
 
   it('le titre d’une catégorie se renomme en place : Entrée enregistre', async () => {
     const fetchMock = monter(
       [
         routeGetServiceFields([]),
-        routePatchCategory('cat-suivi', {
-          ...category({ id: 'cat-suivi', label: 'Nouveau nom', order: 2 }),
-        }),
+        routePatchCategory(
+          'cat-suivi',
+          category({ id: 'cat-suivi', label: 'Nouveau nom', order: 2 }),
+        ),
       ],
-      [
-        ...categories,
-        category({ id: 'cat-suivi', label: 'Suivi diététique', order: 2 }),
-      ],
+      avecSuivi,
     )
 
-    await screen.findByText('Suivi diététique')
-    await userEvent.click(screen.getByText('Suivi diététique'))
+    await ouvrirCategorie('Suivi diététique')
+    await editerTitre()
     const champ = screen.getByRole('textbox', {
       name: 'Libellé de la catégorie',
     })
     await userEvent.clear(champ)
     await userEvent.type(champ, 'Nouveau nom{enter}')
 
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-field-categories/cat-suivi') &&
-          init?.method === 'PATCH',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-field-categories/cat-suivi')).toEqual({
         label: 'Nouveau nom',
-      })
-    })
+      }),
+    )
   })
 
   it('le titre d’une catégorie : Échap annule sans rien envoyer', async () => {
-    const fetchMock = monter(
-      [routeGetServiceFields([])],
-      [
-        ...categories,
-        category({ id: 'cat-suivi', label: 'Suivi diététique', order: 2 }),
-      ],
-    )
+    const fetchMock = monter([routeGetServiceFields([])], avecSuivi)
 
-    await screen.findByText('Suivi diététique')
-    await userEvent.click(screen.getByText('Suivi diététique'))
+    await ouvrirCategorie('Suivi diététique')
+    await editerTitre()
     const champ = screen.getByRole('textbox', {
       name: 'Libellé de la catégorie',
     })
@@ -873,7 +1054,9 @@ describe('ecran de configuration — blocs de catégories', () => {
     expect(
       screen.queryByRole('textbox', { name: 'Libellé de la catégorie' }),
     ).not.toBeInTheDocument()
-    expect(await screen.findByText('Suivi diététique')).toBeInTheDocument()
+    expect(await screen.findByTestId('carte-titre')).toHaveTextContent(
+      'Suivi diététique',
+    )
     const appelsPatch = fetchMock.mock.calls.filter(
       ([, init]) => (init as RequestInit | undefined)?.method === 'PATCH',
     )
@@ -889,14 +1072,11 @@ describe('ecran de configuration — blocs de catégories', () => {
           category({ id: 'cat-suivi', label: 'Nouveau nom', order: 2 }),
         ),
       ],
-      [
-        ...categories,
-        category({ id: 'cat-suivi', label: 'Suivi diététique', order: 2 }),
-      ],
+      avecSuivi,
     )
 
-    await screen.findByText('Suivi diététique')
-    await userEvent.click(screen.getByText('Suivi diététique'))
+    await ouvrirCategorie('Suivi diététique')
+    await editerTitre()
     await userEvent.type(
       screen.getByRole('textbox', { name: 'Libellé de la catégorie' }),
       '{Escape}',
@@ -904,24 +1084,18 @@ describe('ecran de configuration — blocs de catégories', () => {
 
     // Sans le correctif, skipBlurCommit reste a true (aucun blur sur la suppression du champ
     // dans certains navigateurs) et avale la validation suivante.
-    await userEvent.click(screen.getByText('Suivi diététique'))
+    await editerTitre()
     const champ = screen.getByRole('textbox', {
       name: 'Libellé de la catégorie',
     })
     await userEvent.clear(champ)
     await userEvent.type(champ, 'Nouveau nom{enter}')
 
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-field-categories/cat-suivi') &&
-          init?.method === 'PATCH',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-field-categories/cat-suivi')).toEqual({
         label: 'Nouveau nom',
-      })
-    })
+      }),
+    )
   })
 
   it('le titre d’une catégorie : la perte de focus enregistre aussi', async () => {
@@ -933,14 +1107,11 @@ describe('ecran de configuration — blocs de catégories', () => {
           category({ id: 'cat-suivi', label: 'Diététique', order: 2 }),
         ),
       ],
-      [
-        ...categories,
-        category({ id: 'cat-suivi', label: 'Suivi diététique', order: 2 }),
-      ],
+      avecSuivi,
     )
 
-    await screen.findByText('Suivi diététique')
-    await userEvent.click(screen.getByText('Suivi diététique'))
+    await ouvrirCategorie('Suivi diététique')
+    await editerTitre()
     const champ = screen.getByRole('textbox', {
       name: 'Libellé de la catégorie',
     })
@@ -948,37 +1119,27 @@ describe('ecran de configuration — blocs de catégories', () => {
     await userEvent.type(champ, 'Diététique')
     await userEvent.tab()
 
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-field-categories/cat-suivi') &&
-          init?.method === 'PATCH',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-field-categories/cat-suivi')).toEqual({
         label: 'Diététique',
-      })
-    })
+      }),
+    )
   })
 
   it('le titre d’une catégorie : un libellé vide est refusé, rien n’est envoyé', async () => {
-    const fetchMock = monter(
-      [routeGetServiceFields([])],
-      [
-        ...categories,
-        category({ id: 'cat-suivi', label: 'Suivi diététique', order: 2 }),
-      ],
-    )
+    const fetchMock = monter([routeGetServiceFields([])], avecSuivi)
 
-    await screen.findByText('Suivi diététique')
-    await userEvent.click(screen.getByText('Suivi diététique'))
+    await ouvrirCategorie('Suivi diététique')
+    await editerTitre()
     const champ = screen.getByRole('textbox', {
       name: 'Libellé de la catégorie',
     })
     await userEvent.clear(champ)
     await userEvent.type(champ, '{enter}')
 
-    expect(await screen.findByText('Suivi diététique')).toBeInTheDocument()
+    expect(await screen.findByTestId('carte-titre')).toHaveTextContent(
+      'Suivi diététique',
+    )
     const appelsPatch = fetchMock.mock.calls.filter(
       ([, init]) => (init as RequestInit | undefined)?.method === 'PATCH',
     )
@@ -1001,30 +1162,23 @@ describe('ecran de configuration — blocs de catégories', () => {
       troisCategories,
     )
 
-    await screen.findByText('Suivi diététique')
-    const monterBoutons = screen.getAllByRole('button', {
-      name: 'Monter la catégorie',
-    })
-    // Catégories actives visibles, dans l'ordre : Parcours (0), Sortie (1), Suivi (3).
-    expect(monterBoutons[0]).toBeDisabled()
+    await ecranPret()
+    // Première catégorie active ouverte : « Parcours & Inclusion ».
+    expect(
+      screen.getByRole('button', { name: 'Monter la catégorie' }),
+    ).toBeDisabled()
 
-    const descendreBoutons = screen.getAllByRole('button', {
-      name: 'Descendre la catégorie',
-    })
-    // Descendre sur « Sortie & Bilan » (deuxième active) l'échange avec « Suivi ».
-    await userEvent.click(descendreBoutons[1])
+    // Descendre « Sortie & Bilan » (deuxième active) l'échange avec « Suivi ».
+    await ouvrirCategorie('Sortie & Bilan')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Descendre la catégorie' }),
+    )
 
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-field-categories/order') &&
-          init?.method === 'PUT',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-field-categories/order')).toEqual({
         ids: ['cat-parcours', 'cat-suivi', 'cat-vide', 'cat-sortie'],
-      })
-    })
+      }),
+    )
   })
 
   it('deux clics rapides sur Descendre (catégorie) n’envoient qu’un seul réordonnancement', async () => {
@@ -1032,15 +1186,11 @@ describe('ecran de configuration — blocs de catégories', () => {
     const putEnCours = new Promise<void>((resolve) => {
       resoudrePut = resolve
     })
-    const troisCategories = [
-      ...categories,
-      category({ id: 'cat-suivi', label: 'Suivi diététique', order: 2 }),
-    ]
     const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       const url = input.toString()
       const method = init?.method ?? 'GET'
       if (url.endsWith('/service-field-categories') && method === 'GET') {
-        return Promise.resolve(categoriesResponse(url, troisCategories))
+        return Promise.resolve(categoriesResponse(url, avecSuivi))
       }
       if (url.endsWith('/service-fields') && method === 'GET') {
         return Promise.resolve({
@@ -1078,12 +1228,12 @@ describe('ecran de configuration — blocs de catégories', () => {
       </QueryClientProvider>,
     )
 
-    await screen.findByText('Suivi diététique')
-    const descendreBoutons = screen.getAllByRole('button', {
+    await ecranPret()
+    const descendre = screen.getByRole('button', {
       name: 'Descendre la catégorie',
     })
-    await userEvent.click(descendreBoutons[0])
-    await userEvent.click(descendreBoutons[0])
+    await userEvent.click(descendre)
+    await userEvent.click(descendre)
     resoudrePut()
 
     await waitFor(() => {
@@ -1099,17 +1249,13 @@ describe('ecran de configuration — blocs de catégories', () => {
   it('« Supprimer » est absent sur une catégorie à date', async () => {
     monter([routeGetServiceFields([])])
 
-    await screen.findByText('Parcours & Inclusion')
+    await ecranPret()
     expect(
-      screen.queryByRole('button', { name: /^supprimer$/i }),
+      screen.queryByRole('button', { name: /^supprimer la catégorie$/i }),
     ).not.toBeInTheDocument()
   })
 
   it('« Supprimer » une catégorie est désactivé avec une infobulle si elle a des champs actifs', async () => {
-    const avecSuivi = [
-      ...categories,
-      category({ id: 'cat-suivi', label: 'Suivi diététique', order: 2 }),
-    ]
     monter(
       [
         routeGetServiceFields([
@@ -1125,6 +1271,7 @@ describe('ecran de configuration — blocs de catégories', () => {
       avecSuivi,
     )
 
+    await ouvrirCategorie('Suivi diététique')
     await screen.findByText('Poids')
     const supprimer = screen.getByRole('button', {
       name: /^supprimer la catégorie$/i,
@@ -1137,10 +1284,6 @@ describe('ecran de configuration — blocs de catégories', () => {
   })
 
   it('« Supprimer » une catégorie vide : confirmation puis PATCH { archived: true }', async () => {
-    const avecSuivi = [
-      ...categories,
-      category({ id: 'cat-suivi', label: 'Suivi diététique', order: 2 }),
-    ]
     const fetchMock = monter(
       [
         routeGetServiceFields([]),
@@ -1157,7 +1300,7 @@ describe('ecran de configuration — blocs de catégories', () => {
       avecSuivi,
     )
 
-    await screen.findByText('Suivi diététique')
+    await ouvrirCategorie('Suivi diététique')
     const supprimer = screen.getByRole('button', {
       name: /^supprimer la catégorie$/i,
     })
@@ -1169,63 +1312,13 @@ describe('ecran de configuration — blocs de catégories', () => {
       within(dialogue).getByRole('button', { name: /^supprimer$/i }),
     )
 
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-field-categories/cat-suivi') &&
-          init?.method === 'PATCH',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ archived: true })
-    })
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-field-categories/cat-suivi')).toEqual({
+        archived: true,
+      }),
+    )
   })
 
-  it('« Ajouter une catégorie » exige un libellé', async () => {
-    monter([routeGetServiceFields([])])
-
-    await screen.findByText('Parcours & Inclusion')
-    await userEvent.click(
-      screen.getByRole('button', { name: /^ajouter une catégorie$/i }),
-    )
-
-    const ajouter = within(await screen.findByRole('dialog')).getByRole(
-      'button',
-      { name: /^ajouter$/i },
-    )
-    expect(ajouter).toBeDisabled()
-  })
-
-  it('« Ajouter une catégorie » envoie le libellé saisi', async () => {
-    const fetchMock = monter([
-      routeGetServiceFields([]),
-      routeCreateCategory(category({ id: 'new', label: 'Nouvelle', order: 2 })),
-    ])
-
-    await screen.findByText('Parcours & Inclusion')
-    await userEvent.click(
-      screen.getByRole('button', { name: /^ajouter une catégorie$/i }),
-    )
-    const dialogue = await screen.findByRole('dialog')
-    await userEvent.type(within(dialogue).getByLabelText('Libellé'), 'Nouvelle')
-    await userEvent.click(
-      within(dialogue).getByRole('button', { name: /^ajouter$/i }),
-    )
-
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-field-categories') &&
-          init?.method === 'POST',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
-        label: 'Nouvelle',
-      })
-    })
-  })
-})
-
-describe('ecran de configuration — cartes', () => {
   it('le compteur « Supprimés » compte les champs supprimés de toutes les catégories', async () => {
     const autreSupprime: ServiceField = {
       ...motifSortie,
@@ -1254,22 +1347,24 @@ describe('ecran de configuration — cartes', () => {
 
     await screen.findByText('Orientation')
     expect(
-      screen.getAllByRole('button', { name: /ajouter un champ/i }),
-    ).toHaveLength(2)
+      screen.getByRole('button', { name: /ajouter un champ/i }),
+    ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
     expect(
       screen.queryByRole('button', { name: /ajouter un champ/i }),
     ).not.toBeInTheDocument()
   })
 
-  it('le pied « Ajouter un champ » ouvre la popup sur la catégorie de sa carte', async () => {
-    monter([routeGetServiceFields([orientation])])
+  it('le pied « Ajouter un champ » ouvre la popup sur la catégorie ouverte', async () => {
+    monter([routeGetServiceFields([motifSortie])])
 
-    const carte = await screen.findByRole('region', { name: 'Sortie & Bilan' })
+    await ouvrirCategorie('Sortie & Bilan')
+    await screen.findByText('Motif de sortie')
     await userEvent.click(
-      within(carte).getByRole('button', { name: /ajouter un champ/i }),
+      screen.getByRole('button', { name: /ajouter un champ/i }),
     )
-    expect(screen.getByLabelText('Catégorie')).toHaveTextContent(
+    const dialogue = await screen.findByRole('dialog')
+    expect(within(dialogue).getByLabelText('Catégorie')).toHaveTextContent(
       'Sortie & Bilan',
     )
   })
@@ -1287,51 +1382,32 @@ describe('ecran de configuration — cartes', () => {
       screen.getByRole('textbox', { name: 'Libellé de la catégorie' }),
     ).toHaveValue('Parcours & Inclusion')
   })
-})
 
-describe('ecran de configuration — catégorie dans la popup d’un champ', () => {
-  it('la popup de création est pré-remplie avec la catégorie du bloc', async () => {
-    monter([routeGetServiceFields([motifSortie])])
-
-    await screen.findByText('Motif de sortie')
-    const boutonsAjouter = screen.getAllByRole('button', {
-      name: /ajouter un champ/i,
-    })
-    // Deuxième bloc affiché : « Sortie & Bilan ».
-    await userEvent.click(boutonsAjouter[1])
-
-    expect(screen.getByLabelText('Catégorie')).toHaveTextContent(
-      'Sortie & Bilan',
-    )
-  })
-
-  it('changer de catégorie en modification envoie PATCH { categoryId }', async () => {
+  it('changer la catégorie d’un champ ajouté dans le détail envoie PATCH { categoryId } et le suit', async () => {
     const fetchMock = monter([
       routeGetServiceFields([orientation]),
       routePatch('f1'),
     ])
 
     await screen.findByText('Orientation')
-    await userEvent.click(screen.getByRole('button', { name: /^modifier$/i }))
-
-    await userEvent.click(screen.getByLabelText('Catégorie'))
-    await userEvent.click(
-      await screen.findByRole('option', { name: 'Sortie & Bilan' }),
+    const detail = await ouvrirDetail('Orientation')
+    await choisirOption(
+      within(detail).getByLabelText('Catégorie'),
+      'Sortie & Bilan',
     )
     await userEvent.click(
-      screen.getByRole('button', { name: /^enregistrer$/i }),
+      within(detail).getByRole('button', { name: /^enregistrer$/i }),
     )
 
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/service-fields/f1') &&
-          init?.method === 'PATCH',
-      )
-      expect(call).toBeDefined()
-      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/f1')).toEqual({
         categoryId: 'cat-sortie',
-      })
-    })
+      }),
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('carte-titre')).toHaveTextContent(
+        'Sortie & Bilan',
+      ),
+    )
   })
 })
