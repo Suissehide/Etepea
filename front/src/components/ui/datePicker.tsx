@@ -2,8 +2,9 @@ import {
   DatePicker as MuiDatePicker,
   type DatePickerProps as MuiDatePickerProps,
 } from '@mui/x-date-pickers'
-import { clsx } from 'clsx'
 import { CalendarDays } from 'lucide-react'
+
+import { cn } from '../../libs/utils.ts'
 
 interface DatePickerProps extends MuiDatePickerProps {
   className?: string
@@ -48,7 +49,7 @@ export const DatePicker = ({
           },
           slotProps: {
             input: {
-              className: clsx(
+              className: cn(
                 'h-[36px] text-sm bg-background border border-border rounded-md shadow-none',
                 className,
               ),
