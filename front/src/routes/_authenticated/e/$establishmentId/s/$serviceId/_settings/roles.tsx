@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { ChevronRight, Eye, Plus, Users } from 'lucide-react'
+import { ChevronRight, Plus, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
@@ -96,12 +96,6 @@ function RolesSettings() {
               }}
               label="Rôles à afficher"
             />
-            {!showDeleted && selected && (
-              <Button variant="outline" onClick={() => voirEnTantQue(selected)}>
-                <Eye className="w-4 h-4" />
-                Voir en tant que {selected.name}
-              </Button>
-            )}
             {!showDeleted && (
               <Button onClick={() => choisir(NOUVEAU)}>
                 <Plus className="w-4 h-4" />
@@ -177,6 +171,7 @@ function RolesSettings() {
                 setCopie(source)
               }}
               onDelete={setDeleteTarget}
+              onVoirEnTantQue={voirEnTantQue}
             />
           )}
         </div>

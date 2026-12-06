@@ -1,4 +1,4 @@
-import { Check, Copy, Trash2, X } from 'lucide-react'
+import { Check, Copy, Eye, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
 import {
@@ -24,9 +24,10 @@ type Props = {
   onCreated: (role: Role) => void
   onDuplicate: (role: Role) => void
   onDelete: (role: Role) => void
+  onVoirEnTantQue: (role: Role) => void
 }
 
-// Éditeur d'un rôle (maquette 24b) : en-tête (nom, Dupliquer, Supprimer), droits en cartes sur
+// Éditeur d'un rôle (maquette 24b) : en-tête (nom, Voir en tant que, Dupliquer, Supprimer), droits en cartes sur
 // deux colonnes, barre ambre collée en bas tant qu'il reste des changements à enregistrer.
 export function RoleEditor({
   role,
@@ -35,6 +36,7 @@ export function RoleEditor({
   onCreated,
   onDuplicate,
   onDelete,
+  onVoirEnTantQue,
 }: Props) {
   const { createRole, updateRole } = useRoleMutations()
   const modele = role ?? copie
@@ -81,6 +83,15 @@ export function RoleEditor({
         </div>
         {role && (
           <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onVoirEnTantQue(role)}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Voir en tant que
+            </Button>
             <Button
               type="button"
               variant="outline"
