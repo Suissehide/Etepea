@@ -263,7 +263,7 @@ export const aAfficher = (
 const ecranEquivalent = (item: NavItem | undefined) =>
   item?.to.startsWith('/e/$establishmentId/s/$serviceId') && !item.params
     ? item.to
-    : '/e/$establishmentId/s/$serviceId/dashboard'
+    : '/e/$establishmentId/s/$serviceId/agenda'
 
 export function BadgeDuService() {
   const { user, courant, itemActif } = useNavigation()
@@ -623,7 +623,7 @@ export function Rail() {
   } = useNavigation()
   useRetenirDernierePage(sectionActive, itemActif)
 
-  // Le logo ramene au tableau de bord : celui du service courant, sinon du dernier visite.
+  // Le logo ramene a l'agenda : celui du service courant, sinon du dernier visite.
   const retour = courant?.scale === 'service' ? courant : serviceDeRetour(user)
   const logo = <LogoMark className="size-7 text-foreground" />
   const lien = (section: Section) => (
@@ -645,12 +645,12 @@ export function Rail() {
         <span className="sr-only">etepea</span>
         {retour?.serviceId ? (
           <Link
-            to="/e/$establishmentId/s/$serviceId/dashboard"
+            to="/e/$establishmentId/s/$serviceId/agenda"
             params={{
               establishmentId: retour.establishmentId,
               serviceId: retour.serviceId,
             }}
-            title="Tableau de bord"
+            title="Agenda"
             className="block p-1"
           >
             {logo}

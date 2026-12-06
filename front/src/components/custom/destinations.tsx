@@ -72,7 +72,7 @@ export const useOuvrirDestination = () => {
   return (destination: Destination) => {
     if (destination.kind === 'service') {
       void router.navigate({
-        to: '/e/$establishmentId/s/$serviceId/dashboard',
+        to: '/e/$establishmentId/s/$serviceId/agenda',
         params: {
           establishmentId: destination.establishment.id,
           serviceId: destination.service.id,
