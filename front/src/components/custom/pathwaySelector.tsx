@@ -21,6 +21,7 @@ import { SLOT_DURATIONS } from '../../constants/slot.constant.ts'
 import { useCan } from '../../hooks/useCan.ts'
 import { cn, thematicLabel } from '../../libs/utils.ts'
 import { usePathwayTemplateQueries } from '../../queries/usePathwayTemplate.ts'
+import { useSubThematicQueries } from '../../queries/useSubThematic.ts'
 import { useThematicQueries } from '../../queries/useThematic.ts'
 import type {
   EnrollmentPreview,
@@ -59,6 +60,7 @@ export interface AddedPathway {
   color: string
   period: PathwayPeriod
   thematicID: string
+  subThematicID: string
   thematicDuration: number | null
   type: string
   transmissionNotes: string
@@ -111,6 +113,7 @@ export function usePathwaySelector(patientID?: string) {
         color: template?.color ?? '#2563eb',
         period: 'fullday' as PathwayPeriod,
         thematicID: '',
+        subThematicID: '',
         thematicDuration: null,
         type: '',
         transmissionNotes: '',
@@ -131,6 +134,7 @@ export function usePathwaySelector(patientID?: string) {
     tag: p.tag,
     timeOfDay: PERIOD_TO_TIME_OF_DAY[p.period],
     thematicID: p.thematicID || undefined,
+    subThematicID: p.subThematicID || undefined,
     type: p.type || undefined,
     transmissionNotes: p.transmissionNotes || undefined,
     duration: p.thematicDuration ?? undefined,
@@ -293,6 +297,7 @@ interface PathwayItemProps {
   isDragged: boolean
   thematicOptions: { value: string; label: string }[]
   thematics: ReturnType<typeof useThematicQueries>['thematics']
+  subThematics: ReturnType<typeof useSubThematicQueries>['subThematics']
   onToggleExpand: () => void
   onRemove: () => void
   onMove: (delta: number) => void
@@ -311,6 +316,7 @@ function PathwayItem({
   isDragged,
   thematicOptions,
   thematics,
+  subThematics,
   onToggleExpand,
   onRemove,
   onMove,
@@ -323,6 +329,13 @@ function PathwayItem({
   const blocked = !!preview && !preview.startDate
   // Le back n'écrit la note que pour qui a ce droit.
   const canWriteClinical = useCan('clinical:write')
+  const attachedTo = (thematicID: string) =>
+    (subThematics ?? []).filter(
+      (s) => !thematicID || s.thematics.some((t) => t.id === thematicID),
+    )
+  const subThematicOptions = attachedTo(pathway.thematicID)
+    .map((s) => ({ value: s.id, label: `${s.name} (${s.duration} min)` }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 
   return (
     <li
@@ -333,8 +346,8 @@ function PathwayItem({
         isDragged && 'opacity-50',
       )}
     >
-      <div className="grid grid-cols-[28px_22px_minmax(0,1fr)_170px_190px_84px] items-center gap-2.5 p-3 pl-2">
-        <span className="flex flex-col items-center text-text-light">
+      <div className="grid grid-cols-[28px_22px_minmax(0,1fr)_170px_190px_84px] items-end gap-2.5 p-3 pl-2">
+        <span className="self-center flex flex-col items-center text-text-light">
           <button
             type="button"
             aria-label="Monter"
@@ -365,7 +378,7 @@ function PathwayItem({
           </button>
         </span>
 
-        <span className="w-[22px] h-[22px] rounded-full bg-foreground text-white text-xs font-bold flex items-center justify-center">
+        <span className="self-center w-[22px] h-[22px] rounded-full bg-foreground text-white text-xs font-bold flex items-center justify-center">
           {index + 1}
         </span>
 
@@ -483,9 +496,9 @@ function PathwayItem({
       {isExpanded && (
         <div className="flex flex-col gap-2.5 py-3.5 pr-3 pl-[68px] border-t border-border bg-slate-50">
           <span className="text-xs text-text-light">
-            Options des rendez-vous créés · facultatif
+            Options des rendez-vous créés
           </span>
-          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2.5">
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2.5">
             <FormField>
               <Label htmlFor={`thematic-${pathway.id}`}>Thématique</Label>
               <Select
@@ -496,9 +509,38 @@ function PathwayItem({
                 options={thematicOptions}
                 onValueChange={(value) => {
                   const selected = thematics?.find((t) => t.id === value)
+                  const keepSub = attachedTo(value).some(
+                    (s) => s.id === pathway.subThematicID,
+                  )
                   onUpdate({
                     thematicID: value,
+                    ...(!keepSub && { subThematicID: '' }),
                     thematicDuration: selected?.duration ?? null,
+                  })
+                }}
+              />
+            </FormField>
+
+            <FormField>
+              <Label htmlFor={`sub-thematic-${pathway.id}`}>
+                Sous-thématique
+              </Label>
+              <Select
+                id={`sub-thematic-${pathway.id}`}
+                searchable
+                placeholder="Aucune"
+                disabled={subThematicOptions.length === 0}
+                value={pathway.subThematicID}
+                options={subThematicOptions}
+                onValueChange={(value) => {
+                  const selected = subThematics?.find((s) => s.id === value)
+                  const thematic = thematics?.find(
+                    (t) => t.id === pathway.thematicID,
+                  )
+                  onUpdate({
+                    subThematicID: value,
+                    thematicDuration:
+                      selected?.duration ?? thematic?.duration ?? null,
                   })
                 }}
               />
@@ -572,6 +614,7 @@ export function PathwaySelector({ state }: PathwaySelectorProps) {
     handleDragOver,
     handleDragEnd,
   } = state
+  const { subThematics } = useSubThematicQueries()
   const withinPrincipalId = useId()
   const allowGapsId = useId()
 
@@ -658,6 +701,7 @@ export function PathwaySelector({ state }: PathwaySelectorProps) {
                 isDragged={draggedIndex === index}
                 thematicOptions={thematicOptions}
                 thematics={thematics}
+                subThematics={subThematics}
                 onToggleExpand={() => toggleExpand(pathway.id)}
                 onRemove={() => handleRemovePathway(pathway.id)}
                 onMove={(delta) => movePathway(index, delta)}

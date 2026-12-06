@@ -184,6 +184,7 @@ export const pathwayEnrollmentSchema = z.object({
   tag: z.string().min(1),
   timeOfDay: timeOfDaySchema,
   thematicID: cuid().optional(),
+  subThematicID: cuid().optional(),
   type: z.preprocess(
     (value) => (value === '' ? undefined : value),
     z.enum(['ambulatory', 'hospital', 'telephonic']).optional(),

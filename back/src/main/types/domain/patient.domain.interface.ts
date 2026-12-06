@@ -48,6 +48,7 @@ export type PathwayEnrollmentInput = {
   tag: string
   timeOfDay: TimeOfDay
   thematicID?: string
+  subThematicID?: string
   type?: AppointmentType
   transmissionNotes?: string
   duration?: number

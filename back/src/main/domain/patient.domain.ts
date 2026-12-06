@@ -49,6 +49,10 @@ import type {
   ServiceFieldRepositoryInterface,
 } from '../types/infra/orm/repositories/serviceField.repository.interface'
 import type { SlotWithTemplateAndAppointmentsRepo } from '../types/infra/orm/repositories/slot.repository.interface'
+import type {
+  SubThematicEntityRepo,
+  SubThematicRepositoryInterface,
+} from '../types/infra/orm/repositories/subThematic.repository.interface'
 import type { ThematicRepositoryInterface } from '../types/infra/orm/repositories/thematic.repository.interface'
 import type { Logger } from '../types/utils/logger'
 import type { TenantContextInterface } from '../types/utils/tenant-context'
@@ -187,6 +191,7 @@ class PatientDomain implements PatientDomainInterface {
   private readonly appointmentRepository: AppointmentRepositoryInterface
   private readonly enrollmentIssueRepository: EnrollmentIssueRepositoryInterface
   private readonly thematicRepository: ThematicRepositoryInterface
+  private readonly subThematicRepository: SubThematicRepositoryInterface
   private readonly patientServiceFileDomain: PatientServiceFileDomainInterface
   private readonly serviceFieldRepository: ServiceFieldRepositoryInterface
   private readonly tenantContext: TenantContextInterface
@@ -200,6 +205,7 @@ class PatientDomain implements PatientDomainInterface {
     appointmentRepository,
     enrollmentIssueRepository,
     thematicRepository,
+    subThematicRepository,
     patientServiceFileDomain,
     serviceFieldRepository,
     tenantContext,
@@ -213,6 +219,7 @@ class PatientDomain implements PatientDomainInterface {
     this.appointmentRepository = appointmentRepository
     this.enrollmentIssueRepository = enrollmentIssueRepository
     this.thematicRepository = thematicRepository
+    this.subThematicRepository = subThematicRepository
     this.patientServiceFileDomain = patientServiceFileDomain
     this.serviceFieldRepository = serviceFieldRepository
     this.tenantContext = tenantContext
@@ -504,12 +511,18 @@ class PatientDomain implements PatientDomainInterface {
     )
   }
 
-  // Durée saisie, sinon celle de la thématique choisie, sinon celle de la thématique de chaque créneau.
+  // Durée saisie, sinon celle de la sous-thématique, de la thématique choisie, puis de la thématique de chaque créneau.
   private async resolveDuration(
     enrollment: PathwayEnrollmentInput,
   ): Promise<SlotDuration> {
     if (enrollment.duration) {
       const { duration } = enrollment
+      return () => duration
+    }
+    if (enrollment.subThematicID) {
+      const { duration } = await this.subThematicRepository.findByID(
+        enrollment.subThematicID,
+      )
       return () => duration
     }
     if (enrollment.thematicID) {
@@ -524,12 +537,15 @@ class PatientDomain implements PatientDomainInterface {
     return (slot) => durations.get(slot.slotTemplate.thematicId ?? '') ?? 30
   }
 
-  // `thematicID` ne fixe plus que la durée : il doit tout de même appartenir au tenant.
+  // `thematicID` ne fixe plus que la durée : il doit tout de même appartenir au tenant, comme la sous-thématique.
   private async assertThematicBelongsToTenant(
     enrollment: PathwayEnrollmentInput,
   ): Promise<void> {
     if (enrollment.thematicID) {
       await this.thematicRepository.findByID(enrollment.thematicID)
+    }
+    if (enrollment.subThematicID) {
+      await this.subThematicRepository.findByID(enrollment.subThematicID)
     }
   }
 
@@ -1368,6 +1384,7 @@ class PatientDomain implements PatientDomainInterface {
       transmissionNotes?: string
       appointmentDuration: SlotDuration
       firstAppointmentOnly: boolean
+      subThematic?: SubThematicEntityRepo
     },
   ): Promise<EnrollmentAppointment[]> {
     const {
@@ -1375,7 +1392,14 @@ class PatientDomain implements PatientDomainInterface {
       transmissionNotes,
       appointmentDuration,
       firstAppointmentOnly,
+      subThematic,
     } = options
+    // Un rendez-vous créé ne porte la sous-thématique que si elle est rattachée à la thématique du créneau.
+    const subThematicId = subThematic?.thematics.some(
+      (t) => t.id === slot.slotTemplate.thematicId,
+    )
+      ? subThematic.id
+      : undefined
 
     if (slot.slotTemplate.isIndividual) {
       const nextSlot = this.getNextAvailableAppointment(
@@ -1398,6 +1422,7 @@ class PatientDomain implements PatientDomainInterface {
         startDate: nextSlot.startDate,
         endDate: nextSlot.endDate,
         type,
+        subThematicId,
         slotID: slot.id,
         patientIDs: [patient.id],
         transmissionNotes,
@@ -1440,6 +1465,7 @@ class PatientDomain implements PatientDomainInterface {
       startDate: slot.startDate,
       endDate: slot.endDate,
       type,
+      subThematicId,
       slotID: slot.id,
       patientIDs: [patient.id],
       transmissionNotes,
@@ -1462,7 +1488,11 @@ class PatientDomain implements PatientDomainInterface {
     firstAppointmentOnly = false,
     enrollmentDate?: Date,
   ): Promise<EnrollmentAppointment[]> {
-    const { type, transmissionNotes, timeOfDay } = pathwayTemplate
+    const { type, transmissionNotes, timeOfDay, subThematicID } =
+      pathwayTemplate
+    const subThematic = subThematicID
+      ? await this.subThematicRepository.findByID(subThematicID)
+      : undefined
     let slots = [...pathway.slots].sort(
       (a, b) =>
         new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
@@ -1497,6 +1527,7 @@ class PatientDomain implements PatientDomainInterface {
           transmissionNotes,
           appointmentDuration,
           firstAppointmentOnly,
+          subThematic,
         })
         enrollmentAppointments.push(...slotAppointments)
 

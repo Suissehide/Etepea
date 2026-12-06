@@ -37,7 +37,13 @@ const buildSlot = (
   id,
   startDate,
   endDate,
-  slotTemplate: { id: `tpl-${id}`, isIndividual, capacity: 10, soignants: [] },
+  slotTemplate: {
+    id: `tpl-${id}`,
+    thematicId: 'them-1',
+    isIndividual,
+    capacity: 10,
+    soignants: [],
+  },
   appointments: (slotAppointments[id] ?? []).map((a) => ({
     id: a.id,
     startDate: a.startDate,
@@ -204,6 +210,15 @@ const buildDomain = (
         knownThematicIDs.includes(id)
           ? Promise.resolve({ id, duration: 30 })
           : Promise.reject(Boom.notFound(`Thematic ${id} not found`)),
+      ),
+    },
+    subThematicRepository: {
+      findByID: jest.fn((id: string) =>
+        Promise.resolve({
+          id,
+          duration: 45,
+          thematics: [{ id: id === 'sub-1' ? 'them-1' : 'them-2' }],
+        }),
       ),
     },
   }
@@ -399,6 +414,34 @@ describe('PatientDomain – parcours individuel "premier créneau dispo"', () =>
     expect(result.failedEnrollments).toEqual([])
     expect(created).toHaveLength(1)
     expect((created[0] as CreatedAppointment).slotID).toBe('slot-indiv-tue')
+  })
+})
+
+describe("PatientDomain – subThematicID d'une inscription", () => {
+  const enrollWith = async (subThematicID: string) => {
+    const { domain, container } = buildDomain()
+    await domain.enrollExistingPatientInPathways(
+      {
+        patientID: 'patient-1',
+        startDate: monday(0),
+        pathways: [{ tag: 'INDIV', timeOfDay: 'ALL_DAY', subThematicID }],
+      },
+      'user-1',
+    )
+    return container.appointmentRepository.create.mock.calls
+  }
+
+  it('pose la sous-thematique rattachee a la thematique du creneau, avec sa duree', async () => {
+    const [[params]] = await enrollWith('sub-1')
+    expect(params).toMatchObject({ subThematicId: 'sub-1' })
+    expect(params.endDate.getTime() - params.startDate.getTime()).toBe(
+      45 * 60_000,
+    )
+  })
+
+  it("ne la pose pas sur un creneau d'une autre thematique", async () => {
+    const [[params]] = await enrollWith('sub-autre')
+    expect(params).toMatchObject({ subThematicId: undefined })
   })
 })
 
