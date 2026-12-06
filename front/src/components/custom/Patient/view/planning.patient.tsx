@@ -183,12 +183,13 @@ export default function PlanningPatient({ patient }: PlanningPatientProps) {
         }
       })
 
-      const filteredSlots =
-        selectedTag === '__all__'
-          ? slots
-          : slots.filter(
-              (slot) => slot.pathway?.template?.mainTag === selectedTag,
-            )
+      // Un créneau verrouillé ne s'affiche jamais en mode inscription.
+      const filteredSlots = slots.filter(
+        (slot) =>
+          !slot.locked &&
+          (selectedTag === '__all__' ||
+            slot.pathway?.template?.mainTag === selectedTag),
+      )
 
       const baseEvents = buildCalendarEventsFromSlots(filteredSlots, [
         'fillable',
