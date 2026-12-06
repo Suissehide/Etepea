@@ -498,7 +498,7 @@ function PathwayItem({
           <span className="text-xs text-text-light">
             Options des rendez-vous créés
           </span>
-          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <FormField>
               <Label htmlFor={`thematic-${pathway.id}`}>Thématique</Label>
               <Select
