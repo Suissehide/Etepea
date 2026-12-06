@@ -69,10 +69,10 @@ const serviceRoute = createRoute({
   remountDeps: optionsDe(serviceLayoutRoute).remountDeps,
   component: () => <Outlet />,
 })
-const dashboardRoute = createRoute({
+const agendaRoute = createRoute({
   getParentRoute: () => serviceRoute,
-  path: 'dashboard',
-  component: () => <p>Tableau de bord</p>,
+  path: 'agenda',
+  component: () => <p>Agenda</p>,
 })
 const activiteScreenRoute = createRoute({
   getParentRoute: () => serviceRoute,
@@ -82,7 +82,7 @@ const activiteScreenRoute = createRoute({
 })
 const routeTree = rootRoute.addChildren([
   authenticatedRoute.addChildren([
-    serviceRoute.addChildren([dashboardRoute, activiteScreenRoute]),
+    serviceRoute.addChildren([agendaRoute, activiteScreenRoute]),
   ]),
 ])
 
@@ -298,9 +298,9 @@ describe('ecran d activite', () => {
   })
 
   // Review Focus 5, côté écran.
-  it('renvoie un intervenant au tableau de bord', async () => {
+  it('renvoie un intervenant vers l agenda', async () => {
     monter({ ok: true, status: 200, corps: rapport }, intervenant)
-    expect(await screen.findByText('Tableau de bord')).toBeInTheDocument()
+    expect(await screen.findByText('Agenda')).toBeInTheDocument()
   })
 
   it('rappelle que les chiffres sont agreges', async () => {

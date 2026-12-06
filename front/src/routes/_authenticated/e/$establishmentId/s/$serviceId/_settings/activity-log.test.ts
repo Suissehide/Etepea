@@ -33,10 +33,10 @@ describe('journal d activite du chef de service', () => {
     expect(() => lancer(membre('COORDINATEUR'))).not.toThrow()
   })
 
-  it('renvoie un intervenant au tableau de bord', () => {
+  it('renvoie un intervenant vers l agenda', () => {
     expect(() => lancer(membre('INTERVENANT'))).toThrow(
       redirection({
-        to: '/e/$establishmentId/s/$serviceId/dashboard',
+        to: '/e/$establishmentId/s/$serviceId/agenda',
       }),
     )
   })

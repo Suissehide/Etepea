@@ -70,14 +70,14 @@ const ecranRoute = createRoute({
   beforeLoad: optionsDe(indicateursRoute).beforeLoad,
   component: optionsDe(indicateursRoute).component,
 })
-const dashboardRoute = createRoute({
+const agendaRoute = createRoute({
   getParentRoute: () => serviceRoute,
-  path: 'dashboard',
-  component: () => <p>Tableau de bord</p>,
+  path: 'agenda',
+  component: () => <p>Agenda</p>,
 })
 const routeTree = rootRoute.addChildren([
   authenticatedRoute.addChildren([
-    serviceRoute.addChildren([ecranRoute, dashboardRoute]),
+    serviceRoute.addChildren([ecranRoute, agendaRoute]),
   ]),
 ])
 
@@ -345,7 +345,7 @@ afterEach(() => {
 })
 
 describe('garde', () => {
-  it('renvoie au tableau de bord un role sans stats:write', async () => {
+  it('renvoie vers l agenda un role sans stats:write', async () => {
     const intervenant: User = {
       ...user,
       establishments: [
@@ -368,7 +368,7 @@ describe('garde', () => {
         <RouterProvider router={router} />
       </QueryClientProvider>,
     )
-    expect(await screen.findByText('Tableau de bord')).toBeInTheDocument()
+    expect(await screen.findByText('Agenda')).toBeInTheDocument()
   })
 })
 

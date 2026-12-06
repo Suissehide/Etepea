@@ -44,9 +44,9 @@ describe('branche des reglages du service', () => {
     },
   )
 
-  it('renvoie au tableau de bord un role sans ecran d administration', () => {
+  it('renvoie vers l agenda un role sans ecran d administration', () => {
     expect(() => lancer(['agenda:read'])).toThrow(
-      redirection({ to: '/e/$establishmentId/s/$serviceId/dashboard' }),
+      redirection({ to: '/e/$establishmentId/s/$serviceId/agenda' }),
     )
   })
 })
