@@ -33,7 +33,7 @@ export function RolesOverview({
         <table className="w-full min-w-max border-collapse">
           <thead className="sticky top-0 z-10 bg-background">
             <tr>
-              <th className="sticky left-0 z-20 bg-background p-3 text-left align-bottom text-xs font-semibold text-text-light border-b border-border">
+              <th className="sticky -left-6 z-20 bg-background p-3 text-left align-bottom text-xs font-semibold text-text-light border-b border-border">
                 Droit
               </th>
               {roles.map((role) => (
@@ -81,7 +81,7 @@ export function RolesOverview({
                     </tr>
                     {card.rows.map((row) => (
                       <tr key={row.label} className="border-t border-muted">
-                        <td className="sticky left-0 bg-background py-1.5 pl-6 pr-3 text-[13px] text-text">
+                        <td className="sticky -left-6 bg-background py-1.5 pl-6 pr-3 text-[13px] text-text">
                           {row.label}
                         </td>
                         {roles.map((role) => (
