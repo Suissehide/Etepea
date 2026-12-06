@@ -45,9 +45,9 @@ class ServiceFieldCategoryDomain
     if (params.archived === true) {
       const category =
         await this.serviceFieldCategoryRepository.findByID(categoryID)
-      if (category.dateField !== null) {
+      if (category.dateField !== null || category.builtIn !== null) {
         throw Boom.badRequest(
-          'Cette catégorie porte une date fixe et ne peut pas être supprimée.',
+          'Cette catégorie est fixe et ne peut pas être supprimée.',
         )
       }
       const fields = await this.serviceFieldRepository.findAll()

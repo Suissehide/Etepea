@@ -89,6 +89,8 @@ const categories: ServiceFieldCategory[] = [
     label: 'Parcours & Inclusion',
     order: 0,
     dateField: 'entryDate',
+    builtIn: null,
+    builtInOrder: null,
     archived: false,
   },
 ]

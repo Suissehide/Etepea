@@ -15,6 +15,8 @@ type CategoryResponse = {
   label: string
   order: number
   dateField: 'entryDate' | 'exitDate' | null
+  builtIn: 'identity' | 'profile' | null
+  builtInOrder: Record<string, number> | null
   archived: boolean
 }
 
@@ -84,11 +86,13 @@ describe('categories de la fiche', () => {
     await testDb.$disconnect()
   })
 
+  let identityId: string
+  let profileId: string
   let entryId: string
   let exitId: string
   let dieteticId: string
 
-  it('un service neuf recoit les deux categories par defaut, meme sous deux lectures paralleles', async () => {
+  it('un service neuf recoit les quatre categories fixes, meme sous deux lectures paralleles', async () => {
     const [first, second] = await Promise.all([
       listCategories(coordinateurCookies),
       listCategories(coordinateurCookies),
@@ -98,13 +102,25 @@ describe('categories de la fiche', () => {
 
     const categories = first.json() as CategoryResponse[]
     expect(categories.map((c) => c.label)).toEqual([
+      'Informations générales',
+      'Profil & Contexte',
       'Parcours & Inclusion',
       'Sortie & Bilan',
     ])
-    expect(categories.map((c) => c.dateField)).toEqual([
+    expect(categories.map((c) => c.dateField ?? c.builtIn)).toEqual([
+      'identity',
+      'profile',
       'entryDate',
       'exitDate',
     ])
+    expect(categories[1].builtInOrder).toEqual({
+      distance: 0,
+      educationLevel: 1,
+      occupation: 2,
+      currentActivity: 3,
+    })
+    identityId = categories[0].id
+    profileId = categories[1].id
     expect(categories.every((c) => !c.archived)).toBe(true)
 
     const entry = categories.find((c) => c.dateField === 'entryDate')
@@ -118,7 +134,7 @@ describe('categories de la fiche', () => {
     const total = await testDb.serviceFieldCategory.count({
       where: { serviceId },
     })
-    expect(total).toBe(2)
+    expect(total).toBe(4)
   })
 
   it('cree, renomme puis reordonne une nouvelle categorie avant Sortie & Bilan', async () => {
@@ -130,7 +146,7 @@ describe('categories de la fiche', () => {
     })
     expect(creation.statusCode).toBe(201)
     const created = creation.json() as CategoryResponse
-    expect(created.order).toBe(2)
+    expect(created.order).toBe(4)
     expect(created.dateField).toBeNull()
     dieteticId = created.id
 
@@ -149,14 +165,98 @@ describe('categories de la fiche', () => {
       method: 'PUT',
       url: url('/service-field-categories/order'),
       cookies: coordinateurCookies,
-      payload: { ids: [entryId, dieteticId, exitId] } as never,
+      payload: {
+        ids: [identityId, profileId, entryId, dieteticId, exitId],
+      } as never,
     })
     expect(reorder.statusCode).toBe(204)
 
     const liste = await listCategories(coordinateurCookies)
     const categories = liste.json() as CategoryResponse[]
-    expect(categories.map((c) => c.id)).toEqual([entryId, dieteticId, exitId])
-    expect(categories.map((c) => c.order)).toEqual([0, 1, 2])
+    expect(categories.map((c) => c.id)).toEqual([
+      identityId,
+      profileId,
+      entryId,
+      dieteticId,
+      exitId,
+    ])
+    expect(categories.map((c) => c.order)).toEqual([0, 1, 2, 3, 4])
+  })
+
+  it('un onglet fixe ne peut pas etre supprime', async () => {
+    const res = await testApp.app.inject({
+      method: 'PATCH',
+      url: url(`/service-field-categories/${identityId}`),
+      cookies: coordinateurCookies,
+      payload: { archived: true } as never,
+    })
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('un champ ajoute a un onglet fixe se range apres ses champs natifs, qui se reordonnent avec lui', async () => {
+    const creation = await testApp.app.inject({
+      method: 'POST',
+      url: url('/service-fields'),
+      cookies: coordinateurCookies,
+      payload: {
+        label: 'Situation familiale',
+        type: 'text',
+        categoryId: profileId,
+      } as never,
+    })
+    expect(creation.statusCode).toBe(201)
+    const champ = creation.json() as FieldResponse
+    expect(champ.order).toBe(4)
+
+    const incomplet = await testApp.app.inject({
+      method: 'PUT',
+      url: url('/service-fields/order'),
+      cookies: coordinateurCookies,
+      payload: {
+        categoryId: profileId,
+        ids: [champ.id, 'distance', 'educationLevel', 'occupation'],
+      } as never,
+    })
+    expect(incomplet.statusCode).toBe(400)
+
+    const reorder = await testApp.app.inject({
+      method: 'PUT',
+      url: url('/service-fields/order'),
+      cookies: coordinateurCookies,
+      payload: {
+        categoryId: profileId,
+        ids: [
+          'occupation',
+          champ.id,
+          'distance',
+          'educationLevel',
+          'currentActivity',
+        ],
+      } as never,
+    })
+    expect(reorder.statusCode).toBe(204)
+
+    const categories = (
+      await listCategories(coordinateurCookies)
+    ).json() as CategoryResponse[]
+    expect(categories.find((c) => c.id === profileId)?.builtInOrder).toEqual({
+      occupation: 0,
+      distance: 2,
+      educationLevel: 3,
+      currentActivity: 4,
+    })
+    const relu = await testDb.serviceFieldDefinition.findUniqueOrThrow({
+      where: { id: champ.id },
+    })
+    expect(relu.order).toBe(1)
+
+    const suppression = await testApp.app.inject({
+      method: 'PATCH',
+      url: url(`/service-fields/${champ.id}`),
+      cookies: coordinateurCookies,
+      payload: { archived: true } as never,
+    })
+    expect(suppression.statusCode).toBe(200)
   })
 
   it('une categorie a date ne peut pas etre supprimee', async () => {
@@ -305,7 +405,11 @@ describe('categories de la fiche', () => {
       cookies: coordinateurCookies,
     })
     const champs = liste.json() as FieldResponse[]
-    expect(champs.map((f) => f.categoryId)).toEqual([entryId, exitId])
+    expect(champs.map((f) => f.categoryId)).toEqual([
+      profileId,
+      entryId,
+      exitId,
+    ])
   })
 
   it('intervenant : 403 en ecriture, 200 en lecture', async () => {

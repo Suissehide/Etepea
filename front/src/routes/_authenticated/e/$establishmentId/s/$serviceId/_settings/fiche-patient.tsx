@@ -48,6 +48,7 @@ import type {
   ServiceField,
   ServiceFieldCategory,
 } from '@/types/serviceField.ts'
+import { BUILT_IN_FIELD_LABELS, categoryItems } from '@/utils/builtInFields.ts'
 import { resolveTenantContext } from '@/utils/tenant-context.ts'
 
 export const Route = createFileRoute(
@@ -158,14 +159,15 @@ function CategoryActions({
   onDelete,
   onRestore,
 }: CategoryActionsProps) {
+  const fixed = category.dateField !== null || category.builtIn !== null
   if (category.archived) {
-    return category.dateField === null ? (
+    return fixed ? null : (
       <RestoreButton
         aria-label="Restaurer la catégorie"
         disabled={isCategoryMutationPending}
         onClick={onRestore}
       />
-    ) : null
+    )
   }
   return (
     <>
@@ -177,7 +179,7 @@ function CategoryActions({
         onUp={onMoveUp}
         onDown={onMoveDown}
       />
-      {category.dateField === null && (
+      {!fixed && (
         <>
           <ActionSeparator />
           <IconButton
@@ -293,6 +295,53 @@ function FieldRow({ canManage, ...props }: FieldRowProps) {
   )
 }
 
+interface BuiltInRowProps {
+  fieldKey: string
+  canManage: boolean
+  canMoveUp: boolean
+  canMoveDown: boolean
+  isReorderPending: boolean
+  onMoveUp: () => void
+  onMoveDown: () => void
+}
+
+// Champ natif : ni modifiable ni supprimable, seulement déplaçable dans son onglet.
+function BuiltInRow({
+  fieldKey,
+  canManage,
+  canMoveUp,
+  canMoveDown,
+  isReorderPending,
+  onMoveUp,
+  onMoveDown,
+}: BuiltInRowProps) {
+  return (
+    <SettingsRow
+      deleted={false}
+      actions={
+        canManage && (
+          <MoveButtons
+            upDisabled={!canMoveUp || isReorderPending}
+            downDisabled={!canMoveDown || isReorderPending}
+            onUp={onMoveUp}
+            onDown={onMoveDown}
+          />
+        )
+      }
+    >
+      <span className="truncate text-[15px] font-medium text-foreground">
+        {BUILT_IN_FIELD_LABELS[fieldKey] ?? fieldKey}
+      </span>
+      <Tag
+        icon={<Lock aria-hidden="true" className="w-3 h-3" />}
+        title="Champ obligatoire de la fiche : il se déplace, mais ne se modifie ni ne se supprime"
+      >
+        Verrouillé
+      </Tag>
+    </SettingsRow>
+  )
+}
+
 function FichePatientSettings() {
   // L'URL se tape a la main : les actions d'ecriture se gardent aussi ici, pas que dans le menu.
   const canManage = useCan('patient-form:write')
@@ -316,25 +365,23 @@ function FichePatientSettings() {
   ].sort((a, b) => a.order - b.order)
 
   const moveField = (
-    categoryId: string,
+    category: ServiceFieldCategory,
     currentId: string,
     direction: 'up' | 'down',
   ) => {
-    const active = fields.filter(
-      (f) => f.categoryId === categoryId && !f.archived,
-    )
-    const index = active.findIndex((f) => f.id === currentId)
+    const all = categoryItems(category, fields)
+    const active = all.filter((item) => !item.field?.archived)
+    const index = active.findIndex((item) => item.id === currentId)
     const targetIndex = direction === 'up' ? index - 1 : index + 1
     if (targetIndex < 0 || targetIndex >= active.length) {
       return
     }
-    // L'ordre envoye doit porter tous les identifiants de la categorie, actifs ET supprimes (back).
-    const all = fields.filter((f) => f.categoryId === categoryId)
-    const ids = all.map((f) => f.id)
+    // L'ordre envoye porte tous les elements de la categorie : champs natifs, actifs ET supprimes (back).
+    const ids = all.map((item) => item.id)
     const i = ids.indexOf(currentId)
     const j = ids.indexOf(active[targetIndex].id)
     ;[ids[i], ids[j]] = [ids[j], ids[i]]
-    reorder.mutate({ categoryId, ids })
+    reorder.mutate({ categoryId: category.id, ids })
   }
 
   const moveCategory = (currentId: string, direction: 'up' | 'down') => {
@@ -373,12 +420,11 @@ function FichePatientSettings() {
 
         {shownCategories.map((category) => {
           const categoryId = category.id
-          const shownFields = fields.filter(
-            (f) => f.categoryId === categoryId && f.archived === showDeleted,
+          const items = categoryItems(category, fields)
+          const shownItems = items.filter(
+            (item) => (item.field?.archived ?? false) === showDeleted,
           )
-          const activeInCategory = fields.filter(
-            (f) => f.categoryId === categoryId && !f.archived,
-          )
+          const activeInCategory = items.filter((item) => !item.field?.archived)
           const categoryIndex = activeCategories.findIndex(
             (c) => c.id === categoryId,
           )
@@ -415,7 +461,7 @@ function FichePatientSettings() {
                 )
               }
               empty={
-                shownFields.length === 0
+                shownItems.length === 0
                   ? showDeleted
                     ? 'Aucun champ supprimé'
                     : 'Aucun champ'
@@ -435,8 +481,22 @@ function FichePatientSettings() {
               }
             >
               <ul>
-                {shownFields.map((f) => {
-                  const index = activeInCategory.findIndex((x) => x.id === f.id)
+                {shownItems.map(({ id, field: f }) => {
+                  const index = activeInCategory.findIndex((x) => x.id === id)
+                  if (!f) {
+                    return (
+                      <BuiltInRow
+                        key={id}
+                        fieldKey={id}
+                        canManage={canManage}
+                        canMoveUp={index > 0}
+                        canMoveDown={index < n - 1}
+                        isReorderPending={reorder.isPending}
+                        onMoveUp={() => moveField(category, id, 'up')}
+                        onMoveDown={() => moveField(category, id, 'down')}
+                      />
+                    )
+                  }
                   return (
                     <FieldRow
                       key={f.id}
@@ -447,8 +507,8 @@ function FichePatientSettings() {
                       canMoveUp={index > 0}
                       canMoveDown={index < n - 1}
                       isReorderPending={reorder.isPending}
-                      onMoveUp={() => moveField(categoryId, f.id, 'up')}
-                      onMoveDown={() => moveField(categoryId, f.id, 'down')}
+                      onMoveUp={() => moveField(category, f.id, 'up')}
+                      onMoveDown={() => moveField(category, f.id, 'down')}
                       isUpdatePending={update.isPending}
                       onDelete={() => setDeleteFieldTarget(f)}
                       onRestore={() =>

@@ -8,7 +8,10 @@ import type {
 } from '../../../types/infra/orm/repositories/serviceFieldCategory.repository.interface'
 import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
-import { DEFAULT_CATEGORIES } from '../../../utils/service-field-types'
+import {
+  DEFAULT_CATEGORIES,
+  type DefaultCategory,
+} from '../../../utils/service-field-types'
 import PrismaErrorCodes from '../error-codes-prisma'
 import type { PostgresPrismaClient } from '../postgres-client'
 
@@ -51,26 +54,27 @@ class ServiceFieldCategoryRepository
     }
   }
 
-  // Lit d'abord pour ne creer que les categories a date manquantes ; le P2002 ci-dessous reste la garde d'une course concurrente.
+  // Lit d'abord pour ne creer que les categories fixes manquantes ; le P2002 ci-dessous reste la garde d'une course concurrente.
   async ensureDefaults(): Promise<void> {
     const existing = await this.prisma.serviceFieldCategory.findMany({
-      where: { ...this.scope, dateField: { not: null } },
-      select: { dateField: true },
+      where: {
+        ...this.scope,
+        OR: [{ dateField: { not: null } }, { builtIn: { not: null } }],
+      },
+      select: { dateField: true, builtIn: true },
     })
-    const present = new Set(existing.map((c) => c.dateField))
+    const present = new Set(existing.map((c) => c.dateField ?? c.builtIn))
     const missing = DEFAULT_CATEGORIES.filter(
-      (category) => !present.has(category.dateField),
+      (category) => !present.has(category.dateField ?? category.builtIn),
     )
     await Promise.all(
       missing.map((category) => this.createDefaultIfMissing(category)),
     )
   }
 
-  private async createDefaultIfMissing(category: {
-    label: string
-    dateField: string
-    order: number
-  }): Promise<void> {
+  private async createDefaultIfMissing(
+    category: DefaultCategory,
+  ): Promise<void> {
     try {
       await this.prisma.serviceFieldCategory.create({
         data: { ...category, ...this.scope },
@@ -98,6 +102,7 @@ class ServiceFieldCategoryRepository
           label: params.label,
           order: params.order,
           dateField: null,
+          builtIn: null,
           ...this.scope,
         },
       })
@@ -118,7 +123,11 @@ class ServiceFieldCategoryRepository
         where: {
           id_serviceId: { id: categoryID, serviceId: this.scope.serviceId },
         },
-        data: { label: params.label, archivedAt: params.archivedAt },
+        data: {
+          label: params.label,
+          archivedAt: params.archivedAt,
+          builtInOrder: params.builtInOrder,
+        },
       })
     } catch (err) {
       throw this.errorHandler.boomErrorFromPrismaError({

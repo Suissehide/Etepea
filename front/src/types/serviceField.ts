@@ -12,6 +12,8 @@ export type ServiceFieldCategory = {
   label: string
   order: number
   dateField: 'entryDate' | 'exitDate' | null
+  builtIn: 'identity' | 'profile' | null
+  builtInOrder: Record<string, number> | null
   archived: boolean
 }
 

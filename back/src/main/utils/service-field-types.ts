@@ -17,15 +17,78 @@ export type ServiceFieldType = (typeof SERVICE_FIELD_TYPES)[number]
 export const CATEGORY_DATE_FIELDS = ['entryDate', 'exitDate'] as const
 export type CategoryDateField = (typeof CATEGORY_DATE_FIELDS)[number]
 
-// Les deux catégories à date que tout service possède, posées par la migration service_field_categories.
-export const DEFAULT_CATEGORIES: readonly {
+export const BUILT_IN_CATEGORIES = ['identity', 'profile'] as const
+export type BuiltInCategory = (typeof BUILT_IN_CATEGORIES)[number]
+
+// Champs natifs (colonnes de Patient et du sous-dossier) : verrouillés, seulement réordonnables dans leur onglet.
+export const BUILT_IN_FIELDS: Record<BuiltInCategory, readonly string[]> = {
+  identity: [
+    'lastName',
+    'firstName',
+    'gender',
+    'birthDate',
+    'phone1',
+    'phone2',
+    'email',
+    'referringCaregiver',
+    'notes',
+  ],
+  profile: ['distance', 'educationLevel', 'occupation', 'currentActivity'],
+}
+
+export const BUILT_IN_FIELD_KEYS = Object.values(BUILT_IN_FIELDS).flat()
+
+const defaultBuiltInOrder = (builtIn: BuiltInCategory) =>
+  Object.fromEntries(BUILT_IN_FIELDS[builtIn].map((key, i) => [key, i]))
+
+export type DefaultCategory = {
   label: string
-  dateField: CategoryDateField
   order: number
-}[] = [
-  { label: 'Parcours & Inclusion', dateField: 'entryDate', order: 0 },
-  { label: 'Sortie & Bilan', dateField: 'exitDate', order: 1 },
+  dateField: CategoryDateField | null
+  builtIn: BuiltInCategory | null
+  builtInOrder?: Record<string, number>
+}
+
+// Catégories que tout service possède, posées par les migrations service_field_categories et onglets_fixes_configurables.
+export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
+  {
+    label: 'Informations générales',
+    order: 0,
+    dateField: null,
+    builtIn: 'identity',
+    builtInOrder: defaultBuiltInOrder('identity'),
+  },
+  {
+    label: 'Profil & Contexte',
+    order: 1,
+    dateField: null,
+    builtIn: 'profile',
+    builtInOrder: defaultBuiltInOrder('profile'),
+  },
+  {
+    label: 'Parcours & Inclusion',
+    order: 2,
+    dateField: 'entryDate',
+    builtIn: null,
+  },
+  { label: 'Sortie & Bilan', order: 3, dateField: 'exitDate', builtIn: null },
 ]
+
+export const builtInOrderOf = (category: {
+  builtInOrder: unknown
+}): Record<string, number> =>
+  (category.builtInOrder ?? {}) as Record<string, number>
+
+// Rang suivant dans une catégorie, après ses champs (supprimés compris) et ses champs natifs.
+export const nextFieldOrder = (
+  category: { id: string; builtInOrder: unknown },
+  fields: { categoryId: string; order: number }[],
+): number =>
+  Math.max(
+    -1,
+    ...fields.filter((f) => f.categoryId === category.id).map((f) => f.order),
+    ...Object.values(builtInOrderOf(category)),
+  ) + 1
 
 // Vrai si `ids` decrit EXACTEMENT `reference` : memes elements, aucun oubli, aucun doublon.
 //
@@ -173,8 +236,7 @@ const withSuffix = (
 export const RESERVED_FIELD_KEYS: ReadonlySet<string> = new Set([
   ...CLINICAL_FIELDS,
   'actions',
-  'firstName',
-  'lastName',
+  ...BUILT_IN_FIELD_KEYS,
   'entryDate',
   'exitDate',
   'pathwayTemplateTags',

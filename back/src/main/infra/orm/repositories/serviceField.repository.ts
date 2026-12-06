@@ -159,15 +159,31 @@ class ServiceFieldRepository implements ServiceFieldRepositoryInterface {
     return this.findByID(fieldID)
   }
 
-  async reorderFields(ids: string[]): Promise<void> {
-    await this.prisma.$transaction(
-      ids.map((id, index) =>
+  async reorderFields(
+    orders: { id: string; order: number }[],
+    category?: { id: string; builtInOrder: Record<string, number> },
+  ): Promise<void> {
+    await this.prisma.$transaction([
+      ...orders.map(({ id, order }) =>
         this.prisma.serviceFieldDefinition.update({
           where: { id_serviceId: { id, serviceId: this.scope.serviceId } },
-          data: { order: index },
+          data: { order },
         }),
       ),
-    )
+      ...(category
+        ? [
+            this.prisma.serviceFieldCategory.update({
+              where: {
+                id_serviceId: {
+                  id: category.id,
+                  serviceId: this.scope.serviceId,
+                },
+              },
+              data: { builtInOrder: category.builtInOrder },
+            }),
+          ]
+        : []),
+    ])
   }
 
   async reorderChoices(fieldID: string, ids: string[]): Promise<void> {

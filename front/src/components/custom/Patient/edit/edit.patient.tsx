@@ -30,8 +30,8 @@ import type { ServiceFieldCategory } from '../../../../types/serviceField.ts'
 import { Button } from '../../../ui/button.tsx'
 import { FixedBar } from '../../../ui/fixedbar.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group.tsx'
+import { PatientBuiltInField } from './builtInFields.patient.tsx'
 import { CategoryFields, visibleFields } from './categoryFields.patient.tsx'
-import { ReferentNotesFields } from './details.patient.tsx'
 import {
   buildPatientDefaults,
   buildServiceFileDefaults,
@@ -39,23 +39,21 @@ import {
   patientFormOpts,
   patientServiceFileFormOpts,
 } from './form.patient.ts'
-import { IdentiteFields } from './identite.patient.tsx'
-import { ContactFields, IdentityFields } from './identity.patient.tsx'
 
 type PatientParam = {
   patient?: Patient
 }
 
-const fixedMenuItems: MenuItem[] = [
-  { id: 'identity', label: 'Informations générales', icon: LayoutTemplate },
-  { id: 'profile', label: 'Profil & Contexte', icon: User },
-]
+const CATEGORY_ICONS = {
+  identity: LayoutTemplate,
+  profile: User,
+  entryDate: RouteIcon,
+  exitDate: Bookmark,
+}
 
-const categoryIcon = ({ dateField }: ServiceFieldCategory) => {
-  if (dateField === 'entryDate') {
-    return RouteIcon
-  }
-  return dateField === 'exitDate' ? Bookmark : LayoutList
+const categoryIcon = ({ dateField, builtIn }: ServiceFieldCategory) => {
+  const kind = dateField ?? builtIn
+  return kind ? CATEGORY_ICONS[kind] : LayoutList
 }
 
 const Section = ({
@@ -71,7 +69,7 @@ const Section = ({
 export default function EditPatient({ patient }: PatientParam) {
   const { updatePatient } = usePatientMutations()
   const { updatePatientServiceFile } = usePatientServiceFileMutations()
-  const [selected, setSelected] = useState<string>('identity')
+  const [selected, setSelected] = useState<string>('')
 
   const {
     serviceFile,
@@ -83,31 +81,30 @@ export default function EditPatient({ patient }: PatientParam) {
     useServiceFieldCategoriesQuery()
   const canReadClinical = useCan('clinical:read')
   const canWrite = useCan('patient:write')
-  // Une catégorie supprimée, ou sans date ni champ visible, n'a pas d'onglet ; tri par `order` car les fixtures de test ne le sont pas forcément.
+  // Une catégorie supprimée, ou sans date, champ natif ni champ visible, n'a pas d'onglet ; tri par `order` car les fixtures de test ne le sont pas forcément.
   const shownCategories = categories
     .filter(
       (c) =>
         !c.archived &&
         (c.dateField !== null ||
+          c.builtIn !== null ||
           visibleFields(fields, c.id, canReadClinical).length > 0),
     )
     .sort((a, b) => a.order - b.order)
-  const menuItems: MenuItem[] = [
-    ...fixedMenuItems,
-    ...shownCategories.map((c) => ({
-      id: c.id,
-      label: c.label,
-      icon: categoryIcon(c),
-    })),
-  ]
+  const menuItems: MenuItem[] = shownCategories.map((c) => ({
+    id: c.id,
+    label: c.label,
+    icon: categoryIcon(c),
+  }))
 
-  // Un onglet sélectionné peut disparaître après une relecture : repli sur « Informations générales » plutôt qu'un écran vide.
+  // Un onglet sélectionné peut disparaître après une relecture : repli sur le premier plutôt qu'un écran vide.
+  const firstTab = menuItems[0]?.id
   const selectedTabExists = menuItems.some((item) => item.id === selected)
   useEffect(() => {
-    if (!selectedTabExists) {
-      setSelected('identity')
+    if (!selectedTabExists && firstTab) {
+      setSelected(firstTab)
     }
-  }, [selectedTabExists])
+  }, [selectedTabExists, firstTab])
 
   // Le sous-dossier peut ne pas exister (absence normale : `serviceFile` vaut `null`, le
   // premier enregistrement le crée côté back — spec §2.1/§5.1), ou sa lecture peut avoir
@@ -324,30 +321,26 @@ export default function EditPatient({ patient }: PatientParam) {
 
       {/* Sans patient:write, tous les champs sont figés (fieldset natif). */}
       <fieldset disabled={!canWrite} className="contents">
-        <Section show={selected === 'identity'}>
-          <IdentityFields form={patientForm} />
-          <ContactFields form={patientForm} />
-          {serviceFileReady && <ReferentNotesFields form={serviceFileForm} />}
-        </Section>
-        <Section show={selected === 'profile'}>
-          {/* `patient` (pas `patientSnapshot`, qui ne sert qu'à figer les défauts du
-            formulaire) porte `followedElsewhere` — champ non éditable, jamais dans
-            `patientFormOpts`. Aucun appel réseau supplémentaire : c'est la même lecture qui a
-            déjà rempli cet écran. */}
-          <IdentiteFields
-            form={patientForm}
-            followedElsewhere={patient?.followedElsewhere}
-          />
-        </Section>
         {shownCategories.map((category) => (
           <Section key={category.id} show={selected === category.id}>
-            {serviceFileReady && (
-              <CategoryFields
-                form={serviceFileForm}
-                category={category}
-                fields={fields}
-              />
-            )}
+            <CategoryFields
+              form={serviceFileForm}
+              category={category}
+              fields={fields}
+              serviceFileReady={serviceFileReady}
+              renderPatientField={(key) => (
+                <PatientBuiltInField form={patientForm} fieldKey={key} />
+              )}
+              note={
+                // `followedElsewhere` vient de `patient` (même lecture que l'écran), jamais de `patientFormOpts`.
+                category.builtIn === 'profile' &&
+                patient?.followedElsewhere === true && (
+                  <p className="text-xs text-text-sidebar">
+                    Suivi existant dans un autre service de l'établissement.
+                  </p>
+                )
+              }
+            />
           </Section>
         ))}
       </fieldset>

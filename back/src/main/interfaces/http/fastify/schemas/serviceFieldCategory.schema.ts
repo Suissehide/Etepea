@@ -1,6 +1,9 @@
 import { z } from 'zod/v4'
 
-import { CATEGORY_DATE_FIELDS } from '../../../../utils/service-field-types'
+import {
+  BUILT_IN_CATEGORIES,
+  CATEGORY_DATE_FIELDS,
+} from '../../../../utils/service-field-types'
 import { cuid } from './id.schema'
 
 export const serviceFieldCategoryResponseSchema = z.object({
@@ -8,6 +11,8 @@ export const serviceFieldCategoryResponseSchema = z.object({
   label: z.string(),
   order: z.number(),
   dateField: z.enum(CATEGORY_DATE_FIELDS).nullable(),
+  builtIn: z.enum(BUILT_IN_CATEGORIES).nullable(),
+  builtInOrder: z.record(z.string(), z.number()).nullable(),
   archived: z.boolean(),
 })
 

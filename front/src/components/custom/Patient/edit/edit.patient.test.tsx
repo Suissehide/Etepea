@@ -65,21 +65,60 @@ const category = (
 ): ServiceFieldCategory => ({
   order: 0,
   dateField: null,
+  builtIn: null,
+  builtInOrder: null,
   archived: false,
   ...over,
 })
 
+const fixedCategories: ServiceFieldCategory[] = [
+  category({
+    id: 'cat-identite',
+    label: 'Informations générales',
+    order: -2,
+    builtIn: 'identity',
+    builtInOrder: {
+      lastName: 0,
+      firstName: 1,
+      gender: 2,
+      birthDate: 3,
+      phone1: 4,
+      phone2: 5,
+      email: 6,
+      referringCaregiver: 7,
+      notes: 8,
+    },
+  }),
+  category({
+    id: 'cat-profil',
+    label: 'Profil & Contexte',
+    order: -1,
+    builtIn: 'profile',
+    builtInOrder: {
+      distance: 0,
+      educationLevel: 1,
+      occupation: 2,
+      currentActivity: 3,
+    },
+  }),
+]
+
 const defaultCategories: ServiceFieldCategory[] = [
+  ...fixedCategories,
   category({
     id: 'cat-parcours',
     label: 'Parcours & Inclusion',
     dateField: 'entryDate',
+    builtIn: null,
+    builtInOrder: null,
   }),
   category({
     id: 'cat-sortie',
     label: 'Sortie & Bilan',
     order: 1,
     dateField: 'exitDate',
+    builtIn: null,
+    builtInOrder: null,
   }),
 ]
 
@@ -948,7 +987,7 @@ describe('EditPatient — la barre « Modifications non sauvegardées »', () =>
 
 // Les blocs de la fiche portent un titre court, sans mention de portée.
 describe('EditPatient — titres des blocs', () => {
-  it('affiche les titres « Informations générales » et « Contact »', async () => {
+  it('affiche le titre « Informations générales » et ses champs natifs', async () => {
     vi.stubGlobal(
       'fetch',
       buildFetchMock([
@@ -965,7 +1004,7 @@ describe('EditPatient — titres des blocs', () => {
     expect(
       await screen.findByRole('heading', { name: 'Informations générales' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Contact' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Téléphone 1')).toBeInTheDocument()
   })
 
   it('chaque onglet de catégorie dit qu’il est propre au service', async () => {
@@ -1385,12 +1424,15 @@ describe('EditPatient — un onglet par catégorie', () => {
 
   it('suit l’ordre des catégories et ne garde que les actives qui ont un champ visible ou une date', async () => {
     const categories = [
+      ...fixedCategories,
       category({ id: 'cat-suivi', label: 'Suivi', order: 0 }),
       category({
         id: 'cat-sortie',
         label: 'Fin de prise en charge',
         order: 1,
         dateField: 'exitDate',
+        builtIn: null,
+        builtInOrder: null,
       }),
       category({ id: 'cat-vide', label: 'Vide', order: 2 }),
       category({
@@ -1406,6 +1448,8 @@ describe('EditPatient — un onglet par catégorie', () => {
         label: 'Admission',
         order: 6,
         dateField: 'entryDate',
+        builtIn: null,
+        builtInOrder: null,
       }),
     ]
     const fields = [
@@ -1448,12 +1492,16 @@ describe('EditPatient — un onglet par catégorie', () => {
         id: 'cat-entree',
         label: 'Admission',
         dateField: 'entryDate',
+        builtIn: null,
+        builtInOrder: null,
       }),
       category({
         id: 'cat-sortie',
         label: 'Fin de prise en charge',
         order: 1,
         dateField: 'exitDate',
+        builtIn: null,
+        builtInOrder: null,
       }),
     ]
     const fields = [
@@ -1491,6 +1539,46 @@ describe('EditPatient — un onglet par catégorie', () => {
     expect(
       screen.getByRole('heading', { name: 'Admission' }),
     ).toBeInTheDocument()
+  })
+
+  it('intercale un champ ajouté entre les champs natifs selon l’ordre réglé', async () => {
+    const categories = [
+      category({
+        ...fixedCategories[1],
+        builtInOrder: {
+          occupation: 0,
+          distance: 2,
+          educationLevel: 3,
+          currentActivity: 4,
+        },
+      }),
+    ]
+    const fields = [
+      configuredField({
+        key: 'situation',
+        label: 'Situation familiale',
+        categoryId: 'cat-profil',
+        order: 1,
+      }),
+    ]
+    const { container } = renderConfigured(
+      [],
+      configuredFile,
+      fields,
+      categories,
+    )
+    await screen.findByLabelText('Situation familiale')
+
+    const labels = [
+      ...container.querySelectorAll('[data-category="cat-profil"] label'),
+    ].map((l) => l.textContent)
+    expect(labels).toEqual([
+      'Profession',
+      'Situation familiale',
+      "Distance d'habitation",
+      "Niveau d'étude",
+      'Activité actuelle',
+    ])
   })
 
   it('affiche les champs de la catégorie choisie dans son onglet', async () => {

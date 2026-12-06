@@ -1,6 +1,9 @@
 import { z } from 'zod/v4'
 
-import { SERVICE_FIELD_TYPES } from '../../../../utils/service-field-types'
+import {
+  BUILT_IN_FIELD_KEYS,
+  SERVICE_FIELD_TYPES,
+} from '../../../../utils/service-field-types'
 import { cuid } from './id.schema'
 import { withArchived } from './index'
 
@@ -86,9 +89,10 @@ export const updateServiceFieldChoiceByIdSchema = {
   body: updateServiceFieldChoiceSchema,
 }
 
+// Les champs natifs d'un onglet fixe s'y glissent par leur clé.
 export const reorderServiceFieldsSchema = z.object({
   categoryId: cuid(),
-  ids: z.array(cuid()),
+  ids: z.array(z.union([cuid(), z.enum(BUILT_IN_FIELD_KEYS)])),
 })
 
 export const reorderServiceFieldChoicesSchema = z.object({

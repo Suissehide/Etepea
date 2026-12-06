@@ -56,6 +56,8 @@ const serviceFieldRoutes: Route[] = [
                 label: 'Parcours et inclusion',
                 order: 0,
                 dateField: 'entryDate',
+                builtIn: null,
+                builtInOrder: null,
                 archived: false,
               },
             ]

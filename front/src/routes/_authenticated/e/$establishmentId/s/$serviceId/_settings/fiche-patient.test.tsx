@@ -135,6 +135,8 @@ const category = (
 ): ServiceFieldCategory => ({
   order: 0,
   dateField: null,
+  builtIn: null,
+  builtInOrder: null,
   archived: false,
   ...over,
 })
@@ -144,12 +146,16 @@ const categories: ServiceFieldCategory[] = [
     id: 'cat-parcours',
     label: 'Parcours & Inclusion',
     dateField: 'entryDate',
+    builtIn: null,
+    builtInOrder: null,
   }),
   category({
     id: 'cat-sortie',
     label: 'Sortie & Bilan',
     order: 1,
     dateField: 'exitDate',
+    builtIn: null,
+    builtInOrder: null,
   }),
 ]
 
@@ -512,6 +518,8 @@ describe('ecran de configuration — blocs de catégories', () => {
         label: 'Sortie & Bilan',
         order: 1,
         dateField: 'exitDate',
+        builtIn: null,
+        builtInOrder: null,
       }),
       category({
         id: 'cat-suivi',
@@ -523,6 +531,8 @@ describe('ecran de configuration — blocs de catégories', () => {
         label: 'Parcours & Inclusion',
         order: 0,
         dateField: 'entryDate',
+        builtIn: null,
+        builtInOrder: null,
       }),
     ]
     monter([routeGetServiceFields([])], dansLeDesordre)
@@ -590,6 +600,51 @@ describe('ecran de configuration — blocs de catégories', () => {
     expect(
       screen.queryByRole('button', { name: /^modifier$/i }),
     ).not.toBeInTheDocument()
+  })
+
+  it('un onglet fixe liste ses champs natifs verrouilles, seulement deplacables avec les champs ajoutes', async () => {
+    const profil = category({
+      id: 'cat-profil',
+      label: 'Profil & Contexte',
+      order: -1,
+      builtIn: 'profile',
+      builtInOrder: { distance: 0, occupation: 2 },
+    })
+    const situation = {
+      ...orientation,
+      id: 'f-situation',
+      key: 'situation',
+      label: 'Situation familiale',
+      categoryId: 'cat-profil',
+      order: 1,
+    }
+    const fetchMock = monter(
+      [routeGetServiceFields([situation]), routeReorder()],
+      [profil, ...categories],
+    )
+
+    await screen.findByText('Situation familiale')
+    expect(screen.getAllByText('Verrouillé')).toHaveLength(2)
+    expect(
+      screen.queryByRole('button', { name: 'Supprimer la catégorie' }),
+    ).toBeNull()
+    // Seul le champ ajouté se modifie et se supprime.
+    expect(screen.getAllByRole('button', { name: 'Modifier' })).toHaveLength(1)
+
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Descendre' })[0],
+    )
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/service-fields/order') &&
+          init?.method === 'PUT',
+      )
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+        categoryId: 'cat-profil',
+        ids: ['f-situation', 'distance', 'occupation'],
+      })
+    })
   })
 
   it('le titre d’une catégorie se renomme en place : Entrée enregistre', async () => {

@@ -1,9 +1,16 @@
+import { Fragment } from 'react'
+
 import { withForm } from '../../../../hooks/formConfig.tsx'
 import { useCan } from '../../../../hooks/useCan.ts'
 import type {
   ServiceField,
   ServiceFieldCategory,
 } from '../../../../types/serviceField.ts'
+import {
+  BUILT_IN_FIELD_LABELS,
+  categoryItems,
+  SERVICE_FILE_BUILT_INS,
+} from '../../../../utils/builtInFields.ts'
 import { patientServiceFileFormOpts } from './form.patient.ts'
 
 const BOOLEAN_OPTIONS = [
@@ -47,18 +54,97 @@ const NO_CATEGORY: ServiceFieldCategory = {
   label: '',
   order: 0,
   dateField: null,
+  builtIn: null,
+  builtInOrder: null,
   archived: false,
 }
 
-// Un onglet du sous-dossier de service : sa date fixe éventuelle, puis ses champs configurables.
+// Un onglet de la fiche : sa date fixe éventuelle, puis ses champs natifs et configurables dans l'ordre réglé.
+// Les champs natifs de `Patient` sont rendus par l'appelant (autre formulaire) ; ceux du sous-dossier attendent sa lecture.
 export const CategoryFields = withForm({
   ...patientServiceFileFormOpts,
-  props: {
-    category: NO_CATEGORY,
-    fields: [] as ServiceField[],
+  props: { category: NO_CATEGORY, fields: [] } as {
+    category: ServiceFieldCategory
+    fields: ServiceField[]
+    serviceFileReady?: boolean
+    renderPatientField?: (key: string) => React.ReactNode
+    note?: React.ReactNode
   },
-  render: function Render({ form, category, fields }) {
+  render: function Render({
+    form,
+    category,
+    fields,
+    serviceFileReady = true,
+    renderPatientField = () => null,
+    note,
+  }) {
     const canReadClinical = useCan('clinical:read')
+    const items = categoryItems(category, fields).filter(
+      ({ field: f }) => !f || (!f.archived && (canReadClinical || !f.clinical)),
+    )
+
+    const renderBuiltIn = (key: string) => {
+      if (!SERVICE_FILE_BUILT_INS.has(key)) {
+        return renderPatientField(key)
+      }
+      if (!serviceFileReady) {
+        return null
+      }
+      return key === 'notes' ? (
+        <form.AppField name="notes">
+          {(field) => <field.TextArea label={BUILT_IN_FIELD_LABELS.notes} />}
+        </form.AppField>
+      ) : (
+        <form.AppField name="referringCaregiver">
+          {(field) => (
+            <field.Input label={BUILT_IN_FIELD_LABELS.referringCaregiver} />
+          )}
+        </form.AppField>
+      )
+    }
+
+    const renderField = (f: ServiceField) => (
+      <form.AppField name={`fields.${f.key}`}>
+        {(field) => {
+          switch (f.type) {
+            case 'text':
+              return <field.Input label={f.label} />
+            case 'longtext':
+              return <field.TextArea label={f.label} />
+            case 'number':
+              return (
+                <field.Number
+                  label={f.unit ? `${f.label} (${f.unit})` : f.label}
+                />
+              )
+            case 'date':
+              return <field.DatePicker label={f.label} />
+            case 'choice':
+              return (
+                <field.Select
+                  label={f.label}
+                  options={choiceOptions(f, field.state.value)}
+                />
+              )
+            case 'multichoice':
+              return (
+                <field.MultiSelect
+                  label={f.label}
+                  options={choiceOptions(f, field.state.value)}
+                />
+              )
+            case 'boolean':
+              return (
+                <field.Select
+                  label={f.label}
+                  options={BOOLEAN_OPTIONS}
+                  clearable
+                />
+              )
+          }
+        }}
+      </form.AppField>
+    )
 
     return (
       <div
@@ -69,58 +155,22 @@ export const CategoryFields = withForm({
           <h4 className="relative text-sm font-semibold">{category.label}</h4>
           <div className="mt-1 ml-1 flex-1 border-t border-border" />
         </div>
+        {note}
         <div className="mt-2 bg-input rounded-lg p-6 flex flex-col gap-3">
-          {category.dateField === 'entryDate' && (
+          {serviceFileReady && category.dateField === 'entryDate' && (
             <form.AppField name="entryDate">
               {(field) => <field.DatePicker label="Date d'entrée" />}
             </form.AppField>
           )}
-          {category.dateField === 'exitDate' && (
+          {serviceFileReady && category.dateField === 'exitDate' && (
             <form.AppField name="exitDate">
               {(field) => <field.DatePicker label="Date de sortie" />}
             </form.AppField>
           )}
-          {visibleFields(fields, category.id, canReadClinical).map((f) => (
-            <form.AppField key={f.id} name={`fields.${f.key}`}>
-              {(field) => {
-                switch (f.type) {
-                  case 'text':
-                    return <field.Input label={f.label} />
-                  case 'longtext':
-                    return <field.TextArea label={f.label} />
-                  case 'number':
-                    return (
-                      <field.Number
-                        label={f.unit ? `${f.label} (${f.unit})` : f.label}
-                      />
-                    )
-                  case 'date':
-                    return <field.DatePicker label={f.label} />
-                  case 'choice':
-                    return (
-                      <field.Select
-                        label={f.label}
-                        options={choiceOptions(f, field.state.value)}
-                      />
-                    )
-                  case 'multichoice':
-                    return (
-                      <field.MultiSelect
-                        label={f.label}
-                        options={choiceOptions(f, field.state.value)}
-                      />
-                    )
-                  case 'boolean':
-                    return (
-                      <field.Select
-                        label={f.label}
-                        options={BOOLEAN_OPTIONS}
-                        clearable
-                      />
-                    )
-                }
-              }}
-            </form.AppField>
+          {items.map(({ id, field: f }) => (
+            <Fragment key={id}>
+              {f ? serviceFileReady && renderField(f) : renderBuiltIn(id)}
+            </Fragment>
           ))}
         </div>
       </div>

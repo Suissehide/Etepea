@@ -81,8 +81,9 @@ const editDir = join(
   'edit',
 )
 
-const PATIENT_FILES = ['identity.patient.tsx', 'identite.patient.tsx']
-const SERVICE_FILE_FILES = ['details.patient.tsx', 'categoryFields.patient.tsx']
+// Fichiers de la fiche patient (`edit.patient.tsx`) ; le formulaire de création garde ses blocs fixes.
+const PATIENT_FILES = ['builtInFields.patient.tsx']
+const SERVICE_FILE_FILES = ['categoryFields.patient.tsx']
 
 const fieldNamePattern = /form\.AppField\s+name="([a-zA-Z0-9]+)"/g
 

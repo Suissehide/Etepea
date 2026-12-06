@@ -38,15 +38,17 @@ export const createDateCategories = async (
   establishmentId: string,
   serviceId: string,
 ) => {
-  const [entry, exit] = await Promise.all(
+  const created = await Promise.all(
     DEFAULT_CATEGORIES.map((c) =>
       testDb.serviceFieldCategory.create({
         data: { establishmentId, serviceId, ...c },
       }),
     ),
   )
+  const entry = created.find((c) => c.dateField === 'entryDate')
+  const exit = created.find((c) => c.dateField === 'exitDate')
   if (!entry || !exit) {
-    throw new Error('DEFAULT_CATEGORIES doit porter deux catégories')
+    throw new Error('DEFAULT_CATEGORIES doit porter les deux catégories à date')
   }
   return { entryId: entry.id, exitId: exit.id }
 }

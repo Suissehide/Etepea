@@ -11,8 +11,10 @@ import type {
 import type { ServiceFieldRepositoryInterface } from '../types/infra/orm/repositories/serviceField.repository.interface'
 import type { ServiceFieldCategoryRepositoryInterface } from '../types/infra/orm/repositories/serviceFieldCategory.repository.interface'
 import {
+  builtInOrderOf,
   choiceKeyFromLabel,
   fieldKeyFromLabel,
+  nextFieldOrder,
   RESERVED_FIELD_KEYS,
   sameIds,
 } from '../utils/service-field-types'
@@ -59,9 +61,7 @@ class ServiceFieldDomain implements ServiceFieldDomainInterface {
       params.label,
       new Set([...existing.map((f) => f.key), ...RESERVED_FIELD_KEYS]),
     )
-    const order = existing.filter(
-      (f) => f.categoryId === params.categoryId,
-    ).length
+    const order = nextFieldOrder(targetCategory, existing)
     const taken = new Set<string>()
     const choices = (params.choices ?? []).map((label, i) => {
       const choiceKey = choiceKeyFromLabel(label, taken)
@@ -114,7 +114,7 @@ class ServiceFieldDomain implements ServiceFieldDomainInterface {
         "Catégorie cible introuvable, supprimée ou d'un autre service.",
       )
     }
-    const order = fields.filter((f) => f.categoryId === target.id).length
+    const order = nextFieldOrder(target, fields)
     return this.serviceFieldRepository.update(fieldID, {
       ...base,
       categoryId: target.id,
@@ -155,16 +155,34 @@ class ServiceFieldDomain implements ServiceFieldDomainInterface {
   }
 
   async reorderFields(categoryId: string, ids: string[]): Promise<void> {
-    const fields = await this.serviceFieldRepository.findAll()
-    const categoryIds = fields
+    const [fields, category] = await Promise.all([
+      this.serviceFieldRepository.findAll(),
+      this.serviceFieldCategoryRepository.findByID(categoryId),
+    ])
+    const builtInKeys = Object.keys(builtInOrderOf(category))
+    const fieldIds = fields
       .filter((f) => f.categoryId === categoryId)
       .map((f) => f.id)
-    if (!sameIds(categoryIds, ids)) {
+    if (!sameIds([...fieldIds, ...builtInKeys], ids)) {
       throw Boom.badRequest(
         'La liste ne correspond pas exactement aux champs de cette catégorie.',
       )
     }
-    await this.serviceFieldRepository.reorderFields(ids)
+    const builtIn = new Set(builtInKeys)
+    const ranked = ids.map((id, order) => ({ id, order }))
+    await this.serviceFieldRepository.reorderFields(
+      ranked.filter(({ id }) => !builtIn.has(id)),
+      builtIn.size > 0
+        ? {
+            id: categoryId,
+            builtInOrder: Object.fromEntries(
+              ranked
+                .filter(({ id }) => builtIn.has(id))
+                .map(({ id, order }) => [id, order]),
+            ),
+          }
+        : undefined,
+    )
   }
 
   async reorderChoices(fieldID: string, ids: string[]): Promise<void> {

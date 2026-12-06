@@ -10,6 +10,7 @@ export type ServiceFieldCategoryCreateEntityRepo = {
 export type ServiceFieldCategoryUpdateEntityRepo = {
   label?: string
   archivedAt?: Date | null
+  builtInOrder?: Record<string, number>
 }
 
 export interface ServiceFieldCategoryRepositoryInterface {

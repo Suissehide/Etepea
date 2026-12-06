@@ -4,8 +4,6 @@ import { config as loadDotenv } from 'dotenv'
 import { Client } from 'pg'
 import { z } from 'zod/v4'
 
-import { DEFAULT_CATEGORIES } from '../../../main/utils/service-field-types'
-
 // Joue la VRAIE migration `service_field_categories` sur des bases jetables (jamais `etepea` ni `etepea_test`), sans test.skip.
 
 jest.setTimeout(180_000)
@@ -186,7 +184,10 @@ describe('migration service_field_categories', () => {
               archived,
             })),
         ).toEqual(
-          DEFAULT_CATEGORIES.map((d) => ({
+          [
+            { label: 'Parcours & Inclusion', dateField: 'entryDate', order: 0 },
+            { label: 'Sortie & Bilan', dateField: 'exitDate', order: 1 },
+          ].map((d) => ({
             ...d,
             establishmentId,
             archived: false,

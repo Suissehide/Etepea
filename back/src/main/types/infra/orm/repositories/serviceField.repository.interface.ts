@@ -57,6 +57,9 @@ export interface ServiceFieldRepositoryInterface {
     choiceID: string,
     params: ServiceFieldChoiceUpdateEntityRepo,
   ) => Promise<ServiceFieldEntityRepo>
-  reorderFields: (ids: string[]) => Promise<void>
+  reorderFields: (
+    orders: { id: string; order: number }[],
+    category?: { id: string; builtInOrder: Record<string, number> },
+  ) => Promise<void>
   reorderChoices: (fieldID: string, ids: string[]) => Promise<void>
 }

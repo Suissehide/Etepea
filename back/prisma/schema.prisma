@@ -543,6 +543,10 @@ model ServiceFieldCategory {
   order           Int
   // entryDate | exitDate : porte une date fixe, non supprimable
   dateField       String?
+  // identity | profile : onglet fixe aux champs natifs verrouilles, non supprimable
+  builtIn         String?
+  // Rang de chaque champ natif, dans la meme suite que ServiceFieldDefinition.order
+  builtInOrder    Json?
   createdAt       DateTime  @default(now())
   archivedAt      DateTime?
 
@@ -551,6 +555,7 @@ model ServiceFieldCategory {
 
   @@unique([id, serviceId])
   @@unique([serviceId, dateField])
+  @@unique([serviceId, builtIn])
   @@index([serviceId])
 }
 
