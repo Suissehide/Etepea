@@ -19,7 +19,8 @@ import PlanningPatient from './planning.patient.tsx'
 
 dayjs.extend(utc)
 
-const jour = dayjs.utc().format('YYYY-MM-DD')
+// Un mercredi : le calendrier masque le week-end.
+const jour = dayjs.utc().day(3).format('YYYY-MM-DD')
 const creneau = {
   id: 'slot-1',
   startDate: `${jour}T09:00:00.000Z`,
