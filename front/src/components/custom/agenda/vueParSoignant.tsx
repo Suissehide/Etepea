@@ -88,9 +88,10 @@ export default function VueParSoignant({
               key={soignant?.id ?? 'sans-soignant'}
               className={
                 index === 0
-                  ? 'w-64 shrink-0'
-                  : 'w-48 shrink-0 overflow-hidden border-l border-border'
+                  ? 'flex-1 min-w-64'
+                  : 'flex-1 min-w-48 overflow-hidden border-l border-border'
               }
+              style={index === 0 ? { flexBasis: AXE_HEURES } : undefined}
             >
               {/* Les colonnes suivantes cachent leur axe des heures, déjà affiché à gauche. */}
               <div
