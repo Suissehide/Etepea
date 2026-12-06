@@ -13,6 +13,7 @@ import type {
   PathwayUpdateEntityRepo,
   PathwayWithSlotsRepo,
   PathwayWithTemplateAndSlotsRepo,
+  RefreshAppearanceResultRepo,
   RegeneratePathwaysResultRepo,
   TrackingPathwayRepo,
 } from '../../../types/infra/orm/repositories/pathway.repository.interface'
@@ -22,6 +23,7 @@ import { combineDateAndTime } from '../../../utils/date'
 import {
   buildWeekMapping,
   computeEffectiveOffset,
+  matchSlotsToEtapes,
 } from '../../../utils/pathway-schedule'
 import {
   flattenSlot,
@@ -32,6 +34,27 @@ import type { PostgresPrismaClient } from '../postgres-client'
 // Ce que `soignantLinksInclude` ramene avec un creneau modele.
 type SlotTemplateAvecSoignants = SlotTemplate & {
   soignantLinks: { soignantId: string }[]
+}
+
+type Apparence = Pick<SlotTemplate, 'color' | 'description' | 'thematicId'>
+
+// La thématique d'un créneau qui porte des rendez-vous reste : ses rendez-vous en dépendent.
+const appearanceChanges = (
+  actuel: Apparence,
+  etape: Apparence,
+  aDesRendezVous: boolean,
+): Partial<Apparence> | null => {
+  const changes: Partial<Apparence> = {}
+  if (actuel.color !== etape.color) {
+    changes.color = etape.color
+  }
+  if ((actuel.description ?? '') !== (etape.description ?? '')) {
+    changes.description = etape.description
+  }
+  if (!aDesRendezVous && actuel.thematicId !== etape.thematicId) {
+    changes.thematicId = etape.thematicId
+  }
+  return Object.keys(changes).length > 0 ? changes : null
 }
 
 // Include partagé : un parcours embarque ses créneaux, chacun avec son
@@ -339,6 +362,115 @@ class PathwayRepository implements PathwayRepositoryInterface {
           slotsDeleted,
           slotsKept,
           slotsCreated,
+        }
+      })
+    } catch (err) {
+      throw this.errorHandler.boomErrorFromPrismaError({
+        entityName: 'Pathway',
+        error: err,
+      })
+    }
+  }
+
+  async #appliquerApparence(
+    tx: PrimaTransactionClient,
+    slot: Slot & { slotTemplate: SlotTemplate; appointments: unknown[] },
+    etape: Apparence | undefined,
+  ): Promise<'introuvable' | 'modifie' | 'inchange'> {
+    if (!etape) {
+      return 'introuvable'
+    }
+    const changes = appearanceChanges(
+      slot.slotTemplate,
+      etape,
+      slot.appointments.length > 0,
+    )
+    if (!changes) {
+      return 'inchange'
+    }
+    // templateID null : seul le clone du créneau change, jamais le théorique.
+    await tx.slotTemplate.updateMany({
+      where: {
+        id: slot.slotTemplateID,
+        templateID: null,
+        serviceId: this.scope.serviceId,
+      },
+      data: changes,
+    })
+    return 'modifie'
+  }
+
+  // Reporte couleur, description et thématique du théorique sans rien supprimer ni déplacer.
+  async refreshAppearance(
+    pathwayTemplateIDs: string[],
+    fromDate: Date,
+  ): Promise<RefreshAppearanceResultRepo> {
+    const templates = await this.prisma.pathwayTemplate.findMany({
+      where: {
+        id: { in: pathwayTemplateIDs },
+        serviceId: this.scope.serviceId,
+      },
+      include: { slotTemplates: true },
+    })
+    if (templates.length !== new Set(pathwayTemplateIDs).size) {
+      throw Boom.notFound('PathwayTemplate not found')
+    }
+
+    const startOfDay = new Date(fromDate)
+    startOfDay.setHours(0, 0, 0, 0)
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const forbiddenWeeks = await tx.forbiddenWeek.findMany({
+          where: this.scope,
+        })
+        let pathwaysUpdated = 0
+        const issues: string[] = []
+
+        for (const template of templates) {
+          const maxOffsetDays = Math.max(
+            0,
+            ...template.slotTemplates.map((st) => st.offsetDays),
+          )
+          const pathways = await tx.pathway.findMany({
+            where: {
+              ...this.scope,
+              templateID: template.id,
+              slots: { some: { startDate: { gte: startOfDay } } },
+            },
+            include: {
+              slots: {
+                where: { archivedAt: null, startDate: { gte: startOfDay } },
+                include: {
+                  slotTemplate: true,
+                  appointments: { select: { id: true } },
+                },
+              },
+            },
+          })
+          pathwaysUpdated += pathways.length
+
+          for (const pathway of pathways) {
+            const weekMapping = buildWeekMapping(
+              pathway.startDate,
+              maxOffsetDays,
+              forbiddenWeeks,
+            )
+            const liens = matchSlotsToEtapes(
+              pathway.slots.map((slot) => slot.slotTemplate),
+              template.slotTemplates,
+              weekMapping,
+            )
+            for (const slot of pathway.slots) {
+              const etape = liens.get(slot.slotTemplate)
+              issues.push(await this.#appliquerApparence(tx, slot, etape))
+            }
+          }
+        }
+        return {
+          pathwaysUpdated,
+          slotsUpdated: issues.filter((i) => i === 'modifie').length,
+          slotsUnmatched: issues.filter((i) => i === 'introuvable').length,
         }
       })
     } catch (err) {

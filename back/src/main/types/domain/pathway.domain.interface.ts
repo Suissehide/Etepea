@@ -6,6 +6,7 @@ import type {
 } from '../../../generated/client'
 import type {
   PathwayRestoreData,
+  RefreshAppearanceResultRepo,
   RegeneratePathwaysResultRepo,
   TrackingPathwayRepo,
 } from '../infra/orm/repositories/pathway.repository.interface'
@@ -33,6 +34,7 @@ export type PathwayUpdateEntityDomain = Omit<
 }
 export type TrackingPathwayDomain = TrackingPathwayRepo
 export type RegeneratePathwaysResultDomain = RegeneratePathwaysResultRepo
+export type RefreshAppearanceResultDomain = RefreshAppearanceResultRepo
 
 export interface PathwayDomainInterface {
   findAll: () => Promise<PathwayWithTemplateAndSlotsDomain[]>
@@ -53,4 +55,8 @@ export interface PathwayDomainInterface {
     pathwayTemplateIDs: string[],
     fromDate: Date,
   ) => Promise<RegeneratePathwaysResultDomain>
+  refreshAppearance: (
+    pathwayTemplateIDs: string[],
+    fromDate: Date,
+  ) => Promise<RefreshAppearanceResultDomain>
 }

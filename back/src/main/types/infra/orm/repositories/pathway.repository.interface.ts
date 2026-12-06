@@ -45,6 +45,12 @@ export type RegeneratePathwaysResultRepo = {
   slotsCreated: number
 }
 
+export type RefreshAppearanceResultRepo = {
+  pathwaysUpdated: number
+  slotsUpdated: number
+  slotsUnmatched: number
+}
+
 export type TrackingAppointmentRepo = {
   appointmentId: string
   appointmentPatientId: string
@@ -97,4 +103,8 @@ export interface PathwayRepositoryInterface {
     pathwayTemplateIDs: string[],
     fromDate: Date,
   ) => Promise<RegeneratePathwaysResultRepo>
+  refreshAppearance: (
+    pathwayTemplateIDs: string[],
+    fromDate: Date,
+  ) => Promise<RefreshAppearanceResultRepo>
 }

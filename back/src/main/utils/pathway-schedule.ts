@@ -55,3 +55,54 @@ export function computeEffectiveOffset(
   const actualWeek = weekMapping.get(logicalWeek) ?? logicalWeek
   return actualWeek * 7 + dayInWeek
 }
+
+type EtapeLike = { offsetDays: number; startTime: Date }
+
+const memeHeure = (a: Date, b: Date) =>
+  a.getUTCHours() === b.getUTCHours() && a.getUTCMinutes() === b.getUTCMinutes()
+
+// Étape théorique d'un créneau placé : même décalage de jours (un déplacement ne le change pas), l'heure départage.
+export function findSourceSlotTemplate<T extends EtapeLike>(
+  placed: EtapeLike,
+  etapes: T[],
+  weekMapping: Map<number, number>,
+): T | undefined {
+  const memeJour = etapes.filter(
+    (e) =>
+      e.offsetDays === placed.offsetDays ||
+      computeEffectiveOffset(e.offsetDays, weekMapping) === placed.offsetDays,
+  )
+  if (memeJour.length <= 1) {
+    return memeJour[0]
+  }
+  const memeCreneau = memeJour.filter((e) =>
+    memeHeure(e.startTime, placed.startTime),
+  )
+  return memeCreneau.length === 1 ? memeCreneau[0] : undefined
+}
+
+// Relie les créneaux d'un parcours à leurs étapes ; un ambigu reprend l'étape que les autres ont laissée.
+// ponytail: deux créneaux du même jour déplacés d'heure restent ambigus ; lier le clone à son étape si ça gêne.
+export function matchSlotsToEtapes<S extends EtapeLike, T extends EtapeLike>(
+  placed: S[],
+  etapes: T[],
+  weekMapping: Map<number, number>,
+): Map<S, T> {
+  const liens = new Map<S, T>()
+  for (const p of placed) {
+    const etape = findSourceSlotTemplate(p, etapes, weekMapping)
+    if (etape) {
+      liens.set(p, etape)
+    }
+  }
+  const prises = new Set<T>(liens.values())
+  const libres = etapes.filter((e) => !prises.has(e))
+  for (const p of placed.filter((x) => !liens.has(x))) {
+    const etape = findSourceSlotTemplate(p, libres, weekMapping)
+    if (etape) {
+      liens.set(p, etape)
+      libres.splice(libres.indexOf(etape), 1)
+    }
+  }
+  return liens
+}

@@ -35,6 +35,12 @@ export type RegeneratePathwaysResult = {
   slotsCreated: number
 }
 
+export type RefreshAppearanceResult = {
+  pathwaysUpdated: number
+  slotsUpdated: number
+  slotsUnmatched: number
+}
+
 export type TrackingAppointment = {
   appointmentId: string
   appointmentPatientId: string

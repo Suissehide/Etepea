@@ -236,11 +236,38 @@ export const usePathwayMutations = () => {
     },
   })
 
+  const refreshPathwaysAppearance = useMutation({
+    mutationKey: [PATHWAY.REGENERATE],
+    mutationFn: PathwayApi.refreshAppearance,
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: [SLOT.GET_ALL] })
+      await queryClient.invalidateQueries({ queryKey: [PATHWAY.GET_ALL] })
+
+      const ignores =
+        result.slotsUnmatched > 0
+          ? ` ${result.slotsUnmatched} créneau(x) n'ont pas pu être reliés à une étape du modèle et gardent leur ancien titre et leur couleur.`
+          : ''
+      toast({
+        title: 'Parcours mis à jour',
+        message: `${result.slotsUpdated} créneau(x) mis à jour dans ${result.pathwaysUpdated} parcours. Aucun créneau n'a été supprimé, déplacé ni recréé.${ignores}`,
+        severity: TOAST_SEVERITY.SUCCESS,
+      })
+    },
+    onError: (error) => {
+      toast({
+        title: 'Erreur lors de la mise à jour des parcours',
+        message: error.message,
+        severity: TOAST_SEVERITY.ERROR,
+      })
+    },
+  })
+
   return {
     createPathway,
     deletePathway,
     updatePathway,
     instantiatePathway,
     regeneratePathways,
+    refreshPathwaysAppearance,
   }
 }

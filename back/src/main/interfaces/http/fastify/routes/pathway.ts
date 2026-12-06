@@ -19,6 +19,7 @@ import {
   pathwayResponseSchema,
   pathwaysResponseSchema,
   type RegeneratePathwaysBody,
+  refreshAppearanceResponseSchema,
   regeneratePathwaysBody,
   regeneratePathwaysResponseSchema,
   type TrackingQuery,
@@ -267,6 +268,36 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
         date: pathway.startDate,
       })
       return pathway
+    },
+  )
+
+  // Couleur, description et thématique du théorique, sans toucher aux dates ni aux suppressions
+  fastify.post<{ Body: RegeneratePathwaysBody }>(
+    '/refresh-appearance',
+    {
+      schema: {
+        body: regeneratePathwaysBody,
+        response: {
+          200: refreshAppearanceResponseSchema,
+          404: z.object({ message: z.string() }),
+        },
+      },
+      config: { permission: 'planning:write' },
+    },
+    async (request) => {
+      const { pathwayTemplateIDs, fromDate } = request.body
+      const result = await pathwayDomain.refreshAppearance(
+        pathwayTemplateIDs,
+        fromDate,
+      )
+      appEventBus.emit('planning.updated', {
+        userID: request.user.userID,
+        entityType: 'pathway',
+        entityID: pathwayTemplateIDs.join(','),
+        detail: `${result.slotsUpdated} créneaux mis à jour (titre et couleur)`,
+        date: fromDate,
+      })
+      return result
     },
   )
 

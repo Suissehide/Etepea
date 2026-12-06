@@ -6,6 +6,7 @@ import type {
   PathwayEntityDomain,
   PathwayUpdateEntityDomain,
   PathwayWithTemplateAndSlotsDomain,
+  RefreshAppearanceResultDomain,
   RegeneratePathwaysResultDomain,
   TrackingPathwayDomain,
 } from '../types/domain/pathway.domain.interface'
@@ -86,6 +87,16 @@ class PathwayDomain implements PathwayDomainInterface {
     fromDate: Date,
   ): Promise<RegeneratePathwaysResultDomain> {
     return this.pathwayRepository.regenerate(pathwayTemplateIDs, fromDate)
+  }
+
+  refreshAppearance(
+    pathwayTemplateIDs: string[],
+    fromDate: Date,
+  ): Promise<RefreshAppearanceResultDomain> {
+    return this.pathwayRepository.refreshAppearance(
+      pathwayTemplateIDs,
+      fromDate,
+    )
   }
 }
 

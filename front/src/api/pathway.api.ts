@@ -4,6 +4,7 @@ import type {
   CreatePathwayParams,
   InstantiatePathwayParams,
   Pathway,
+  RefreshAppearanceResult,
   RegeneratePathwaysParams,
   RegeneratePathwaysResult,
   TrackingPathway,
@@ -62,6 +63,23 @@ export const PathwayApi = {
   ): Promise<RegeneratePathwaysResult> => {
     const response = await fetchWithAuth(
       `${tenantApiUrl()}/pathway/regenerate`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      },
+    )
+    if (!response.ok) {
+      handleHttpError(response, {}, 'Impossible de mettre à jour les parcours')
+    }
+    return response.json()
+  },
+
+  refreshAppearance: async (
+    params: RegeneratePathwaysParams,
+  ): Promise<RefreshAppearanceResult> => {
+    const response = await fetchWithAuth(
+      `${tenantApiUrl()}/pathway/refresh-appearance`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

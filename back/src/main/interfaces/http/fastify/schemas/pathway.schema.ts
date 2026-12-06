@@ -53,6 +53,12 @@ export const regeneratePathwaysResponseSchema = z.object({
   slotsCreated: z.number().int(),
 })
 
+export const refreshAppearanceResponseSchema = z.object({
+  pathwaysUpdated: z.number().int(),
+  slotsUpdated: z.number().int(),
+  slotsUnmatched: z.number().int(),
+})
+
 export type PathwayInput = z.infer<typeof pathwaySchema>
 export type GetPathwayByIdParams = z.infer<typeof getPathwayByIdParamsSchema>
 export type CreatePathwayBody = z.infer<typeof createPathwaySchema>
