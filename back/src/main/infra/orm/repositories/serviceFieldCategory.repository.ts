@@ -137,6 +137,19 @@ class ServiceFieldCategoryRepository
     }
   }
 
+  async updateBuiltInOrders(
+    updates: { id: string; builtInOrder: Record<string, number> }[],
+  ): Promise<void> {
+    await this.prisma.$transaction(
+      updates.map(({ id, builtInOrder }) =>
+        this.prisma.serviceFieldCategory.update({
+          where: { id_serviceId: { id, serviceId: this.scope.serviceId } },
+          data: { builtInOrder },
+        }),
+      ),
+    )
+  }
+
   async reorder(ids: string[]): Promise<void> {
     await this.prisma.$transaction(
       ids.map((id, index) =>

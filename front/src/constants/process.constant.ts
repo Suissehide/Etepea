@@ -243,6 +243,7 @@ export const SERVICE_FIELD = {
   CREATE_CATEGORY: 'create_service_field_category',
   UPDATE_CATEGORY: 'update_service_field_category',
   REORDER_CATEGORIES: 'reorder_service_field_categories',
+  MOVE_BUILT_IN: 'move_built_in_field',
 }
 
 // Journal des consultations d'un dossier patient. Clé sans le tenant, comme

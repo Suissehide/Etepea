@@ -20,7 +20,7 @@ export type CategoryDateField = (typeof CATEGORY_DATE_FIELDS)[number]
 export const BUILT_IN_CATEGORIES = ['identity', 'profile'] as const
 export type BuiltInCategory = (typeof BUILT_IN_CATEGORIES)[number]
 
-// Champs natifs (colonnes de Patient et du sous-dossier) : verrouillés, seulement réordonnables dans leur onglet.
+// Champs natifs (colonnes de Patient et du sous-dossier), à leur place par défaut ; ils se déplacent d'un onglet à l'autre.
 export const BUILT_IN_FIELDS: Record<BuiltInCategory, readonly string[]> = {
   identity: [
     'lastName',
@@ -37,6 +37,13 @@ export const BUILT_IN_FIELDS: Record<BuiltInCategory, readonly string[]> = {
 }
 
 export const BUILT_IN_FIELD_KEYS = Object.values(BUILT_IN_FIELDS).flat()
+
+// Les seuls champs natifs qu'on ne peut pas retirer de la fiche : nom et prénom (exigés à la création), date de naissance (repérage des doublons).
+export const REQUIRED_BUILT_IN_FIELDS: ReadonlySet<string> = new Set([
+  'lastName',
+  'firstName',
+  'birthDate',
+])
 
 const defaultBuiltInOrder = (builtIn: BuiltInCategory) =>
   Object.fromEntries(BUILT_IN_FIELDS[builtIn].map((key, i) => [key, i]))

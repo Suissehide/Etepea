@@ -15,4 +15,5 @@ export interface ServiceFieldCategoryDomainInterface {
     params: ServiceFieldCategoryUpdateEntityDomain,
   ) => Promise<ServiceFieldCategoryEntityDomain>
   reorder: (ids: string[]) => Promise<void>
+  moveBuiltInField: (key: string, categoryId: string | null) => Promise<void>
 }

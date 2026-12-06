@@ -153,6 +153,23 @@ export const ServiceFieldApi = {
     return response.json()
   },
 
+  // `categoryId` null : retire le champ natif de la fiche.
+  moveBuiltIn: async ({
+    key,
+    categoryId,
+  }: {
+    key: string
+    categoryId: string | null
+  }): Promise<void> => {
+    const response = await fetchWithAuth(
+      `${tenantApiUrl()}/service-field-categories/built-in-fields/${key}`,
+      send('PUT', { categoryId }),
+    )
+    if (!response.ok) {
+      handleHttpError(response, {}, 'Impossible de déplacer le champ')
+    }
+  },
+
   reorderCategories: async (params: { ids: string[] }): Promise<void> => {
     const response = await fetchWithAuth(
       `${tenantApiUrl()}/service-field-categories/order`,

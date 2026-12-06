@@ -8,7 +8,12 @@ import type {
 } from '../types/domain/serviceFieldCategory.domain.interface'
 import type { ServiceFieldRepositoryInterface } from '../types/infra/orm/repositories/serviceField.repository.interface'
 import type { ServiceFieldCategoryRepositoryInterface } from '../types/infra/orm/repositories/serviceFieldCategory.repository.interface'
-import { sameIds } from '../utils/service-field-types'
+import {
+  builtInOrderOf,
+  nextFieldOrder,
+  REQUIRED_BUILT_IN_FIELDS,
+  sameIds,
+} from '../utils/service-field-types'
 
 class ServiceFieldCategoryDomain
   implements ServiceFieldCategoryDomainInterface
@@ -51,9 +56,9 @@ class ServiceFieldCategoryDomain
         )
       }
       const fields = await this.serviceFieldRepository.findAll()
-      const hasActiveField = fields.some(
-        (f) => f.categoryId === categoryID && f.archivedAt === null,
-      )
+      const hasActiveField =
+        Object.keys(builtInOrderOf(category)).length > 0 ||
+        fields.some((f) => f.categoryId === categoryID && f.archivedAt === null)
       if (hasActiveField) {
         throw Boom.badRequest("Déplacez ou supprimez d'abord ses champs")
       }
@@ -64,6 +69,52 @@ class ServiceFieldCategoryDomain
         archivedAt: params.archived ? new Date() : null,
       }),
     })
+  }
+
+  // Range un champ natif en fin de l'onglet cible ; `null` le retire de la fiche (sa valeur reste en base).
+  async moveBuiltInField(
+    key: string,
+    categoryId: string | null,
+  ): Promise<void> {
+    if (categoryId === null && REQUIRED_BUILT_IN_FIELDS.has(key)) {
+      throw Boom.badRequest(
+        'Ce champ est obligatoire : il se déplace, mais ne se supprime pas.',
+      )
+    }
+    const [categories, fields] = await Promise.all([
+      this.serviceFieldCategoryRepository.findAll(),
+      this.serviceFieldRepository.findAll(),
+    ])
+    const target =
+      categoryId === null
+        ? null
+        : categories.find((c) => c.id === categoryId && c.archivedAt === null)
+    if (categoryId !== null && !target) {
+      throw Boom.badRequest(
+        "Catégorie cible introuvable, supprimée ou d'un autre service.",
+      )
+    }
+    if (target && key in builtInOrderOf(target)) {
+      return
+    }
+    const updates = categories
+      .filter((c) => key in builtInOrderOf(c))
+      .map((c) => ({
+        id: c.id,
+        builtInOrder: Object.fromEntries(
+          Object.entries(builtInOrderOf(c)).filter(([k]) => k !== key),
+        ),
+      }))
+    if (target) {
+      updates.push({
+        id: target.id,
+        builtInOrder: {
+          ...builtInOrderOf(target),
+          [key]: nextFieldOrder(target, fields),
+        },
+      })
+    }
+    await this.serviceFieldCategoryRepository.updateBuiltInOrders(updates)
   }
 
   async reorder(ids: string[]): Promise<void> {

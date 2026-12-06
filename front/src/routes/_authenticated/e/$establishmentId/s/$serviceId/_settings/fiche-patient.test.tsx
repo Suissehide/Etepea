@@ -8,7 +8,13 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -209,6 +215,19 @@ const routeReorder = (): Route => ({
     url.endsWith('/service-fields/order') && method === 'PUT',
   respond: () => ({ ok: true, status: 200, json: async () => ({}) }),
 })
+
+const routeMoveBuiltIn = (key: string): Route => ({
+  match: (url, method) =>
+    url.endsWith(`/built-in-fields/${key}`) && method === 'PUT',
+  respond: () => ({ ok: true, status: 204, json: async () => ({}) }),
+})
+
+const bodyOf = (fetchMock: ReturnType<typeof vi.fn>, suffix: string) => {
+  const call = fetchMock.mock.calls.find(([url]) =>
+    String(url).endsWith(suffix),
+  )
+  return JSON.parse(String((call?.[1] as RequestInit | undefined)?.body))
+}
 
 const routeCreateCategory = (created: ServiceFieldCategory): Route => ({
   match: (url, method) =>
@@ -602,7 +621,7 @@ describe('ecran de configuration — blocs de catégories', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('un onglet fixe liste ses champs natifs verrouilles, seulement deplacables avec les champs ajoutes', async () => {
+  it('un onglet fixe liste ses champs natifs, deplacables avec les champs ajoutes', async () => {
     const profil = category({
       id: 'cat-profil',
       label: 'Profil & Contexte',
@@ -624,7 +643,11 @@ describe('ecran de configuration — blocs de catégories', () => {
     )
 
     await screen.findByText('Situation familiale')
-    expect(screen.getAllByText('Verrouillé')).toHaveLength(2)
+    // Ni distance ni profession ne sont obligatoires : ils changent d'onglet et se suppriment.
+    expect(screen.queryByText('Obligatoire')).toBeNull()
+    expect(
+      screen.getAllByRole('button', { name: "Changer d'onglet" }),
+    ).toHaveLength(2)
     expect(
       screen.queryByRole('button', { name: 'Supprimer la catégorie' }),
     ).toBeNull()
@@ -644,6 +667,154 @@ describe('ecran de configuration — blocs de catégories', () => {
         categoryId: 'cat-profil',
         ids: ['f-situation', 'distance', 'occupation'],
       })
+    })
+  })
+
+  it('un champ natif obligatoire ne se supprime pas ; les autres se retirent de la fiche', async () => {
+    const identite = category({
+      id: 'cat-identite',
+      label: 'Informations générales',
+      order: -2,
+      builtIn: 'identity',
+      builtInOrder: { lastName: 0, phone2: 1 },
+    })
+    const fetchMock = monter(
+      [routeGetServiceFields([]), routeMoveBuiltIn('phone2')],
+      [identite, ...categories],
+    )
+
+    const ligneNom = (await screen.findByText('Nom')).closest(
+      'li',
+    ) as HTMLElement
+    expect(within(ligneNom).getByText('Obligatoire')).toBeInTheDocument()
+    expect(
+      within(ligneNom).queryByRole('button', { name: 'Supprimer' }),
+    ).toBeNull()
+
+    const ligneTel = screen
+      .getByText('Téléphone 2')
+      .closest('li') as HTMLElement
+    await userEvent.click(
+      within(ligneTel).getByRole('button', { name: 'Supprimer' }),
+    )
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/built-in-fields/phone2')).toEqual({
+        categoryId: null,
+      }),
+    )
+  })
+
+  it('un champ natif retiré apparaît dans « Supprimés » de son onglet d’origine, avec « Restaurer »', async () => {
+    const identite = category({
+      id: 'cat-identite',
+      label: 'Informations générales',
+      order: -2,
+      builtIn: 'identity',
+      builtInOrder: { lastName: 0, firstName: 1, birthDate: 2 },
+    })
+    const profil = category({
+      id: 'cat-profil',
+      label: 'Profil & Contexte',
+      order: -1,
+      builtIn: 'profile',
+      builtInOrder: {
+        distance: 3,
+        educationLevel: 4,
+        occupation: 5,
+        currentActivity: 6,
+        gender: 7,
+        phone1: 8,
+        email: 9,
+        referringCaregiver: 10,
+        notes: 11,
+      },
+    })
+    const fetchMock = monter(
+      [routeGetServiceFields([]), routeMoveBuiltIn('phone2')],
+      [identite, profil, ...categories],
+    )
+
+    await screen.findByText('Nom')
+    expect(screen.getByTestId('compteur-supprimes')).toHaveTextContent('1')
+    await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
+    const ligneTel = (await screen.findByText('Téléphone 2')).closest(
+      'li',
+    ) as HTMLElement
+    await userEvent.click(
+      within(ligneTel).getByRole('button', { name: /Restaurer/ }),
+    )
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/built-in-fields/phone2')).toEqual({
+        categoryId: 'cat-identite',
+      }),
+    )
+  })
+
+  it('« Changer d’onglet » envoie le champ natif dans l’onglet choisi', async () => {
+    const identite = category({
+      id: 'cat-identite',
+      label: 'Informations générales',
+      order: -2,
+      builtIn: 'identity',
+      builtInOrder: { phone2: 0 },
+    })
+    const fetchMock = monter(
+      [routeGetServiceFields([]), routeMoveBuiltIn('phone2')],
+      [identite, ...categories],
+    )
+
+    await screen.findByText('Téléphone 2')
+    await userEvent.click(
+      screen.getByRole('button', { name: "Changer d'onglet" }),
+    )
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Sortie & Bilan',
+      }),
+    )
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/built-in-fields/phone2')).toEqual({
+        categoryId: 'cat-sortie',
+      }),
+    )
+  })
+
+  it('glisser un champ natif sur la ligne d’un autre onglet l’y déplace puis l’y range', async () => {
+    const identite = category({
+      id: 'cat-identite',
+      label: 'Informations générales',
+      order: -2,
+      builtIn: 'identity',
+      builtInOrder: { phone2: 0 },
+    })
+    const profil = category({
+      id: 'cat-profil',
+      label: 'Profil & Contexte',
+      order: -1,
+      builtIn: 'profile',
+      builtInOrder: { distance: 1, occupation: 2 },
+    })
+    const fetchMock = monter(
+      [routeGetServiceFields([]), routeMoveBuiltIn('phone2'), routeReorder()],
+      [identite, profil, ...categories],
+    )
+
+    const source = (await screen.findByText('Téléphone 2')).closest(
+      'li',
+    ) as HTMLElement
+    const cible = screen.getByText('Profession').closest('li') as HTMLElement
+    fireEvent.dragStart(source, { dataTransfer: { effectAllowed: '' } })
+    fireEvent.dragOver(cible)
+    fireEvent.drop(cible)
+
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/order')).toEqual({
+        categoryId: 'cat-profil',
+        ids: ['distance', 'phone2', 'occupation'],
+      }),
+    )
+    expect(bodyOf(fetchMock, '/built-in-fields/phone2')).toEqual({
+      categoryId: 'cat-profil',
     })
   })
 

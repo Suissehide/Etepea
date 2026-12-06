@@ -173,13 +173,23 @@ export function SettingsRow({
   deleted,
   actions,
   children,
+  drag,
 }: {
   deleted?: boolean
   actions?: ReactNode
   children: ReactNode
+  // Gestionnaires de glisser-déposer : la ligne n'est déplaçable que s'ils sont fournis.
+  drag?: Pick<
+    ComponentProps<'li'>,
+    'onDragStart' | 'onDragOver' | 'onDrop' | 'onDragEnd'
+  >
 }) {
   return (
-    <li className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 min-h-[52px] pl-3.5 pr-3 border-b border-muted hover:bg-[#f8fafc]">
+    <li
+      draggable={!!drag && !deleted}
+      {...drag}
+      className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 min-h-[52px] pl-3.5 pr-3 border-b border-muted hover:bg-[#f8fafc]"
+    >
       {deleted ? (
         <span />
       ) : (

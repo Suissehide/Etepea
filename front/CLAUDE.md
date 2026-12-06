@@ -113,7 +113,7 @@ Some Zustand stores use `zustand/middleware`'s `persist` with a storage backend 
 `PatientServiceFile` (the sixteen care-pathway/clinical columns, one row per `(patientId, serviceId)`) are two
 separate reads/writes on the front, mirroring the back split (`back/CLAUDE.md`). `components/custom/Patient/edit/`
 renders them as two visibly separate, explicitly labelled blocks in the same screen — never merge them into one
-form or one payload; `identite.patient.tsx` (shared identity) and `details.patient.tsx`/`categoryFields.patient.tsx`
+form or one payload; `builtInFields.patient.tsx` (shared identity) and `categoryFields.patient.tsx`
 (this service's sub-record) each bind to their own form (`form.patient.ts`: `patientFormOpts` vs
 `patientServiceFileFormOpts`). The sub-record is read lazily by its own request and the screen doesn't mount its
 fields until that read resolves (`serviceFileReady` in `edit.patient.tsx`). The save only sends the fields actually
@@ -124,13 +124,13 @@ naive full-form save would silently blank real clinical/pathway data for any rol
 submitting the whole form.
 
 `followedElsewhere` (a boolean, nothing else — no service name, count or date) is a property of the *person*, not
-of the sub-record: it lives in the identity block (`identite.patient.tsx`), sourced from the same `GET /patient/:id`
+of the sub-record: it is shown as a note on the « Profil & Contexte » tab (`edit.patient.tsx`), sourced from the same `GET /patient/:id`
 call that fills the rest of the screen, no extra request. It renders on exactly `true`; both `false` and `undefined`
 render nothing, deliberately indistinguishable — the back only computes and returns it when the current service
 already has a sub-record for this patient (see `back/CLAUDE.md`), so an `undefined` here is the ordinary case for a
 patient this service hasn't taken in yet, not a loading state to fill in later.
 
-The "add patient" popup (`components/custom/popup/addPatientForm.tsx`) searches existing establishment identities
+The "add patient" popup (`components/custom/popup/addPatientForm.tsx`) shows the same tabs as the patient file (`formCategories`, minus the exit-date one) and searches existing establishment identities
 before creating a new one, automatically as the name is typed (300 ms debounce) — results show only name, birth
 date and an « Autre service » badge when the current service has no sub-record for that identity (`inCurrentService`,
 never which service). Creating, or choosing a match, redirects to the patient's page. Choosing a match (`attachExistingPatient`) creates an **empty**

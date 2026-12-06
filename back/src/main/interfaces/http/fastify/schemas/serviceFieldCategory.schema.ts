@@ -2,6 +2,7 @@ import { z } from 'zod/v4'
 
 import {
   BUILT_IN_CATEGORIES,
+  BUILT_IN_FIELD_KEYS,
   CATEGORY_DATE_FIELDS,
 } from '../../../../utils/service-field-types'
 import { cuid } from './id.schema'
@@ -43,6 +44,16 @@ export const updateServiceFieldCategoryByIdSchema = {
 export const reorderServiceFieldCategoriesSchema = z.object({
   ids: z.array(cuid()),
 })
+
+export const moveBuiltInFieldSchema = {
+  params: z.object({ key: z.enum(BUILT_IN_FIELD_KEYS) }),
+  body: z.object({ categoryId: cuid().nullable() }).strict(),
+}
+
+export type MoveBuiltInFieldParams = z.infer<
+  typeof moveBuiltInFieldSchema.params
+>
+export type MoveBuiltInFieldBody = z.infer<typeof moveBuiltInFieldSchema.body>
 
 export type CreateServiceFieldCategoryBody = z.infer<
   typeof createServiceFieldCategorySchema

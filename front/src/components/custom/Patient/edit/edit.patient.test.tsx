@@ -189,14 +189,14 @@ describe('EditPatient — une lecture du sous-dossier en échec (refus d’accè
       expect(useToastStore.getState().toasts.length).toBeGreaterThan(0),
     )
 
-    // Bloc « dossier de ce service » (details.patient.tsx) : absent.
+    // Bloc « dossier de ce service » (categoryFields.patient.tsx) : absent.
     expect(screen.queryByLabelText('Soignant référent')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Notes')).not.toBeInTheDocument()
     // Bloc « parcours & inclusion » (sous-dossier) : absent.
     expect(
       screen.queryByLabelText('Diagnostic médical'),
     ).not.toBeInTheDocument()
-    // Bloc « identité partagée » (identite.patient.tsx, Patient) : toujours présent, sa lecture
+    // Bloc « identité partagée » (builtInFields.patient.tsx, Patient) : toujours présent, sa lecture
     // n'a pas échoué.
     expect(screen.getByLabelText("Distance d'habitation")).toBeInTheDocument()
   })

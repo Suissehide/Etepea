@@ -455,4 +455,51 @@ describe('categories de la fiche', () => {
     })
     expect(patch.statusCode).toBe(404)
   })
+
+  it('un champ natif change d onglet, se retire de la fiche puis revient ; un champ obligatoire ne se retire pas', async () => {
+    const move = (key: string, categoryId: string | null) =>
+      testApp.app.inject({
+        method: 'PUT',
+        url: url(`/service-field-categories/built-in-fields/${key}`),
+        cookies: coordinateurCookies,
+        payload: { categoryId } as never,
+      })
+    const orders = async () => {
+      const categories = (
+        await listCategories(coordinateurCookies)
+      ).json() as CategoryResponse[]
+      return {
+        identity: categories.find((c) => c.id === identityId)?.builtInOrder,
+        profile: categories.find((c) => c.id === profileId)?.builtInOrder,
+      }
+    }
+
+    expect((await move('phone2', profileId)).statusCode).toBe(204)
+    let relu = await orders()
+    expect(relu.identity).not.toHaveProperty('phone2')
+    expect(relu.profile?.phone2).toBe(5)
+
+    expect((await move('phone2', null)).statusCode).toBe(204)
+    relu = await orders()
+    expect(relu.identity).not.toHaveProperty('phone2')
+    expect(relu.profile).not.toHaveProperty('phone2')
+
+    expect((await move('phone2', identityId)).statusCode).toBe(204)
+    expect((await orders()).identity?.phone2).toBe(9)
+
+    expect((await move('lastName', null)).statusCode).toBe(400)
+    expect((await move('inconnu', identityId)).statusCode).toBe(400)
+    expect((await orders()).identity).toHaveProperty('lastName')
+
+    // Une catégorie qui porte un champ natif ne se supprime pas.
+    expect((await move('email', dieteticId)).statusCode).toBe(204)
+    const refus = await testApp.app.inject({
+      method: 'PATCH',
+      url: url(`/service-field-categories/${dieteticId}`),
+      cookies: coordinateurCookies,
+      payload: { archived: true } as never,
+    })
+    expect(refus.statusCode).toBe(400)
+    expect((await move('email', identityId)).statusCode).toBe(204)
+  })
 })

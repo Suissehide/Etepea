@@ -5,6 +5,9 @@ import { withArchived } from '../schemas/index'
 import {
   type CreateServiceFieldCategoryBody,
   createServiceFieldCategorySchema,
+  type MoveBuiltInFieldBody,
+  type MoveBuiltInFieldParams,
+  moveBuiltInFieldSchema,
   type ReorderServiceFieldCategoriesBody,
   reorderServiceFieldCategoriesSchema,
   serviceFieldCategoriesResponseSchema,
@@ -72,6 +75,22 @@ const serviceFieldCategoryRouter: FastifyPluginAsync = (fastify) => {
   )
 
   // Reordonne les categories (jeu complet, supprimees comprises)
+  // Déplace un champ natif vers un onglet, ou le retire de la fiche (categoryId null)
+  fastify.put<{ Params: MoveBuiltInFieldParams; Body: MoveBuiltInFieldBody }>(
+    '/built-in-fields/:key',
+    {
+      schema: { ...moveBuiltInFieldSchema, response: { 204: z.null() } },
+      config: { permission: 'patient-form:write' },
+    },
+    async (request, reply) => {
+      await serviceFieldCategoryDomain.moveBuiltInField(
+        request.params.key,
+        request.body.categoryId,
+      )
+      reply.code(204).send()
+    },
+  )
+
   fastify.put<{ Body: ReorderServiceFieldCategoriesBody }>(
     '/order',
     {

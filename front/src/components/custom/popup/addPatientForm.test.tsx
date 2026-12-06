@@ -52,6 +52,36 @@ const serviceFieldRoutes: Route[] = [
         url.includes('categories')
           ? [
               {
+                id: 'cat-identite',
+                label: 'Informations générales',
+                order: -2,
+                dateField: null,
+                builtIn: 'identity',
+                builtInOrder: Object.fromEntries(
+                  [
+                    'lastName',
+                    'firstName',
+                    'gender',
+                    'birthDate',
+                    'phone1',
+                    'phone2',
+                    'email',
+                    'referringCaregiver',
+                    'notes',
+                  ].map((key, i) => [key, i]),
+                ),
+                archived: false,
+              },
+              {
+                id: 'cat-profil',
+                label: 'Profil & Contexte',
+                order: -1,
+                dateField: null,
+                builtIn: 'profile',
+                builtInOrder: { distance: 9, occupation: 10 },
+                archived: false,
+              },
+              {
                 id: 'cat-parcours',
                 label: 'Parcours et inclusion',
                 order: 0,
@@ -116,6 +146,21 @@ afterEach(() => {
 })
 
 describe('AddPatientForm — recherche d’identité existante', () => {
+  it('reprend les onglets réglés de la fiche : chaque onglet montre ses champs, la recherche reste sous le nom', async () => {
+    vi.stubGlobal('fetch', buildFetchMock([]))
+    renderForm()
+    await userEvent.click(
+      screen.getByRole('button', { name: /Ajouter un patient/i }),
+    )
+
+    await userEvent.click(
+      await screen.findByRole('radio', { name: /Profil & Contexte/ }),
+    )
+    expect(await screen.findByLabelText('Profession')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Nom')).toBeNull()
+    expect(screen.queryByText(/Saisissez un nom/i)).toBeNull()
+  })
+
   it('ne cherche rien tant qu aucun prénom ni nom n est saisi', async () => {
     const fetchMock = buildFetchMock([])
     vi.stubGlobal('fetch', fetchMock)

@@ -27,11 +27,12 @@ import type {
   UpdatePatientServiceFileFields,
 } from '../../../../types/patientServiceFile.ts'
 import type { ServiceFieldCategory } from '../../../../types/serviceField.ts'
+import { formCategories } from '../../../../utils/builtInFields.ts'
 import { Button } from '../../../ui/button.tsx'
 import { FixedBar } from '../../../ui/fixedbar.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group.tsx'
 import { PatientBuiltInField } from './builtInFields.patient.tsx'
-import { CategoryFields, visibleFields } from './categoryFields.patient.tsx'
+import { CategoryFields, categoryIcon } from './categoryFields.patient.tsx'
 import {
   buildPatientDefaults,
   buildServiceFileDefaults,
@@ -42,18 +43,6 @@ import {
 
 type PatientParam = {
   patient?: Patient
-}
-
-const CATEGORY_ICONS = {
-  identity: LayoutTemplate,
-  profile: User,
-  entryDate: RouteIcon,
-  exitDate: Bookmark,
-}
-
-const categoryIcon = ({ dateField, builtIn }: ServiceFieldCategory) => {
-  const kind = dateField ?? builtIn
-  return kind ? CATEGORY_ICONS[kind] : LayoutList
 }
 
 const Section = ({
@@ -82,15 +71,7 @@ export default function EditPatient({ patient }: PatientParam) {
   const canReadClinical = useCan('clinical:read')
   const canWrite = useCan('patient:write')
   // Une catégorie supprimée, ou sans date, champ natif ni champ visible, n'a pas d'onglet ; tri par `order` car les fixtures de test ne le sont pas forcément.
-  const shownCategories = categories
-    .filter(
-      (c) =>
-        !c.archived &&
-        (c.dateField !== null ||
-          c.builtIn !== null ||
-          visibleFields(fields, c.id, canReadClinical).length > 0),
-    )
-    .sort((a, b) => a.order - b.order)
+  const shownCategories = formCategories(categories, fields, canReadClinical)
   const menuItems: MenuItem[] = shownCategories.map((c) => ({
     id: c.id,
     label: c.label,

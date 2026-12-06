@@ -1,3 +1,10 @@
+import {
+  Bookmark,
+  LayoutList,
+  LayoutTemplate,
+  Route as RouteIcon,
+  User,
+} from 'lucide-react'
 import { Fragment } from 'react'
 
 import { withForm } from '../../../../hooks/formConfig.tsx'
@@ -34,20 +41,17 @@ const choiceOptions = (field: ServiceField, current: unknown) => {
   return [...active.map((c) => ({ value: c.key, label: c.label })), ...stale]
 }
 
-// Champs actifs d'une catégorie, triés, masqués s'ils sont cliniques sans `clinical:read`.
-export const visibleFields = (
-  fields: ServiceField[],
-  categoryId: string,
-  canReadClinical: boolean,
-) =>
-  fields
-    .filter(
-      (f) =>
-        !f.archived &&
-        f.categoryId === categoryId &&
-        (canReadClinical || !f.clinical),
-    )
-    .sort((a, b) => a.order - b.order)
+const CATEGORY_ICONS = {
+  identity: LayoutTemplate,
+  profile: User,
+  entryDate: RouteIcon,
+  exitDate: Bookmark,
+}
+
+export const categoryIcon = ({ dateField, builtIn }: ServiceFieldCategory) => {
+  const kind = dateField ?? builtIn
+  return kind ? CATEGORY_ICONS[kind] : LayoutList
+}
 
 const NO_CATEGORY: ServiceFieldCategory = {
   id: '',

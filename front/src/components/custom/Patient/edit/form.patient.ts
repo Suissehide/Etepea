@@ -32,7 +32,7 @@ export const patientFormOpts = formOptions({
     email: '',
 
     // Personal & Social Info — reste partagé entre les services de l'établissement (spec §3.2),
-    // porté par le bloc « identité partagée » (`identite.patient.tsx`).
+    // porté par le bloc « identité partagée » (`builtInFields.patient.tsx`).
     distance: '',
     educationLevel: '',
     occupation: '',

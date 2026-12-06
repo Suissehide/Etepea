@@ -25,4 +25,7 @@ export interface ServiceFieldCategoryRepositoryInterface {
     params: ServiceFieldCategoryUpdateEntityRepo,
   ) => Promise<ServiceFieldCategoryEntityRepo>
   reorder: (ids: string[]) => Promise<void>
+  updateBuiltInOrders: (
+    updates: { id: string; builtInOrder: Record<string, number> }[],
+  ) => Promise<void>
 }

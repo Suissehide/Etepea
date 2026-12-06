@@ -1,17 +1,7 @@
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import dayjs from 'dayjs'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  LayoutTemplate,
-  Route as RouteIcon,
-  Save,
-  User,
-  UserCheck,
-  X,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Save, UserCheck, X } from 'lucide-react'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 
@@ -35,6 +25,7 @@ import type {
   PatientIdentityMatch,
   SearchPatientIdentityParams,
 } from '../../../types/patient.ts'
+import { categoryItems, formCategories } from '../../../utils/builtInFields.ts'
 import { Button } from '../../ui/button.tsx'
 import {
   Popup,
@@ -46,18 +37,16 @@ import {
   PopupTrigger,
 } from '../../ui/popup.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group.tsx'
-import { CategoryFields } from '../Patient/edit/categoryFields.patient.tsx'
-import { ReferentNotesFields } from '../Patient/edit/details.patient.tsx'
+import { PatientBuiltInField } from '../Patient/edit/builtInFields.patient.tsx'
+import {
+  CategoryFields,
+  categoryIcon,
+} from '../Patient/edit/categoryFields.patient.tsx'
 import {
   changedFieldData,
   patientFormOpts,
   patientServiceFileFormOpts,
 } from '../Patient/edit/form.patient.ts'
-import { IdentiteFields } from '../Patient/edit/identite.patient.tsx'
-import {
-  ContactFields,
-  IdentityFields,
-} from '../Patient/edit/identity.patient.tsx'
 import { PathwaySelector, usePathwaySelector } from '../pathwaySelector.tsx'
 
 interface AddPatientFormProps {
@@ -97,16 +86,19 @@ function AddPatientForm({ trigger }: AddPatientFormProps) {
 // Monté à chaque ouverture : formulaires et parcours repartent vides sans reset manuel.
 function AddPatientContent({ close }: { close: () => void }) {
   const [step, setStep] = useState(1)
-  const [section, setSection] = useState('identity')
   const navigate = useNavigate()
   const { toast } = useToast()
   const { enrollPatient, createPatient } = usePatientMutations()
   const { attachExistingPatient } = usePatientServiceFileMutations()
   const { fields } = useServiceFieldsQuery()
   const { categories } = useServiceFieldCategoriesQuery()
-  const pathwayCategory = categories.find(
-    (c) => !c.archived && c.dateField === 'entryDate',
+  const canReadClinical = useCan('clinical:read')
+  // Mêmes onglets que la fiche, sauf la sortie qui n'a pas de sens à la création.
+  const tabs = formCategories(categories, fields, canReadClinical).filter(
+    (c) => c.dateField !== 'exitDate',
   )
+  const [section, setSection] = useState<string>()
+  const current = tabs.find((c) => c.id === section) ?? tabs[0]
   const [searchParams, setSearchParams] =
     useState<SearchPatientIdentityParams | null>(null)
   const identitySearch = usePatientIdentitySearch(searchParams)
@@ -246,46 +238,39 @@ function AddPatientContent({ close }: { close: () => void }) {
         >
           {step === 1 && (
             <ToggleGroup
-              value={section}
+              value={current?.id ?? ''}
               onValueChange={(v: string) => {
                 if (v) {
                   setSection(v)
                 }
               }}
             >
-              <ToggleGroupItem value="identity">
-                <LayoutTemplate className="h-4 w-4" />
-                Informations générales
-              </ToggleGroupItem>
-              <ToggleGroupItem value="profile">
-                <User className="h-4 w-4" />
-                Profil & Contexte
-              </ToggleGroupItem>
-              {pathwayCategory && (
-                <ToggleGroupItem value="pathway">
-                  <RouteIcon className="h-4 w-4" />
-                  {pathwayCategory.label}
-                </ToggleGroupItem>
-              )}
+              {tabs.map((c) => {
+                const Icon = categoryIcon(c)
+                return (
+                  <ToggleGroupItem key={c.id} value={c.id}>
+                    <Icon className="h-4 w-4" />
+                    {c.label}
+                  </ToggleGroupItem>
+                )
+              })}
             </ToggleGroup>
           )}
 
-          {step === 1 && section === 'profile' && (
-            <IdentiteFields form={form} followedElsewhere={undefined} />
-          )}
-
-          {step === 1 && section === 'pathway' && pathwayCategory && (
+          {step === 1 && current && (
             <CategoryFields
               form={serviceFileForm}
-              category={pathwayCategory}
+              category={current}
               fields={fields}
+              renderPatientField={(key) => (
+                <PatientBuiltInField form={form} fieldKey={key} />
+              )}
             />
           )}
 
-          {step === 1 && section === 'identity' && (
-            <>
-              <IdentityFields form={form} />
-
+          {step === 1 &&
+            current &&
+            categoryItems(current, fields).some((i) => i.id === 'lastName') && (
               <div className="flex flex-col gap-2 mt-2 border-t border-border pt-3">
                 {!identityMatches && (
                   <em className="text-sm text-neutral-400">
@@ -352,12 +337,7 @@ function AddPatientContent({ close }: { close: () => void }) {
                   </em>
                 )}
               </div>
-
-              <ContactFields form={form} />
-
-              <ReferentNotesFields form={serviceFileForm} />
-            </>
-          )}
+            )}
 
           {step === 2 && (
             <>

@@ -181,7 +181,16 @@ export const useServiceFieldMutations = () => {
     ),
   )
 
+  const moveBuiltIn = useMutation(
+    options(
+      SERVICE_FIELD.MOVE_BUILT_IN,
+      ServiceFieldApi.moveBuiltIn,
+      'Erreur lors du déplacement du champ',
+    ),
+  )
+
   return {
+    moveBuiltIn,
     create,
     update,
     createChoice,
