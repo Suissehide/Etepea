@@ -18,7 +18,7 @@ const contextWith = (
   soignantId: null,
 })
 
-describe('AddPatientToSlotForm selon appointment:create', () => {
+describe('AddPatientToSlotForm selon appointment:create et appointment:shortcut', () => {
   beforeEach(() => useAuthStore.setState({ context: null }))
 
   it('est absent sans appointment:create', () => {
@@ -29,8 +29,16 @@ describe('AddPatientToSlotForm selon appointment:create', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('propose son bouton avec appointment:create', () => {
+  it('est absent sans appointment:shortcut', () => {
     useAuthStore.setState({ context: contextWith(['appointment:create']) })
+    render(<AddPatientToSlotForm />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('propose son bouton avec les deux clés', () => {
+    useAuthStore.setState({
+      context: contextWith(['appointment:create', 'appointment:shortcut']),
+    })
     render(<AddPatientToSlotForm />)
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0)
   })

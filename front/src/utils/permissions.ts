@@ -82,6 +82,10 @@ export const SERVICE_PERMISSION_KEYS = [
   'agenda:read',
   'patients:read',
   'suivi:read',
+  // Bouton « Nouveau rendez-vous » du panneau ; créer ailleurs reste `appointment:create`.
+  'appointment:shortcut',
+  // Cycle de semaines du Planning (S1, S2…), distinct des modèles de parcours.
+  'planning-cycle:write',
 ] as const
 export type ServicePermission = (typeof SERVICE_PERMISSION_KEYS)[number]
 
@@ -136,6 +140,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     ...READ_ALL,
     'planning:write',
     'pathway-templates:write',
+    'planning-cycle:write',
     'thematics:write',
     'soignants:write',
     'locations:write',
@@ -144,6 +149,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     'patient-form:write',
     'patient:create',
     'appointment:create',
+    'appointment:shortcut',
     'patient:write',
     'patient:delete',
     'clinical:read',
@@ -164,6 +170,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     ...READ_ALL,
     'patient:create',
     'appointment:create',
+    'appointment:shortcut',
     'patient:write',
     'clinical:read',
     'clinical:write',
@@ -176,6 +183,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     ...READ_ALL,
     'patient:create',
     'appointment:create',
+    'appointment:shortcut',
     'patient:write',
     'appointment:write',
     'pdf:export',

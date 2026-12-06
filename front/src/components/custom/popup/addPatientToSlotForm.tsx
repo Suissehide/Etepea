@@ -999,8 +999,9 @@ function AddPatientToSlotForm({
 }: AddPatientToSlotFormProps) {
   const [open, setOpen] = useState(false)
   const canCreate = useCan('appointment:create')
+  const canShortcut = useCan('appointment:shortcut')
 
-  if (!canCreate) {
+  if (!(canCreate && canShortcut)) {
     return null
   }
 

@@ -292,7 +292,7 @@ describe('permissions', () => {
     for (const cle of Object.values(DEFAULT_ROLE_PERMISSIONS).flat()) {
       expect(catalogue).toContain(cle)
     }
-    expect(SERVICE_PERMISSION_KEYS).toHaveLength(34)
+    expect(SERVICE_PERMISSION_KEYS).toHaveLength(36)
   })
 
   it('est identique a la copie du front', () => {

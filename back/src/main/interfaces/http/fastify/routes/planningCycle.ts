@@ -48,7 +48,7 @@ const planningCycleRouter: FastifyPluginAsync = (fastify) => {
           403: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'pathway-templates:write' },
+      config: { permission: 'planning-cycle:write' },
     },
     async (request) => {
       const saved = await planningCycleDomain.save({
@@ -73,7 +73,7 @@ const planningCycleRouter: FastifyPluginAsync = (fastify) => {
           403: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'pathway-templates:write' },
+      config: { permission: 'planning-cycle:write' },
     },
     async (request, reply) => {
       const deleted = await planningCycleDomain.delete()

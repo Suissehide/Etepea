@@ -1353,7 +1353,7 @@ function HistoriqueButton() {
   )
 }
 
-// Cycle et régénération touchent aux modèles : réservés à `pathway-templates:write`.
+// Chaque action a sa clé : le cycle `planning-cycle:write`, la mise à jour `pathway-templates:write`.
 function PlusActions({
   onCycle,
   onRegenerate,
@@ -1361,7 +1361,9 @@ function PlusActions({
   onCycle: () => void
   onRegenerate: () => void
 }) {
-  if (!useCan('pathway-templates:write')) {
+  const canCycle = useCan('planning-cycle:write')
+  const canRegenerate = useCan('pathway-templates:write')
+  if (!(canCycle || canRegenerate)) {
     return null
   }
   return (
@@ -1385,27 +1387,31 @@ function PlusActions({
           sideOffset={6}
           collisionPadding={8}
         >
-          <DropdownMenu.Item onSelect={() => onCycle()} className={MORE_ITEM}>
-            <Repeat size={16} className="mt-0.5 shrink-0" />
-            <span className="flex flex-col gap-0.5">
-              Configurer le cycle de semaines
-              <span className="text-xs leading-snug text-text-light">
-                S1, S2… au lieu des numéros de l'année
+          {canCycle && (
+            <DropdownMenu.Item onSelect={() => onCycle()} className={MORE_ITEM}>
+              <Repeat size={16} className="mt-0.5 shrink-0" />
+              <span className="flex flex-col gap-0.5">
+                Configurer le cycle de semaines
+                <span className="text-xs leading-snug text-text-light">
+                  S1, S2… au lieu des numéros de l'année
+                </span>
               </span>
-            </span>
-          </DropdownMenu.Item>
-          <DropdownMenu.Item
-            onSelect={() => onRegenerate()}
-            className={MORE_ITEM}
-          >
-            <RefreshCw size={16} className="mt-0.5 shrink-0" />
-            <span className="flex flex-col gap-0.5">
-              Mettre à jour les parcours instanciés
-              <span className="text-xs leading-snug text-text-light">
-                Applique les changements des modèles aux parcours déjà créés
+            </DropdownMenu.Item>
+          )}
+          {canRegenerate && (
+            <DropdownMenu.Item
+              onSelect={() => onRegenerate()}
+              className={MORE_ITEM}
+            >
+              <RefreshCw size={16} className="mt-0.5 shrink-0" />
+              <span className="flex flex-col gap-0.5">
+                Mettre à jour les parcours instanciés
+                <span className="text-xs leading-snug text-text-light">
+                  Applique les changements des modèles aux parcours déjà créés
+                </span>
               </span>
-            </span>
-          </DropdownMenu.Item>
+            </DropdownMenu.Item>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

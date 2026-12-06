@@ -99,7 +99,8 @@ associe les permissions aux rôles. C'est cette matrice qui fait foi.
 Règles associées :
 
 - Depuis le 2026-11-26, les routes `slot-template` (POST, PATCH, DELETE) exigent `pathway-templates:write` et non plus `planning:write` : un modèle de créneau est un modèle de parcours.
-- Depuis le 2026-12-06, le cycle de semaines (`POST`/`DELETE /planning-cycle`) et la mise à jour des parcours instanciés (`/pathway/regenerate`, `/pathway/refresh-appearance`) exigent `pathway-templates:write`. Le volet des parcours théoriques du Planning n'est affiché qu'avec cette clé.
+- Depuis le 2026-12-06, la mise à jour des parcours instanciés (`/pathway/regenerate`, `/pathway/refresh-appearance`) exige `pathway-templates:write`, et le cycle de semaines (`PUT`/`DELETE /planning-cycle`) sa propre clé `planning-cycle:write` (donnée par migration à tout rôle qui avait `planning:write`).
+- Depuis le 2026-12-06, le bouton « Nouveau rendez-vous » du panneau exige `appointment:shortcut` en plus de `appointment:create` (donnée par migration à tout rôle qui avait `appointment:create`) : un rôle peut créer des rendez-vous depuis l'Agenda sans ce raccourci. Clé d'affichage seule, aucune route ne la demande. Le volet des parcours théoriques du Planning n'est affiché qu'avec cette clé.
 - Depuis le 2026-12-06, une route peut déclarer plusieurs permissions (l'une suffit) : la liste des jeux d'indicateurs, le catalogue et les réglages de l'Activité se lisent avec `stats:read` ou `stats:write`, pour que l'écran de réglage Indicateurs s'ouvre sans Pilotage.
 - La restauration (`planning:write`) répond 204, ou 409 (déjà restauré, autre cycle enregistré depuis, semaine déjà interdite) et 404 (ligne qui n'est pas une suppression du service, créneau disparu).
 - Les champs cliniques sont filtrés **par le back, dans les deux sens**, pas

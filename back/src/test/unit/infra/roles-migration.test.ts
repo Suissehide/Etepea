@@ -27,6 +27,19 @@ const AJOUT = join(
   '../../../../prisma/migrations/20261126140000_dashboard_write/migration.sql',
 )
 
+const RACCOURCI = join(
+  __dirname,
+  '../../../../prisma/migrations/20261206120000_raccourci_rdv_et_cycle/migration.sql',
+)
+
+// Clés ajoutées par la migration raccourci_rdv_et_cycle : [ajoutée, condition].
+const ajoutsConditionnels = (): [string, string][] =>
+  [
+    ...readFileSync(RACCOURCI, 'utf8').matchAll(
+      /array_append\("permissions", '([^']+)'\)\nWHERE '([^']+)' = ANY/g,
+    ),
+  ].map((m) => [m[1], m[2]])
+
 describe('migration roles_configurables', () => {
   const sql = readFileSync(MIGRATION, 'utf8')
   const ajout = readFileSync(AJOUT, 'utf8')
@@ -36,13 +49,26 @@ describe('migration roles_configurables', () => {
 
   for (const [preset, perms] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
     it(`la migration écrit exactement les droits de ${preset}`, () => {
-      const apres = [
+      const avant = [
         ...permissionsInsertedFor(sql, preset),
         ...(ajoutes(preset) ? ['dashboard:write'] : []),
+      ]
+      const apres = [
+        ...avant,
+        ...ajoutsConditionnels()
+          .filter(([, condition]) => avant.includes(condition))
+          .map(([cle]) => cle),
       ]
       expect(apres.sort()).toEqual([...perms].sort())
     })
   }
+
+  it('la migration raccourci_rdv_et_cycle lit ses deux ajouts', () => {
+    expect(ajoutsConditionnels()).toEqual([
+      ['appointment:shortcut', 'appointment:create'],
+      ['planning-cycle:write', 'planning:write'],
+    ])
+  })
 
   it('la migration dashboard_write ne cible que COORDINATEUR', () => {
     expect(ajoutes('COORDINATEUR')).toBe(true)
