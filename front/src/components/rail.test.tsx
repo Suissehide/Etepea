@@ -267,8 +267,8 @@ describe('sections du rail', () => {
 
     await waitFor(() => {
       expect(sections()).toEqual([
-        'Accueil',
         'Agenda',
+        'Dashboard',
         'Patients',
         'Suivi',
         'Pilotage',
@@ -276,7 +276,7 @@ describe('sections du rail', () => {
       ])
     })
     expect(
-      within(rail()).getByRole('link', { name: 'Accueil' }),
+      within(rail()).getByRole('link', { name: 'Dashboard' }),
     ).toHaveAttribute('aria-current', 'page')
   })
 
@@ -284,7 +284,7 @@ describe('sections du rail', () => {
     await monter('/e/e1/s/s1/dashboard', avecRoles('MEMBER', 'INTERVENANT'))
 
     await waitFor(() => {
-      expect(sections()).toEqual(['Accueil', 'Agenda', 'Patients', 'Suivi'])
+      expect(sections()).toEqual(['Agenda', 'Dashboard', 'Patients', 'Suivi'])
     })
   })
 
