@@ -105,7 +105,7 @@ function SuperAdminEstablishmentDetail() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-6 overflow-auto">
+      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-6">
         <div className="flex justify-between items-start gap-3">
           <div className="flex items-start gap-3">
             <Button

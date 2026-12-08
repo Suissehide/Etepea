@@ -300,7 +300,7 @@ function IndicateursSettings() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-5 overflow-y-auto">
+      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-5">
         <SettingsPageHeader
           title="Indicateurs"
           subtitle="Jeux d'indicateurs consultés dans Pilotage."

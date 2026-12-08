@@ -74,7 +74,7 @@ function GrantsAdmin() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-6 overflow-auto">
+      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-6">
         <h1 className="text-xl font-semibold text-text-dark">
           Accès temporaires
         </h1>

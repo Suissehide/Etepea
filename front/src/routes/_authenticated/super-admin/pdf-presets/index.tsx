@@ -55,7 +55,7 @@ function SuperAdminPdfPresets() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-6 overflow-auto">
+      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-6">
         <div className="flex flex-wrap justify-between items-center gap-3">
           <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
             Documents patient
