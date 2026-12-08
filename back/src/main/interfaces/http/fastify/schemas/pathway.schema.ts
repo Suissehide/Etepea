@@ -1,11 +1,16 @@
 import { z } from 'zod/v4'
 
 import { cuid } from './id.schema'
-import { pathwaySchema, pathwayTemplateSchema } from './index'
+import { pathwaySchema, pathwayTemplateSchema, slotSchema } from './index'
 
 export const pathwayResponseSchema = pathwaySchema.extend({
   id: cuid(),
   template: pathwayTemplateSchema.extend({ id: cuid() }).optional().nullable(),
+  // Les parcours ramènent leurs créneaux sans les soignants.
+  slots: z
+    .array(slotSchema.omit({ soignants: true }))
+    .optional()
+    .nullable(),
 })
 
 export const pathwaysResponseSchema = z.array(pathwayResponseSchema)
