@@ -114,37 +114,22 @@ describe('NotificationDispatcher, creneaux et inscriptions', () => {
     soignantId: string,
     extra: { capacity?: number; locationID?: string } = {},
   ) => {
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(start),
-        endTime: new Date(end),
-        offsetDays: 0,
-        isIndividual: false,
-        capacity: extra.capacity ?? 10,
-        locationID: extra.locationID,
-        color: '#fff',
-        establishmentId: E,
-        serviceId: A,
-      },
-    })
-    await testDb.slotTemplateSoignant.create({
-      data: {
-        slotTemplateId: slotTemplate.id,
-        soignantId,
-        serviceId: A,
-        establishmentId: E,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date(start),
         endDate: new Date(end),
         establishmentId: E,
         serviceId: A,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: false,
+        capacity: extra.capacity ?? 10,
+        locationID: extra.locationID,
+        color: '#fff',
+        soignantLinks: {
+          create: [{ soignantId: soignantId, establishmentId: E }],
+        },
       },
     })
-    return { slot, slotTemplate }
+    return { slot }
   }
 
   const creerPatient = (prenom: string, nom: string) =>
@@ -310,7 +295,7 @@ describe('NotificationDispatcher, creneaux et inscriptions', () => {
     const salleVerte = await testDb.location.create({
       data: { name: 'Salle Verte', establishmentId: E, serviceId: A },
     })
-    const { slot, slotTemplate } = await creerCreneau(
+    const { slot } = await creerCreneau(
       futur(24, '09:00'),
       futur(24, '09:30'),
       S,
@@ -328,7 +313,7 @@ describe('NotificationDispatcher, creneaux et inscriptions', () => {
     })
 
     const res = await patch(`/slot/${slot.id}`, {
-      slotTemplate: { id: slotTemplate.id, locationID: salleVerte.id },
+      locationID: salleVerte.id,
     })
     expect(res.statusCode).toBe(200)
 
@@ -529,33 +514,17 @@ describe('NotificationDispatcher, creneaux et inscriptions', () => {
       const end = new Date(
         new Date(start).getTime() + 30 * 60 * 1000,
       ).toISOString()
-      const slotTemplate = await testDb.slotTemplate.create({
-        data: {
-          startTime: new Date(start),
-          endTime: new Date(end),
-          offsetDays: 0,
-          isIndividual: false,
-          capacity: 10,
-          color: '#fff',
-          templateID: template.id,
-          establishmentId: E,
-          serviceId: A,
-        },
-      })
-      await testDb.slotTemplateSoignant.create({
-        data: {
-          slotTemplateId: slotTemplate.id,
-          soignantId,
-          serviceId: A,
-          establishmentId: E,
-        },
-      })
       await testDb.slot.create({
         data: {
           startDate: new Date(start),
           endDate: new Date(end),
           pathwayID: pathway.id,
-          slotTemplateID: slotTemplate.id,
+          isIndividual: false,
+          capacity: 10,
+          color: '#fff',
+          soignantLinks: {
+            create: [{ soignantId: soignantId, establishmentId: E }],
+          },
           serviceId: A,
           establishmentId: E,
         },
@@ -714,33 +683,15 @@ describe('NotificationDispatcher, creneaux et inscriptions', () => {
         serviceId: A,
       },
     })
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(futur(34, '09:00')),
-        endTime: new Date(futur(34, '09:30')),
-        offsetDays: 0,
-        isIndividual: false,
-        capacity: 3,
-        color: '#fff',
-        templateID: template.id,
-        establishmentId: E,
-        serviceId: A,
-      },
-    })
-    await testDb.slotTemplateSoignant.create({
-      data: {
-        slotTemplateId: slotTemplate.id,
-        soignantId: S,
-        serviceId: A,
-        establishmentId: E,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date(futur(34, '09:00')),
         endDate: new Date(futur(34, '09:30')),
         pathwayID: pathway.id,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: false,
+        capacity: 3,
+        color: '#fff',
+        soignantLinks: { create: [{ soignantId: S, establishmentId: E }] },
         serviceId: A,
         establishmentId: E,
       },

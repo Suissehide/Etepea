@@ -12,14 +12,14 @@ import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
 import {
   flattenSlot,
-  slotTemplateInclude,
+  slotSettingsInclude,
 } from '../includes/slot-template.include'
 import type { PostgresPrismaClient } from '../postgres-client'
 
-// Include partagé : un créneau embarque son modèle de créneau (avec ses
-// liens soignants aplatis par flattenSlot), son parcours et ses rendez-vous.
+// Include partagé : un créneau embarque ses réglages (liens soignants aplatis
+// par flattenSlot), son parcours et ses rendez-vous.
 const slotInclude = {
-  slotTemplate: { include: slotTemplateInclude },
+  ...slotSettingsInclude,
   pathway: { include: { template: true } },
   appointments: {
     include: {
@@ -104,7 +104,7 @@ class SlotRepository implements SlotRepositoryInterface {
     copiedFromSlotID?: string,
   ): Promise<SlotDTORepo> {
     try {
-      // Le parcours d'une copie vient de l'original, relu dans le service courant.
+      // Parcours et étape d'une copie viennent de l'original, relu dans le service courant.
       const original = copiedFromSlotID
         ? await this.prisma.slot.findUniqueOrThrow({
             where: {
@@ -113,14 +113,21 @@ class SlotRepository implements SlotRepositoryInterface {
                 serviceId: this.scope.serviceId,
               },
             },
-            select: { pathwayID: true },
+            select: { pathwayID: true, stepID: true },
           })
         : null
+      const { soignantIDs, ...rest } = withoutPathwayID(slotCreateParams)
       const row = await this.prisma.slot.create({
         data: {
-          ...withoutPathwayID(slotCreateParams),
-          ...(original && { pathwayID: original.pathwayID }),
+          ...rest,
+          ...(original && {
+            pathwayID: original.pathwayID,
+            stepID: original.stepID,
+          }),
           ...this.scope,
+          ...(soignantIDs !== undefined && {
+            soignantLinks: { create: this.#links(soignantIDs) },
+          }),
         },
         include: slotInclude,
       })
@@ -128,9 +135,17 @@ class SlotRepository implements SlotRepositoryInterface {
     } catch (err) {
       throw this.errorHandler.boomErrorFromPrismaError({
         entityName: 'Slot',
+        parentEntityName: 'Soignant',
         error: err,
       })
     }
+  }
+
+  #links(soignantIDs: string[]) {
+    return soignantIDs.map((soignantId) => ({
+      soignantId,
+      establishmentId: this.scope.establishmentId,
+    }))
   }
 
   async update(
@@ -139,36 +154,7 @@ class SlotRepository implements SlotRepositoryInterface {
   ): Promise<SlotDTORepo> {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const { slotTemplate: slotTemplateData, ...slotData } = slotUpdateParams
-
-        if (slotTemplateData?.id) {
-          const {
-            soignantIDs,
-            id: slotTemplateID,
-            ...templateRest
-          } = slotTemplateData
-          const data = {
-            ...templateRest,
-            ...(soignantIDs !== undefined && {
-              soignantLinks: {
-                deleteMany: {},
-                create: soignantIDs.map((soignantId) => ({
-                  soignantId,
-                  establishmentId: this.scope.establishmentId,
-                })),
-              },
-            }),
-          }
-          await tx.slotTemplate.update({
-            where: {
-              id_serviceId: {
-                id: slotTemplateID,
-                serviceId: this.scope.serviceId,
-              },
-            },
-            data,
-          })
-        }
+        const { soignantIDs, ...slotData } = withoutPathwayID(slotUpdateParams)
 
         const where = {
           id_serviceId: { id: slotID, serviceId: this.scope.serviceId },
@@ -188,7 +174,15 @@ class SlotRepository implements SlotRepositoryInterface {
 
         const row = await tx.slot.update({
           where,
-          data: withoutPathwayID(slotData),
+          data: {
+            ...slotData,
+            ...(soignantIDs !== undefined && {
+              soignantLinks: {
+                deleteMany: {},
+                create: this.#links(soignantIDs),
+              },
+            }),
+          },
           include: slotInclude,
         })
         return flattenSlot(row)
@@ -196,7 +190,7 @@ class SlotRepository implements SlotRepositoryInterface {
     } catch (err) {
       throw this.errorHandler.boomErrorFromPrismaError({
         entityName: 'Slot',
-        parentEntityName: 'SlotTemplate',
+        parentEntityName: 'Soignant',
         error: err,
       })
     }

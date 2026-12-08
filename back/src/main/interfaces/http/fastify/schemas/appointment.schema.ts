@@ -6,7 +6,6 @@ import {
   appointmentPatientSchema,
   appointmentSchema,
   slotSchema,
-  slotTemplateSchema,
   thematicIdInputSchema,
 } from './index'
 import { planningConflictsSchema } from './planningConflict.schema'
@@ -14,15 +13,10 @@ import { planningConflictsSchema } from './planningConflict.schema'
 export const appointmentResponseSchema = appointmentSchema.extend({
   id: cuid(),
   appointmentPatients: z.array(appointmentPatientResponseSchema),
-  // Ids du créneau et de son modèle : la fiche RDV y modifie la salle.
+  // Créneau du rendez-vous, avec ses réglages quand ils sont chargés : la fiche RDV y modifie la salle.
   slot: slotSchema
-    .extend({
-      id: cuid(),
-      slotTemplate: slotTemplateSchema
-        .extend({ id: cuid() })
-        .optional()
-        .nullable(),
-    })
+    .partial({ color: true, isIndividual: true, soignants: true })
+    .extend({ id: cuid() })
     .optional()
     .nullable(),
 })

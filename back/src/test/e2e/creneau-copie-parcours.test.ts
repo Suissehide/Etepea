@@ -19,23 +19,13 @@ describe('copie d un creneau', () => {
   let pathwayId: string
   let cookies: Cookies
 
-  const creerCreneau = async (service: string, pathwayID?: string) => {
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-01T09:00:00Z'),
-        endTime: new Date('2026-04-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId: service,
-        establishmentId,
-      },
-    })
+  const creerCreneau = (service: string, pathwayID?: string) => {
     return testDb.slot.create({
       data: {
         startDate: new Date('2026-04-01T09:00:00Z'),
         endDate: new Date('2026-04-01T10:00:00Z'),
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
         pathwayID,
         serviceId: service,
         establishmentId,
@@ -52,15 +42,10 @@ describe('copie d un creneau', () => {
         startDate: '2026-04-08T09:00:00.000Z',
         endDate: '2026-04-08T10:00:00.000Z',
         copiedFromSlotID,
-        slotTemplate: {
-          startTime: '2026-04-08T09:00:00.000Z',
-          endTime: '2026-04-08T10:00:00.000Z',
-          offsetDays: 0,
-          color: '#fff',
-          isIndividual: true,
-          capacity: 1,
-          soignantIDs: [],
-        },
+        color: '#fff',
+        isIndividual: true,
+        capacity: 1,
+        soignantIDs: [],
         ...extra,
       },
     })
@@ -165,17 +150,6 @@ describe('copie d un creneau', () => {
         ...scope,
       },
     })
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2027-06-01T09:00:00Z'),
-        endTime: new Date('2027-06-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        templateID: template.id,
-        ...scope,
-      },
-    })
     const pathway = await testDb.pathway.create({
       data: {
         startDate: new Date('2027-06-01'),
@@ -187,7 +161,8 @@ describe('copie d un creneau', () => {
       data: {
         startDate: new Date('2027-06-01T09:00:00Z'),
         endDate: new Date('2027-06-01T10:00:00Z'),
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
         pathwayID: pathway.id,
         ...scope,
       },
@@ -199,15 +174,10 @@ describe('copie d un creneau', () => {
       startDate: '2027-06-08T09:00:00.000Z',
       endDate: '2027-06-08T10:00:00.000Z',
       copiedFromSlotID: original.id,
-      slotTemplate: {
-        startTime: '2027-06-08T09:00:00.000Z',
-        endTime: '2027-06-08T10:00:00.000Z',
-        offsetDays: 0,
-        color: '#fff',
-        isIndividual: true,
-        capacity: 1,
-        soignantIDs: [],
-      },
+      color: '#fff',
+      isIndividual: true,
+      capacity: 1,
+      soignantIDs: [],
     })
     expect(copie.statusCode).toBe(201)
 

@@ -15,7 +15,7 @@ const slot = (id: string, startDate: string, extra: Partial<Slot> = {}) =>
     endDate: startDate,
     locked: false,
     appointments: [],
-    slotTemplate: { soignants: [] },
+    soignants: [],
     ...extra,
   }) as unknown as Slot
 
@@ -34,11 +34,11 @@ describe('buildDaySlotRows', () => {
     const [sous, meme] = buildDaySlotRows(
       [
         slot('sous', '2026-03-02T09:00:00.000Z', {
-          slotTemplate: template,
+          ...template,
           appointments: [rdv('a1', 'Diabète')],
         } as unknown as Partial<Slot>),
         slot('meme', '2026-03-02T10:00:00.000Z', {
-          slotTemplate: template,
+          ...template,
           appointments: [rdv('a2')],
         } as unknown as Partial<Slot>),
       ],
@@ -102,7 +102,8 @@ describe('buildDaySlotRows, créneau individuel', () => {
       [
         slot('ind', at('10:00'), {
           endDate: at('12:00'),
-          slotTemplate: { soignants: [], isIndividual: true },
+          soignants: [],
+          isIndividual: true,
           appointments: [
             {
               ...appointment('a2', 'p2'),
@@ -139,7 +140,8 @@ describe('buildDaySlotRows, créneau individuel', () => {
     const [row] = buildDaySlotRows(
       [
         slot('ind', '2026-03-02T10:00:00.000Z', {
-          slotTemplate: { soignants: [], isIndividual: true },
+          soignants: [],
+          isIndividual: true,
         } as unknown as Partial<Slot>),
       ],
       dayjs.utc('2026-03-02'),
@@ -154,7 +156,9 @@ describe('buildDaySlotRows, créneau individuel', () => {
       [
         slot('ind', at('13:30'), {
           endDate: at('16:30'),
-          slotTemplate: { soignants: [], isIndividual: true, thematicId: 't' },
+          soignants: [],
+          isIndividual: true,
+          thematicId: 't',
         } as unknown as Partial<Slot>),
       ],
       dayjs.utc('2026-03-02'),
@@ -188,11 +192,11 @@ describe('buildDaySlotRows, créneau individuel', () => {
       [
         slot('ind', at('13:30'), {
           endDate: at('16:30'),
-          slotTemplate: internal(true),
+          ...internal(true),
         } as unknown as Partial<Slot>),
         slot('coll', at('17:00'), {
           endDate: at('18:00'),
-          slotTemplate: internal(false),
+          ...internal(false),
         } as unknown as Partial<Slot>),
       ],
       dayjs.utc('2026-03-02'),
@@ -212,13 +216,13 @@ describe('groupDaySlotRowsBySoignant', () => {
   const rows = buildDaySlotRows(
     [
       slot('kine', '2026-03-02T09:00:00.000Z', {
-        slotTemplate: { soignants: [kine] },
+        soignants: [kine],
       } as Partial<Slot>),
       slot('diet', '2026-03-02T10:00:00.000Z', {
-        slotTemplate: { soignants: [diet] },
+        soignants: [diet],
       } as Partial<Slot>),
       slot('partage', '2026-03-02T11:00:00.000Z', {
-        slotTemplate: { soignants: [kine, diet] },
+        soignants: [kine, diet],
       } as Partial<Slot>),
       slot('personne', '2026-03-02T12:00:00.000Z'),
     ],

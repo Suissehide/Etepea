@@ -26,12 +26,10 @@ const creneau = {
   startDate: `${jour}T09:00:00.000Z`,
   endDate: `${jour}T10:00:00.000Z`,
   locked: false,
-  slotTemplate: {
-    isIndividual: false,
-    thematic: 'Rééducation',
-    color: '#20b2aa',
-    soignants: [{ id: 'so1', name: 'Kiné1' }],
-  },
+  isIndividual: false,
+  thematic: 'Rééducation',
+  color: '#20b2aa',
+  soignants: [{ id: 'so1', name: 'Kiné1' }],
   appointments: [
     {
       id: 'apt-1',

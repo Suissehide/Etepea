@@ -113,11 +113,7 @@ import {
 import { useSlotTemplateMutations } from '@/queries/useSlotTemplate.ts'
 import { usePathwayTemplateEditStore } from '@/store/usePathwayTemplateEditStore.ts'
 import { usePlanningStore } from '@/store/usePlanningStore.ts'
-import type {
-  CreateSlotParamsWithTemplateData,
-  Slot,
-  SlotDateRange,
-} from '@/types/slot.ts'
+import type { CreateSlotParams, Slot, SlotDateRange } from '@/types/slot.ts'
 import type { SlotTemplate } from '@/types/slotTemplate.ts'
 import { PLANNING_EDIT_KEYS } from '@/utils/permissions.ts'
 import { resolveTenantContext } from '@/utils/tenant-context.ts'
@@ -184,9 +180,13 @@ const templateWeekCount = (slotTemplates: SlotTemplate[] = []) =>
 
 type BulkAction = BulkWeekMode | 'thematic' | 'delete'
 
-type SelectedTemplate = { slotId?: string; template: SlotTemplate }
+// Un créneau et une étape portent les mêmes réglages ; seule la mise à jour diffère.
+type SelectedTemplate = {
+  slotId?: string
+  template: Pick<SlotTemplate, 'id' | 'soignants'>
+}
 
-// Le modèle de chaque événement sélectionné, avec l'id du créneau quand c'en est un.
+// Les réglages de chaque événement sélectionné, avec l'id du créneau quand c'en est un.
 function selectionTemplates(
   eventIds: string[],
   slots: Slot[],
@@ -198,7 +198,7 @@ function selectionTemplates(
       ? slots.find((s) => s.id === id)
       : undefined
     if (slot) {
-      return [{ slotId: id, template: slot.slotTemplate }]
+      return [{ slotId: id, template: slot }]
     }
     const template = slotTemplates.find((t) => t.id === id)
     return template ? [{ template }] : []
@@ -404,9 +404,7 @@ function Planning() {
         !slot.archivedAt &&
         !hiddenPathwayIds.has(slot.pathway?.template?.id ?? NO_PATHWAY_KEY) &&
         !hiddenLocationIds.has(
-          slot.slotTemplate?.location?.id ??
-            slot.slotTemplate?.locationID ??
-            NO_LOCATION_KEY,
+          slot.location?.id ?? slot.locationID ?? NO_LOCATION_KEY,
         ),
     )
   }, [slots, hiddenPathwayIds, hiddenLocationIds])
@@ -454,7 +452,7 @@ function Planning() {
   }
 
   const handleCreateSlot = (
-    newSlot: CreateSlotParamsWithTemplateData,
+    newSlot: CreateSlotParams,
     recurrenceWeeks?: number,
   ) => {
     const weeks = recurrenceWeeks ?? 1
@@ -469,13 +467,13 @@ function Planning() {
           startTime: newSlot.startDate,
           endTime: newSlot.endDate,
           offsetDays,
-          thematicId: newSlot.slotTemplate.thematicId,
-          locationID: newSlot.slotTemplate.locationID,
-          description: newSlot.slotTemplate.description,
-          color: newSlot.slotTemplate.color,
-          isIndividual: newSlot.slotTemplate.isIndividual,
-          capacity: newSlot.slotTemplate.capacity,
-          soignantIDs: newSlot.slotTemplate.soignantIDs,
+          thematicId: newSlot.thematicId,
+          locationID: newSlot.locationID,
+          description: newSlot.description ?? undefined,
+          color: newSlot.color,
+          isIndividual: newSlot.isIndividual,
+          capacity: newSlot.capacity ?? undefined,
+          soignantIDs: newSlot.soignantIDs ?? [],
           templateID: currentPathwayTemplate?.id,
         }
         createSlotTemplate.mutate(slotTemplate, {
@@ -490,14 +488,10 @@ function Planning() {
       for (let w = 0; w < weeks; w++) {
         const weekStart = dayjs.utc(newSlot.startDate).add(w * 7, 'day')
         const weekEnd = dayjs.utc(newSlot.endDate).add(w * 7, 'day')
-        const weekSlot: CreateSlotParamsWithTemplateData = {
+        const weekSlot: CreateSlotParams = {
+          ...newSlot,
           startDate: weekStart.toISOString(),
           endDate: weekEnd.toISOString(),
-          slotTemplate: {
-            ...newSlot.slotTemplate,
-            startTime: weekStart.toISOString(),
-            endTime: weekEnd.toISOString(),
-          },
         }
         createSlot.mutate(weekSlot)
       }
@@ -508,12 +502,7 @@ function Planning() {
   const handleEditSlot = (
     eventDropArg: EventDropInfo | EventResizeDoneInfo,
   ) => {
-    const {
-      id,
-      startStr: start,
-      endStr: end,
-      extendedProps,
-    } = eventDropArg.event
+    const { id, startStr: start, endStr: end } = eventDropArg.event
 
     const slotId = id.replace(/^.*?_/, '')
 
@@ -531,11 +520,6 @@ function Planning() {
         id: slotId,
         startDate: start,
         endDate: end,
-        slotTemplate: {
-          id: extendedProps.templateID,
-          startTime: start,
-          endTime: end,
-        },
       })
     }
   }
@@ -594,22 +578,17 @@ function Planning() {
     slot: NonNullable<typeof slots>[number],
     newStartDate: string,
     newEndDate: string,
-  ): CreateSlotParamsWithTemplateData => ({
+  ): CreateSlotParams => ({
     startDate: newStartDate,
     endDate: newEndDate,
     copiedFromSlotID: slot.id,
-    slotTemplate: {
-      startTime: newStartDate,
-      endTime: newEndDate,
-      offsetDays: 0,
-      thematicId: slot.slotTemplate.thematicId,
-      locationID: slot.slotTemplate.locationID,
-      description: slot.slotTemplate.description,
-      color: slot.slotTemplate.color,
-      isIndividual: slot.slotTemplate.isIndividual,
-      capacity: slot.slotTemplate.capacity ?? 1,
-      soignantIDs: slot.slotTemplate.soignants?.map((s) => s.id) ?? [],
-    },
+    thematicId: slot.thematicId,
+    locationID: slot.locationID,
+    description: slot.description,
+    color: slot.color,
+    isIndividual: slot.isIndividual,
+    capacity: slot.capacity ?? 1,
+    soignantIDs: slot.soignants?.map((s) => s.id) ?? [],
   })
 
   const computeSlotNewDates = (
@@ -714,11 +693,6 @@ function Planning() {
           id: slotId,
           startDate: newStart.toISOString(),
           endDate: newEnd.toISOString(),
-          slotTemplate: {
-            id: slot.slotTemplate.id,
-            startTime: newStart.toISOString(),
-            endTime: newEnd.toISOString(),
-          },
         })
       }
     }
@@ -795,10 +769,7 @@ function Planning() {
   const handleBulkThematic = (changes: ThematicChanges) => {
     for (const { slotId, template } of selectedTemplates()) {
       if (slotId) {
-        updateSlot.mutate({
-          id: slotId,
-          slotTemplate: { id: template.id, ...changes },
-        })
+        updateSlot.mutate({ id: slotId, ...changes })
       } else {
         updateSlotTemplate.mutate({ id: template.id, ...changes })
       }

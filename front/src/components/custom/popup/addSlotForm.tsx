@@ -9,8 +9,7 @@ import { useLocationQueries } from '../../../queries/useLocation.ts'
 import { useSoignantQueries } from '../../../queries/useSoignant.ts'
 import { useThematicQueries } from '../../../queries/useThematic.ts'
 import { useSoignantStore } from '../../../store/useSoignantStore.ts'
-import type { CreateSlotParamsWithTemplateData } from '../../../types/slot.ts'
-import type { CreateSlotTemplateParams } from '../../../types/slotTemplate.ts'
+import type { CreateSlotParams } from '../../../types/slot.ts'
 import { Button } from '../../ui/button.tsx'
 import { DatePicker } from '../../ui/datePicker.tsx'
 import { FieldInfo } from '../../ui/fieldInfo.tsx'
@@ -32,7 +31,7 @@ interface AddSlotFormProps {
   endDate?: string
   color?: string
   handleCreateSlot: (
-    newSlot: CreateSlotParamsWithTemplateData,
+    newSlot: CreateSlotParams,
     recurrenceWeeks?: number,
   ) => void
 }
@@ -99,19 +98,14 @@ function AddSlotForm({
       const newSlot = {
         startDate,
         endDate,
-        slotTemplate: {
-          startTime: startDate,
-          endTime: endDate,
-          offsetDays: 0,
-          soignantIDs: value.soignantIDs,
-          thematicId: value.thematicId,
-          locationID: value.locationID || null,
-          isIndividual: value.isIndividual,
-          capacity: value.capacity,
-          description: value.description,
-          color: value.color,
-        } satisfies CreateSlotTemplateParams,
-      }
+        soignantIDs: value.soignantIDs,
+        thematicId: value.thematicId,
+        locationID: value.locationID || null,
+        isIndividual: value.isIndividual,
+        capacity: value.capacity,
+        description: value.description,
+        color: value.color,
+      } satisfies CreateSlotParams
       handleCreateSlot(
         newSlot,
         value.recurrence ? value.recurrenceWeeks : undefined,

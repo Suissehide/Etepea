@@ -56,7 +56,7 @@ class AppointmentDomain implements AppointmentDomainInterface {
         "Ce créneau est verrouillé : impossible d'y ajouter un rendez-vous.",
       )
     }
-    if (slot.slotTemplate.internal) {
+    if (slot.internal) {
       throw Boom.conflict(
         "Ce créneau est interne : impossible d'y ajouter un rendez-vous.",
       )
@@ -70,7 +70,7 @@ class AppointmentDomain implements AppointmentDomainInterface {
     }
     await this.assertSubThematic(
       appointmentCreateParams.subThematicId,
-      slot.slotTemplate.thematicId,
+      slot.thematicId,
     )
     const appointment = await this.appointmentRepository.create(
       appointmentCreateParams,
@@ -104,7 +104,7 @@ class AppointmentDomain implements AppointmentDomainInterface {
           'Ce créneau est verrouillé : impossible de déplacer un rendez-vous dessus.',
         )
       }
-      if (slot.slotTemplate.internal) {
+      if (slot.internal) {
         throw Boom.conflict(
           'Ce créneau est interne : impossible de déplacer un rendez-vous dessus.',
         )
@@ -123,7 +123,7 @@ class AppointmentDomain implements AppointmentDomainInterface {
       const slot = await this.slotDomain.findByID(
         appointmentUpdateParams.slotID ?? before.slotID,
       )
-      await this.assertSubThematic(subThematicId, slot.slotTemplate.thematicId)
+      await this.assertSubThematic(subThematicId, slot.thematicId)
     }
     const snapshots = wasDeleted
       ? await this.notificationDispatcher.snapshot([appointmentID])
@@ -179,7 +179,7 @@ class AppointmentDomain implements AppointmentDomainInterface {
     ) {
       this.notificationDispatcher.moved(userID, after.id, {
         startDate: before.startDate,
-        locationName: before.slot.slotTemplate.location?.name ?? null,
+        locationName: before.slot.location?.name ?? null,
       })
     }
   }

@@ -47,22 +47,12 @@ describe('archivage d un creneau', () => {
   })
 
   it('PATCH archivedAt garde le rendez-vous, le renvoie avec le creneau, et se restaure', async () => {
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-01T09:00:00Z'),
-        endTime: new Date('2026-04-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId,
-        establishmentId,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date('2026-04-01T09:00:00Z'),
         endDate: new Date('2026-04-01T10:00:00Z'),
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
         serviceId,
         establishmentId,
       },

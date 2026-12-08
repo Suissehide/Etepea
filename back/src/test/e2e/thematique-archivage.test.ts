@@ -53,23 +53,13 @@ describe('archivage d une thematique', () => {
     const thematic = await testDb.thematic.create({
       data: { name, serviceId, establishmentId },
     })
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-01T09:00:00Z'),
-        endTime: new Date('2026-04-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        thematicId: thematic.id,
-        serviceId,
-        establishmentId,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date('2026-04-01T09:00:00Z'),
         endDate: new Date('2026-04-01T10:00:00Z'),
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
+        thematicId: thematic.id,
         serviceId,
         establishmentId,
       },
@@ -83,11 +73,11 @@ describe('archivage d une thematique', () => {
         establishmentId,
       },
     })
-    return { thematic, slotTemplate, appointment }
+    return { thematic, slot, appointment }
   }
 
-  it('DELETE archive au lieu de supprimer : le modele de creneau garde sa thematique', async () => {
-    const { thematic, slotTemplate } = await creerRendezVousAvecThematique(
+  it('DELETE archive au lieu de supprimer : le creneau garde sa thematique', async () => {
+    const { thematic, slot } = await creerRendezVousAvecThematique(
       'Mes facteurs de risque',
     )
 
@@ -105,10 +95,8 @@ describe('archivage d une thematique', () => {
     expect(ligne).not.toBeNull()
     expect(ligne?.archivedAt).toBeInstanceOf(Date)
 
-    const modele = await testDb.slotTemplate.findUnique({
-      where: { id: slotTemplate.id },
-    })
-    expect(modele?.thematicId).toBe(thematic.id)
+    const creneau = await testDb.slot.findUnique({ where: { id: slot.id } })
+    expect(creneau?.thematicId).toBe(thematic.id)
   })
 
   it('une archivee sort des listes de choix et se consulte a part', async () => {

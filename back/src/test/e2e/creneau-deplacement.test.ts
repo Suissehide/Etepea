@@ -38,25 +38,15 @@ describe('PATCH /slot/:id, date et duree', () => {
   })
 
   it('les rendez-vous suivent le creneau deplace a une autre date', async () => {
-    const template = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(futur(10, '09:00')),
-        endTime: new Date(futur(10, '10:00')),
-        offsetDays: 0,
-        isIndividual: true,
-        capacity: 1,
-        color: '#fff',
-        establishmentId: E,
-        serviceId: A,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date(futur(10, '09:00')),
         endDate: new Date(futur(10, '10:00')),
         establishmentId: E,
         serviceId: A,
-        slotTemplateID: template.id,
+        isIndividual: true,
+        capacity: 1,
+        color: '#fff',
       },
     })
     const rdv = await testDb.appointment.create({
@@ -76,11 +66,6 @@ describe('PATCH /slot/:id, date et duree', () => {
       payload: {
         startDate: futur(12, '14:00'),
         endDate: futur(12, '16:00'),
-        slotTemplate: {
-          id: template.id,
-          startTime: futur(12, '14:00'),
-          endTime: futur(12, '16:00'),
-        },
       },
     })
 

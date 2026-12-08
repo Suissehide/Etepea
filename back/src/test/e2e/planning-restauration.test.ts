@@ -46,22 +46,12 @@ describe('restauration du planning', () => {
     t.app.inject({ method: 'DELETE', url: url(path), cookies: coord })
 
   const creerCreneau = async (pathwayID?: string, jour = 1) => {
-    const modele = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-01T09:00:00Z'),
-        endTime: new Date('2026-04-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId: A,
-        establishmentId: E,
-      },
-    })
     return await testDb.slot.create({
       data: {
         startDate: new Date(Date.UTC(2026, 3, jour, 9)),
         endDate: new Date(Date.UTC(2026, 3, jour, 10)),
-        slotTemplateID: modele.id,
+        isIndividual: true,
+        color: '#fff',
         pathwayID,
         serviceId: A,
         establishmentId: E,

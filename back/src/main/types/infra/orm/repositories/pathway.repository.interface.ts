@@ -4,7 +4,7 @@ import type {
   Prisma,
   Slot,
 } from '../../../../../generated/client'
-import type { SlotWithTemplateAndAppointmentsRepo } from './slot.repository.interface'
+import type { SlotWithSettingsAndAppointmentsRepo } from './slot.repository.interface'
 
 export type PathwayEntityRepo = Pathway
 export type PathwayWithTemplateAndSlotsRepo = PathwayEntityRepo & {
@@ -12,7 +12,7 @@ export type PathwayWithTemplateAndSlotsRepo = PathwayEntityRepo & {
   slots: Slot[]
 }
 export type PathwayWithSlotsRepo = PathwayEntityRepo & {
-  slots: SlotWithTemplateAndAppointmentsRepo[]
+  slots: SlotWithSettingsAndAppointmentsRepo[]
 }
 // Le repository pose serviceId/establishmentId (tenant) lui-même. Le
 // `connect` composite sur `template` n'est pas utilisé (cohérence de

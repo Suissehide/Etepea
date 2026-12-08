@@ -47,7 +47,7 @@ const slot = ({
     endDate: end,
     locked: false,
     pathway: { id: pathwayID, startDate: '2026-09-21T00:00:00.000Z' },
-    slotTemplate: { isIndividual },
+    isIndividual,
     appointments: appointment
       ? [
           {
@@ -321,7 +321,8 @@ describe('getUpcomingSlotSuggestions', () => {
       startDate: start,
       endDate: end,
       locked: false,
-      slotTemplate: { thematicId: 'them-1', capacity: 5 },
+      thematicId: 'them-1',
+      capacity: 5,
       appointments: [],
       ...extra,
     } as unknown as Slot
@@ -345,7 +346,9 @@ describe('getUpcomingSlotSuggestions', () => {
       [
         proposable('ouvert'),
         proposable('interne', {
-          slotTemplate: { thematicId: 'them-1', capacity: 5, internal: true },
+          thematicId: 'them-1',
+          capacity: 5,
+          internal: true,
         } as Partial<Slot>),
       ],
       'them-1',
@@ -357,7 +360,9 @@ describe('getUpcomingSlotSuggestions', () => {
 
   it('decoupe un creneau individuel en heures quand la thematique a une duree', () => {
     const individuel = proposable('indiv', {
-      slotTemplate: { thematicId: 'them-1', capacity: 1, isIndividual: true },
+      thematicId: 'them-1',
+      capacity: 1,
+      isIndividual: true,
     } as Partial<Slot>)
     const [avecDuree] = getUpcomingSlotSuggestions(
       [individuel],
@@ -377,11 +382,14 @@ describe('getUpcomingSlotSuggestions', () => {
   it('cherche par parcours avec un predicat, chaque creneau decoupe a sa duree', () => {
     const psy = proposable('psy', {
       pathway: { template: { id: 'pw-psy' } },
-      slotTemplate: { thematicId: 'them-psy', capacity: 1, isIndividual: true },
+      thematicId: 'them-psy',
+      capacity: 1,
+      isIndividual: true,
     } as Partial<Slot>)
     const tabac = proposable('tabac', {
       pathway: { pathwayTemplateID: 'pw-tabac' },
-      slotTemplate: { thematicId: 'them-tabac', capacity: 8 },
+      thematicId: 'them-tabac',
+      capacity: 8,
     } as Partial<Slot>)
     const suggestions = getUpcomingSlotSuggestions(
       [psy, tabac, proposable('autre')],
@@ -390,7 +398,7 @@ describe('getUpcomingSlotSuggestions', () => {
       'p1',
       undefined,
       10,
-      (slot) => (slot.slotTemplate?.thematicId === 'them-psy' ? 20 : null),
+      (slot) => (slot.thematicId === 'them-psy' ? 20 : null),
     )
     expect(suggestions.map((s) => s.slot.id)).toEqual(['psy', 'tabac'])
     expect(suggestions[0].tranches).toHaveLength(3)

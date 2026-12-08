@@ -21,7 +21,7 @@ const minuteOf = (date: string) => {
 }
 
 const byThematic = (a: Slot, b: Slot) =>
-  (a.slotTemplate?.thematic ?? '').localeCompare(b.slotTemplate?.thematic ?? '')
+  (a.thematic ?? '').localeCompare(b.thematic ?? '')
 
 const slotRange: SlotRange = (slot) => ({
   start: slot.startDate,

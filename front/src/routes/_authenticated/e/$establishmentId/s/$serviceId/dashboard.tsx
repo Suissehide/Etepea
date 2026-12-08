@@ -65,7 +65,7 @@ function filterSlotsBySoignants(
   }
   const sansSoignant = soignantIDs.includes(NO_SOIGNANT_KEY)
   return slots.filter((slot) => {
-    const ids = slot.slotTemplate?.soignants?.map((s) => s.id) ?? []
+    const ids = slot.soignants?.map((s) => s.id) ?? []
     return (
       ids.some((id) => soignantIDs.includes(id)) ||
       (sansSoignant && !ids.some((id) => visibleIDs.includes(id)))
@@ -181,7 +181,7 @@ function Dashboard() {
       const visible = slots.filter(
         (slot) =>
           isSlotVisible(slot) &&
-          (afficherInternes || !slot.slotTemplate?.internal) &&
+          (afficherInternes || !slot.internal) &&
           (afficherVerrouilles || !slot.locked),
       )
       const selection = {
@@ -238,7 +238,7 @@ function Dashboard() {
     }
 
     const slot = slots?.find((s) => s.id === slotId)
-    setSlotSoignants(slot?.slotTemplate?.soignants ?? [])
+    setSlotSoignants(slot?.soignants ?? [])
 
     setType('multiple')
     setMaxDate(event?.end ?? '')
@@ -268,7 +268,7 @@ function Dashboard() {
       const slot = slots?.find((s) =>
         s.appointments?.some((a) => a.id === aptId),
       )
-      setSlotSoignants(slot?.slotTemplate?.soignants ?? [])
+      setSlotSoignants(slot?.soignants ?? [])
     }
     setOpenEventId(eventId)
   }

@@ -5,7 +5,7 @@ export type SoignantEntityDomain = Soignant
 // pose establishmentId et serviceId lui-même, l'appelant ne les fournit pas.
 export type SoignantCreateEntityDomain = Omit<
   Prisma.SoignantUncheckedCreateInput,
-  'establishmentId' | 'serviceId' | 'slotTemplateLinks'
+  'establishmentId' | 'serviceId' | 'slotTemplateLinks' | 'slotLinks'
 >
 export type SoignantUpdateEntityDomain = Omit<
   Prisma.SoignantUncheckedUpdateInput,

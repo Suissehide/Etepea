@@ -208,7 +208,7 @@ function creerPatient(prisma: Client, tenant: SeedTenant, entree: Date) {
   })
 }
 
-// Comme PathwayRepository.#recreerCreneaux : chaque créneau porte un clone de son créneau modèle.
+// Comme PathwayRepository.#recreerCreneaux : chaque créneau reprend les réglages de son étape.
 async function instancierParcours(
   prisma: Client,
   tenant: SeedTenant,
@@ -228,12 +228,13 @@ async function instancierParcours(
     const jour = dayjs.utc(debut).add(st.offsetDays, 'day').toISOString()
     const startDate = combineDateAndTime(jour, st.startTime)
     const endDate = combineDateAndTime(jour, st.endTime)
-    const { id: slotTemplateID } = await prisma.slotTemplate.create({
+    const slot = await prisma.slot.create({
       data: {
         ...tenant,
-        startTime: st.startTime,
-        endTime: st.endTime,
-        offsetDays: st.offsetDays,
+        startDate,
+        endDate,
+        pathwayID: pathway.id,
+        stepID: st.id,
         isIndividual: st.isIndividual,
         capacity: st.capacity,
         thematicId: st.thematicId,
@@ -246,15 +247,6 @@ async function instancierParcours(
             establishmentId: tenant.establishmentId,
           })),
         },
-      },
-    })
-    const slot = await prisma.slot.create({
-      data: {
-        ...tenant,
-        startDate,
-        endDate,
-        slotTemplateID,
-        pathwayID: pathway.id,
       },
     })
 

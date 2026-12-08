@@ -99,10 +99,6 @@ describe('POST /pathway/refresh-appearance', () => {
         endDate: new Date('2027-03-04T16:00:00.000Z'),
       },
     })
-    await testDb.slotTemplate.update({
-      where: { id: slotLundi.slotTemplateID },
-      data: { startTime: jeudi },
-    })
     await testDb.slot.update({
       where: { id: slotMardi.id },
       data: { locked: true },
@@ -135,7 +131,6 @@ describe('POST /pathway/refresh-appearance', () => {
 
     const apres = await testDb.slot.findMany({
       where: { pathwayID },
-      include: { slotTemplate: true },
       orderBy: { startDate: 'asc' },
     })
     expect(apres).toHaveLength(3)
@@ -143,12 +138,12 @@ describe('POST /pathway/refresh-appearance', () => {
 
     const deplace = parId.get(slotLundi.id)
     expect(deplace?.startDate).toEqual(jeudi)
-    expect(deplace?.slotTemplate.color).toBe('#22aa22')
-    expect(deplace?.slotTemplate.description).toBe('Nouveau titre')
+    expect(deplace?.color).toBe('#22aa22')
+    expect(deplace?.description).toBe('Nouveau titre')
 
     const verrouille = parId.get(slotMardi.id)
     expect(verrouille?.locked).toBe(true)
-    expect(verrouille?.slotTemplate.color).toBe('#22aa22')
+    expect(verrouille?.color).toBe('#22aa22')
 
     // Le supprimé reste supprimé et n'est pas réapparu sous un autre id.
     expect(parId.get(slotMercredi.id)?.archivedAt).not.toBeNull()
@@ -160,7 +155,7 @@ describe('POST /pathway/refresh-appearance', () => {
     expect(theorique.templateID).toBe(templateId)
   })
 
-  it("relie chaque copie à son étape, même quand les deux créneaux du jour changent d'heure", async () => {
+  it("retrouve l'étape de chaque créneau, même quand les deux séances du jour changent d'heure", async () => {
     templateId = (
       await testDb.pathwayTemplate.create({
         data: {
@@ -189,20 +184,25 @@ describe('POST /pathway/refresh-appearance', () => {
     const pathwayID = (res.json() as { id: string }).id
     const [slotMatin, slotAprem] = await testDb.slot.findMany({
       where: { pathwayID },
-      include: { slotTemplate: true },
       orderBy: { startDate: 'asc' },
     })
-    expect(slotMatin.slotTemplate.sourceSlotTemplateID).toBe(matin.id)
-    expect(slotAprem.slotTemplate.sourceSlotTemplateID).toBe(aprem.id)
+    expect(slotMatin?.stepID).toBe(matin.id)
+    expect(slotAprem?.stepID).toBe(aprem.id)
 
-    // Les deux séances changent d'heure : sans le lien, aucune ne serait reconnue.
-    await testDb.slotTemplate.update({
-      where: { id: slotMatin.slotTemplateID },
-      data: { startTime: new Date(Date.UTC(1970, 0, 1, 11)) },
+    // Les deux séances changent d'heure : le lien vers l'étape ne bouge pas.
+    await testDb.slot.update({
+      where: { id: slotMatin?.id },
+      data: {
+        startDate: new Date('2027-03-01T11:00:00.000Z'),
+        endDate: new Date('2027-03-01T12:00:00.000Z'),
+      },
     })
-    await testDb.slotTemplate.update({
-      where: { id: slotAprem.slotTemplateID },
-      data: { startTime: new Date(Date.UTC(1970, 0, 1, 16)) },
+    await testDb.slot.update({
+      where: { id: slotAprem?.id },
+      data: {
+        startDate: new Date('2027-03-01T16:00:00.000Z'),
+        endDate: new Date('2027-03-01T17:00:00.000Z'),
+      },
     })
     await testDb.slotTemplate.update({
       where: { id: matin.id },
@@ -228,13 +228,9 @@ describe('POST /pathway/refresh-appearance', () => {
       slotsUpdated: 2,
       slotsUnmatched: 0,
     })
-    const copies = await testDb.slotTemplate.findMany({
-      where: {
-        id: { in: [slotMatin.slotTemplateID, slotAprem.slotTemplateID] },
-      },
-    })
-    const couleur = new Map(copies.map((c) => [c.id, c.color]))
-    expect(couleur.get(slotMatin.slotTemplateID)).toBe('#a7f3d0')
-    expect(couleur.get(slotAprem.slotTemplateID)).toBe('#fde68a')
+    const apres = await testDb.slot.findMany({ where: { pathwayID } })
+    const couleur = new Map(apres.map((c) => [c.id, c.color]))
+    expect(couleur.get(slotMatin?.id ?? '')).toBe('#a7f3d0')
+    expect(couleur.get(slotAprem?.id ?? '')).toBe('#fde68a')
   })
 })

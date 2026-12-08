@@ -122,11 +122,10 @@ export default function PlanningPatient({ patient }: PlanningPatientProps) {
         const apt = slot.appointments?.find((a) =>
           a.appointmentPatients?.some((ap) => ap.patient.id === patient.id),
         )
-        const thematic =
-          apt?.subThematic || slot.slotTemplate?.thematic || 'Rendez-vous'
-        const color = slot.slotTemplate?.color ?? '#2563eb'
-        const soignantsLabel = slot.slotTemplate?.soignants?.length
-          ? slot.slotTemplate.soignants.map((s) => s.name).join(', ')
+        const thematic = apt?.subThematic || slot.thematic || 'Rendez-vous'
+        const color = slot.color ?? '#2563eb'
+        const soignantsLabel = slot.soignants?.length
+          ? slot.soignants.map((s) => s.name).join(', ')
           : ''
         return {
           id: `apt_${apt?.id}`,
@@ -348,7 +347,7 @@ export default function PlanningPatient({ patient }: PlanningPatientProps) {
       s.appointments?.some((a) => a.id === appointmentId),
     )
     if (slot) {
-      setSelectedSlotSoignants(slot.slotTemplate?.soignants ?? [])
+      setSelectedSlotSoignants(slot.soignants ?? [])
       setOpenAppointmentId(appointmentId)
     }
   }
@@ -359,13 +358,13 @@ export default function PlanningPatient({ patient }: PlanningPatientProps) {
       s.appointments?.some((a) => a.id === appointmentId),
     )
     if (slot) {
-      setSelectedSlotSoignants(slot.slotTemplate?.soignants ?? [])
+      setSelectedSlotSoignants(slot.soignants ?? [])
       setOpenAppointmentId(appointmentId)
     }
   }
 
   const openSlotAppointment = (slot: Slot, appointmentId: string) => {
-    setSelectedSlotSoignants(slot.slotTemplate?.soignants ?? [])
+    setSelectedSlotSoignants(slot.soignants ?? [])
     setOpenAppointmentId(appointmentId)
   }
 
@@ -373,9 +372,9 @@ export default function PlanningPatient({ patient }: PlanningPatientProps) {
     if (!canCreateAppointment) {
       return
     }
-    const isIndividual = slot.slotTemplate.isIndividual
+    const isIndividual = slot.isIndividual
     setSelectedSlotID(slot.id)
-    setSelectedSlotSoignants(slot.slotTemplate?.soignants ?? [])
+    setSelectedSlotSoignants(slot.soignants ?? [])
     setSelectedSlotMaxDate(slot.endDate)
     setSelectedSlotType(isIndividual ? 'individual' : 'multiple')
     if (!isIndividual) {
@@ -392,7 +391,7 @@ export default function PlanningPatient({ patient }: PlanningPatientProps) {
       return
     }
 
-    const isIndividual = slot.slotTemplate.isIndividual
+    const isIndividual = slot.isIndividual
 
     // Sur un créneau collectif, le patient inscrit rouvre son rendez-vous.
     // Sur un créneau individuel, ses rendez-vous existants sont déjà
@@ -446,7 +445,7 @@ export default function PlanningPatient({ patient }: PlanningPatientProps) {
                     return (slots ?? []).some(
                       (slot) =>
                         `slot_${slot.id}` === eventId &&
-                        slot.slotTemplate.isIndividual &&
+                        slot.isIndividual &&
                         !slot.locked &&
                         selStart.isSameOrAfter(dayjs.utc(slot.startDate)) &&
                         selEnd.isSameOrBefore(dayjs.utc(slot.endDate)),

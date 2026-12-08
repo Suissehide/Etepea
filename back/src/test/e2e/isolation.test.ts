@@ -145,24 +145,14 @@ const cases: IsolationCase[] = [
   {
     name: 'slot',
     create: async (s, e) => {
-      const template = await testDb.slotTemplate.create({
-        data: {
-          startTime: new Date(),
-          endTime: new Date(),
-          offsetDays: 0,
-          isIndividual: true,
-          color: '#fff',
-          serviceId: s,
-          establishmentId: e,
-        },
-      })
       const slot = await testDb.slot.create({
         data: {
           startDate: new Date('2026-01-05T09:00:00Z'),
           endDate: new Date('2026-01-05T10:00:00Z'),
           serviceId: s,
           establishmentId: e,
-          slotTemplateID: template.id,
+          isIndividual: true,
+          color: '#fff',
         },
       })
       return slot.id
@@ -185,24 +175,14 @@ const cases: IsolationCase[] = [
           establishmentId: e,
         },
       })
-      const template = await testDb.slotTemplate.create({
-        data: {
-          startTime: new Date(),
-          endTime: new Date(),
-          offsetDays: 0,
-          isIndividual: true,
-          color: '#fff',
-          serviceId: s,
-          establishmentId: e,
-        },
-      })
       const slot = await testDb.slot.create({
         data: {
           startDate: new Date('2026-01-06T09:00:00Z'),
           endDate: new Date('2026-01-06T10:00:00Z'),
           serviceId: s,
           establishmentId: e,
-          slotTemplateID: template.id,
+          isIndividual: true,
+          color: '#fff',
         },
       })
       const appointment = await testDb.appointment.create({

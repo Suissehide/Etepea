@@ -24,11 +24,9 @@ const slot = {
   id: 'slot-1',
   startDate: '2026-11-06T09:15:00.000Z',
   endDate: '2026-11-06T12:15:00.000Z',
-  slotTemplate: {
-    isIndividual: true,
-    soignants: [{ id: 's1', name: 'Diététicienne' }],
-    location: { name: 'Bureau 2' },
-  },
+  isIndividual: true,
+  soignants: [{ id: 's1', name: 'Diététicienne' }],
+  location: { name: 'Bureau 2' },
   appointments: [
     {
       id: 'apt-1',
@@ -105,7 +103,8 @@ describe('recherche par parcours (MDS-74)', () => {
       startDate: `2026-11-${day}T09:00:00.000Z`,
       endDate: `2026-11-${day}T10:00:00.000Z`,
       pathway: { template: { id: pathwayId } },
-      slotTemplate: { soignants: [], capacity: 8 },
+      soignants: [],
+      capacity: 8,
       appointments: [],
     } as unknown as Slot,
     alreadyBooked: false,

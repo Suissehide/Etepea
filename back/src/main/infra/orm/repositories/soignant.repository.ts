@@ -120,12 +120,20 @@ class SoignantRepository implements SoignantRepositoryInterface {
       this.prisma.serviceMembership.count({
         where: { soignantId: soignantID, ...this.scope },
       }),
+      this.prisma.slotSoignant.count({
+        where: { soignantId: soignantID, ...this.scope },
+      }),
     ])
     const bloquant = phraseDesReferences([
       {
         count: comptes[0] as number,
         singulier: 'créneau modèle',
         pluriel: 'créneaux modèles',
+      },
+      {
+        count: comptes[2] as number,
+        singulier: 'créneau',
+        pluriel: 'créneaux',
       },
       { count: comptes[1] as number, singulier: 'membre', pluriel: 'membres' },
     ])

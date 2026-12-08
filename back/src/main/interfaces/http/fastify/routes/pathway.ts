@@ -36,7 +36,6 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
     pathwayDomain,
     pathwayTemplateDomain,
     slotDomain,
-    slotTemplateDomain,
     forbiddenWeekDomain,
     appEventBus,
   } = iocContainer
@@ -228,10 +227,15 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
           weekMapping,
         )
 
-        const clonedSlotTemplate = await slotTemplateDomain.create({
-          startTime: slotTemplate.startTime,
-          endTime: slotTemplate.endTime,
-          offsetDays: effectiveOffset,
+        const base = dayjs(effectiveStartDate)
+          .add(effectiveOffset, 'day')
+          .toISOString()
+
+        // Le créneau reprend les réglages de l'étape et garde le lien vers elle.
+        const slot = await slotDomain.create({
+          startDate: combineDateAndTime(base, slotTemplate.startTime),
+          endDate: combineDateAndTime(base, slotTemplate.endTime),
+          stepID: slotTemplate.id,
           isIndividual: slotTemplate.isIndividual,
           capacity: slotTemplate.capacity,
           thematicId: slotTemplate.thematicId,
@@ -239,20 +243,6 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
           description: slotTemplate.description,
           color: slotTemplate.color,
           soignantIDs: slotTemplate.soignants.map((s) => s.id),
-          sourceSlotTemplateID: slotTemplate.id,
-        })
-
-        const base = dayjs(effectiveStartDate)
-          .add(effectiveOffset, 'day')
-          .toISOString()
-
-        const start = combineDateAndTime(base, clonedSlotTemplate.startTime)
-        const end = combineDateAndTime(base, clonedSlotTemplate.endTime)
-
-        const slot = await slotDomain.create({
-          startDate: start,
-          endDate: end,
-          slotTemplateID: clonedSlotTemplate.id,
         })
         slotIDs.push(slot.id)
       }

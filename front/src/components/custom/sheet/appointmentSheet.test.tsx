@@ -21,7 +21,8 @@ const rendezVous = {
   type: 'individual',
   slot: {
     id: 'slot-1',
-    slotTemplate: { id: 'st1', isIndividual: false, capacity: 4 },
+    isIndividual: false,
+    capacity: 4,
   },
   appointmentPatients: [
     {

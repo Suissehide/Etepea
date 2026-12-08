@@ -27,38 +27,23 @@ describe('suppressions restaurables du planning', () => {
     end: string,
     extra: { pathwayID?: string; locationID?: string } = {},
   ) => {
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(start),
-        endTime: new Date(end),
-        offsetDays: 0,
-        isIndividual: false,
-        capacity: 10,
-        color: '#fff',
-        locationID: extra.locationID,
-        establishmentId: E,
-        serviceId: A,
-      },
-    })
-    await testDb.slotTemplateSoignant.create({
-      data: {
-        slotTemplateId: slotTemplate.id,
-        soignantId: soignantID,
-        serviceId: A,
-        establishmentId: E,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date(start),
         endDate: new Date(end),
         pathwayID: extra.pathwayID,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: false,
+        capacity: 10,
+        color: '#fff',
+        locationID: extra.locationID,
+        soignantLinks: {
+          create: [{ soignantId: soignantID, establishmentId: E }],
+        },
         establishmentId: E,
         serviceId: A,
       },
     })
-    return { slot, slotTemplate }
+    return { slot }
   }
 
   const inscrire = async (slotID: string, start: string, end: string) => {
@@ -152,7 +137,7 @@ describe('suppressions restaurables du planning', () => {
         serviceId: A,
       },
     })
-    const { slot, slotTemplate } = await creerCreneau(
+    const { slot } = await creerCreneau(
       futur(31, '09:00'),
       futur(31, '09:30'),
       { pathwayID: pathway.id },
@@ -179,9 +164,8 @@ describe('suppressions restaurables du planning', () => {
     expect(
       await testDb.appointment.findUnique({ where: { id: appointment.id } }),
     ).not.toBeNull()
-    expect(
-      await testDb.slotTemplate.findUnique({ where: { id: slotTemplate.id } }),
-    ).not.toBeNull()
+    // Les réglages restent sur le créneau archivé, pour la restauration.
+    expect(ligne?.color).toBe('#fff')
 
     // Notification écrite en tâche de fond.
     let notifs = 0

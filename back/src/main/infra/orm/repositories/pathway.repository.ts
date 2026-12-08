@@ -23,7 +23,6 @@ import { combineDateAndTime } from '../../../utils/date'
 import {
   buildWeekMapping,
   computeEffectiveOffset,
-  linkSlotsToEtapes,
 } from '../../../utils/pathway-schedule'
 import {
   flattenSlot,
@@ -57,11 +56,9 @@ const appearanceChanges = (
   return Object.keys(changes).length > 0 ? changes : null
 }
 
-// Include partagé : un parcours embarque ses créneaux, chacun avec son
-// modèle de créneau (liens soignants aplatis par flattenSlot) et ses
-// rendez-vous. `slotTemplate` est atteint par la clé composite
-// (slotTemplateID, serviceId) : sûre par construction, la colonne de tenant
-// est déjà dans la clé étrangère. `appointments` (clé composite (slotID,
+// Include partagé : un parcours embarque ses créneaux, chacun avec ses
+// réglages (liens soignants aplatis par flattenSlot, clé composite
+// (slotId, serviceId) : sûre par construction) et ses rendez-vous. `appointments` (clé composite (slotID,
 // serviceId)), `appointmentPatients` (clé composite (appointmentId,
 // serviceId)) et `patient` (clé composite (patientId, establishmentId))
 // sont sûres pour la même raison.
@@ -78,7 +75,7 @@ const appearanceChanges = (
 const slotsWithTemplateInclude = {
   slots: {
     include: {
-      slotTemplate: { include: soignantLinksInclude },
+      ...soignantLinksInclude,
       appointments: {
         include: { appointmentPatients: { include: { patient: true } } },
       },
@@ -90,7 +87,7 @@ const slotsWithTemplateInclude = {
 // (qui, elle, ignore `appointments`) préserve les rendez-vous dans le
 // résultat aplati.
 type SlotRowWithAppointments = Slot & {
-  slotTemplate: SlotTemplate & { soignantLinks: { soignant: Soignant }[] }
+  soignantLinks: { soignant: Soignant }[]
   appointments: AppointmentWithPatientsRepo[]
 }
 const flattenSlots = <T extends { slots: SlotRowWithAppointments[] }>({
@@ -177,7 +174,7 @@ class PathwayRepository implements PathwayRepositoryInterface {
   // Extraites de `regeneratePathways` : son rappel de transaction empilait trois boucles et
   // depassait la complexite cognitive du linter. Decoupage SANS changement de comportement.
 
-  // Retire les creneaux vides d'un parcours, et les modeles CLONES qu'ils portaient.
+  // Retire les creneaux vides d'un parcours (leurs liens soignants partent en cascade).
   async #supprimerCreneauxVides(
     tx: PrimaTransactionClient,
     emptySlots: Slot[],
@@ -188,15 +185,6 @@ class PathwayRepository implements PathwayRepositoryInterface {
     await tx.slot.deleteMany({
       where: {
         id: { in: emptySlots.map((slot) => slot.id) },
-        serviceId: this.scope.serviceId,
-      },
-    })
-    // Guard: only cloned slot templates (templateID null) are ever
-    // deleted — never a master template shared by a PathwayTemplate.
-    await tx.slotTemplate.deleteMany({
-      where: {
-        id: { in: emptySlots.map((slot) => slot.slotTemplateID) },
-        templateID: null,
         serviceId: this.scope.serviceId,
       },
     })
@@ -228,43 +216,35 @@ class PathwayRepository implements PathwayRepositoryInterface {
       const start = combineDateAndTime(base, slotTemplate.startTime)
       const end = combineDateAndTime(base, slotTemplate.endTime)
 
-      // Skip regenerating a step already covered by a kept slot.
+      // Étape déjà couverte par un créneau conservé : posé depuis elle, ou à la même heure.
       const alreadyCovered = params.occupiedSlots.some(
-        (slot) => slot.startDate.getTime() === start.getTime(),
+        (slot) =>
+          slot.stepID === slotTemplate.id ||
+          slot.startDate.getTime() === start.getTime(),
       )
       if (alreadyCovered || start < params.startOfDay) {
         continue
       }
-
-      const clonedSlotTemplate = await tx.slotTemplate.create({
-        data: {
-          ...this.scope,
-          startTime: slotTemplate.startTime,
-          endTime: slotTemplate.endTime,
-          offsetDays: effectiveOffset,
-          isIndividual: slotTemplate.isIndividual,
-          capacity: slotTemplate.capacity,
-          thematicId: slotTemplate.thematicId,
-          locationID: slotTemplate.locationID,
-          description: slotTemplate.description,
-          color: slotTemplate.color,
-          sourceSlotTemplateID: slotTemplate.id,
-          soignantLinks: {
-            create: slotTemplate.soignantLinks.map((l) => ({
-              soignantId: l.soignantId,
-              establishmentId: this.scope.establishmentId,
-            })),
-          },
-        },
-      })
 
       await tx.slot.create({
         data: {
           ...this.scope,
           startDate: start,
           endDate: end,
-          slotTemplateID: clonedSlotTemplate.id,
           pathwayID: params.pathwayID,
+          stepID: slotTemplate.id,
+          isIndividual: slotTemplate.isIndividual,
+          capacity: slotTemplate.capacity,
+          thematicId: slotTemplate.thematicId,
+          locationID: slotTemplate.locationID,
+          description: slotTemplate.description,
+          color: slotTemplate.color,
+          soignantLinks: {
+            create: slotTemplate.soignantLinks.map((l) => ({
+              soignantId: l.soignantId,
+              establishmentId: this.scope.establishmentId,
+            })),
+          },
         },
       })
       crees += 1
@@ -375,26 +355,20 @@ class PathwayRepository implements PathwayRepositoryInterface {
 
   async #appliquerApparence(
     tx: PrimaTransactionClient,
-    slot: Slot & { slotTemplate: SlotTemplate; appointments: unknown[] },
+    slot: Slot & { appointments: unknown[] },
     etape: Apparence | undefined,
   ): Promise<'introuvable' | 'modifie' | 'inchange'> {
     if (!etape) {
       return 'introuvable'
     }
-    const changes = appearanceChanges(
-      slot.slotTemplate,
-      etape,
-      slot.appointments.length > 0,
-    )
+    const changes = appearanceChanges(slot, etape, slot.appointments.length > 0)
     if (!changes) {
       return 'inchange'
     }
-    // templateID null : seul le clone du créneau change, jamais le théorique.
-    await tx.slotTemplate.updateMany({
+    // Seul le créneau change, jamais l'étape du théorique.
+    await tx.slot.update({
       where: {
-        id: slot.slotTemplateID,
-        templateID: null,
-        serviceId: this.scope.serviceId,
+        id_serviceId: { id: slot.id, serviceId: this.scope.serviceId },
       },
       data: changes,
     })
@@ -422,17 +396,10 @@ class PathwayRepository implements PathwayRepositoryInterface {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const forbiddenWeeks = await tx.forbiddenWeek.findMany({
-          where: this.scope,
-        })
         let pathwaysUpdated = 0
         const issues: string[] = []
 
         for (const template of templates) {
-          const maxOffsetDays = Math.max(
-            0,
-            ...template.slotTemplates.map((st) => st.offsetDays),
-          )
           const pathways = await tx.pathway.findMany({
             where: {
               ...this.scope,
@@ -443,7 +410,6 @@ class PathwayRepository implements PathwayRepositoryInterface {
               slots: {
                 where: { archivedAt: null, startDate: { gte: startOfDay } },
                 include: {
-                  slotTemplate: true,
                   appointments: { select: { id: true } },
                 },
               },
@@ -451,19 +417,11 @@ class PathwayRepository implements PathwayRepositoryInterface {
           })
           pathwaysUpdated += pathways.length
 
+          // Le créneau sait de quelle étape il vient ; sans lien (ajouté à la main), il ne bouge pas.
+          const etapes = new Map(template.slotTemplates.map((e) => [e.id, e]))
           for (const pathway of pathways) {
-            const weekMapping = buildWeekMapping(
-              pathway.startDate,
-              maxOffsetDays,
-              forbiddenWeeks,
-            )
-            const liens = linkSlotsToEtapes(
-              pathway.slots.map((slot) => slot.slotTemplate),
-              template.slotTemplates,
-              weekMapping,
-            )
             for (const slot of pathway.slots) {
-              const etape = liens.get(slot.slotTemplate)
+              const etape = slot.stepID ? etapes.get(slot.stepID) : undefined
               issues.push(await this.#appliquerApparence(tx, slot, etape))
             }
           }
@@ -680,7 +638,7 @@ class PathwayRepository implements PathwayRepositoryInterface {
     }
   }
 
-  // Les créneaux sont archivés puis détachés (SET NULL) ; les modèles clonés restent pour la restauration.
+  // Les créneaux sont archivés puis détachés (SET NULL), avec leurs réglages, pour la restauration.
   async archive(pathwayID: string): Promise<PathwayRestoreData> {
     try {
       return await this.prisma.$transaction(async (tx) => {

@@ -45,24 +45,16 @@ describe('sous-thematiques', () => {
     const tenant = { serviceId, establishmentId }
     thA = (await testDb.thematic.create({ data: { ...tenant, name: 'A' } })).id
     thB = (await testDb.thematic.create({ data: { ...tenant, name: 'B' } })).id
-    const modele = await testDb.slotTemplate.create({
-      data: {
-        ...tenant,
-        startTime: new Date('2026-04-01T09:00:00Z'),
-        endTime: new Date('2026-04-01T11:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        thematicId: thA,
-      },
-    })
     slotA = (
       await testDb.slot.create({
         data: {
           ...tenant,
           startDate: new Date('2030-04-01T09:00:00Z'),
           endDate: new Date('2030-04-01T11:00:00Z'),
-          slotTemplateID: modele.id,
+          ...tenant,
+          isIndividual: true,
+          color: '#fff',
+          thematicId: thA,
         },
       })
     ).id

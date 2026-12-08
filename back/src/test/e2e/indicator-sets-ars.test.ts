@@ -76,24 +76,14 @@ describe('jeu Grille ARS : resultats et export', () => {
     patientId: string,
     accompanying?: string,
   ) => {
-    const template = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(),
-        endTime: new Date(),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId,
-        establishmentId,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date('2026-06-01T09:00:00Z'),
         endDate: new Date('2026-06-01T10:00:00Z'),
         serviceId,
         establishmentId,
-        slotTemplateID: template.id,
+        isIndividual: true,
+        color: '#fff',
       },
     })
     const appointment = await testDb.appointment.create({
@@ -325,28 +315,8 @@ describe('jeu Grille ARS : resultats et export', () => {
         establishmentId,
       },
     })
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(),
-        endTime: new Date(),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId: serviceA,
-        establishmentId,
-        thematicId: thematique.id,
-      },
-    })
     const soignant = await testDb.soignant.create({
       data: { name: 'IDE', establishmentId, serviceId: serviceA },
-    })
-    await testDb.slotTemplateSoignant.create({
-      data: {
-        slotTemplateId: slotTemplate.id,
-        soignantId: soignant.id,
-        serviceId: serviceA,
-        establishmentId,
-      },
     })
     const slot = await testDb.slot.create({
       data: {
@@ -354,7 +324,14 @@ describe('jeu Grille ARS : resultats et export', () => {
         endDate: new Date('2026-10-05T10:30:00Z'),
         serviceId: serviceA,
         establishmentId,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
+        thematicId: thematique.id,
+        soignantLinks: {
+          create: [
+            { soignantId: soignant.id, establishmentId: establishmentId },
+          ],
+        },
         pathwayID: pathway.id,
       },
     })

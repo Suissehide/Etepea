@@ -73,20 +73,18 @@ export const buildCalendarEventsFromSlots = (
     const slotStates = [...states]
 
     if (containsKeyword(slotStates, ['fillable'])) {
-      slotStates.push(
-        slot.slotTemplate?.isIndividual ? 'individual' : 'multiple',
-      )
+      slotStates.push(slot.isIndividual ? 'individual' : 'multiple')
     }
 
     const display = containsKeyword(slotStates, ['individual', 'multiple'])
       ? 'background'
       : 'block'
 
-    const slotColor = slot.slotTemplate?.color ?? '#2563eb'
+    const slotColor = slot.color ?? '#2563eb'
     return {
       id: `slot_${slot.id}`,
-      title: slot.slotTemplate?.soignants?.length
-        ? slot.slotTemplate.soignants.map((s) => s.name).join(', ')
+      title: slot.soignants?.length
+        ? slot.soignants.map((s) => s.name).join(', ')
         : 'Soignant inconnu',
       start: slot.startDate,
       end: slot.endDate,
@@ -97,12 +95,11 @@ export const buildCalendarEventsFromSlots = (
       editable: !containsKeyword(slotStates, ['editable']) && !slot.locked,
       extendedProps: {
         type: 'slot',
-        thematic: slot.slotTemplate?.thematic,
-        location: slot.slotTemplate?.location?.name,
+        thematic: slot.thematic,
+        location: slot.location?.name,
         secondaryTags: slot.pathway?.template?.secondaryTags ?? [],
         states: slotStates,
-        templateID: slot.slotTemplate?.id,
-        capacity: slot.slotTemplate?.capacity,
+        capacity: slot.capacity,
         appointments: slot.appointments,
         locked: slot.locked,
         // Supprimé mais gardé pour ses rendez-vous : plus rien ne s'y pose.
@@ -165,7 +162,7 @@ export const subThematicOf = (appointment?: Appointment | null) =>
 
 // Individuel : libre entre les rendez-vous ; vide, prédécoupé en tranches de sa thématique comme le Dashboard. null : pas de sous-tableau.
 const freeSubIntervals = (slot: Slot, duration?: number | null) => {
-  if (!slot.slotTemplate?.isIndividual || slot.slotTemplate.internal) {
+  if (!slot.isIndividual || slot.internal) {
     return null
   }
   if (slot.appointments?.length) {
@@ -179,25 +176,24 @@ const freeSubIntervals = (slot: Slot, duration?: number | null) => {
 const buildDaySlotRow = (slot: Slot, duration?: number | null): DaySlotRow => {
   const appointments = slot.appointments ?? []
   // Supprimé ou interne : aucune inscription possible, même s'il reste affiché.
-  const bookable =
-    !slot.locked && !slot.archivedAt && !slot.slotTemplate?.internal
+  const bookable = !slot.locked && !slot.archivedAt && !slot.internal
   const single = appointments.length === 1 ? appointments[0] : null
-  const isIndividual = slot.slotTemplate?.isIndividual ?? false
+  const isIndividual = slot.isIndividual ?? false
   const row: DaySlotRow = {
     id: slot.id,
     slotId: slot.id,
     appointmentId: single?.id ?? null,
     startDate: slot.startDate,
     endDate: slot.endDate,
-    thematic: slot.slotTemplate?.thematic ?? '',
-    thematicId: slot.slotTemplate?.thematicId,
+    thematic: slot.thematic ?? '',
+    thematicId: slot.thematicId,
     subThematic: subThematicOf(single),
-    location: slot.slotTemplate?.location?.name ?? '',
-    soignants: slot.slotTemplate?.soignants ?? [],
+    location: slot.location?.name ?? '',
+    soignants: slot.soignants ?? [],
     patients: toRowPatients(appointments),
     type: single?.type ?? undefined,
     isIndividual,
-    capacity: slot.slotTemplate?.capacity ?? 1,
+    capacity: slot.capacity ?? 1,
     canBook: bookable && hasSlotAvailability(slot),
     closed: closedReason(slot),
   }
@@ -266,8 +262,7 @@ export const buildDaySlotRows = (
     .map((slot) =>
       buildDaySlotRow(
         slot,
-        thematics?.find((t) => t.id === slot.slotTemplate?.thematicId)
-          ?.duration,
+        thematics?.find((t) => t.id === slot.thematicId)?.duration,
       ),
     )
     .sort(byStartDate)
@@ -483,10 +478,7 @@ export function filterSlotsByPathwayTemplates(
 
 export function filterSlotsByLocations(slots: Slot[], locationIDs: string[]) {
   return slots.filter((slot) => {
-    const locationID =
-      slot.slotTemplate?.location?.id ??
-      slot.slotTemplate?.locationID ??
-      NO_LOCATION_KEY
+    const locationID = slot.location?.id ?? slot.locationID ?? NO_LOCATION_KEY
     return locationIDs.includes(locationID)
   })
 }

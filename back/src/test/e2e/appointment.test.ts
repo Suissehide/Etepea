@@ -67,24 +67,14 @@ describe('rendez-vous avec un patient', () => {
     expect(patientCreated.statusCode).toBe(201)
     const patientId = patientCreated.json().id as string
 
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-01T09:00:00Z'),
-        endTime: new Date('2026-04-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId,
-        establishmentId,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date('2026-04-01T09:00:00Z'),
         endDate: new Date('2026-04-01T10:00:00Z'),
         serviceId,
         establishmentId,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
       },
     })
 
@@ -127,18 +117,6 @@ describe('rendez-vous avec un patient', () => {
         establishmentId,
       },
     })
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-02T09:00:00Z'),
-        endTime: new Date('2026-04-02T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId,
-        establishmentId,
-        templateID: pathwayTemplate.id,
-      },
-    })
     const pathway = await testDb.pathway.create({
       data: {
         startDate: new Date('2026-04-02'),
@@ -153,7 +131,8 @@ describe('rendez-vous avec un patient', () => {
         endDate: new Date('2026-04-02T10:00:00Z'),
         serviceId,
         establishmentId,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
         pathwayID: pathway.id,
       },
     })
@@ -208,24 +187,14 @@ describe('rendez-vous avec un patient', () => {
   // sans transaction, la premiere ecriture (l'Appointment) survit a l'echec de la seconde (le
   // patient n'existe pas) et reste orpheline sur le creneau, l'occupant sans aucun participant.
   it('reste atomique : un participant introuvable ne laisse aucun rendez-vous orphelin sur le creneau', async () => {
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-03T09:00:00Z'),
-        endTime: new Date('2026-04-03T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId,
-        establishmentId,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date('2026-04-03T09:00:00Z'),
         endDate: new Date('2026-04-03T10:00:00Z'),
         serviceId,
         establishmentId,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
       },
     })
 

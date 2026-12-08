@@ -62,24 +62,14 @@ describe('conflits de planification', () => {
     return slot
   }
 
-  const creneau = async (start: string, end: string, salle?: string) => {
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(start),
-        endTime: new Date(end),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        locationID: salle,
-        serviceId,
-        establishmentId,
-      },
-    })
+  const creneau = (start: string, end: string, salle?: string) => {
     return testDb.slot.create({
       data: {
         startDate: new Date(start),
         endDate: new Date(end),
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
+        locationID: salle,
         serviceId,
         establishmentId,
       },
@@ -227,18 +217,6 @@ describe('conflits de planification', () => {
       '2026-04-06T10:00:00Z',
       locationID,
     )
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-06T09:30:00Z'),
-        endTime: new Date('2026-04-06T10:30:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        locationID,
-        serviceId,
-        establishmentId,
-      },
-    })
 
     const cree = await testApp.app.inject({
       method: 'POST',
@@ -247,7 +225,9 @@ describe('conflits de planification', () => {
       payload: {
         startDate: '2026-04-06T09:30:00.000Z',
         endDate: '2026-04-06T10:30:00.000Z',
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
+        locationID,
       },
     })
 

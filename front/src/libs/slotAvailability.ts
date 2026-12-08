@@ -177,7 +177,7 @@ export const getTrancheChoice = (
   noFreeTranche?: boolean
 } => {
   const duration = durations.find(Boolean)
-  if (!slot?.slotTemplate?.isIndividual || !duration) {
+  if (!slot?.isIndividual || !duration) {
     return {}
   }
   const minutes = trancheLength(slot, duration)
@@ -205,8 +205,7 @@ export const getBookedPatientCount = (slot: Slot): number =>
     0,
   )
 
-export const getSlotCapacity = (slot: Slot): number =>
-  slot.slotTemplate?.capacity ?? 1
+export const getSlotCapacity = (slot: Slot): number => slot.capacity ?? 1
 
 /**
  * Un créneau supprimé (archivé) ne reste affiché que tant qu'un patient y est
@@ -229,7 +228,7 @@ export const hasSlotAvailability = (
   slot: Slot,
   trancheMinutes?: number | null,
 ): boolean =>
-  slot.slotTemplate?.isIndividual
+  slot.isIndividual
     ? getBookableIntervals(slot, trancheMinutes).length > 0
     : getBookedPatientCount(slot) < getSlotCapacity(slot)
 
@@ -266,7 +265,7 @@ export const getUpcomingSlotSuggestions = (
   }
   const matches =
     typeof match === 'string'
-      ? (slot: Slot) => slot.slotTemplate?.thematicId === match
+      ? (slot: Slot) => slot.thematicId === match
       : match
   const trancheOf = (slot: Slot) =>
     typeof trancheMinutes === 'function' ? trancheMinutes(slot) : trancheMinutes
@@ -281,13 +280,13 @@ export const getUpcomingSlotSuggestions = (
         matches(slot) &&
         !slot.locked &&
         !slot.archivedAt &&
-        !slot.slotTemplate?.internal &&
+        !slot.internal &&
         dayjs.utc(slot.startDate).isAfter(lowerBound),
     )
     .sort((a, b) => dayjs.utc(a.startDate).diff(dayjs.utc(b.startDate)))
     .slice(0, limit)
     .map((slot) => {
-      const isIndividual = !!slot.slotTemplate?.isIndividual
+      const isIndividual = !!slot.isIndividual
       const existingAppointment = slot.appointments?.[0]
       const trancheMinutes = trancheOf(slot)
 
@@ -323,7 +322,7 @@ export const getSlotDisplayRange = (
   slot: Slot,
   patientID?: string,
 ): { start: string; end: string } => {
-  if (slot.slotTemplate?.isIndividual && patientID) {
+  if (slot.isIndividual && patientID) {
     const appointment = slot.appointments?.find((appointment) =>
       appointment.appointmentPatients?.some(
         (ap) => ap.patient.id === patientID,

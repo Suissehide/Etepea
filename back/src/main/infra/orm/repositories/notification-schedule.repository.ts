@@ -41,13 +41,9 @@ class NotificationScheduleRepository
         subThematic: true,
         slot: {
           include: {
-            slotTemplate: {
-              include: {
-                ...soignantLinksInclude,
-                location: true,
-                thematic: true,
-              },
-            },
+            ...soignantLinksInclude,
+            location: true,
+            thematic: true,
           },
         },
       },
@@ -58,10 +54,9 @@ class NotificationScheduleRepository
       appointmentId: a.id,
       slotId: a.slotID,
       startDate: a.startDate,
-      thematicName:
-        a.subThematic?.name ?? a.slot.slotTemplate.thematic?.name ?? null,
-      locationName: a.slot.slotTemplate.location?.name ?? null,
-      soignantIds: a.slot.slotTemplate.soignantLinks.map((l) => l.soignantId),
+      thematicName: a.subThematic?.name ?? a.slot.thematic?.name ?? null,
+      locationName: a.slot.location?.name ?? null,
+      soignantIds: a.slot.soignantLinks.map((l) => l.soignantId),
     }))
   }
 
@@ -123,7 +118,7 @@ class NotificationScheduleRepository
         slot: {
           select: {
             pathwayID: true,
-            slotTemplate: { select: { thematic: { select: { role: true } } } },
+            thematic: { select: { role: true } },
           },
         },
         appointmentPatients: {
@@ -142,8 +137,7 @@ class NotificationScheduleRepository
       if (!pathwayId) {
         continue
       }
-      const role =
-        a.subThematic?.role ?? a.slot.slotTemplate.thematic?.role ?? null
+      const role = a.subThematic?.role ?? a.slot.thematic?.role ?? null
       for (const ap of a.appointmentPatients) {
         const key = `${pathwayId}:${ap.patientId}`
         if (role === 'BILAN_DE_FIN') {

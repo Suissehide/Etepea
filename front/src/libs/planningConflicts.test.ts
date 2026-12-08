@@ -20,12 +20,9 @@ const slot = (
     endDate: `2026-04-01T${end}:00.000Z`,
     locked: false,
     appointments: [],
-    slotTemplate: {
-      id: `tpl-${id}`,
-      soignants: [],
-      location: { id: 'loc-1', name: 'Salle Bleue' },
-      thematic: 'Atelier diététique',
-    },
+    soignants: [],
+    location: { id: 'loc-1', name: 'Salle Bleue' },
+    thematic: 'Atelier diététique',
     ...extra,
   }) as unknown as Slot
 

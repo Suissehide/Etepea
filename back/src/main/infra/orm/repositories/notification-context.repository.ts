@@ -13,11 +13,7 @@ const sessionInclude = {
   subThematic: true,
   appointmentPatients: { include: { patient: true } },
   slot: {
-    include: {
-      slotTemplate: {
-        include: { ...soignantLinksInclude, location: true, thematic: true },
-      },
-    },
+    include: { ...soignantLinksInclude, location: true, thematic: true },
   },
 } as const
 
@@ -47,10 +43,9 @@ class NotificationContextRepository
       appointmentId: a.id,
       slotId: a.slotID,
       startDate: a.startDate,
-      thematicName:
-        a.subThematic?.name ?? a.slot.slotTemplate.thematic?.name ?? null,
-      locationName: a.slot.slotTemplate.location?.name ?? null,
-      soignantIds: a.slot.slotTemplate.soignantLinks.map((l) => l.soignantId),
+      thematicName: a.subThematic?.name ?? a.slot.thematic?.name ?? null,
+      locationName: a.slot.location?.name ?? null,
+      soignantIds: a.slot.soignantLinks.map((l) => l.soignantId),
       patients: a.appointmentPatients.map((ap) => ({
         id: ap.patientId,
         name: patientName(ap.patient),
@@ -62,7 +57,8 @@ class NotificationContextRepository
     const slot = await this.prisma.slot.findFirst({
       where: { id: slotId, ...this.tenantContext.scope() },
       include: {
-        slotTemplate: { include: { ...soignantLinksInclude, thematic: true } },
+        ...soignantLinksInclude,
+        thematic: true,
         appointments: { include: { appointmentPatients: true } },
       },
     })
@@ -77,15 +73,15 @@ class NotificationContextRepository
       }
     }
     return {
-      capacity: slot.slotTemplate.capacity ?? 1,
+      capacity: slot.capacity ?? 1,
       booked: slot.appointments.reduce(
         (sum, a) => sum + a.appointmentPatients.length,
         0,
       ),
-      soignantIds: slot.slotTemplate.soignantLinks.map((l) => l.soignantId),
+      soignantIds: slot.soignantLinks.map((l) => l.soignantId),
       firstAppointmentId: slot.appointments[0]?.id ?? null,
       startDate: slot.startDate,
-      thematicName: slot.slotTemplate.thematic?.name ?? null,
+      thematicName: slot.thematic?.name ?? null,
     }
   }
 }

@@ -108,14 +108,11 @@ export const isSlotExported = (
   if (excludedPathwayIds.has(slot.pathway?.template?.id ?? NO_PATHWAY_KEY)) {
     return false
   }
-  const locationId =
-    slot.slotTemplate?.location?.id ??
-    slot.slotTemplate?.locationID ??
-    NO_LOCATION_KEY
+  const locationId = slot.location?.id ?? slot.locationID ?? NO_LOCATION_KEY
   if (excludedLocationIds.has(locationId)) {
     return false
   }
-  const soignants = slot.slotTemplate?.soignants ?? []
+  const soignants = slot.soignants ?? []
   return soignants.length === 0
     ? !excludedSoignantIds.has(NO_SOIGNANT_KEY)
     : soignants.some((soignant) => !excludedSoignantIds.has(soignant.id))

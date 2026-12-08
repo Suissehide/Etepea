@@ -189,14 +189,10 @@ function estimateLines(text: string, fontSize: number, laneCount: number) {
 function SlotBlock({ placed, height }: { placed: PlacedSlot; height: number }) {
   const { slot } = placed
   const background =
-    slot.slotTemplate?.color ??
-    slot.pathway?.template?.color ??
-    DEFAULT_SLOT_COLOR
+    slot.color ?? slot.pathway?.template?.color ?? DEFAULT_SLOT_COLOR
   const color = getContrastTextColor(background)
-  const soignants = slot.slotTemplate?.soignants
-    ?.map((soignant) => soignant.name)
-    .join(', ')
-  const location = slot.slotTemplate?.location?.name
+  const soignants = slot.soignants?.map((soignant) => soignant.name).join(', ')
+  const location = slot.location?.name
 
   // Au-delà de trois colonnes, l'horaire passe sur deux lignes.
   let free =
@@ -226,7 +222,7 @@ function SlotBlock({ placed, height }: { placed: PlacedSlot; height: number }) {
         {formatTimeRange(placed)}
       </Text>
       <Text style={[styles.slotThematic, { color, maxLines: thematicLines }]}>
-        {slot.slotTemplate?.thematic ?? 'Sans thématique'}
+        {slot.thematic ?? 'Sans thématique'}
       </Text>
       {soignantsLines > 0 && (
         <Text style={[styles.slotDetails, { color, maxLines: 1 }]}>

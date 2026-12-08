@@ -15,7 +15,6 @@ describe('journal du planning', () => {
   let serviceId: string
   let cookies: { access_token: string }
   let templateId: string
-  let slotTemplateId: string
 
   const url = (path: string) => tenantUrl(establishmentId, serviceId, path)
 
@@ -36,22 +35,12 @@ describe('journal du planning', () => {
 
   // Un créneau a son propre modèle de créneau (relation un à un).
   const creerCreneau = async (heure: number) => {
-    const modele = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-01T09:00:00Z'),
-        endTime: new Date('2026-04-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId,
-        establishmentId,
-      },
-    })
     return await testDb.slot.create({
       data: {
         startDate: new Date(Date.UTC(2026, 3, 1, heure)),
         endDate: new Date(Date.UTC(2026, 3, 1, heure + 1)),
-        slotTemplateID: modele.id,
+        isIndividual: true,
+        color: '#fff',
         serviceId,
         establishmentId,
       },
@@ -92,20 +81,19 @@ describe('journal du planning', () => {
         },
       })
     ).id
-    slotTemplateId = (
-      await testDb.slotTemplate.create({
-        data: {
-          startTime: new Date('2026-04-01T09:00:00Z'),
-          endTime: new Date('2026-04-01T10:00:00Z'),
-          offsetDays: 0,
-          isIndividual: true,
-          color: '#fff',
-          templateID: templateId,
-          serviceId,
-          establishmentId,
-        },
-      })
-    ).id
+    // Une étape, pour que l'instanciation pose au moins un créneau.
+    await testDb.slotTemplate.create({
+      data: {
+        startTime: new Date('2026-04-01T09:00:00Z'),
+        endTime: new Date('2026-04-01T10:00:00Z'),
+        offsetDays: 0,
+        isIndividual: true,
+        color: '#fff',
+        templateID: templateId,
+        serviceId,
+        establishmentId,
+      },
+    })
     t = await buildTestApp()
     cookies = await signIn(t.app, 'coord@planning-journal.fr')
   })
@@ -123,7 +111,8 @@ describe('journal du planning', () => {
       payload: {
         startDate: '2026-04-02T09:00:00.000Z',
         endDate: '2026-04-02T10:00:00.000Z',
-        slotTemplateID: slotTemplateId,
+        isIndividual: true,
+        color: '#fff',
       },
     })
     expect(res.statusCode).toBe(201)

@@ -27,6 +27,7 @@ export const SERVICE_MODELS: readonly string[] = [
   'TaskSoignant',
   'Notification',
   'SlotTemplateSoignant',
+  'SlotSoignant',
   'SoignantThematic',
   'PatientServiceFile',
   'PatientAccessLog',
@@ -134,10 +135,10 @@ export const SUPERADMIN_OPERATIONS: Readonly<
 export const NESTED_RELATIONS: Record<string, Record<string, string>> = {
   Task: { assignees: 'TaskAssignee', soignants: 'TaskSoignant' },
   Appointment: { appointmentPatients: 'AppointmentPatient' },
-  Slot: { appointments: 'Appointment' },
   Pathway: { slots: 'Slot' },
   PathwayTemplate: { slotTemplates: 'SlotTemplate' },
-  SlotTemplate: { soignantLinks: 'SlotTemplateSoignant', slot: 'Slot' },
+  SlotTemplate: { soignantLinks: 'SlotTemplateSoignant' },
+  Slot: { appointments: 'Appointment', soignantLinks: 'SlotSoignant' },
   Thematic: {
     soignantLinks: 'SoignantThematic',
     subThematicLinks: 'SubThematicThematic',
@@ -357,13 +358,11 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
     slotTemplates: many('SlotTemplate'),
   },
   SlotTemplate: {
-    slot: one('Slot'),
     soignantLinks: many('SlotTemplateSoignant'),
     template: one('PathwayTemplate'),
-    sourceSlotTemplate: one('SlotTemplate'),
-    copies: many('SlotTemplate'),
     location: one('Location'),
     thematic: one('Thematic'),
+    slots: many('Slot'),
   },
   Pathway: {
     template: one('PathwayTemplate'),
@@ -373,7 +372,10 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   Slot: {
     appointments: many('Appointment'),
     pathway: one('Pathway'),
-    slotTemplate: one('SlotTemplate'),
+    soignantLinks: many('SlotSoignant'),
+    step: one('SlotTemplate'),
+    location: one('Location'),
+    thematic: one('Thematic'),
   },
   Appointment: {
     appointmentPatients: many('AppointmentPatient'),
@@ -388,6 +390,7 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
     soignantLinks: many('SoignantThematic'),
     subThematicLinks: many('SubThematicThematic'),
     slotTemplates: many('SlotTemplate'),
+    slots: many('Slot'),
   },
   SubThematic: {
     thematicLinks: many('SubThematicThematic'),
@@ -425,6 +428,7 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   LegacyAppointment: {},
   Soignant: {
     slotTemplateLinks: many('SlotTemplateSoignant'),
+    slotLinks: many('SlotSoignant'),
     thematicLinks: many('SoignantThematic'),
     serviceMemberships: many('ServiceMembership'),
     taskTags: many('TaskSoignant'),
@@ -440,9 +444,14 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   PdfDesignPreset: {},
   Location: {
     slotTemplates: many('SlotTemplate'),
+    slots: many('Slot'),
   },
   SlotTemplateSoignant: {
     slotTemplate: one('SlotTemplate'),
+    soignant: one('Soignant'),
+  },
+  SlotSoignant: {
+    slot: one('Slot'),
     soignant: one('Soignant'),
   },
   SoignantThematic: {

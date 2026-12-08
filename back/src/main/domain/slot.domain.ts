@@ -9,7 +9,9 @@ import type {
   SlotEntityDomain,
   SlotUpdateEntityDomain,
 } from '../types/domain/slot.domain.interface'
+import type { LocationRepositoryInterface } from '../types/infra/orm/repositories/location.repository.interface'
 import type { SlotRepositoryInterface } from '../types/infra/orm/repositories/slot.repository.interface'
+import type { ThematicRepositoryInterface } from '../types/infra/orm/repositories/thematic.repository.interface'
 import type { AppEventBus } from '../utils/app-event-bus'
 import {
   type ConflictSlot,
@@ -21,13 +23,19 @@ class SlotDomain implements SlotDomainInterface {
   private readonly slotRepository: SlotRepositoryInterface
   private readonly notificationDispatcher: NotificationDispatcherInterface
   private readonly appEventBus: AppEventBus
+  private readonly locationRepository: LocationRepositoryInterface
+  private readonly thematicRepository: ThematicRepositoryInterface
 
   constructor({
     slotRepository,
     notificationDispatcher,
     appEventBus,
+    locationRepository,
+    thematicRepository,
   }: IocContainer) {
     this.appEventBus = appEventBus
+    this.locationRepository = locationRepository
+    this.thematicRepository = thematicRepository
     this.slotRepository = slotRepository
     this.notificationDispatcher = notificationDispatcher
   }
@@ -63,14 +71,26 @@ class SlotDomain implements SlotDomainInterface {
     return conflicts.filter((conflict) => conflict.slotIDs.includes(slot.id))
   }
 
-  create(
+  // Salle et thématique sont des clés simples, sans service : on vérifie qu'elles sont du
+  // service courant en les relisant par leur repository filtré (404 sinon).
+  async #assertReferences(params: {
+    locationID?: unknown
+    thematicId?: unknown
+  }): Promise<void> {
+    if (typeof params.locationID === 'string') {
+      await this.locationRepository.findByID(params.locationID)
+    }
+    if (typeof params.thematicId === 'string') {
+      await this.thematicRepository.findByID(params.thematicId)
+    }
+  }
+
+  async create(
     slotCreateParams: SlotCreateEntityDomain,
     copiedFromSlotID?: string,
   ): Promise<SlotDTODomain> {
-    const slotInputParams = {
-      ...slotCreateParams,
-    }
-    return this.slotRepository.create(slotInputParams, copiedFromSlotID)
+    await this.#assertReferences(slotCreateParams)
+    return this.slotRepository.create(slotCreateParams, copiedFromSlotID)
   }
 
   async update(
@@ -78,6 +98,7 @@ class SlotDomain implements SlotDomainInterface {
     slotUpdateParams: SlotUpdateEntityDomain,
     userID: string,
   ): Promise<SlotDTODomain> {
+    await this.#assertReferences(slotUpdateParams)
     const before = await this.slotRepository.findByID(slotID)
     const archiving = Boolean(slotUpdateParams.archivedAt) && !before.archivedAt
     const snapshots = archiving
@@ -98,8 +119,7 @@ class SlotDomain implements SlotDomainInterface {
       return after
     }
     const timeChanged = before.startDate.getTime() !== after.startDate.getTime()
-    const roomChanged =
-      before.slotTemplate.locationID !== after.slotTemplate.locationID
+    const roomChanged = before.locationID !== after.locationID
     if (timeChanged || roomChanged) {
       for (const a of after.appointments.filter(
         (x) => x.appointmentPatients.length > 0,
@@ -109,7 +129,7 @@ class SlotDomain implements SlotDomainInterface {
           a.id,
           {
             startDate: before.startDate,
-            locationName: before.slotTemplate.location?.name ?? null,
+            locationName: before.location?.name ?? null,
           },
           { startDate: after.startDate },
         )

@@ -91,29 +91,40 @@ export const slotTemplateSchema = z.object({
   get template() {
     return pathwayTemplateSchema.optional().nullable()
   },
-  get slots() {
-    return slotSchema.optional().nullable()
-  },
   get location() {
     return locationResponseSchema.optional().nullable()
   },
 })
 
-/** Slot Schema */
+/** Slot Schema : un créneau posé porte ses réglages ; `stepID` = étape du parcours théorique d'origine. */
 export const slotSchema = z.object({
   startDate: z.coerce.date(),
   endDate: z.coerce.date(),
   locked: z.boolean().default(false),
   archivedAt: z.coerce.date().nullable().optional(),
 
+  thematic: thematicNameFromRelation,
+  thematicId: cuid().nullish(),
+  // MDS-71 : thématique interne, créneau réservé au Planning.
+  internal: z.boolean().optional(),
+  locationID: cuid().optional().nullable(),
+  description: z.string().optional().nullable(),
+  color: z.string(),
+  isIndividual: z.boolean(),
+  capacity: z.number().optional().nullable(),
+  stepID: cuid().nullish(),
+
+  get soignants() {
+    return z.array(soignantSchema)
+  },
+  get location() {
+    return locationResponseSchema.optional().nullable()
+  },
   get appointments() {
     return z.array(appointmentSchema).optional().nullable()
   },
   get pathway() {
     return pathwaySchema.optional().nullable()
-  },
-  get slotTemplate() {
-    return slotTemplateSchema.optional().nullable()
   },
 })
 

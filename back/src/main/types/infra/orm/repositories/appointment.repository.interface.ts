@@ -14,7 +14,7 @@ export type AppointmentWithPatientsRepo = AppointmentEntityRepo & {
 }
 // Forme de `findByID` seulement : la salle du créneau, pour le payload `moved`.
 export type AppointmentWithSessionRepo = AppointmentWithPatientsRepo & {
-  slot: { slotTemplate: { location: { name: string } | null } }
+  slot: { location: { name: string } | null }
 }
 // Le repository pose serviceId/establishmentId (tenant) lui-même :
 // l'appelant ne les fournit pas. `appointmentPatients` (la relation brute

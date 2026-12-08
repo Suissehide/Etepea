@@ -84,7 +84,7 @@ function AddAppointmentForm({
   const { updateSlot } = useSlotMutations()
   // La thématique appartient au créneau : undefined tant qu'on n'y touche pas.
   const [slotThematicId, setSlotThematicId] = useState<string>()
-  const thematicId = slotThematicId ?? slot?.slotTemplate?.thematicId ?? ''
+  const thematicId = slotThematicId ?? slot?.thematicId ?? ''
   const patientOptions =
     patients
       ?.map((patient) => ({
@@ -120,10 +120,7 @@ function AddAppointmentForm({
         updateSlot.mutate(
           {
             id: slot.id,
-            slotTemplate: {
-              id: slot.slotTemplate.id,
-              thematicId: thematicId || null,
-            },
+            thematicId: thematicId || null,
           },
           { onSuccess: () => handleCreateAppointment(newAppointment) },
         )
@@ -153,7 +150,7 @@ function AddAppointmentForm({
     )
   }, [soignants, thematics])
 
-  const capacity = slot?.slotTemplate.capacity ?? 1
+  const capacity = slot?.capacity ?? 1
 
   // Individuel : débuts calés sur des tranches de la durée de la thématique du créneau (MDS-77).
   const startTime = useStore(form.store, (state) => state.values.startTime)
@@ -215,8 +212,7 @@ function AddAppointmentForm({
               name="startTime"
               validators={{
                 onSubmit: () =>
-                  slot?.slotTemplate?.isIndividual &&
-                  !isRangeFree(slot, start, end)
+                  slot?.isIndividual && !isRangeFree(slot, start, end)
                     ? 'Plage non disponible'
                     : undefined,
               }}
@@ -317,9 +313,7 @@ function AddAppointmentForm({
             <FormField>
               <Label>Salle</Label>
               <Input
-                value={
-                  slot?.slotTemplate?.location?.name ?? 'Aucune salle associée'
-                }
+                value={slot?.location?.name ?? 'Aucune salle associée'}
                 disabled
               />
             </FormField>
@@ -393,18 +387,14 @@ function SlotThematicField({
   // La thématique se modifie sur le créneau (PATCH /slot) : lecture seule sans planning-slots:update.
   const canEditSlot = useCan('planning-slots:update')
   // La thématique actuelle reste proposée, même si aucun soignant du créneau ne la pratique.
-  const currentId = slot?.slotTemplate?.thematicId
+  const currentId = slot?.thematicId
   const options =
     currentId && !thematicOptions.some((o) => o.value === currentId)
       ? [
           {
             value: currentId,
             label:
-              thematicLabelByID(
-                thematics,
-                currentId,
-                slot?.slotTemplate?.thematic,
-              ) ?? '',
+              thematicLabelByID(thematics, currentId, slot?.thematic) ?? '',
           },
           ...thematicOptions,
         ]

@@ -13,7 +13,8 @@ const buildDomain = () => {
     startDate: at('14:00'),
     endDate: at('15:00'),
     archivedAt: null,
-    slotTemplate: { locationID: null, capacity: null },
+    locationID: null,
+    capacity: null,
     // Le créneau a été déplacé l'après-midi, son rendez-vous est resté le matin.
     appointments: [
       {

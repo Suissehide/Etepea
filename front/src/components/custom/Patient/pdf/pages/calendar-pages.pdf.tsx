@@ -329,7 +329,7 @@ function SlotFrame({ placed, axis }: { placed: PlacedSlot; axis: TimeAxis }) {
     height -
     SLOT_CHROME -
     (placed.laneCount > 1 && !startOnly ? 2 : 1) * timeLine
-  const location = placed.slot.slotTemplate?.location?.name
+  const location = placed.slot.location?.name
   const color = placed.slot.pathway?.template?.color ?? DEFAULT_SLOT_COLOR
   const showLocation =
     location && free >= SLOT_THEMATIC_LINE + SLOT_LOCATION_LINE
@@ -365,7 +365,7 @@ function SlotFrame({ placed, axis }: { placed: PlacedSlot; axis: TimeAxis }) {
           {startOnly ? formatMinute(placed.start) : formatTimeRange(placed)}
         </Text>
         <Text style={[styles.slotThematic, { maxLines: thematicLines }]}>
-          {placed.slot.slotTemplate?.thematic ?? ''}
+          {placed.slot.thematic ?? ''}
         </Text>
         {showLocation && <Text style={styles.slotLocation}>{location}</Text>}
       </View>

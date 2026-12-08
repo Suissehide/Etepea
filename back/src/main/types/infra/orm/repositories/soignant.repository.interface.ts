@@ -4,7 +4,7 @@ export type SoignantEntityRepo = Soignant
 // Le repository pose establishmentId lui-même : l'appelant ne le fournit pas.
 export type SoignantCreateEntityRepo = Omit<
   Prisma.SoignantUncheckedCreateInput,
-  'establishmentId' | 'serviceId' | 'slotTemplateLinks'
+  'establishmentId' | 'serviceId' | 'slotTemplateLinks' | 'slotLinks'
 >
 export type SoignantUpdateEntityRepo = Omit<
   Prisma.SoignantUncheckedUpdateInput,

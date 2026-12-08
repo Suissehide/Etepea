@@ -48,7 +48,7 @@ import type {
   ServiceFieldEntityRepo,
   ServiceFieldRepositoryInterface,
 } from '../types/infra/orm/repositories/serviceField.repository.interface'
-import type { SlotWithTemplateAndAppointmentsRepo } from '../types/infra/orm/repositories/slot.repository.interface'
+import type { SlotWithSettingsAndAppointmentsRepo } from '../types/infra/orm/repositories/slot.repository.interface'
 import type {
   SubThematicEntityRepo,
   SubThematicRepositoryInterface,
@@ -69,7 +69,7 @@ const formatDate = (value: Date | string | null | undefined): string =>
 
 type TemplateFlags = { id: string; mainTag: string; optional: boolean }
 type PrincipalSpan = { start?: Date; end?: Date }
-type SlotDuration = (slot: SlotWithTemplateAndAppointmentsRepo) => number
+type SlotDuration = (slot: SlotWithSettingsAndAppointmentsRepo) => number
 type PatientAppointments = { appointment: Interval }[]
 const GAP_SEARCH_DAYS = 14
 // Les deux boucles d'inscription (processEnrollments, enrollInSlot) attrapent toute erreur
@@ -534,7 +534,7 @@ class PatientDomain implements PatientDomainInterface {
     const durations = new Map(
       (await this.allThematics()).map((t) => [t.id, t.duration]),
     )
-    return (slot) => durations.get(slot.slotTemplate.thematicId ?? '') ?? 30
+    return (slot) => durations.get(slot.thematicId ?? '') ?? 30
   }
 
   // `thematicID` ne fixe plus que la durée : il doit tout de même appartenir au tenant, comme la sous-thématique.
@@ -591,12 +591,12 @@ class PatientDomain implements PatientDomainInterface {
 
   // Créneau ramené à la tranche qu'occupera le rendez-vous, avec son rang.
   private placed(
-    slot: SlotWithTemplateAndAppointmentsRepo,
+    slot: SlotWithSettingsAndAppointmentsRepo,
     patientAppointments: PatientAppointments,
     duration: SlotDuration,
   ) {
     const appointments = patientAppointments.map((ap) => ap.appointment)
-    const windows = slot.slotTemplate.isIndividual
+    const windows = slot.isIndividual
       ? this.freeWindows(
           slot.startDate,
           slot.endDate,
@@ -633,7 +633,7 @@ class PatientDomain implements PatientDomainInterface {
   ): PathwayWithSlotsRepo | 'gap' | undefined {
     const startOfDay = new Date(startDate)
     startOfDay.setHours(0, 0, 0, 0)
-    const available = (slot: SlotWithTemplateAndAppointmentsRepo) =>
+    const available = (slot: SlotWithSettingsAndAppointmentsRepo) =>
       this.isSlotAvailable(
         slot,
         enrollment.timeOfDay,
@@ -641,7 +641,7 @@ class PatientDomain implements PatientDomainInterface {
         1,
         thematicDuration,
       )
-    const place = (slot: SlotWithTemplateAndAppointmentsRepo) =>
+    const place = (slot: SlotWithSettingsAndAppointmentsRepo) =>
       this.placed(slot, patientAppointments, thematicDuration)
     const candidates = pathways.flatMap((pathway) => {
       if (firstAppointmentOnly) {
@@ -773,7 +773,7 @@ class PatientDomain implements PatientDomainInterface {
           (slot) =>
             !slot.locked &&
             !slot.archivedAt &&
-            !internalThematicIDs.has(slot.slotTemplate.thematicId ?? ''),
+            !internalThematicIDs.has(slot.thematicId ?? ''),
         ),
       })),
       startOfDay,
@@ -1298,7 +1298,7 @@ class PatientDomain implements PatientDomainInterface {
   }
 
   private isSlotAvailable(
-    slot: SlotWithTemplateAndAppointmentsRepo,
+    slot: SlotWithSettingsAndAppointmentsRepo,
     timeOfDay: TimeOfDay,
     patientAppointments: PatientAppointments,
     maxCapacity = 1,
@@ -1317,7 +1317,7 @@ class PatientDomain implements PatientDomainInterface {
 
     // Créneau individuel : disponible s'il reste une sous-fenêtre libre en
     // tenant compte des rendez-vous du créneau et de ceux du patient.
-    if (slot.slotTemplate.isIndividual) {
+    if (slot.isIndividual) {
       const nextSlot = this.getNextAvailableAppointment(
         slotStart.toDate(),
         slotEnd.toDate(),
@@ -1345,7 +1345,7 @@ class PatientDomain implements PatientDomainInterface {
       const allFull = slot.appointments.every(
         (appointment) =>
           (appointment.appointmentPatients?.length ?? 0) >=
-          (slot.slotTemplate.capacity ?? maxCapacity),
+          (slot.capacity ?? maxCapacity),
       )
       if (allFull) {
         return false
@@ -1356,7 +1356,7 @@ class PatientDomain implements PatientDomainInterface {
   }
 
   private isPathwayAvailable(
-    slots: SlotWithTemplateAndAppointmentsRepo[],
+    slots: SlotWithSettingsAndAppointmentsRepo[],
     timeOfDay: TimeOfDay,
     patientAppointments: PatientAppointments,
     maxCapacity = 1,
@@ -1377,7 +1377,7 @@ class PatientDomain implements PatientDomainInterface {
   // produits (0 ou 1). En mode firstAppointmentOnly, un créneau individuel
   // sans place disponible ne produit pas d'échec (retourne un tableau vide).
   private async enrollInSlot(
-    slot: SlotWithTemplateAndAppointmentsRepo,
+    slot: SlotWithSettingsAndAppointmentsRepo,
     patient: PatientWithAppointmentsDomain,
     options: {
       type?: AppointmentType
@@ -1396,12 +1396,12 @@ class PatientDomain implements PatientDomainInterface {
     } = options
     // Un rendez-vous créé ne porte la sous-thématique que si elle est rattachée à la thématique du créneau.
     const subThematicId = subThematic?.thematics.some(
-      (t) => t.id === slot.slotTemplate.thematicId,
+      (t) => t.id === slot.thematicId,
     )
       ? subThematic.id
       : undefined
 
-    if (slot.slotTemplate.isIndividual) {
+    if (slot.isIndividual) {
       const nextSlot = this.getNextAvailableAppointment(
         slot.startDate,
         slot.endDate,
@@ -1441,7 +1441,7 @@ class PatientDomain implements PatientDomainInterface {
     // sinon en créer un nouveau.
     const existingAppointment = slot.appointments.find((apt) => {
       const currentCapacity = apt.appointmentPatients?.length || 0
-      const maxCapacity = slot.slotTemplate.capacity || Number.POSITIVE_INFINITY
+      const maxCapacity = slot.capacity || Number.POSITIVE_INFINITY
       return currentCapacity < maxCapacity
     })
 
@@ -1560,7 +1560,7 @@ class PatientDomain implements PatientDomainInterface {
   // pris dans le créneau (tous patients) et les rendez-vous du patient
   // (parcours multiples, autres créneaux).
   private busyIntervals(
-    slot: SlotWithTemplateAndAppointmentsRepo,
+    slot: SlotWithSettingsAndAppointmentsRepo,
     patientAppointments: PatientAppointments,
   ): { startDate: Date; endDate: Date }[] {
     return [

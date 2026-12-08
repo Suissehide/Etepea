@@ -10,7 +10,8 @@ const slot = (location?: { id: string; name: string }) =>
     endDate: '2026-10-05T09:00:00.000Z',
     locked: false,
     appointments: [],
-    slotTemplate: { id: 'tpl-1', soignants: [], location },
+    soignants: [],
+    location,
   }) as unknown as Slot
 
 describe('buildCalendarEventsFromSlots', () => {

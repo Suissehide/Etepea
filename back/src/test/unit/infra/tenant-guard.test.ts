@@ -1631,11 +1631,7 @@ describe('assertTenantScope', () => {
               include: {
                 slots: {
                   include: {
-                    slotTemplate: {
-                      include: {
-                        soignantLinks: { include: { soignant: true } },
-                      },
-                    },
+                    soignantLinks: { include: { soignant: true } },
                     appointments: {
                       include: {
                         appointmentPatients: { include: { patient: true } },

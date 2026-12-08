@@ -51,20 +51,6 @@ describe('parcours prérequis', () => {
   ) => {
     const startDate = new Date(start)
     const endDate = new Date(startDate.getTime() + 60 * 60 * 1000)
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: startDate,
-        endTime: endDate,
-        offsetDays: 0,
-        isIndividual: false,
-        capacity: 10,
-        color: '#fff',
-        templateID,
-        thematicId,
-        serviceId,
-        establishmentId,
-      },
-    })
     const pathway = await testDb.pathway.create({
       data: { startDate, templateID, serviceId, establishmentId },
     })
@@ -73,7 +59,10 @@ describe('parcours prérequis', () => {
         startDate,
         endDate,
         pathwayID: pathway.id,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: false,
+        capacity: 10,
+        color: '#fff',
+        thematicId,
         serviceId,
         establishmentId,
         ...closed,
@@ -420,25 +409,14 @@ describe('parcours prérequis', () => {
       // Le principal finit le 20/04 à 10 h ; seul optionnel disponible : le 27/04.
       const startDate = new Date('2027-04-20T09:00:00.000Z')
       const endDate = new Date('2027-04-20T10:00:00.000Z')
-      const slotTemplate = await testDb.slotTemplate.create({
-        data: {
-          startTime: startDate,
-          endTime: endDate,
-          offsetDays: 14,
-          isIndividual: false,
-          capacity: 10,
-          color: '#fff',
-          templateID: rc,
-          serviceId,
-          establishmentId,
-        },
-      })
       await testDb.slot.create({
         data: {
           startDate,
           endDate,
           pathwayID,
-          slotTemplateID: slotTemplate.id,
+          isIndividual: false,
+          capacity: 10,
+          color: '#fff',
           serviceId,
           establishmentId,
         },

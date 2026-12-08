@@ -124,13 +124,9 @@ class PatientRepository implements PatientRepositoryInterface {
                 slot: {
                   select: {
                     archivedAt: true,
-                    slotTemplate: {
-                      select: {
-                        thematic: { select: { name: true } },
-                        location: { select: { name: true } },
-                        template: { select: { color: true } },
-                      },
-                    },
+                    thematic: { select: { name: true } },
+                    location: { select: { name: true } },
+                    color: true,
                     pathway: {
                       select: {
                         id: true,
@@ -192,13 +188,11 @@ class PatientRepository implements PatientRepositoryInterface {
                 id: next.id,
                 startDate: next.startDate,
                 thematic:
-                  next.subThematic?.name ??
-                  next.slot?.slotTemplate.thematic?.name ??
-                  null,
-                location: next.slot?.slotTemplate.location?.name ?? null,
+                  next.subThematic?.name ?? next.slot?.thematic?.name ?? null,
+                location: next.slot?.location?.name ?? null,
                 color:
                   next.slot?.pathway?.template?.color ??
-                  next.slot?.slotTemplate.template?.color ??
+                  next.slot?.color ??
                   null,
               }
             : null,

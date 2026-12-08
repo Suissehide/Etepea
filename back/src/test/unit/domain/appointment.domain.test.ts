@@ -31,7 +31,7 @@ const buildDomain = (known: Record<string, string[]>) => {
           startDate: base.startDate,
           slotID: 'slot-1',
           appointmentPatients: [],
-          slot: { slotTemplate: { location: null } },
+          slot: { location: null },
         }),
     },
     slotDomain: {
@@ -39,7 +39,7 @@ const buildDomain = (known: Record<string, string[]>) => {
         Promise.resolve({
           id,
           locked: false,
-          slotTemplate: { thematicId: 'th-A' },
+          thematicId: 'th-A',
         }),
     },
     subThematicRepository: {

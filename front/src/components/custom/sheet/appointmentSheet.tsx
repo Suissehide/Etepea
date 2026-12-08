@@ -179,17 +179,11 @@ export default function AppointmentSheet({
 
       updateAppointment.mutate(updateAppointmentData)
       // La salle appartient au créneau : la changer ici la change pour tout le créneau.
-      const slotTemplate = appointment.slot?.slotTemplate
-      if (
-        slotTemplate &&
-        value.locationID !== (slotTemplate.locationID ?? '')
-      ) {
+      const slot = appointment.slot
+      if (slot && value.locationID !== (slot.locationID ?? '')) {
         updateSlot.mutate({
-          id: appointment.slot.id,
-          slotTemplate: {
-            id: slotTemplate.id,
-            locationID: value.locationID || null,
-          },
+          id: slot.id,
+          locationID: value.locationID || null,
         })
       }
       setOpen('')
@@ -232,7 +226,7 @@ export default function AppointmentSheet({
               {
                 subThematicId: data.subThematicId ?? '',
                 type: data.type ?? '',
-                locationID: data.slot?.slotTemplate?.locationID ?? '',
+                locationID: data.slot?.locationID ?? '',
                 appointmentPatients:
                   data.appointmentPatients?.map((ap) => ({
                     id: ap.id ?? '',
@@ -255,15 +249,13 @@ export default function AppointmentSheet({
     }
   }, [open, form, refetch, setOpen, eventID])
 
-  const isIndividual = appointment?.slot?.slotTemplate?.isIndividual ?? true
-  const capacity = isIndividual
-    ? 1
-    : (appointment?.slot?.slotTemplate?.capacity ?? 1)
+  const isIndividual = appointment?.slot?.isIndividual ?? true
+  const capacity = isIndividual ? 1 : (appointment?.slot?.capacity ?? 1)
   const currentPatientCount = selectedPatientIDs.length
   const isAtCapacity = currentPatientCount >= capacity
 
   const subThematicOptions = useSubThematicOptions(
-    appointment?.slot?.slotTemplate?.thematicId,
+    appointment?.slot?.thematicId,
     { id: appointment?.subThematicId, name: appointment?.subThematic },
   )
 
@@ -337,8 +329,8 @@ export default function AppointmentSheet({
                     >
                       {thematicLabelByID(
                         thematics,
-                        appointment?.slot?.slotTemplate?.thematicId,
-                        appointment?.slot?.slotTemplate?.thematic,
+                        appointment?.slot?.thematicId,
+                        appointment?.slot?.thematic,
                       ) ?? 'Aucune thématique'}
                     </div>
                   </FormField>

@@ -49,22 +49,12 @@ describe('notification PLANNING_CHANGED', () => {
   }
 
   const creerCreneau = async (heure: number) => {
-    const modele = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-01T09:00:00Z'),
-        endTime: new Date('2026-04-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId: S,
-        establishmentId: E,
-      },
-    })
     return await testDb.slot.create({
       data: {
         startDate: new Date(Date.UTC(2026, 3, 1, heure)),
         endDate: new Date(Date.UTC(2026, 3, 1, heure + 1)),
-        slotTemplateID: modele.id,
+        isIndividual: true,
+        color: '#fff',
         serviceId: S,
         establishmentId: E,
       },

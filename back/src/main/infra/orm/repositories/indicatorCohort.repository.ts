@@ -77,14 +77,10 @@ class IndicatorCohortRepository implements IndicatorCohortRepositoryInterface {
                       template: { select: { id: true, name: true } },
                     },
                   },
-                  slotTemplate: {
-                    select: {
-                      isIndividual: true,
-                      thematic: { select: { name: true, role: true } },
-                      soignantLinks: {
-                        select: { soignant: { select: { name: true } } },
-                      },
-                    },
+                  isIndividual: true,
+                  thematic: { select: { name: true, role: true } },
+                  soignantLinks: {
+                    select: { soignant: { select: { name: true } } },
                   },
                 },
               },
@@ -96,12 +92,12 @@ class IndicatorCohortRepository implements IndicatorCohortRepositoryInterface {
 
     const presences: CohortPresence[] = appointmentPatients.map((ap) => {
       const sub = ap.appointment.subThematic
-      const thematique = ap.appointment.slot.slotTemplate.thematic
+      const thematique = ap.appointment.slot.thematic
       return {
         patientId: ap.patientId,
         date: ap.appointment.startDate,
         type: ap.appointment.type,
-        individual: ap.appointment.slot.slotTemplate.isIndividual,
+        individual: ap.appointment.slot.isIndividual,
         slotId: ap.appointment.slotID,
         thematicName: sub?.name ?? thematique?.name ?? null,
         thematicRole: sub?.role ?? thematique?.role ?? null,
@@ -117,7 +113,7 @@ class IndicatorCohortRepository implements IndicatorCohortRepositoryInterface {
           (ap.appointment.slot.endDate.getTime() -
             ap.appointment.slot.startDate.getTime()) /
           60_000,
-        soignants: ap.appointment.slot.slotTemplate.soignantLinks.map(
+        soignants: ap.appointment.slot.soignantLinks.map(
           (l) => l.soignant.name,
         ),
       }

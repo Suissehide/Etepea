@@ -16,7 +16,8 @@ const slot = (
   startDate: at(start),
   endDate: at(end),
   archivedAt: null,
-  slotTemplate: { locationID: null, capacity: null },
+  locationID: null,
+  capacity: null,
   appointments: [],
   ...overrides,
 })
@@ -41,7 +42,8 @@ const occupe = (
   locationID: string | null,
 ) =>
   slot(id, start, end, {
-    slotTemplate: { locationID, capacity: null },
+    locationID,
+    capacity: null,
     appointments: [appointment(`r-${id}`, start, end, [`p-${id}`])],
   })
 
@@ -92,7 +94,8 @@ describe('detectConflicts', () => {
       expect(
         detectConflicts([
           slot('plage', '09:00', '11:30', {
-            slotTemplate: { locationID: 'loc-1', capacity: null },
+            locationID: 'loc-1',
+            capacity: null,
             appointments: [appointment('vide', '09:00', '09:30', [])],
           }),
           occupe('a', '09:00', '09:45', 'loc-1'),
@@ -162,7 +165,8 @@ describe('detectConflicts', () => {
       expect(
         detectConflicts([
           slot('a', '09:00', '10:00', {
-            slotTemplate: { locationID: null, capacity: 2 },
+            locationID: null,
+            capacity: 2,
             appointments: [
               appointment('r1', '09:00', '10:00', ['p1', 'p2', 'p3']),
             ],
@@ -183,7 +187,8 @@ describe('detectConflicts', () => {
       expect(
         detectConflicts([
           slot('a', '09:00', '10:00', {
-            slotTemplate: { locationID: null, capacity: 2 },
+            locationID: null,
+            capacity: 2,
             appointments: [appointment('r1', '09:00', '10:00', ['p1', 'p2'])],
           }),
           slot('b', '11:00', '12:00', {

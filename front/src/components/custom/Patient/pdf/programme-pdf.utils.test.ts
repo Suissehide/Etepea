@@ -17,7 +17,8 @@ const slot = (id: string, startDate: string, thematicId: string) =>
     endDate: startDate,
     locked: false,
     appointments: [],
-    slotTemplate: { thematicId, soignants: [] },
+    thematicId,
+    soignants: [],
   }) as unknown as Slot
 
 const noticeTexts = (entries: ReturnType<typeof buildCalendarEntries>) =>

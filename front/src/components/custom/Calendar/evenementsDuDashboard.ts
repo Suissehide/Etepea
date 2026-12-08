@@ -11,10 +11,10 @@ export const evenementsDuDashboard = (
   thematics: { id: string; duration?: number | null }[] | undefined,
   conflictLabels: Map<string, string[]>,
 ): CalendarEvent[] => {
-  const filtered = selection.filter((s) => !s.slotTemplate?.internal)
+  const filtered = selection.filter((s) => !s.internal)
   // Interne : sans « + » ni places libres, mais en fond pour partager les colonnes des autres créneaux.
   const internes = buildCalendarEventsFromSlots(
-    selection.filter((s) => s.slotTemplate?.internal),
+    selection.filter((s) => s.internal),
     [],
     conflictLabels,
   ).map((event) => ({ ...event, display: 'background' }))
@@ -26,7 +26,7 @@ export const evenementsDuDashboard = (
     ['fillable'],
     conflictLabels,
   ).map((event, i) => {
-    const template = filtered[i].slotTemplate
+    const template = filtered[i]
     const duration =
       template?.isIndividual &&
       !filtered[i].archivedAt &&

@@ -15,7 +15,7 @@ const slot = {
   id: 'a',
   startDate: '2026-11-10T08:00:00.000Z',
   endDate: '2026-11-10T10:00:00.000Z',
-  thematic: { name: 'Gym' },
+  thematic: 'Gym',
   pathway: null,
   soignants: [],
   location: null,

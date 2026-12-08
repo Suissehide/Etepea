@@ -30,39 +30,22 @@ describe('NotificationDispatcher et rendez-vous', () => {
   let autreRdv: string
 
   // Un modele de creneau de plus, lie a S, pour un test autonome (meme patron qu'au beforeAll).
-  const nouveauCreneau = async (
+  const nouveauCreneau = (
     start: string,
     end: string,
     extra: { capacity?: number; thematicId?: string } = {},
   ) => {
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(start),
-        endTime: new Date(end),
-        offsetDays: 0,
-        isIndividual: true,
-        capacity: extra.capacity ?? 1,
-        thematicId: extra.thematicId,
-        color: '#fff',
-        establishmentId: E,
-        serviceId: A,
-      },
-    })
-    await testDb.slotTemplateSoignant.create({
-      data: {
-        slotTemplateId: slotTemplate.id,
-        soignantId: S,
-        serviceId: A,
-        establishmentId: E,
-      },
-    })
     return testDb.slot.create({
       data: {
         startDate: new Date(start),
         endDate: new Date(end),
         establishmentId: E,
         serviceId: A,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        capacity: extra.capacity ?? 1,
+        thematicId: extra.thematicId,
+        color: '#fff',
+        soignantLinks: { create: [{ soignantId: S, establishmentId: E }] },
       },
     })
   }
@@ -214,35 +197,18 @@ describe('NotificationDispatcher et rendez-vous', () => {
     coordC = await signIn(t.app, 'coord@t.fr')
 
     // Rendez-vous principal : modele lie a S, capacite 3, salle et thematique sur le modele.
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(futur(12, '09:00')),
-        endTime: new Date(futur(12, '09:30')),
-        offsetDays: 0,
-        isIndividual: false,
-        capacity: 3,
-        color: '#fff',
-        establishmentId: E,
-        serviceId: A,
-        locationID: location.id,
-        thematicId: thematic.id,
-      },
-    })
-    await testDb.slotTemplateSoignant.create({
-      data: {
-        slotTemplateId: slotTemplate.id,
-        soignantId: S,
-        serviceId: A,
-        establishmentId: E,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date(futur(12, '09:00')),
         endDate: new Date(futur(12, '09:30')),
         establishmentId: E,
         serviceId: A,
-        slotTemplateID: slotTemplate.id,
+        isIndividual: false,
+        capacity: 3,
+        color: '#fff',
+        locationID: location.id,
+        thematicId: thematic.id,
+        soignantLinks: { create: [{ soignantId: S, establishmentId: E }] },
       },
     })
     const appointment = await testDb.appointment.create({

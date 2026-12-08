@@ -64,12 +64,27 @@ export const flattenSlotTemplate = <T extends SlotTemplateRow>({
   }),
 })
 
-type SlotRow = Slot & { slotTemplate: SlotTemplateRow }
+// Un créneau posé porte ses réglages lui-même (SlotSoignant pour les soignants) : même
+// aplatissement que pour une étape, et même raisonnement de sûreté pour `location`/`thematic`.
+export const slotSettingsInclude = {
+  ...soignantLinksInclude,
+  location: true,
+  thematic: true,
+} as const
+
+type SlotRow = Slot & {
+  soignantLinks: { soignant: Soignant }[]
+  location?: Location | null
+  thematic?: Thematic | null
+}
 
 export const flattenSlot = <T extends SlotRow>({
-  slotTemplate,
+  soignantLinks,
   ...rest
 }: T) => ({
   ...rest,
-  slotTemplate: flattenSlotTemplate(slotTemplate),
+  soignants: soignantLinks.map((link) => link.soignant),
+  ...(rest.thematic !== undefined && {
+    internal: rest.thematic?.internal ?? false,
+  }),
 })

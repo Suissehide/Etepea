@@ -195,18 +195,7 @@ export const useSlotMutations = () => {
       const previousSlots = snapshotSlotCaches(queryClient)
       updateSlotCaches(queryClient, (oldSlots) =>
         oldSlots?.map((slot) =>
-          slot.id === updatedSlot.id
-            ? {
-                ...slot,
-                ...updatedSlot,
-                // updatedSlot.slotTemplate est partiel : on le fusionne au
-                // lieu de l'écraser, sinon soignants et thématique sautent.
-                slotTemplate: {
-                  ...slot.slotTemplate,
-                  ...updatedSlot.slotTemplate,
-                },
-              }
-            : slot,
+          slot.id === updatedSlot.id ? { ...slot, ...updatedSlot } : slot,
         ),
       )
 
@@ -214,23 +203,8 @@ export const useSlotMutations = () => {
       const previousSlot = snapshotForTenant(queryClient, [SLOT.GET_BY_ID])
       queryClient.setQueryData(
         [SLOT.GET_BY_ID, updatedSlot.id],
-        (oldSlot: Slot) => {
-          if (!oldSlot) {
-            return undefined
-          }
-          if (!oldSlot.slotTemplate) {
-            return { ...oldSlot, ...updatedSlot }
-          }
-          return {
-            ...oldSlot,
-            ...updatedSlot,
-            slotTemplate: {
-              ...oldSlot.slotTemplate,
-              ...updatedSlot.slotTemplate,
-              soignants: oldSlot.slotTemplate.soignants,
-            },
-          }
-        },
+        (oldSlot: Slot) =>
+          oldSlot ? { ...oldSlot, ...updatedSlot } : undefined,
       )
 
       return { previousSlots, previousSlot }

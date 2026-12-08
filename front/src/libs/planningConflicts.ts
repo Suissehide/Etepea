@@ -25,15 +25,15 @@ export const describeConflict = (
   }
   if (conflict.type === 'salle') {
     const name =
-      slots.find((slot) => conflict.slotIDs.includes(slot.id))?.slotTemplate
-        ?.location?.name ?? 'Salle'
+      slots.find((slot) => conflict.slotIDs.includes(slot.id))?.location
+        ?.name ?? 'Salle'
     const other = slots.find(
       (slot) => slot.id !== slotID && conflict.slotIDs.includes(slot.id),
     )
     if (!other) {
       return `${name} déjà occupée`
     }
-    const thematic = other.slotTemplate?.thematic
+    const thematic = other.thematic
     return `${name} déjà occupée ${hour(other.startDate)}–${hour(other.endDate)}${thematic ? ` (${thematic})` : ''}`
   }
   const appointments = slots.flatMap((slot) =>

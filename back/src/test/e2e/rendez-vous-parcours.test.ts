@@ -39,21 +39,13 @@ describe('rendez-vous et parcours', () => {
 
   const creerRendezVous = async (pathwayID?: string) => {
     const scope = { serviceId, establishmentId }
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date('2026-04-01T09:00:00Z'),
-        endTime: new Date('2026-04-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        ...scope,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date('2026-04-01T09:00:00Z'),
         endDate: new Date('2026-04-01T10:00:00Z'),
-        slotTemplateID: slotTemplate.id,
+        isIndividual: true,
+        color: '#fff',
+        ...scope,
         pathwayID,
         ...scope,
       },
@@ -127,18 +119,6 @@ describe('rendez-vous et parcours', () => {
           ...scope(),
         },
       })
-      const slotTemplate = await testDb.slotTemplate.create({
-        data: {
-          startTime: new Date('2027-06-01T09:00:00Z'),
-          endTime: new Date('2027-06-01T11:00:00Z'),
-          offsetDays: 0,
-          isIndividual: true,
-          color: '#fff',
-          templateID: template.id,
-          thematicId: thematic.id,
-          ...scope(),
-        },
-      })
       const pathway = await testDb.pathway.create({
         data: {
           startDate: new Date('2027-06-01'),
@@ -150,7 +130,10 @@ describe('rendez-vous et parcours', () => {
         data: {
           startDate: new Date('2027-06-01T09:00:00Z'),
           endDate: new Date('2027-06-01T11:00:00Z'),
-          slotTemplateID: slotTemplate.id,
+          isIndividual: true,
+          color: '#fff',
+          thematicId: thematic.id,
+          ...scope(),
           pathwayID: pathway.id,
           ...scope(),
         },

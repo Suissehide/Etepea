@@ -82,7 +82,8 @@ describe('creneaux de parcours theoriques : pathway-templates:write', () => {
       data: {
         startDate: new Date('2026-11-02T09:00:00Z'),
         endDate: new Date('2026-11-02T10:00:00Z'),
-        slotTemplateID: templateId,
+        isIndividual: false,
+        color: '#fff',
         serviceId: S,
         establishmentId: E,
       },

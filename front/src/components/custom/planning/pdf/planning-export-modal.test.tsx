@@ -208,7 +208,7 @@ describe('PlanningExportModal', () => {
       startDate: '2026-11-03T08:00:00.000Z',
       locked,
       pathway: { template: { id: 'ic' } },
-      slotTemplate: { soignants: [] },
+      soignants: [],
     })
     rangeSlots.current = [at(false), at(true)]
     renderModal()
@@ -274,7 +274,7 @@ describe('isSlotExported', () => {
   const slot = (pathwayId: string | null, soignantIds: string[]) =>
     ({
       pathway: pathwayId ? { template: { id: pathwayId } } : undefined,
-      slotTemplate: { soignants: soignantIds.map((id) => ({ id })) },
+      soignants: soignantIds.map((id) => ({ id })),
     }) as unknown as Slot
 
   it('exige un parcours retenu ET au moins un soignant retenu', () => {
@@ -303,7 +303,8 @@ describe('isSlotExported', () => {
   it('écarte les créneaux des salles décochées, « Sans salle » compris', () => {
     const none = new Set<string>()
     const inRoom = {
-      slotTemplate: { soignants: [], location: { id: 'b1' } },
+      soignants: [],
+      location: { id: 'b1' },
     } as unknown as Slot
     expect(isSlotExported(inRoom, none, none, new Set(['b1']))).toBe(false)
     expect(isSlotExported(inRoom, none, none, new Set(['b2']))).toBe(true)

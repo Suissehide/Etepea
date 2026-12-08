@@ -37,13 +37,10 @@ const buildSlot = (
   id,
   startDate,
   endDate,
-  slotTemplate: {
-    id: `tpl-${id}`,
-    thematicId: 'them-1',
-    isIndividual,
-    capacity: 10,
-    soignants: [],
-  },
+  thematicId: 'them-1',
+  isIndividual,
+  capacity: 10,
+  soignants: [],
   appointments: (slotAppointments[id] ?? []).map((a) => ({
     id: a.id,
     startDate: a.startDate,

@@ -37,8 +37,7 @@ const appointmentInclude = {
   appointmentPatients: { include: { patient: true } },
 } as const
 // `slot` : clé composite (slotID, serviceId), sûre par construction, même
-// raisonnement. `slotTemplate` en dessous : clé composite
-// (slotTemplateID, serviceId), sûre également ; `soignantLinks.soignant`,
+// raisonnement. `soignantLinks.soignant`,
 // `location` et `thematic` sont sûres pour les raisons documentées dans
 // slot-template.include.ts (composite pour les liens soignants, scalaire à
 // un seul enregistrement pour location/thematic). `pathway` et son `template` :
@@ -48,9 +47,9 @@ const appointmentWithSlotInclude = {
   slot: {
     include: {
       pathway: { include: { template: true } },
-      slotTemplate: {
-        include: { ...soignantLinksInclude, location: true, thematic: true },
-      },
+      ...soignantLinksInclude,
+      location: true,
+      thematic: true,
     },
   },
 } as const

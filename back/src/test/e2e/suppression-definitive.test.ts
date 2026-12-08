@@ -163,4 +163,31 @@ describe('suppression definitive d un referentiel archive', () => {
       }),
     ).toBe(1)
   })
+
+  it('un soignant qui anime un creneau pose ne se supprime pas non plus', async () => {
+    const soignant = await testDb.soignant.create({
+      data: { name: 'Kinésithérapeute', serviceId, establishmentId },
+    })
+    await testDb.slot.create({
+      data: {
+        startDate: new Date('2026-04-01T09:00:00Z'),
+        endDate: new Date('2026-04-01T10:00:00Z'),
+        isIndividual: true,
+        color: '#fff',
+        serviceId,
+        establishmentId,
+        soignantLinks: {
+          create: [{ soignantId: soignant.id, establishmentId }],
+        },
+      },
+    })
+    expect((await archiver(`/soignant/${soignant.id}`)).statusCode).toBe(204)
+
+    const refus = await supprimer(`/soignant/${soignant.id}`)
+    expect(refus.statusCode).toBe(409)
+    expect((refus.json() as { message: string }).message).toContain('1 créneau')
+    expect(
+      await testDb.slotSoignant.count({ where: { soignantId: soignant.id } }),
+    ).toBe(1)
+  })
 })

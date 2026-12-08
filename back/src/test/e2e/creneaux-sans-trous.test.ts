@@ -63,25 +63,14 @@ describe('créneaux sans trou', () => {
     for (const [start, end] of slots) {
       const startDate = new Date(start ?? '')
       const endDate = new Date(end ?? '')
-      const slotTemplate = await testDb.slotTemplate.create({
-        data: {
-          startTime: startDate,
-          endTime: endDate,
-          offsetDays: 0,
-          isIndividual,
-          capacity: isIndividual ? undefined : 10,
-          color: '#fff',
-          templateID,
-          serviceId,
-          establishmentId,
-        },
-      })
       await testDb.slot.create({
         data: {
           startDate,
           endDate,
           pathwayID: pathway.id,
-          slotTemplateID: slotTemplate.id,
+          isIndividual,
+          capacity: isIndividual ? undefined : 10,
+          color: '#fff',
           serviceId,
           establishmentId,
         },

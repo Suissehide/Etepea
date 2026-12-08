@@ -163,25 +163,6 @@ describe('NotificationScheduler', () => {
       end: string,
       options: { archive?: boolean; sansPatient?: boolean } = {},
     ) => {
-      const slotTemplate = await testDb.slotTemplate.create({
-        data: {
-          startTime: new Date(start),
-          endTime: new Date(end),
-          offsetDays: 0,
-          isIndividual: true,
-          color: '#fff',
-          establishmentId: E,
-          serviceId: A,
-        },
-      })
-      await testDb.slotTemplateSoignant.create({
-        data: {
-          slotTemplateId: slotTemplate.id,
-          soignantId: S,
-          serviceId: A,
-          establishmentId: E,
-        },
-      })
       const slot = await testDb.slot.create({
         data: {
           startDate: new Date(start),
@@ -189,7 +170,9 @@ describe('NotificationScheduler', () => {
           archivedAt: options.archive ? new Date() : null,
           establishmentId: E,
           serviceId: A,
-          slotTemplateID: slotTemplate.id,
+          isIndividual: true,
+          color: '#fff',
+          soignantLinks: { create: [{ soignantId: S, establishmentId: E }] },
         },
       })
       const appointment = await testDb.appointment.create({
@@ -436,17 +419,6 @@ describe('NotificationScheduler', () => {
           serviceId: A,
         },
       })
-      const slotTemplate = await testDb.slotTemplate.create({
-        data: {
-          startTime: new Date('2026-10-10T08:00:00Z'),
-          endTime: new Date('2026-10-10T09:00:00Z'),
-          offsetDays: 0,
-          isIndividual: false,
-          color: '#fff',
-          establishmentId: E,
-          serviceId: A,
-        },
-      })
       const slot = await testDb.slot.create({
         data: {
           startDate: new Date('2026-10-10T08:00:00Z'),
@@ -454,7 +426,8 @@ describe('NotificationScheduler', () => {
           pathwayID: pathway.id,
           establishmentId: E,
           serviceId: A,
-          slotTemplateID: slotTemplate.id,
+          isIndividual: false,
+          color: '#fff',
         },
       })
       const appointment = await testDb.appointment.create({
@@ -527,18 +500,6 @@ describe('NotificationScheduler', () => {
           serviceId: A,
         },
       })
-      const slotTemplateBilan = await testDb.slotTemplate.create({
-        data: {
-          startTime: new Date('2026-10-05T08:00:00Z'),
-          endTime: new Date('2026-10-05T09:00:00Z'),
-          offsetDays: 0,
-          isIndividual: false,
-          color: '#fff',
-          thematicId: thBilanSession.id,
-          establishmentId: E,
-          serviceId: A,
-        },
-      })
       const slotBilan = await testDb.slot.create({
         data: {
           startDate: new Date('2026-10-05T08:00:00Z'),
@@ -546,7 +507,9 @@ describe('NotificationScheduler', () => {
           pathwayID: pathway.id,
           establishmentId: E,
           serviceId: A,
-          slotTemplateID: slotTemplateBilan.id,
+          isIndividual: false,
+          color: '#fff',
+          thematicId: thBilanSession.id,
         },
       })
       const appointmentBilan = await testDb.appointment.create({
@@ -568,17 +531,6 @@ describe('NotificationScheduler', () => {
       })
 
       // Derniere seance, meme forme et meme date que le cas positif.
-      const slotTemplate = await testDb.slotTemplate.create({
-        data: {
-          startTime: new Date('2026-10-10T08:00:00Z'),
-          endTime: new Date('2026-10-10T09:00:00Z'),
-          offsetDays: 0,
-          isIndividual: false,
-          color: '#fff',
-          establishmentId: E,
-          serviceId: A,
-        },
-      })
       const slot = await testDb.slot.create({
         data: {
           startDate: new Date('2026-10-10T08:00:00Z'),
@@ -586,7 +538,8 @@ describe('NotificationScheduler', () => {
           pathwayID: pathway.id,
           establishmentId: E,
           serviceId: A,
-          slotTemplateID: slotTemplate.id,
+          isIndividual: false,
+          color: '#fff',
         },
       })
       const appointment = await testDb.appointment.create({
@@ -633,18 +586,6 @@ describe('NotificationScheduler', () => {
         end: string,
         extra: { archive?: boolean; thematicId?: string } = {},
       ) => {
-        const slotTemplate = await testDb.slotTemplate.create({
-          data: {
-            startTime: new Date(start),
-            endTime: new Date(end),
-            offsetDays: 0,
-            isIndividual: false,
-            color: '#fff',
-            thematicId: extra.thematicId,
-            establishmentId: E,
-            serviceId: A,
-          },
-        })
         const slot = await testDb.slot.create({
           data: {
             startDate: new Date(start),
@@ -653,7 +594,9 @@ describe('NotificationScheduler', () => {
             archivedAt: extra.archive ? new Date() : null,
             establishmentId: E,
             serviceId: A,
-            slotTemplateID: slotTemplate.id,
+            isIndividual: false,
+            color: '#fff',
+            thematicId: extra.thematicId,
           },
         })
         const appointment = await testDb.appointment.create({
@@ -817,32 +760,15 @@ describe('NotificationScheduler', () => {
       // Date relative a l'execution reelle : un `now` fige approcherait trop pres du seuil de purge (now - 30 j).
       const startDate = new Date(Date.now() + 3 * 86_400_000)
       const endDate = new Date(startDate.getTime() + 30 * 60_000)
-      const slotTemplate = await testDb.slotTemplate.create({
-        data: {
-          startTime: startDate,
-          endTime: endDate,
-          offsetDays: 0,
-          isIndividual: true,
-          color: '#fff',
-          establishmentId: E,
-          serviceId: A,
-        },
-      })
-      await testDb.slotTemplateSoignant.create({
-        data: {
-          slotTemplateId: slotTemplate.id,
-          soignantId: S,
-          serviceId: A,
-          establishmentId: E,
-        },
-      })
       const slot = await testDb.slot.create({
         data: {
           startDate,
           endDate,
           establishmentId: E,
           serviceId: A,
-          slotTemplateID: slotTemplate.id,
+          isIndividual: true,
+          color: '#fff',
+          soignantLinks: { create: [{ soignantId: S, establishmentId: E }] },
         },
       })
       const appointment = await testDb.appointment.create({

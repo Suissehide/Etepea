@@ -1,42 +1,31 @@
-import type { Location, Prisma } from '../../../generated/client'
+import type { Location } from '../../../generated/client'
 import type {
   ConflictSlot,
   PlanningConflict,
 } from '../../utils/planning-conflicts'
 import type {
+  SlotCreateEntityRepo,
   SlotDateRangeRepo,
   SlotEntityRepo,
+  SlotUpdateEntityRepo,
 } from '../infra/orm/repositories/slot.repository.interface'
 import type { AppointmentWithPatients } from './appointment.domain.interface'
 import type { PathwayEntityDomain } from './pathway.domain.interface'
-import type { SlotTemplateWithSoignantsDomain } from './slotTemplate.domain.interface'
+import type { SoignantEntityDomain } from './soignant.domain.interface'
 
 export type SlotEntityDomain = SlotEntityRepo
 export type SlotDateRangeDomain = SlotDateRangeRepo
 // `location` : voir le commentaire de SlotDTORepo, dont ce type est le miroir.
 export type SlotDTODomain = SlotEntityDomain & {
+  soignants: SoignantEntityDomain[]
+  location?: Location | null
+  internal?: boolean
   pathway: PathwayEntityDomain | null
-  slotTemplate: SlotTemplateWithSoignantsDomain & {
-    location?: Location | null
-    internal?: boolean
-  }
   appointments: AppointmentWithPatients[]
 }
-// Le repository pose serviceId/establishmentId (tenant) lui-même : l'appelant
-// ne les fournit pas. `pathwayID` est exclu pour la même raison : voir la note
-// de SlotCreateEntityRepo, dont ce type est le miroir.
-export type SlotCreateEntityDomain = Omit<
-  Prisma.SlotUncheckedCreateInput,
-  'appointments' | 'establishmentId' | 'pathwayID' | 'serviceId'
-> & {
-  slotTemplateID: string
-}
-export type SlotUpdateEntityDomain = Omit<
-  Prisma.SlotUncheckedUpdateInput,
-  'appointments' | 'establishmentId' | 'pathwayID' | 'serviceId'
-> & {
-  slotTemplateID?: string
-}
+// Miroirs de SlotCreateEntityRepo / SlotUpdateEntityRepo (voir leurs notes).
+export type SlotCreateEntityDomain = SlotCreateEntityRepo
+export type SlotUpdateEntityDomain = SlotUpdateEntityRepo
 
 export interface SlotDomainInterface {
   findAll: (dateRange?: SlotDateRangeDomain) => Promise<SlotDTODomain[]>

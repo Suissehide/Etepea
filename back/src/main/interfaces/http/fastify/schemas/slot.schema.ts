@@ -2,20 +2,14 @@ import { z } from 'zod/v4'
 
 import { appointmentResponseSchema } from './appointment.schema'
 import { cuid } from './id.schema'
-import { slotSchema } from './index'
+import { slotSchema, thematicIdInputSchema } from './index'
 import { pathwayResponseSchema } from './pathway.schema'
 import { planningConflictsSchema } from './planningConflict.schema'
-import {
-  createSlotTemplateSchema,
-  slotTemplateResponseSchema,
-  updateSlotTemplateByIdSchema,
-} from './slotTemplate.schema'
+import { soignantResponseSchema } from './soignant.schema'
 
 export const slotResponseSchema = slotSchema.extend({
   id: cuid(),
-  slotTemplate: slotTemplateResponseSchema.extend({
-    id: cuid(),
-  }),
+  soignants: z.array(soignantResponseSchema.extend({ id: cuid() })),
   pathway: pathwayResponseSchema
     .extend({
       id: cuid(),
@@ -54,48 +48,50 @@ export const getSlotsQuerySchema = z.object({
   patientID: cuid().optional(),
 })
 
-export const createSlotSchemaBase = slotSchema
+// Réglages saisis sur un créneau ; `soignantIDs` remplace la liste entière.
+const slotSettingsInput = slotSchema
+  .pick({
+    locationID: true,
+    description: true,
+    color: true,
+    isIndividual: true,
+    capacity: true,
+  })
+  .extend({
+    thematicId: thematicIdInputSchema,
+    soignantIDs: z.array(cuid()).optional(),
+  })
+
+export const createSlotSchema = slotSchema
   .pick({
     startDate: true,
     endDate: true,
   })
+  .extend(slotSettingsInput.shape)
   .extend({
-    soignantIDs: z.array(cuid()).optional(),
-    // Créneau dupliqué : la copie hérite de son parcours.
+    // Créneau dupliqué : la copie hérite de son parcours et de son étape.
     copiedFromSlotID: cuid().optional(),
   })
-
-const withTemplateID = createSlotSchemaBase.extend({
-  slotTemplateID: cuid(),
-})
-
-const withTemplateData = createSlotSchemaBase.extend({
-  slotTemplate: createSlotTemplateSchema,
-})
-
-export const createSlotWithTemplateSchema = z.union([
-  withTemplateID,
-  withTemplateData,
-])
 
 export const deleteSlotByIdParamsSchema = getSlotByIdParamsSchema
 
 export const updateSlotByIdSchema = {
   params: getSlotByIdParamsSchema,
-  body: slotSchema.partial().extend({
-    soignantIDs: z.array(cuid()).optional(),
-    slotTemplate: updateSlotTemplateByIdSchema.body
-      .extend({
-        id: cuid(),
-      })
-      .optional(),
-  }),
+  body: slotSchema
+    .pick({
+      startDate: true,
+      endDate: true,
+      locked: true,
+      archivedAt: true,
+    })
+    .extend(slotSettingsInput.shape)
+    .partial(),
 }
 
 export type SlotInput = z.infer<typeof slotSchema>
 export type GetSlotByIdParams = z.infer<typeof getSlotByIdParamsSchema>
 export type GetSlotsQuery = z.infer<typeof getSlotsQuerySchema>
-export type CreateSlotBody = z.infer<typeof createSlotWithTemplateSchema>
+export type CreateSlotBody = z.infer<typeof createSlotSchema>
 export type UpdateSlotParams = z.infer<typeof updateSlotByIdSchema.params>
 export type UpdateSlotBody = z.infer<typeof updateSlotByIdSchema.body>
 export type DeleteSlotByIdParams = z.infer<typeof deleteSlotByIdParamsSchema>

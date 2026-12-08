@@ -1184,12 +1184,9 @@ describe('scoping slotTemplate et slot', () => {
   // a l'execution — le seul rattachement legitime est le `connect` composite
   // interne a PathwayRepository.
   it('SlotRepository ne transmet jamais pathwayID a Prisma', async () => {
-    // Reponses explicites : la relation `slotTemplate` est a un seul
-    // enregistrement, le faux client par defaut (tableau vide sur toute cle
-    // incluse) ne convient pas a `flattenSlot`.
     const { prisma, calls } = buildFakePrisma({
-      'slot.create': { id: 'sl1', slotTemplate: { soignantLinks: [] } },
-      'slot.update': { id: 'sl1', slotTemplate: { soignantLinks: [] } },
+      'slot.create': { id: 'sl1', soignantLinks: [] },
+      'slot.update': { id: 'sl1', soignantLinks: [] },
     })
     const ctx = new TenantContext()
     const repo = new SlotRepository(buildContainer(prisma, ctx))
@@ -1197,7 +1194,8 @@ describe('scoping slotTemplate et slot', () => {
       await repo.create({
         startDate: new Date(),
         endDate: new Date(),
-        slotTemplateID: 'st1',
+        color: '#fff',
+        isIndividual: false,
         pathwayID: 'pw-etranger',
       } as never)
       await repo.update('sl1', {
@@ -1214,27 +1212,22 @@ describe('scoping slotTemplate et slot', () => {
     expect(calls[1]?.args.data).toMatchObject({ locked: true })
   })
 
-  it('SlotRepository.update remplace les liens soignants du modele puis filtre la mise a jour du creneau', async () => {
-    // Reponse explicite pour `slot.update` : la relation `slotTemplate` est
-    // a un seul enregistrement, pas une liste — le faux client par defaut
-    // (tableau vide sur toute cle incluse) ne convient pas ici.
+  it('SlotRepository.update remplace les liens soignants du creneau dans une mise a jour filtree', async () => {
     const { prisma, calls } = buildFakePrisma({
-      'slot.update': { id: 'sl1', slotTemplate: { soignantLinks: [] } },
+      'slot.update': { id: 'sl1', soignantLinks: [] },
     })
     const ctx = new TenantContext()
     const repo = new SlotRepository(buildContainer(prisma, ctx))
     await ctx.run(tenant, () =>
-      repo.update('sl1', {
-        locked: true,
-        slotTemplate: { id: 'st1', soignantIDs: ['so2'] },
-      } as never),
+      repo.update('sl1', { locked: true, soignantIDs: ['so2'] }),
     )
     expect(calls[0]).toMatchObject({
-      model: 'slotTemplate',
+      model: 'slot',
       op: 'update',
       args: {
-        where: { id_serviceId: { id: 'st1', serviceId: 's1' } },
+        where: { id_serviceId: { id: 'sl1', serviceId: 's1' } },
         data: {
+          locked: true,
           soignantLinks: {
             deleteMany: {},
             create: [{ soignantId: 'so2', establishmentId: 'e1' }],
@@ -1248,14 +1241,6 @@ describe('scoping slotTemplate et slot', () => {
       calls[0]?.args.data as { soignantLinks: object } | undefined
     )?.soignantLinks
     expect(Object.keys(soignantLinksWrite)).toEqual(['deleteMany', 'create'])
-    expect(calls[1]).toMatchObject({
-      model: 'slot',
-      op: 'update',
-      args: {
-        where: { id_serviceId: { id: 'sl1', serviceId: 's1' } },
-        data: { locked: true },
-      },
-    })
   })
 })
 
@@ -1343,11 +1328,10 @@ describe('scoping pathwayTemplate et pathway', () => {
     })
   })
 
-  it('PathwayRepository.regenerate filtre chaque operation de la transaction et protege les modeles maitres', async () => {
-    // Une thematique existante et un modele de creneau maitre, avec un
-    // parcours deja instancie qui porte un creneau vide (aucun rendez-vous)
-    // sur un modele clone (templateID null) : la regeneration doit purger
-    // ce creneau vide et son clone, puis recreer le pas de programme.
+  it('PathwayRepository.regenerate filtre chaque operation de la transaction et ne touche jamais aux etapes', async () => {
+    // Une etape de parcours, avec un parcours deja instancie qui porte un
+    // creneau vide (aucun rendez-vous) : la regeneration doit purger ce
+    // creneau vide, puis recreer le creneau depuis l'etape.
     const { prisma, calls } = buildFakePrisma({
       'pathwayTemplate.findMany': [
         {
@@ -1373,9 +1357,7 @@ describe('scoping pathwayTemplate et pathway', () => {
         {
           id: 'pw1',
           startDate: new Date('2026-03-02'),
-          slots: [
-            { id: 'slot-empty', slotTemplateID: 'st-empty', appointments: [] },
-          ],
+          slots: [{ id: 'slot-empty', stepID: 'stMaster1', appointments: [] }],
         },
       ],
     })
@@ -1415,35 +1397,23 @@ describe('scoping pathwayTemplate et pathway', () => {
       op: 'deleteMany',
       args: { where: { id: { in: ['slot-empty'] }, serviceId: 's1' } },
     })
-    // Condition de surete : seuls les modeles clones (templateID null) sont
-    // supprimes, jamais un modele maitre partage par le PathwayTemplate.
     expect(calls[4]).toMatchObject({
-      model: 'slotTemplate',
-      op: 'deleteMany',
-      args: {
-        where: { id: { in: ['st-empty'] }, templateID: null, serviceId: 's1' },
-      },
-    })
-    expect(calls[5]).toMatchObject({
-      model: 'slotTemplate',
+      model: 'slot',
       op: 'create',
       args: {
         data: {
           serviceId: 's1',
           establishmentId: 'e1',
+          pathwayID: 'pw1',
+          stepID: 'stMaster1',
+          color: '#fff',
           soignantLinks: {
             create: [{ soignantId: 'so1', establishmentId: 'e1' }],
           },
         },
       },
     })
-    expect(calls[6]).toMatchObject({
-      model: 'slot',
-      op: 'create',
-      args: {
-        data: { serviceId: 's1', establishmentId: 'e1', pathwayID: 'pw1' },
-      },
-    })
+    expect(calls.some((c) => c.model === 'slotTemplate')).toBe(false)
   })
 
   it('PathwayRepository.archive archive les slots du parcours puis le supprime, sans toucher aux modeles', async () => {

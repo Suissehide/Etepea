@@ -71,22 +71,14 @@ describe('journal d activite : le detail de chaque ligne', () => {
     const thematic = await testDb.thematic.create({
       data: { ...tenant, name: 'Atelier nutrition' },
     })
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        ...tenant,
-        startTime: new Date('1970-01-01T14:00:00Z'),
-        endTime: new Date('1970-01-01T15:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#000000',
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         ...tenant,
         startDate: new Date('2026-10-14T14:00:00Z'),
         endDate: new Date('2026-10-14T15:00:00Z'),
-        slotTemplateID: slotTemplate.id,
+        ...tenant,
+        isIndividual: true,
+        color: '#000000',
       },
     })
     const rdv = await testDb.appointment.create({

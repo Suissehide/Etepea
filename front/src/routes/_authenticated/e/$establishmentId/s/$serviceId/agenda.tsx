@@ -226,7 +226,7 @@ function Agenda() {
   const rows = useMemo(() => {
     const visible = (slots ?? []).filter(
       (slot) =>
-        (afficherInternes || !slot.slotTemplate?.internal) &&
+        (afficherInternes || !slot.internal) &&
         (afficherVerrouilles || !slot.locked),
     )
     const filtered =

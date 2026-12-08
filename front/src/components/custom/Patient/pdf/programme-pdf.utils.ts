@@ -81,7 +81,7 @@ function buildDatesByThematicId(slots: Slot[]): Map<string, string> {
   const datesByThematicId = new Map<string, string[]>()
 
   for (const slot of slots.filter(isWeekday).sort(byStartDate)) {
-    const thematicId = slot.slotTemplate?.thematicId
+    const thematicId = slot.thematicId
     if (!thematicId) {
       continue
     }
@@ -132,7 +132,7 @@ function collectWeekNotices(
   const notices: string[] = []
 
   for (const slot of [...weekdaySlots].sort(byStartDate)) {
-    const thematicId = slot.slotTemplate?.thematicId
+    const thematicId = slot.thematicId
     const notice = thematicId ? noticeByThematicId.get(thematicId) : undefined
     if (!notice || !thematicId) {
       continue

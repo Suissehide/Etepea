@@ -491,31 +491,31 @@ describe('soignants et salles a l echelle du service', () => {
       ).toEqual([s1, s2].sort())
     })
 
-    it('cree un creneau avec son modele et ses soignants, puis les remplace', async () => {
+    it('cree un creneau avec ses soignants, puis les remplace', async () => {
       const s1 = await nouveauSoignant('Kine creneau')
       const s2 = await nouveauSoignant('Psy creneau')
       const cree = await call(coordA, 'POST', tenantUrl(E, A, '/slot'), {
         startDate: '2026-11-03T09:00:00.000Z',
         endDate: '2026-11-03T10:00:00.000Z',
-        slotTemplate: { ...creneau, soignantIDs: [s1] },
+        color: creneau.color,
+        isIndividual: creneau.isIndividual,
+        soignantIDs: [s1],
       })
       expect(cree.statusCode).toBe(201)
-      expect(
-        cree.json().slotTemplate.soignants.map((s: { id: string }) => s.id),
-      ).toEqual([s1])
+      expect(cree.json().soignants.map((s: { id: string }) => s.id)).toEqual([
+        s1,
+      ])
 
       const maj = await call(
         coordA,
         'PATCH',
         tenantUrl(E, A, `/slot/${cree.json().id}`),
-        {
-          slotTemplate: { id: cree.json().slotTemplate.id, soignantIDs: [s2] },
-        },
+        { soignantIDs: [s2] },
       )
       expect(maj.statusCode).toBe(200)
-      expect(
-        maj.json().slotTemplate.soignants.map((s: { id: string }) => s.id),
-      ).toEqual([s2])
+      expect(maj.json().soignants.map((s: { id: string }) => s.id)).toEqual([
+        s2,
+      ])
     })
 
     it('la regeneration d un parcours recopie les soignants du modele', async () => {
@@ -561,10 +561,10 @@ describe('soignants et salles a l echelle du service', () => {
 
       const slot = await testDb.slot.findFirstOrThrow({
         where: { pathwayID: pathway.id },
-        include: { slotTemplate: { include: { soignantLinks: true } } },
+        include: { soignantLinks: true },
       })
-      expect(slot.slotTemplate.id).not.toBe(modele.id)
-      expect(slot.slotTemplate.soignantLinks).toEqual([
+      expect(slot.stepID).toBe(modele.id)
+      expect(slot.soignantLinks).toEqual([
         expect.objectContaining({
           soignantId: s1,
           serviceId: A,

@@ -98,12 +98,18 @@ class LocationRepository implements LocationRepositoryInterface {
   async deleteForever(locationID: string): Promise<void> {
     const comptes = await Promise.all([
       this.prisma.slotTemplate.count({ where: { locationID, ...this.scope } }),
+      this.prisma.slot.count({ where: { locationID, ...this.scope } }),
     ])
     const bloquant = phraseDesReferences([
       {
         count: comptes[0] as number,
         singulier: 'créneau modèle',
         pluriel: 'créneaux modèles',
+      },
+      {
+        count: comptes[1] as number,
+        singulier: 'créneau',
+        pluriel: 'créneaux',
       },
     ])
     if (bloquant) {

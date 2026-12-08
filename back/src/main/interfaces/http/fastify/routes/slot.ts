@@ -9,7 +9,7 @@ import {
 } from '../schemas/planningConflict.schema'
 import {
   type CreateSlotBody,
-  createSlotWithTemplateSchema,
+  createSlotSchema,
   type DeleteSlotByIdParams,
   deleteSlotByIdParamsSchema,
   type GetSlotByIdParams,
@@ -26,7 +26,7 @@ import {
 
 const slotRouter: FastifyPluginAsync = (fastify) => {
   const { iocContainer } = fastify
-  const { slotDomain, slotTemplateDomain, logger, appEventBus } = iocContainer
+  const { slotDomain, logger, appEventBus } = iocContainer
 
   // Get all
   fastify.get<{ Querystring: GetSlotsQuery }>(
@@ -92,7 +92,7 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
     '/',
     {
       schema: {
-        body: createSlotWithTemplateSchema,
+        body: createSlotSchema,
         response: {
           201: slotWithConflictsResponseSchema,
         },
@@ -101,25 +101,7 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
     },
     async (request, reply) => {
       const { copiedFromSlotID, ...body } = request.body
-      // 404 avant de créer le modèle de créneau, qui resterait orphelin.
-      if (copiedFromSlotID) {
-        await slotDomain.findByID(copiedFromSlotID)
-      }
-      let createSlotInput = body
-
-      if (!('slotTemplateID' in createSlotInput)) {
-        const { slotTemplate, ...rest } = createSlotInput
-
-        const createdTemplate = await slotTemplateDomain.create({
-          ...slotTemplate,
-        })
-        createSlotInput = {
-          ...rest,
-          slotTemplateID: createdTemplate.id,
-        }
-      }
-
-      const slot = await slotDomain.create(createSlotInput, copiedFromSlotID)
+      const slot = await slotDomain.create(body, copiedFromSlotID)
       appEventBus.emit('planning.created', {
         userID: request.user.userID,
         entityType: 'slot',

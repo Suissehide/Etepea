@@ -19,7 +19,7 @@ import MiniCalendrier from './miniCalendrier.tsx'
 export const compterParSoignant = (slots: Slot[], masques: Set<string>) => {
   const compteurs = new Map<string, number>()
   for (const slot of slots) {
-    const ids = (slot.slotTemplate?.soignants ?? [])
+    const ids = (slot.soignants ?? [])
       .map((s) => s.id)
       .filter((id) => !masques.has(id))
     for (const id of ids.length > 0 ? ids : [NO_SOIGNANT_KEY]) {
@@ -55,7 +55,7 @@ export default function PanneauAgenda({
     (slots ?? []).filter(
       (slot) =>
         isSlotVisible(slot) &&
-        (afficherInternes || !slot.slotTemplate?.internal) &&
+        (afficherInternes || !slot.internal) &&
         (verrouilles.afficher || !slot.locked),
     ),
     new Set(

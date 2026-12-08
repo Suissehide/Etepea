@@ -8,7 +8,8 @@ type ConflictAppointment = Interval & {
 export type ConflictSlot = Interval & {
   id: string
   archivedAt?: Date | null
-  slotTemplate: { locationID?: string | null; capacity?: number | null }
+  locationID?: string | null
+  capacity?: number | null
   appointments: ConflictAppointment[]
 }
 
@@ -50,13 +51,9 @@ export const detectConflicts = (slots: ConflictSlot[]): PlanningConflict[] => {
 
   const occupied = live.filter(isOccupied)
   occupied.forEach((a, index) => {
-    const locationID = a.slotTemplate.locationID
+    const locationID = a.locationID
     for (const b of occupied.slice(index + 1)) {
-      if (
-        locationID &&
-        locationID === b.slotTemplate.locationID &&
-        overlaps(a, b)
-      ) {
+      if (locationID && locationID === b.locationID && overlaps(a, b)) {
         conflicts.push({ type: 'salle', slotIDs: [a.id, b.id], locationID })
       }
     }
@@ -88,7 +85,7 @@ export const detectConflicts = (slots: ConflictSlot[]): PlanningConflict[] => {
   })
 
   for (const slot of live) {
-    const { capacity } = slot.slotTemplate
+    const { capacity } = slot
     if (capacity === null || capacity === undefined) {
       continue
     }

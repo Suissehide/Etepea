@@ -67,13 +67,13 @@ export default function EventSheet({
   const form = useAppForm({
     ...eventFormOpts,
     defaultValues: {
-      soignantIDs: slot?.slotTemplate?.soignants?.map((s) => s.id) ?? [],
-      thematicId: slot?.slotTemplate?.thematicId ?? '',
-      locationID: slot?.slotTemplate?.locationID ?? '',
-      isIndividual: slot?.slotTemplate?.isIndividual ?? false,
-      capacity: slot?.slotTemplate?.capacity ?? 1,
-      color: slot?.slotTemplate?.color ?? '',
-      description: slot?.slotTemplate?.description ?? '',
+      soignantIDs: slot?.soignants?.map((s) => s.id) ?? [],
+      thematicId: slot?.thematicId ?? '',
+      locationID: slot?.locationID ?? '',
+      isIndividual: slot?.isIndividual ?? false,
+      capacity: slot?.capacity ?? 1,
+      color: slot?.color ?? '',
+      description: slot?.description ?? '',
     },
     onSubmit: ({ value }) => {
       if (!slot?.id || endBeforeStart) {
@@ -93,18 +93,13 @@ export default function EventSheet({
         id: slot.id,
         startDate,
         endDate,
-        slotTemplate: {
-          id: slot.slotTemplate?.id,
-          startTime: startDate,
-          endTime: endDate,
-          thematicId: value.thematicId,
-          locationID: value.locationID || null,
-          description: value.description,
-          isIndividual: value.isIndividual,
-          capacity: Number(value.capacity),
-          soignantIDs: value.soignantIDs,
-          color: value.color,
-        },
+        thematicId: value.thematicId,
+        locationID: value.locationID || null,
+        description: value.description,
+        isIndividual: value.isIndividual,
+        capacity: Number(value.capacity),
+        soignantIDs: value.soignantIDs,
+        color: value.color,
       } satisfies UpdateSlotParams
 
       updateSlot.mutate(updatedSlotData, {
@@ -147,13 +142,13 @@ export default function EventSheet({
     setEndTime(dayjs.utc(slot.endDate))
     reset(
       {
-        soignantIDs: slot.slotTemplate?.soignants?.map((s) => s.id) ?? [],
-        thematicId: slot.slotTemplate?.thematicId ?? '',
-        locationID: slot.slotTemplate?.locationID ?? '',
-        isIndividual: slot.slotTemplate?.isIndividual ?? false,
-        capacity: slot.slotTemplate?.capacity ?? 1,
-        description: slot.slotTemplate?.description ?? '',
-        color: slot.slotTemplate?.color ?? '',
+        soignantIDs: slot.soignants?.map((s) => s.id) ?? [],
+        thematicId: slot.thematicId ?? '',
+        locationID: slot.locationID ?? '',
+        isIndividual: slot.isIndividual ?? false,
+        capacity: slot.capacity ?? 1,
+        description: slot.description ?? '',
+        color: slot.color ?? '',
       },
       { keepDefaultValues: true },
     )

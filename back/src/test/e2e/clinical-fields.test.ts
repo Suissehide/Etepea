@@ -125,22 +125,14 @@ describe('filtrage des champs cliniques selon clinical:read / clinical:write', (
       },
     })
 
-    const slotTemplate = await testDb.slotTemplate.create({
-      data: {
-        ...tenant,
-        startTime: new Date('1970-01-01T09:00:00Z'),
-        endTime: new Date('1970-01-01T10:00:00Z'),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#000000',
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         ...tenant,
         startDate: new Date('2026-01-01T09:00:00Z'),
         endDate: new Date('2026-01-01T10:00:00Z'),
-        slotTemplateID: slotTemplate.id,
+        ...tenant,
+        isIndividual: true,
+        color: '#000000',
       },
     })
     const appointment = await testDb.appointment.create({

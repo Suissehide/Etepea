@@ -76,10 +76,8 @@ function libelles(slot: Slot, patientID?: string) {
   const rdv = slot.appointments?.find((a) =>
     a.appointmentPatients?.some((ap) => ap.patient.id === patientID),
   )
-  const theme = [slot.slotTemplate?.thematic, subThematicOf(rdv)]
-    .filter(Boolean)
-    .join(' › ')
-  const soignants = slot.slotTemplate?.soignants?.map((s) => s.name).join(', ')
+  const theme = [slot.thematic, subThematicOf(rdv)].filter(Boolean).join(' › ')
+  const soignants = slot.soignants?.map((s) => s.name).join(', ')
   return {
     intitule: theme || soignants || 'Rendez-vous',
     detail: theme ? soignants : '',
@@ -101,7 +99,7 @@ function ProchainRendezVous({
 }) {
   const { start, end } = getSlotDisplayRange(slot, patientID)
   const debut = dayjs.utc(start)
-  const lieu = slot.slotTemplate?.location?.name
+  const lieu = slot.location?.name
   const { intitule, detail } = libelles(slot, patientID)
 
   return (
@@ -297,7 +295,7 @@ function AppointmentRow({
   onOpen: (slot: Slot) => void
 }) {
   const { start, end } = getSlotDisplayRange(slot, patientID)
-  const lieu = slot.slotTemplate?.location?.name
+  const lieu = slot.location?.name
   const { intitule, detail } = libelles(slot, patientID)
   const status = slot.appointments
     ?.flatMap((a) => a.appointmentPatients ?? [])
@@ -718,7 +716,7 @@ export default function OverviewPatient({
           }
         }}
         eventID={openAppointment?.id ?? ''}
-        soignants={openAppointment?.slot.slotTemplate?.soignants ?? []}
+        soignants={openAppointment?.slot.soignants ?? []}
       />
     </div>
   )

@@ -60,14 +60,12 @@ const creneau = ({
   endDate: `${jour(decalage)}T${fin}:00.000Z`,
   locked: false,
   pathway: pathwayID ? { id: pathwayID, startDate: '2026-01-01' } : undefined,
-  slotTemplate: {
-    isIndividual: false,
-    thematic: 'Rééducation',
-    thematicId: 'th-reeduc',
-    color: '#20b2aa',
-    location: { id: 'l1', name: 'Salle 1' },
-    soignants: [{ id: 'so1', name: 'Kiné1' }],
-  },
+  isIndividual: false,
+  thematic: 'Rééducation',
+  thematicId: 'th-reeduc',
+  color: '#20b2aa',
+  location: { id: 'l1', name: 'Salle 1' },
+  soignants: [{ id: 'so1', name: 'Kiné1' }],
   appointments: [
     {
       id: `apt-${decalage}-${heure}`,

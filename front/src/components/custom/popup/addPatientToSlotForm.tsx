@@ -160,14 +160,14 @@ const RowPathway = ({ slot }: { slot: Slot }) => {
         {pathway.name}
       </span>
       <span className="text-sm font-semibold text-foreground truncate">
-        {slot.slotTemplate?.thematic}
+        {slot.thematic}
       </span>
     </span>
   )
 }
 
 const useRowColor = (slot: Slot) =>
-  useRowPathway(slot)?.color ?? slot.slotTemplate?.color ?? '#2563eb'
+  useRowPathway(slot)?.color ?? slot.color ?? '#2563eb'
 
 /** Libellé de capacité d'un créneau découpé en heures : « 3 libres sur 4 ». */
 export const getTrancheCapacityLabel = (tranches: SlotTranche[]) => {
@@ -190,7 +190,7 @@ const SlotTrancheRow = ({
   onSelect: SelectSuggestion
 }) => {
   const { slot } = suggestion
-  const location = slot.slotTemplate?.location?.name
+  const location = slot.location?.name
   const rowColor = useRowColor(slot)
   const minutes = dayjs
     .utc(tranches[0].end)
@@ -275,7 +275,7 @@ const SlotSuggestionRow = ({
     )
   }
   const { slot } = suggestion
-  const location = slot.slotTemplate?.location?.name
+  const location = slot.location?.name
   const fill = suggestion.isIndividual
     ? 0
     : Math.min(1, suggestion.bookedCount / suggestion.capacity)
@@ -514,9 +514,7 @@ const formatSlotRange = (start: string, end: string) =>
   `${dayjs.utc(start).format('HH:mm')} – ${dayjs.utc(end).format('HH:mm')}`
 
 const formatSlotPlace = (slot: Slot) =>
-  [formatSoignants(slot), slot.slotTemplate?.location?.name]
-    .filter(Boolean)
-    .join(' · ')
+  [formatSoignants(slot), slot.location?.name].filter(Boolean).join(' · ')
 
 /** Suggestions consécutives d'un même jour (UTC), dans l'ordre reçu. */
 export const groupSuggestionsByDay = (suggestions: SlotSuggestion[]) => {
@@ -534,8 +532,8 @@ export const groupSuggestionsByDay = (suggestions: SlotSuggestion[]) => {
 }
 
 const formatSoignants = (slot: Slot) =>
-  slot.slotTemplate?.soignants?.length
-    ? slot.slotTemplate.soignants.map((soignant) => soignant.name).join(', ')
+  slot.soignants?.length
+    ? slot.soignants.map((soignant) => soignant.name).join(', ')
     : 'Aucun soignant associé'
 
 /** Horaire du rendez-vous créé : la tranche retenue, sinon l'heure et la durée saisies (individuel), sinon le créneau entier. */
@@ -837,15 +835,13 @@ function useSlotSearch({
           fromDate.toISOString(),
           Number.POSITIVE_INFINITY,
           // Plusieurs thématiques se côtoient : chaque créneau a la sienne.
-          (slot) => durationOf(slot.slotTemplate?.thematicId),
+          (slot) => durationOf(slot.thematicId),
         )
       : getUpcomingSlotSuggestions(
           slots,
           subThematic
             ? (slot) =>
-                subThematic.thematics.some(
-                  (t) => t.id === slot.slotTemplate?.thematicId,
-                )
+                subThematic.thematics.some((t) => t.id === slot.thematicId)
             : thematicID,
           patientID,
           fromDate.toISOString(),
@@ -874,9 +870,7 @@ function useSlotSearch({
 
   // Par parcours ou par sous-thématique, la thématique est celle du créneau (MDS-74).
   const thematicOf = (slot?: Slot) =>
-    byPathway || subThematic
-      ? (slot?.slotTemplate?.thematicId ?? '')
-      : thematicID
+    byPathway || subThematic ? (slot?.thematicId ?? '') : thematicID
   const isReady =
     !!patientID && (byPathway ? pathwayIDs.length > 0 : !!thematicID)
 
@@ -1500,7 +1494,7 @@ function AddPatientToSlotContent({
             <span
               className="w-1 rounded-full shrink-0"
               style={{
-                backgroundColor: selected.slot.slotTemplate?.color ?? '#2563eb',
+                backgroundColor: selected.slot.color ?? '#2563eb',
               }}
             />
             <div className="flex flex-col flex-1 gap-1 min-w-0">

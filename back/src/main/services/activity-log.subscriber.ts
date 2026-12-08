@@ -375,12 +375,8 @@ class ActivityLogSubscriber {
         const slot = await this.slotRepository.findByID(entityID)
         return [
           dayjs.utc(slot.startDate).format('DD/MM/YYYY à HH:mm'),
-          slot.slotTemplate.thematicId
-            ? (
-                await this.thematicRepository.findByID(
-                  slot.slotTemplate.thematicId,
-                )
-              ).name
+          slot.thematicId
+            ? (await this.thematicRepository.findByID(slot.thematicId)).name
             : null,
         ]
           .filter(Boolean)

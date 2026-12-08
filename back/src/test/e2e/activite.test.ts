@@ -76,32 +76,19 @@ describe('tableau de bord d activite', () => {
     const soignant = await testDb.soignant.create({
       data: { name: 'IDE', serviceId, establishmentId },
     })
-    const template = await testDb.slotTemplate.create({
-      data: {
-        startTime: new Date(),
-        endTime: new Date(),
-        offsetDays: 0,
-        isIndividual: true,
-        color: '#fff',
-        serviceId,
-        establishmentId,
-      },
-    })
-    await testDb.slotTemplateSoignant.create({
-      data: {
-        slotTemplateId: template.id,
-        soignantId: soignant.id,
-        serviceId,
-        establishmentId,
-      },
-    })
     const slot = await testDb.slot.create({
       data: {
         startDate: new Date('2026-06-01T09:00:00Z'),
         endDate: new Date('2026-06-01T10:30:00Z'),
         serviceId,
         establishmentId,
-        slotTemplateID: template.id,
+        isIndividual: true,
+        color: '#fff',
+        soignantLinks: {
+          create: [
+            { soignantId: soignant.id, establishmentId: establishmentId },
+          ],
+        },
         pathwayID,
       },
     })

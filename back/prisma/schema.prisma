@@ -168,6 +168,21 @@ model SlotTemplateSoignant {
   @@index([serviceId])
 }
 
+// Qui anime un créneau posé ; même règle que SlotTemplateSoignant.
+model SlotSoignant {
+  slotId          String
+  soignantId      String
+  serviceId       String
+  establishmentId String
+
+  slot     Slot     @relation(fields: [slotId, serviceId], references: [id, serviceId], onDelete: Cascade)
+  soignant Soignant @relation(fields: [soignantId, serviceId], references: [id, serviceId], onDelete: Restrict)
+
+  @@id([slotId, soignantId])
+  @@index([soignantId])
+  @@index([serviceId])
+}
+
 model SoignantThematic {
   soignantId      String
   thematicId      String
@@ -271,7 +286,7 @@ model Appointment {
   // Cascade : supprimer un créneau supprime ses rendez-vous (et, en cascade,
   // les AppointmentPatient). Sans cela, supprimer un créneau/parcours avec
   // des rendez-vous échoue sur une violation de clé étrangère.
-  slot     Slot      @relation(fields: [slotID, serviceId], references: [id, serviceId], onDelete: Cascade)
+  slot        Slot         @relation(fields: [slotID, serviceId], references: [id, serviceId], onDelete: Cascade)
   subThematic SubThematic? @relation(fields: [subThematicId, serviceId], references: [id, serviceId], onDelete: Restrict)
 
   @@unique([id, serviceId])
@@ -302,6 +317,7 @@ model AppointmentPatient {
   @@index([serviceId])
 }
 
+// Étape d'un parcours théorique : un modèle, jamais un créneau posé.
 model SlotTemplate {
   id              String   @id @default(cuid())
   establishmentId String
@@ -317,50 +333,56 @@ model SlotTemplate {
   description  String?
   color        String
 
-  slot       Slot?
   templateID String?
-  // Copie posée par un parcours : étape du parcours théorique dont elle vient (null sur une étape).
-  sourceSlotTemplateID String?
 
-  soignantLinks      SlotTemplateSoignant[]
-  template           PathwayTemplate?       @relation(fields: [templateID], references: [id])
-  sourceSlotTemplate SlotTemplate?          @relation("EtapeDOrigine", fields: [sourceSlotTemplateID], references: [id], onDelete: SetNull)
-  copies             SlotTemplate[]         @relation("EtapeDOrigine")
+  soignantLinks SlotTemplateSoignant[]
+  template      PathwayTemplate?       @relation(fields: [templateID], references: [id])
   location      Location?              @relation(fields: [locationID], references: [id], onDelete: Restrict)
   thematic      Thematic?              @relation(fields: [thematicId], references: [id], onDelete: Restrict)
+  // Créneaux posés depuis cette étape.
+  slots         Slot[]
 
   @@unique([id, serviceId])
   @@index([templateID])
-  @@index([sourceSlotTemplateID])
   @@index([locationID])
   @@index([thematicId])
   @@index([serviceId])
 }
 
+// Un créneau posé porte ses propres réglages ; stepID dit de quelle étape il vient, s'il en vient d'une.
 model Slot {
-  id              String        @id @default(cuid())
+  id              String    @id @default(cuid())
   establishmentId String
   serviceId       String
   startDate       DateTime
   endDate         DateTime
-  locked          Boolean       @default(false)
+  locked          Boolean   @default(false)
   // Masque le créneau du Planning ; il reste sur le Dashboard avec ses rendez-vous.
   archivedAt      DateTime?
-  appointments    Appointment[]
-  pathwayID       String?
-  slotTemplateID  String        @unique
 
-  pathway      Pathway?     @relation(fields: [pathwayID], references: [id])
-  slotTemplate SlotTemplate @relation(fields: [slotTemplateID, serviceId], references: [id, serviceId])
+  isIndividual Boolean
+  capacity     Int?
+  thematicId   String?
+  locationID   String?
+  description  String?
+  color        String
+
+  appointments  Appointment[]
+  soignantLinks SlotSoignant[]
+  pathwayID     String?
+  stepID        String?
+
+  pathway  Pathway?      @relation(fields: [pathwayID], references: [id])
+  step     SlotTemplate? @relation(fields: [stepID], references: [id], onDelete: SetNull)
+  location Location?     @relation(fields: [locationID], references: [id], onDelete: Restrict)
+  thematic Thematic?     @relation(fields: [thematicId], references: [id], onDelete: Restrict)
 
   @@unique([id, serviceId])
-  // Requis par Prisma pour la relation un-à-un composite ci-dessus (le champ
-  // doit être couvert par une unicité portant exactement sur ce couple de
-  // colonnes) ; redondant avec le @unique sur slotTemplateID seul, conservé
-  // pour la garantie plus forte (un modèle de créneau n'a jamais deux slots).
-  @@unique([slotTemplateID, serviceId])
   @@index([startDate])
   @@index([pathwayID])
+  @@index([stepID])
+  @@index([locationID])
+  @@index([thematicId])
   @@index([serviceId])
 }
 
@@ -383,6 +405,7 @@ model Soignant {
   hidden     Boolean   @default(false)
 
   slotTemplateLinks  SlotTemplateSoignant[]
+  slotLinks          SlotSoignant[]
   thematicLinks      SoignantThematic[]
   serviceMemberships ServiceMembership[]
   taskTags           TaskSoignant[]
@@ -414,6 +437,7 @@ model Thematic {
   soignantLinks    SoignantThematic[]
   subThematicLinks SubThematicThematic[]
   slotTemplates    SlotTemplate[]
+  slots            Slot[]
 
   @@unique([serviceId, name])
   @@unique([id, serviceId])
@@ -465,6 +489,7 @@ model Location {
   archivedAt DateTime?
 
   slotTemplates SlotTemplate[]
+  slots         Slot[]
 
   @@unique([serviceId, name])
   @@unique([id, serviceId])
