@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 
 import type { FileRouteTypes } from '@/routeTree.gen.ts'
-import type { Permission } from '@/utils/permissions.ts'
+import { type Permission, PLANNING_EDIT_KEYS } from '@/utils/permissions.ts'
 
 // Navigation par echelle (2026-09-28). Voir
 // docs/superpowers/specs/2026-09-28-navigation-par-echelle-design.md.
@@ -204,7 +204,7 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
     {
       label: 'Planning',
       to: '/e/$establishmentId/s/$serviceId/planning',
-      permission: ['planning:write', 'pathway-templates:write'],
+      permission: PLANNING_EDIT_KEYS,
       group: 'Administration',
       rubrique: 'Organisation',
       description: 'Semaines types et créneaux des parcours',

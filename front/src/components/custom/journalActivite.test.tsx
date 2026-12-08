@@ -119,7 +119,7 @@ describe('JournalActivite, restauration', () => {
     )
   })
 
-  it('masque Restaurer sans planning:write', async () => {
+  it('masque Restaurer sans planning:restore', async () => {
     useAuthStore.setState({
       context: {
         establishmentId: 'e1',

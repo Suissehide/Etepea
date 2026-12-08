@@ -390,8 +390,8 @@ function SlotThematicField({
   thematicId: string
   onThematicChange: (value: string) => void
 }) {
-  // La thématique se modifie sur le créneau (PATCH /slot) : lecture seule sans planning:write.
-  const canEditSlot = useCan('planning:write')
+  // La thématique se modifie sur le créneau (PATCH /slot) : lecture seule sans planning-slots:update.
+  const canEditSlot = useCan('planning-slots:update')
   // La thématique actuelle reste proposée, même si aucun soignant du créneau ne la pratique.
   const currentId = slot?.slotTemplate?.thematicId
   const options =

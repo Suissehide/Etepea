@@ -23,7 +23,16 @@ describe('rôle sans modèles de parcours ni Pilotage', () => {
     const role = await testDb.serviceRoleDef.create({
       data: {
         name: 'Cadre de santé',
-        permissions: ['planning:read', 'planning:write', 'stats:write'],
+        permissions: [
+          'planning:read',
+          'planning-slots:create',
+          'planning-slots:update',
+          'planning-slots:delete',
+          'planning-pathways:write',
+          'forbidden-weeks:write',
+          'planning:restore',
+          'stats:write',
+        ],
         serviceId: A,
         establishmentId: E,
       },

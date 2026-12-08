@@ -13,13 +13,11 @@ const MIGRATION = join(
   '../../../../prisma/migrations/20261126120000_roles_configurables/migration.sql',
 )
 
-// Lit le littéral ARRAY[...] qui suit le bloc `-- preset:<PRESET>`.
+// Lit le littéral ARRAY[...] qui suit le bloc `-- preset:<PRESET>`, clés retirées depuis comprises.
 const permissionsInsertedFor = (sql: string, preset: string): string[] => {
   const bloc = sql.split(`-- preset:${preset}\n`)[1] ?? ''
   const array = /ARRAY\[([^\]]*)\]/.exec(bloc)?.[1] ?? ''
-  return parsePermissions([...array.matchAll(/'([^']+)'/g)].map((m) => m[1]))
-    .slice()
-    .sort()
+  return [...array.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()
 }
 
 const AJOUT = join(
@@ -32,13 +30,35 @@ const RACCOURCI = join(
   '../../../../prisma/migrations/20261206120000_raccourci_rdv_et_cycle/migration.sql',
 )
 
-// Clés ajoutées par la migration raccourci_rdv_et_cycle : [ajoutée, condition].
-const ajoutsConditionnels = (): [string, string][] =>
+const PLANNING_EN_DETAIL = join(
+  __dirname,
+  '../../../../prisma/migrations/20261208160000_planning_en_detail/migration.sql',
+)
+
+// Clés ajoutées par une migration : [ajoutée, condition].
+const ajoutsConditionnels = (fichier = RACCOURCI): [string, string][] =>
   [
-    ...readFileSync(RACCOURCI, 'utf8').matchAll(
+    ...readFileSync(fichier, 'utf8').matchAll(
       /array_append\("permissions", '([^']+)'\)\nWHERE '([^']+)' = ANY/g,
     ),
   ].map((m) => [m[1], m[2]])
+
+// Clés retirées par une migration.
+const retraits = (fichier: string): string[] =>
+  [
+    ...readFileSync(fichier, 'utf8').matchAll(
+      /array_remove\("permissions", '([^']+)'\)/g,
+    ),
+  ].map((m) => m[1])
+
+// Rejoue les ajouts conditionnels puis les retraits d'une migration.
+const rejoue = (avant: string[], fichier: string): string[] => {
+  const ajoutes = ajoutsConditionnels(fichier)
+    .filter(([, condition]) => avant.includes(condition))
+    .map(([cle]) => cle)
+  const retires = retraits(fichier)
+  return [...avant, ...ajoutes].filter((cle) => !retires.includes(cle))
+}
 
 describe('migration roles_configurables', () => {
   const sql = readFileSync(MIGRATION, 'utf8')
@@ -53,13 +73,10 @@ describe('migration roles_configurables', () => {
         ...permissionsInsertedFor(sql, preset),
         ...(ajoutes(preset) ? ['dashboard:write'] : []),
       ]
-      const apres = [
-        ...avant,
-        ...ajoutsConditionnels()
-          .filter(([, condition]) => avant.includes(condition))
-          .map(([cle]) => cle),
-      ]
-      expect(apres.sort()).toEqual([...perms].sort())
+      const apres = parsePermissions(
+        rejoue(rejoue(avant, RACCOURCI), PLANNING_EN_DETAIL),
+      )
+      expect([...apres].sort()).toEqual([...perms].sort())
     })
   }
 
@@ -68,6 +85,18 @@ describe('migration roles_configurables', () => {
       ['appointment:shortcut', 'appointment:create'],
       ['planning-cycle:write', 'planning:write'],
     ])
+  })
+
+  it('la migration planning_en_detail remplace planning:write par six droits', () => {
+    expect(ajoutsConditionnels(PLANNING_EN_DETAIL)).toEqual([
+      ['planning-slots:create', 'planning:write'],
+      ['planning-slots:update', 'planning:write'],
+      ['planning-slots:delete', 'planning:write'],
+      ['planning-pathways:write', 'planning:write'],
+      ['forbidden-weeks:write', 'planning:write'],
+      ['planning:restore', 'planning:write'],
+    ])
+    expect(retraits(PLANNING_EN_DETAIL)).toEqual(['planning:write'])
   })
 
   it('la migration dashboard_write ne cible que COORDINATEUR', () => {

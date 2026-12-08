@@ -3,6 +3,7 @@ import { ChevronDown, FilePlus, Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { useAppForm } from '../../../hooks/formConfig.tsx'
+import { useCan } from '../../../hooks/useCan.ts'
 import { combineDateAndTime } from '../../../libs/utils.ts'
 import { usePathwayMutations } from '../../../queries/usePathway.ts'
 import { useSlotByIDQuery, useSlotMutations } from '../../../queries/useSlot.ts'
@@ -52,7 +53,10 @@ export default function EventSheet({
   const { updateSlot } = useSlotMutations()
   const { deletePathway } = usePathwayMutations()
 
-  const hasPathway = slot?.pathway?.id
+  const canUpdate = useCan('planning-slots:update')
+  const canDelete = useCan('planning-slots:delete')
+  const canDeletePathway = useCan('planning-pathways:write')
+  const hasPathway = !!slot?.pathway?.id && canDeletePathway
 
   // Hors du formulaire : EventFormFields est partagé avec les modèles, qui n'ont pas de date.
   const [day, setDay] = useState(() => dayjs.utc())
@@ -223,44 +227,23 @@ export default function EventSheet({
               <div className="w-full border-t border-border-dark"></div>
 
               <div className="px-4 py-4 flex justify-between gap-4 shrink-0">
-                <div className="flex">
-                  <Button
-                    variant="destructive"
-                    onClick={() => setShowDeleteConfirm(true)}
-                    className={`${hasPathway ? 'rounded-r-none' : ''}`}
-                  >
-                    Supprimer
-                  </Button>
-                  {hasPathway && (
-                    <PopoverRoot>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="destructive"
-                          className="border-l-1 border-destructive-foreground pl-0 pr-2.5 rounded-l-none"
-                        >
-                          <ChevronDown className="ml-2 h-4 w-4" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent align="end" className="z-1000">
-                        <PopoverMenuItem
-                          variant="destructive"
-                          onClick={() => setShowDeletePathwayConfirm(true)}
-                        >
-                          Supprimer tout le parcours
-                        </PopoverMenuItem>
-                      </PopoverContent>
-                    </PopoverRoot>
-                  )}
-                </div>
+                <DeleteButtons
+                  canDelete={canDelete}
+                  withPathway={!!hasPathway}
+                  onDelete={() => setShowDeleteConfirm(true)}
+                  onDeletePathway={() => setShowDeletePathwayConfirm(true)}
+                />
 
                 <div className="flex gap-4">
-                  <Button
-                    variant="default"
-                    onClick={() => form.handleSubmit()}
-                    isLoading={updateSlot.isPending}
-                  >
-                    Mettre à jour
-                  </Button>
+                  {canUpdate && (
+                    <Button
+                      variant="default"
+                      onClick={() => form.handleSubmit()}
+                      isLoading={updateSlot.isPending}
+                    >
+                      Mettre à jour
+                    </Button>
+                  )}
                   <Button variant="outline" onClick={() => setOpen('')}>
                     Annuler
                   </Button>
@@ -292,5 +275,53 @@ export default function EventSheet({
         description="Voulez-vous vraiment supprimer tous les créneaux de ce parcours ? Un administrateur pourra les restaurer."
       />
     </Sheet>
+  )
+}
+
+// « Supprimer » le créneau et, s'il vient d'un parcours, « Supprimer tout le parcours ».
+function DeleteButtons({
+  canDelete,
+  withPathway,
+  onDelete,
+  onDeletePathway,
+}: {
+  canDelete: boolean
+  withPathway: boolean
+  onDelete: () => void
+  onDeletePathway: () => void
+}) {
+  return (
+    <div className="flex">
+      {canDelete && (
+        <Button
+          variant="destructive"
+          onClick={onDelete}
+          className={withPathway ? 'rounded-r-none' : ''}
+        >
+          Supprimer
+        </Button>
+      )}
+      {withPathway && (
+        <PopoverRoot>
+          <PopoverTrigger asChild>
+            <Button
+              variant="destructive"
+              className={
+                canDelete
+                  ? 'border-l-1 border-destructive-foreground pl-0 pr-2.5 rounded-l-none'
+                  : 'pl-0 pr-2.5'
+              }
+            >
+              <ChevronDown className="ml-2 h-4 w-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="z-1000">
+            <PopoverMenuItem variant="destructive" onClick={onDeletePathway}>
+              Supprimer tout le parcours
+            </PopoverMenuItem>
+          </PopoverContent>
+        </PopoverRoot>
+      )}
+    </div>
   )
 }

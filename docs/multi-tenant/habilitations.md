@@ -75,7 +75,12 @@ associe les permissions aux rôles. C'est cette matrice qui fait foi.
 | Permission | Périmètre | Coordinateur | Intervenant | Secrétariat | Lecture |
 | --- | --- | :-: | :-: | :-: | :-: |
 | `planning:read` | Lecture des modèles de parcours et de créneaux, parcours, créneaux, cycle de planification, semaines interdites | ✔ | ✔ | ✔ | ✔ |
-| `planning:write` | Parcours, créneaux, semaines interdites, restauration d'une suppression du planning (`POST /e/:e/s/:s/planning/restore/:activityLogId`) | ✔ | | | |
+| `planning-slots:create` | Créer un créneau du planning (`POST /slot`), dupliquer compris | ✔ | | | |
+| `planning-slots:update` | Modifier, déplacer, verrouiller un créneau du planning (`PATCH /slot/:id`) | ✔ | | | |
+| `planning-slots:delete` | Supprimer un créneau du planning (`DELETE /slot/:id`) | ✔ | | | |
+| `planning-pathways:write` | Poser un parcours sur le planning, le modifier, le retirer (`POST`/`PATCH`/`DELETE /pathway`, `/pathway/instantiate`) | ✔ | | | |
+| `forbidden-weeks:write` | Bloquer et débloquer des semaines (`POST`/`DELETE /forbidden-week`) | ✔ | | | |
+| `planning:restore` | Restaurer une suppression du planning (`POST /e/:e/s/:s/planning/restore/:activityLogId`) | ✔ | | | |
 | `referentials:read` | Lecture des thématiques, modèles de diagnostic, soignants et salles du service | ✔ | ✔ | ✔ | ✔ |
 | `referentials:write` | Thématiques, modèles de diagnostic éducatif ; soignants et salles du service, et le rattachement d'un membre du service à un soignant (depuis le 2026-09-29, `decisions-navigation.md`) | ✔ | | | |
 | `patient:read` | Identité, contact, contexte social, sous-dossier hors champs cliniques, planning individuel, suivi | ✔ | ✔ | ✔ | ✔ |
@@ -102,7 +107,8 @@ Règles associées :
 - Depuis le 2026-12-06, la mise à jour des parcours instanciés (`/pathway/regenerate`, `/pathway/refresh-appearance`) exige `pathway-templates:write`, et le cycle de semaines (`PUT`/`DELETE /planning-cycle`) sa propre clé `planning-cycle:write` (donnée par migration à tout rôle qui avait `planning:write`).
 - Depuis le 2026-12-06, le bouton « Nouveau rendez-vous » du panneau exige `appointment:shortcut` en plus de `appointment:create` (donnée par migration à tout rôle qui avait `appointment:create`) : un rôle peut créer des rendez-vous depuis l'Agenda sans ce raccourci. Clé d'affichage seule, aucune route ne la demande. Le volet des parcours théoriques du Planning n'est affiché qu'avec cette clé.
 - Depuis le 2026-12-06, une route peut déclarer plusieurs permissions (l'une suffit) : la liste des jeux d'indicateurs, le catalogue et les réglages de l'Activité se lisent avec `stats:read` ou `stats:write`, pour que l'écran de réglage Indicateurs s'ouvre sans Pilotage.
-- La restauration (`planning:write`) répond 204, ou 409 (déjà restauré, autre cycle enregistré depuis, semaine déjà interdite) et 404 (ligne qui n'est pas une suppression du service, créneau disparu).
+- Depuis le 2026-12-08, `planning:write` n'existe plus : la migration `planning_en_detail` la remplace, sur chaque rôle qui l'avait, par les six clés ci-dessus. Dans l'écran Rôles, activer l'une d'elles active aussi « Voir le planning », et retirer « Voir le planning » les retire.
+- La restauration (`planning:restore`) répond 204, ou 409 (déjà restauré, autre cycle enregistré depuis, semaine déjà interdite) et 404 (ligne qui n'est pas une suppression du service, créneau disparu).
 - Les champs cliniques sont filtrés **par le back, dans les deux sens**, pas
   seulement masqués côté front. En sortie, un hook de sérialisation les
   retire de toute réponse quand l'appelant n'a pas `clinical:read` ; en

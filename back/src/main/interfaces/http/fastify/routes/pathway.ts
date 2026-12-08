@@ -108,7 +108,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
           201: pathwayResponseSchema,
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'planning-pathways:write' },
     },
     async (request, reply) => {
       const pathway = await pathwayDomain.create(request.body)
@@ -134,7 +134,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'planning-pathways:write' },
     },
     async (request) => {
       const { pathwayID } = request.params
@@ -163,7 +163,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'planning-pathways:write' },
     },
     async (request, reply) => {
       const { pathwayID } = request.params
@@ -193,7 +193,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'planning-pathways:write' },
     },
     async (request) => {
       const { pathwayTemplateID, startDate } = request.body

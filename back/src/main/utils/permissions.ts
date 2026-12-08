@@ -12,7 +12,17 @@ export type EstablishmentRole = 'ADMIN' | 'MEMBER'
 // Catalogue exhaustif des clés de service : le type `ServicePermission` en dérive.
 export const SERVICE_PERMISSION_KEYS = [
   'planning:read',
-  'planning:write',
+  // Le planning en détail (2026-12-08) : ces six clés remplacent l'ancienne `planning:write`.
+  // Créneaux du planning, un droit par geste (dupliquer = créer, déplacer = modifier).
+  'planning-slots:create',
+  'planning-slots:update',
+  'planning-slots:delete',
+  // Poser un parcours sur le planning, le modifier, le retirer.
+  'planning-pathways:write',
+  // Bloquer et débloquer des semaines (semaines interdites).
+  'forbidden-weeks:write',
+  // Annuler une suppression du planning depuis le journal ou la notification.
+  'planning:restore',
   'referentials:read',
   'patient:read',
   'patient:write',
@@ -89,6 +99,18 @@ export const SERVICE_PERMISSION_KEYS = [
 ] as const
 export type ServicePermission = (typeof SERVICE_PERMISSION_KEYS)[number]
 
+// Toute clé qui change quelque chose sur l'écran Planning : l'une d'elles suffit pour l'ouvrir.
+export const PLANNING_EDIT_KEYS = [
+  'planning-slots:create',
+  'planning-slots:update',
+  'planning-slots:delete',
+  'planning-pathways:write',
+  'forbidden-weeks:write',
+  'planning:restore',
+  'planning-cycle:write',
+  'pathway-templates:write',
+] as const satisfies readonly ServicePermission[]
+
 export type EstablishmentPermission =
   | 'services:manage'
   | 'members:manage'
@@ -138,7 +160,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
 > = {
   COORDINATEUR: [
     ...READ_ALL,
-    'planning:write',
+    'planning-slots:create',
+    'planning-slots:update',
+    'planning-slots:delete',
+    'planning-pathways:write',
+    'forbidden-weeks:write',
+    'planning:restore',
     'pathway-templates:write',
     'planning-cycle:write',
     'thematics:write',

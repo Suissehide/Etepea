@@ -7,7 +7,9 @@ import {
   type LevelRow,
   levelOf,
   rowKeys,
+  type ToggleRow,
   withLevel,
+  withToggle,
 } from './roleLayout.ts'
 
 const membres = allRows().find(
@@ -46,5 +48,37 @@ describe('niveaux', () => {
     expect(
       changedRows(['pdf:export'], ['stats:read']).map((r) => r.label),
     ).toEqual(['Exporter en PDF', 'Indicateurs'])
+  })
+})
+
+describe('planning', () => {
+  const row = (label: string) =>
+    allRows().find((r) => r.label === label) as ToggleRow
+
+  it('activer un geste du planning ajoute « Voir le planning »', () => {
+    expect(withToggle(row('Supprimer des créneaux'), [], true)).toEqual([
+      'planning-slots:delete',
+      'planning:read',
+    ])
+  })
+
+  it('retirer « Voir le planning » retire ses gestes, pas le reste', () => {
+    expect(
+      withToggle(
+        row('Voir le planning'),
+        ['planning:read', 'planning-slots:create', 'tasks:read'],
+        false,
+      ),
+    ).toEqual(['tasks:read'])
+  })
+
+  it('retirer un geste ne touche pas aux autres', () => {
+    expect(
+      withToggle(
+        row('Créer des créneaux'),
+        ['planning:read', 'planning-slots:create', 'planning:restore'],
+        false,
+      ),
+    ).toEqual(['planning:read', 'planning:restore'])
   })
 })

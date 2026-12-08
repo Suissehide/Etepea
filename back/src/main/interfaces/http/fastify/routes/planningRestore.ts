@@ -11,7 +11,7 @@ const planningRestoreRouter: FastifyPluginAsync = (fastify) => {
         params: z.object({ activityLogId: z.string().min(1) }),
         response: { 204: z.null() },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'planning:restore' },
     },
     async (request, reply) => {
       await planningRestoreDomain.restore(

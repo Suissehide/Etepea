@@ -119,17 +119,18 @@ import type {
   SlotDateRange,
 } from '@/types/slot.ts'
 import type { SlotTemplate } from '@/types/slotTemplate.ts'
+import { PLANNING_EDIT_KEYS } from '@/utils/permissions.ts'
 import { resolveTenantContext } from '@/utils/tenant-context.ts'
 import { cycleWeekNumber } from '@/utils/weekCycle.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/planning',
 )({
-  // L'écran s'ouvre avec `planning:write` ou `pathway-templates:write` ; l'édition des
-  // parcours théoriques (volet Parcours) n'est offerte qu'à `pathway-templates:write`.
+  // L'écran s'ouvre avec une des clés d'édition du planning (`PLANNING_EDIT_KEYS`) ; l'édition
+  // des parcours théoriques (volet Parcours) n'est offerte qu'à `pathway-templates:write`.
   beforeLoad: ({ context, params }) => {
     const tenant = resolveTenantContext(context.authState.user, params)
-    if (!can(tenant, ['planning:write', 'pathway-templates:write'])) {
+    if (!can(tenant, PLANNING_EDIT_KEYS)) {
       throw redirect({
         to: '/e/$establishmentId/s/$serviceId/agenda',
         params,
@@ -205,8 +206,12 @@ function selectionTemplates(
 }
 
 function Planning() {
-  const canPlan = useCan('planning:write')
   const canEditTemplates = useCan('pathway-templates:write')
+  const canCreatePlanningSlot = useCan('planning-slots:create')
+  const canUpdatePlanningSlot = useCan('planning-slots:update')
+  const canDeletePlanningSlot = useCan('planning-slots:delete')
+  const canPlacePathway = useCan('planning-pathways:write')
+  const canBlockWeeks = useCan('forbidden-weeks:write')
   // Plage connue seulement une fois le calendrier monté : la page s'affiche
   // d'abord, les créneaux suivent.
   const [visibleRange, setVisibleRange] = useState<SlotDateRange | null>(null)
@@ -247,6 +252,10 @@ function Planning() {
     startOfWeek: string
   } | null>(null)
   const editMode = usePathwayTemplateEditStore((state) => state.editMode)
+  // En mode édition, les créneaux sont ceux d'un parcours théorique : `pathway-templates:write`.
+  const canCreateSlot = editMode ? canEditTemplates : canCreatePlanningSlot
+  const canUpdateSlot = editMode ? canEditTemplates : canUpdatePlanningSlot
+  const canDeleteSlot = editMode ? canEditTemplates : canDeletePlanningSlot
   const startDate = usePathwayTemplateEditStore((state) => state.startDate)
   const currentPathwayTemplateId = usePathwayTemplateEditStore(
     (state) => state.currentPathwayTemplate?.id,
@@ -427,7 +436,7 @@ function Planning() {
     pathwayTemplateID: string,
     startDate: string,
   ) => {
-    if (!canPlan) {
+    if (!canPlacePathway) {
       return
     }
     instantiatePathway.mutate({
@@ -437,7 +446,7 @@ function Planning() {
   }
 
   const handleSelectSlot = (dateSelectArg: DateSelectInfo) => {
-    if (!canPlan) {
+    if (!canCreateSlot) {
       return
     }
     setSelectedDate(dateSelectArg)
@@ -959,7 +968,7 @@ function Planning() {
     <DashboardLayout
       components={canEditTemplates ? ['pathway'] : []}
       quickActions={
-        canPlan
+        canBlockWeeks
           ? [
               <ForbiddenWeekModeButton
                 key="forbidden-week-mode"
@@ -1019,70 +1028,83 @@ function Planning() {
           )}
         </div>
 
-        {canPlan && selectedSlotIds.size > 0 && (
-          <SelectionBar
-            count={selectedSlotIds.size}
-            onDelete={bulkActions.delete}
-            onClear={handleClearSelection}
-          >
-            <button
-              type="button"
-              className={BAR_BUTTON}
-              onClick={() => handleBulkActionChange('duplicate')}
+        {(canCreateSlot || canUpdateSlot || canDeleteSlot) &&
+          selectedSlotIds.size > 0 && (
+            <SelectionBar
+              count={selectedSlotIds.size}
+              onDelete={canDeleteSlot ? bulkActions.delete : () => undefined}
+              onClear={handleClearSelection}
             >
-              <Copy size={16} />
-              Dupliquer…
-            </button>
-            <button
-              type="button"
-              className={BAR_BUTTON}
-              onClick={() => handleBulkActionChange('move')}
-            >
-              <CalendarArrowUp size={16} />
-              Déplacer…
-            </button>
-            {/* Toute nouvelle action va dans « Plus », les destructrices en dernier sous un séparateur. */}
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
+              {canCreateSlot && (
                 <button
                   type="button"
-                  className={`${BAR_BUTTON} data-[state=open]:bg-white/15`}
+                  className={BAR_BUTTON}
+                  onClick={() => handleBulkActionChange('duplicate')}
                 >
-                  Plus
-                  <ChevronUp size={14} />
+                  <Copy size={16} />
+                  Dupliquer…
                 </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content
-                  side="top"
-                  align="start"
-                  sideOffset={8}
-                  collisionPadding={8}
-                  className="z-50 w-[260px] rounded-[10px] border border-border bg-primary-foreground p-1 shadow-[0_16px_40px_rgba(4,24,43,.22)]"
+              )}
+              {canUpdateSlot && (
+                <button
+                  type="button"
+                  className={BAR_BUTTON}
+                  onClick={() => handleBulkActionChange('move')}
                 >
-                  <DropdownMenu.Item
-                    className={MENU_ITEM}
-                    onSelect={() => handleBulkActionChange('thematic')}
-                  >
-                    <Tags size={16} />
-                    Modifier la thématique
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Separator className="mx-1 my-1 h-px bg-border" />
-                  <DropdownMenu.Item
-                    className={`${MENU_ITEM} text-red-700`}
-                    onSelect={() => handleBulkActionChange('delete')}
-                  >
-                    <Trash2 size={16} />
-                    Supprimer la sélection
-                    <span className="ml-auto text-xs text-[#94a3b8]">
-                      Suppr
-                    </span>
-                  </DropdownMenu.Item>
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
-          </SelectionBar>
-        )}
+                  <CalendarArrowUp size={16} />
+                  Déplacer…
+                </button>
+              )}
+              {/* Toute nouvelle action va dans « Plus », les destructrices en dernier sous un séparateur. */}
+              {(canUpdateSlot || canDeleteSlot) && (
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger asChild>
+                    <button
+                      type="button"
+                      className={`${BAR_BUTTON} data-[state=open]:bg-white/15`}
+                    >
+                      Plus
+                      <ChevronUp size={14} />
+                    </button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content
+                      side="top"
+                      align="start"
+                      sideOffset={8}
+                      collisionPadding={8}
+                      className="z-50 w-[260px] rounded-[10px] border border-border bg-primary-foreground p-1 shadow-[0_16px_40px_rgba(4,24,43,.22)]"
+                    >
+                      {canUpdateSlot && (
+                        <DropdownMenu.Item
+                          className={MENU_ITEM}
+                          onSelect={() => handleBulkActionChange('thematic')}
+                        >
+                          <Tags size={16} />
+                          Modifier la thématique
+                        </DropdownMenu.Item>
+                      )}
+                      {canUpdateSlot && canDeleteSlot && (
+                        <DropdownMenu.Separator className="mx-1 my-1 h-px bg-border" />
+                      )}
+                      {canDeleteSlot && (
+                        <DropdownMenu.Item
+                          className={`${MENU_ITEM} text-red-700`}
+                          onSelect={() => handleBulkActionChange('delete')}
+                        >
+                          <Trash2 size={16} />
+                          Supprimer la sélection
+                          <span className="ml-auto text-xs text-[#94a3b8]">
+                            Suppr
+                          </span>
+                        </DropdownMenu.Item>
+                      )}
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
+              )}
+            </SelectionBar>
+          )}
 
         <div className="flex flex-col h-full">
           <div className="flex-1 min-h-0 overflow-hidden">
@@ -1097,10 +1119,10 @@ function Planning() {
                 handleClickEvent={handleClickSlot}
                 handleOpenEvent={setOpenEventId}
                 editMode={editMode}
-                editable={canPlan}
-                onDuplicate={handleDuplicateSlot}
-                onDelete={handleDeleteHoverSlot}
-                onToggleLock={handleToggleLock}
+                editable={canUpdateSlot}
+                onDuplicate={canCreateSlot ? handleDuplicateSlot : undefined}
+                onDelete={canDeleteSlot ? handleDeleteHoverSlot : undefined}
+                onToggleLock={canUpdateSlot ? handleToggleLock : undefined}
                 selectedSlotIds={selectedSlotIds}
                 onToggleSelect={handleToggleSelect}
                 onRangeChange={handleRangeChange}
@@ -1118,7 +1140,9 @@ function Planning() {
                   onDateClick={handleTimelineDateClick}
                   onInstantiatePathway={handleInstantiatePathway}
                   onHoverPathway={setHoveredPathway}
-                  onPathwayClick={setDeleteTarget}
+                  onPathwayClick={
+                    canPlacePathway ? setDeleteTarget : () => undefined
+                  }
                 />
               </div>
             )}

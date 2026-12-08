@@ -8,6 +8,7 @@ import {
   type PermissionRow,
   rowValue,
   withLevel,
+  withToggle,
 } from '../../../constants/roleLayout.ts'
 import { cn } from '../../../libs/utils.ts'
 import { Switch } from '../../ui/switch.tsx'
@@ -89,11 +90,7 @@ function Row({
           id={id}
           checked={on}
           onCheckedChange={(checked) =>
-            onChange(
-              checked
-                ? [...permissions, row.key]
-                : permissions.filter((p) => p !== row.key),
-            )
+            onChange(withToggle(row, permissions, checked))
           }
         />
       ) : (

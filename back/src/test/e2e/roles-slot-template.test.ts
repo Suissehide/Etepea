@@ -37,7 +37,15 @@ describe('creneaux de parcours theoriques : pathway-templates:write', () => {
         establishmentId: E,
         serviceId: S,
         name: 'Planificateur',
-        permissions: ['planning:read', 'planning:write'],
+        permissions: [
+          'planning:read',
+          'planning-slots:create',
+          'planning-slots:update',
+          'planning-slots:delete',
+          'planning-pathways:write',
+          'forbidden-weeks:write',
+          'planning:restore',
+        ],
       },
     })
     await createUser({

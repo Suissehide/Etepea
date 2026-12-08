@@ -18,7 +18,7 @@ const forbiddenWeekRouter: FastifyPluginAsync = (fastify) => {
   const { forbiddenWeekDomain, appEventBus } = fastify.iocContainer
 
   // Lisible par tout membre du service (affichage des semaines interdites
-  // dans le calendrier) ; l'ecriture demande planning:write.
+  // dans le calendrier) ; l'ecriture demande forbidden-weeks:write.
   // Get all
   fastify.get(
     '/',
@@ -40,7 +40,7 @@ const forbiddenWeekRouter: FastifyPluginAsync = (fastify) => {
           403: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'forbidden-weeks:write' },
     },
     async (request, reply) => {
       const forbiddenWeek = await forbiddenWeekDomain.create(request.body.date)
@@ -67,7 +67,7 @@ const forbiddenWeekRouter: FastifyPluginAsync = (fastify) => {
           403: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'forbidden-weeks:write' },
     },
     async (request, reply) => {
       const restoreData = await forbiddenWeekDomain.delete(request.params.id)

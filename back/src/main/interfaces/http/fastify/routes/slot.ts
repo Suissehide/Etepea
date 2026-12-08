@@ -97,7 +97,7 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
           201: slotWithConflictsResponseSchema,
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'planning-slots:create' },
     },
     async (request, reply) => {
       const { copiedFromSlotID, ...body } = request.body
@@ -142,7 +142,7 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'planning-slots:update' },
     },
     async (request) => {
       const { slotID } = request.params
@@ -169,7 +169,7 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:write' },
+      config: { permission: 'planning-slots:delete' },
     },
     async (request, reply) => {
       const { slotID } = request.params

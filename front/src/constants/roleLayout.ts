@@ -9,6 +9,8 @@ export type ToggleRow = {
   kind: 'toggle'
   label: string
   key: ServicePermission
+  // Droit sans lequel celui-ci ne sert à rien : l'activer l'ajoute, le retirer retire celui-ci.
+  requires?: ServicePermission
 }
 
 export type LevelRow = {
@@ -29,11 +31,20 @@ export type PermissionSection = {
 
 export const NO_LEVEL = 'Aucun'
 
-const toggle = (label: string, key: ServicePermission): ToggleRow => ({
+const toggle = (
+  label: string,
+  key: ServicePermission,
+  requires?: ServicePermission,
+): ToggleRow => ({
   kind: 'toggle',
   label,
   key,
+  ...(requires && { requires }),
 })
+
+// Un geste du planning : il suppose de voir le planning.
+const planning = (label: string, key: ServicePermission) =>
+  toggle(label, key, 'planning:read')
 
 const level = (
   label: string,
@@ -87,13 +98,28 @@ export const ROLE_LAYOUT: readonly PermissionSection[] = [
         ],
       },
       {
-        title: 'Planning, tâches, notifications',
+        title: 'Planning',
         rows: [
-          level(
-            'Planning',
-            ['Lire', 'planning:read'],
-            ['Modifier les semaines types', 'planning:write'],
+          toggle('Voir le planning', 'planning:read'),
+          planning('Créer des créneaux', 'planning-slots:create'),
+          planning(
+            'Modifier et déplacer des créneaux',
+            'planning-slots:update',
           ),
+          planning('Supprimer des créneaux', 'planning-slots:delete'),
+          planning(
+            'Poser, modifier et retirer des parcours',
+            'planning-pathways:write',
+          ),
+          planning('Bloquer des semaines', 'forbidden-weeks:write'),
+          planning('Restaurer une suppression', 'planning:restore'),
+          planning('Cycle de semaines', 'planning-cycle:write'),
+          planning('Modèles de parcours', 'pathway-templates:write'),
+        ],
+      },
+      {
+        title: 'Tâches et notifications',
+        rows: [
           toggle(
             'Listes de choix (thématiques, salles, soignants)',
             'referentials:read',
@@ -126,8 +152,6 @@ export const ROLE_LAYOUT: readonly PermissionSection[] = [
       {
         title: 'Organisation',
         rows: [
-          toggle('Modèles de parcours', 'pathway-templates:write'),
-          toggle('Cycle de semaines', 'planning-cycle:write'),
           toggle('Thématiques', 'thematics:write'),
           toggle('Soignants', 'soignants:write'),
           toggle('Salles', 'locations:write'),
@@ -182,6 +206,25 @@ export function withLevel(
   const kept = permissions.filter((p) => !owned.has(p))
   const chosen = row.levels.find((l) => l.label === label)
   return chosen ? [...kept, ...chosen.keys] : kept
+}
+
+// Active ou retire un interrupteur, avec le droit qu'il suppose (`requires`) : activer un geste
+// du planning ajoute « Voir le planning », retirer « Voir le planning » retire ses gestes.
+export function withToggle(
+  row: ToggleRow,
+  permissions: readonly string[],
+  checked: boolean,
+): string[] {
+  if (checked) {
+    const added = [row.key, ...(row.requires ? [row.requires] : [])]
+    return [...permissions, ...added.filter((k) => !permissions.includes(k))]
+  }
+  const dependents = new Set<string>(
+    allRows()
+      .filter((r) => r.kind === 'toggle' && r.requires === row.key)
+      .map((r) => (r as ToggleRow).key),
+  )
+  return permissions.filter((p) => p !== row.key && !dependents.has(p))
 }
 
 export const isGranted = (

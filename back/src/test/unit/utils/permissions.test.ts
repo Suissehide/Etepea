@@ -15,7 +15,12 @@ describe('permissions', () => {
     expect(DEFAULT_ROLE_PERMISSIONS.COORDINATEUR).toEqual(
       expect.arrayContaining([
         'planning:read',
-        'planning:write',
+        'planning-slots:create',
+        'planning-slots:update',
+        'planning-slots:delete',
+        'planning-pathways:write',
+        'forbidden-weeks:write',
+        'planning:restore',
         'referentials:read',
         'patient:read',
         'patient:write',
@@ -292,7 +297,7 @@ describe('permissions', () => {
     for (const cle of Object.values(DEFAULT_ROLE_PERMISSIONS).flat()) {
       expect(catalogue).toContain(cle)
     }
-    expect(SERVICE_PERMISSION_KEYS).toHaveLength(36)
+    expect(SERVICE_PERMISSION_KEYS).toHaveLength(41)
   })
 
   it('est identique a la copie du front', () => {

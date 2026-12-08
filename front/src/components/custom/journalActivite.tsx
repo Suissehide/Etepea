@@ -136,7 +136,7 @@ export function JournalActivite({ services, actionsInitiales }: Props) {
   const isAdmin = useAuthStore(
     (state) => state.context?.establishmentRole === 'ADMIN',
   )
-  const canRestore = useCan('planning:write') || isAdmin
+  const canRestore = useCan('planning:restore') || isAdmin
   const { mutate: restore, isPending: restoring } = usePlanningRestore()
 
   const columns = useMemo(() => {

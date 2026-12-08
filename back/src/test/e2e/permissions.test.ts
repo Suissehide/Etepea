@@ -55,10 +55,25 @@ const probes: {
     heldStatus: 200,
   },
   {
-    permission: 'planning:write',
+    permission: 'forbidden-weeks:write',
     method: 'POST',
     path: '/forbidden-week',
     payload: { date: '2026-01-05' },
+  },
+  {
+    permission: 'planning-slots:delete',
+    method: 'DELETE',
+    path: '/slot/cjld2cjxh0000qzrmn831i7rn',
+  },
+  {
+    permission: 'planning-pathways:write',
+    method: 'DELETE',
+    path: '/pathway/cjld2cjxh0000qzrmn831i7rn',
+  },
+  {
+    permission: 'planning:restore',
+    method: 'POST',
+    path: '/planning/restore/cjld2cjxh0000qzrmn831i7rn',
   },
   {
     permission: 'referentials:read',
@@ -321,9 +336,9 @@ describe("permissions d'un rôle personnalisé", () => {
   }
   const call = (
     name: string,
-    method: 'POST' | 'PATCH',
+    method: 'POST' | 'PATCH' | 'DELETE',
     path: string,
-    payload: unknown,
+    payload?: unknown,
   ) =>
     t.app.inject({
       method,
@@ -352,7 +367,8 @@ describe("permissions d'un rôle personnalisé", () => {
     await testDb.patientServiceFile.create({
       data: { establishmentId, serviceId, patientId },
     })
-    await asRole('planning', ['planning:read', 'planning:write'])
+    await asRole('planning', ['planning:read', 'forbidden-weeks:write'])
+    await asRole('creation', ['planning:read', 'planning-slots:create'])
     await asRole('modif', ['patient:read', 'patient:write'])
     await asRole('rdv', ['patient:read', 'appointment:write'])
   })
@@ -362,7 +378,7 @@ describe("permissions d'un rôle personnalisé", () => {
     await testDb.$disconnect()
   })
 
-  it('planning:write ne suffit pas pour un parcours théorique', async () => {
+  it('forbidden-weeks:write ne suffit pas pour un parcours théorique', async () => {
     expect(
       (
         await call('planning', 'POST', '/forbidden-week', {
@@ -379,6 +395,29 @@ describe("permissions d'un rôle personnalisé", () => {
           slotTemplateIDs: [],
         })
       ).statusCode,
+    ).toBe(403)
+  })
+
+  it('créer des créneaux ne permet ni de les supprimer, ni de bloquer, ni de restaurer', async () => {
+    const id = 'cjld2cjxh0000qzrmn831i7rn'
+    expect((await call('creation', 'DELETE', `/slot/${id}`)).statusCode).toBe(
+      403,
+    )
+    expect(
+      (await call('creation', 'PATCH', `/slot/${id}`, {})).statusCode,
+    ).toBe(403)
+    expect(
+      (
+        await call('creation', 'POST', '/forbidden-week', {
+          date: '2026-01-05',
+        })
+      ).statusCode,
+    ).toBe(403)
+    expect(
+      (await call('creation', 'DELETE', `/pathway/${id}`)).statusCode,
+    ).toBe(403)
+    expect(
+      (await call('creation', 'POST', `/planning/restore/${id}`)).statusCode,
     ).toBe(403)
   })
 

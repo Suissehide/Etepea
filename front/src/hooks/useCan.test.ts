@@ -50,18 +50,18 @@ describe('can, voir en tant que', () => {
   it('borne aux droits du rôle sans jamais en ajouter', () => {
     useAuthStore.getState().setVoirEnTantQue(simule)
     const admin = {
-      ...context(['planning:read', 'planning:write']),
+      ...context(['planning:read', 'planning-slots:create']),
       establishmentRole: 'ADMIN' as const,
     }
     expect(can(admin, 'planning:read')).toBe(true)
-    expect(can(admin, 'planning:write')).toBe(false)
+    expect(can(admin, 'planning-slots:create')).toBe(false)
     expect(can(admin, 'patient:write')).toBe(false)
     expect(can(admin, 'roles:manage')).toBe(false)
   })
 
   it('ne touche pas un autre service', () => {
     useAuthStore.getState().setVoirEnTantQue(simule)
-    const autre = { ...context(['planning:write']), serviceId: 's2' }
-    expect(can(autre, 'planning:write')).toBe(true)
+    const autre = { ...context(['planning-slots:create']), serviceId: 's2' }
+    expect(can(autre, 'planning-slots:create')).toBe(true)
   })
 })

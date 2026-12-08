@@ -331,7 +331,7 @@ describe('restauration du planning', () => {
     expect((await restaurer(maj.id)).statusCode).toBe(404)
   })
 
-  it('sans planning:write : 403', async () => {
+  it('sans planning:restore : 403', async () => {
     expect((await restaurer('x', lecteur)).statusCode).toBe(403)
   })
 })
