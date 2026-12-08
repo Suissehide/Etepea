@@ -110,7 +110,7 @@ const defaultCategories: ServiceFieldCategory[] = [
     label: 'Parcours & Inclusion',
     dateField: 'entryDate',
     builtIn: null,
-    builtInOrder: null,
+    builtInOrder: { entryDate: -1 },
   }),
   category({
     id: 'cat-sortie',
@@ -118,7 +118,7 @@ const defaultCategories: ServiceFieldCategory[] = [
     order: 1,
     dateField: 'exitDate',
     builtIn: null,
-    builtInOrder: null,
+    builtInOrder: { exitDate: -1 },
   }),
 ]
 
@@ -1432,7 +1432,7 @@ describe('EditPatient — un onglet par catégorie', () => {
         order: 1,
         dateField: 'exitDate',
         builtIn: null,
-        builtInOrder: null,
+        builtInOrder: { exitDate: -1 },
       }),
       category({ id: 'cat-vide', label: 'Vide', order: 2 }),
       category({
@@ -1449,7 +1449,7 @@ describe('EditPatient — un onglet par catégorie', () => {
         order: 6,
         dateField: 'entryDate',
         builtIn: null,
-        builtInOrder: null,
+        builtInOrder: { entryDate: -1 },
       }),
     ]
     const fields = [
@@ -1493,7 +1493,7 @@ describe('EditPatient — un onglet par catégorie', () => {
         label: 'Admission',
         dateField: 'entryDate',
         builtIn: null,
-        builtInOrder: null,
+        builtInOrder: { entryDate: -1 },
       }),
       category({
         id: 'cat-sortie',
@@ -1501,7 +1501,7 @@ describe('EditPatient — un onglet par catégorie', () => {
         order: 1,
         dateField: 'exitDate',
         builtIn: null,
-        builtInOrder: null,
+        builtInOrder: { exitDate: -1 },
       }),
     ]
     const fields = [

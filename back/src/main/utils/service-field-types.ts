@@ -36,13 +36,20 @@ export const BUILT_IN_FIELDS: Record<BuiltInCategory, readonly string[]> = {
   profile: ['distance', 'educationLevel', 'occupation', 'currentActivity'],
 }
 
-export const BUILT_IN_FIELD_KEYS = Object.values(BUILT_IN_FIELDS).flat()
+// Les deux dates du sous-dossier sont aussi des champs natifs : chacune naît en tête de l'onglet qui porte sa `dateField`.
+export const BUILT_IN_FIELD_KEYS = [
+  ...Object.values(BUILT_IN_FIELDS).flat(),
+  ...CATEGORY_DATE_FIELDS,
+]
 
-// Les seuls champs natifs qu'on ne peut pas retirer de la fiche : nom et prénom (exigés à la création), date de naissance (repérage des doublons).
+// Les seuls champs natifs qu'on ne peut pas retirer de la fiche : nom et prénom (exigés à la création), date de naissance (repérage des doublons),
+// dates d'entrée et de sortie (indicateurs, notifications et liste des patients s'appuient dessus).
 export const REQUIRED_BUILT_IN_FIELDS: ReadonlySet<string> = new Set([
   'lastName',
   'firstName',
   'birthDate',
+  'entryDate',
+  'exitDate',
 ])
 
 const defaultBuiltInOrder = (builtIn: BuiltInCategory) =>
@@ -56,7 +63,7 @@ export type DefaultCategory = {
   builtInOrder?: Record<string, number>
 }
 
-// Catégories que tout service possède, posées par les migrations service_field_categories et onglets_fixes_configurables.
+// Catégories que tout service possède, posées par les migrations service_field_categories, onglets_fixes_configurables et dates_champs_natifs.
 export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   {
     label: 'Informations générales',
@@ -77,8 +84,15 @@ export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
     order: 2,
     dateField: 'entryDate',
     builtIn: null,
+    builtInOrder: { entryDate: 0 },
   },
-  { label: 'Sortie & Bilan', order: 3, dateField: 'exitDate', builtIn: null },
+  {
+    label: 'Sortie & Bilan',
+    order: 3,
+    dateField: 'exitDate',
+    builtIn: null,
+    builtInOrder: { exitDate: 0 },
+  },
 ]
 
 export const builtInOrderOf = (category: {

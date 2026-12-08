@@ -87,7 +87,7 @@ const serviceFieldRoutes: Route[] = [
                 order: 0,
                 dateField: 'entryDate',
                 builtIn: null,
-                builtInOrder: null,
+                builtInOrder: { entryDate: -1 },
                 archived: false,
               },
             ]

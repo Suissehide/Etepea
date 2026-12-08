@@ -16,7 +16,6 @@ import type {
 import {
   BUILT_IN_FIELD_LABELS,
   categoryItems,
-  DATE_FIELD_LABELS,
   SERVICE_FILE_BUILT_INS,
 } from '../../../../utils/builtInFields.ts'
 import { patientServiceFileFormOpts } from './form.patient.ts'
@@ -64,7 +63,7 @@ const NO_CATEGORY: ServiceFieldCategory = {
   archived: false,
 }
 
-// Un onglet de la fiche : sa date fixe éventuelle, puis ses champs natifs et configurables dans l'ordre réglé.
+// Un onglet de la fiche : ses champs natifs (dates comprises) et configurables, dans l'ordre réglé.
 // Les champs natifs de `Patient` sont rendus par l'appelant (autre formulaire) ; ceux du sous-dossier attendent sa lecture.
 export const CategoryFields = withForm({
   ...patientServiceFileFormOpts,
@@ -74,6 +73,8 @@ export const CategoryFields = withForm({
     serviceFileReady?: boolean
     renderPatientField?: (key: string) => React.ReactNode
     note?: React.ReactNode
+    // Champs natifs à ne pas rendre ici (la popup de création écarte la date de sortie).
+    omit?: readonly string[]
   },
   render: function Render({
     form,
@@ -82,10 +83,11 @@ export const CategoryFields = withForm({
     serviceFileReady = true,
     renderPatientField = () => null,
     note,
+    omit = [],
   }) {
     const canReadClinical = useCan('clinical:read')
-    const items = categoryItems(category, fields).filter(
-      ({ field: f }) => !f || (!f.archived && (canReadClinical || !f.clinical)),
+    const items = categoryItems(category, fields).filter(({ id, field: f }) =>
+      f ? !f.archived && (canReadClinical || !f.clinical) : !omit.includes(id),
     )
 
     const renderBuiltIn = (key: string) => {
@@ -95,17 +97,40 @@ export const CategoryFields = withForm({
       if (!serviceFileReady) {
         return null
       }
-      return key === 'notes' ? (
-        <form.AppField name="notes">
-          {(field) => <field.TextArea label={BUILT_IN_FIELD_LABELS.notes} />}
-        </form.AppField>
-      ) : (
-        <form.AppField name="referringCaregiver">
-          {(field) => (
-            <field.Input label={BUILT_IN_FIELD_LABELS.referringCaregiver} />
-          )}
-        </form.AppField>
-      )
+      switch (key) {
+        case 'notes':
+          return (
+            <form.AppField name="notes">
+              {(field) => (
+                <field.TextArea label={BUILT_IN_FIELD_LABELS.notes} />
+              )}
+            </form.AppField>
+          )
+        case 'entryDate':
+          return (
+            <form.AppField name="entryDate">
+              {(field) => (
+                <field.DatePicker label={BUILT_IN_FIELD_LABELS.entryDate} />
+              )}
+            </form.AppField>
+          )
+        case 'exitDate':
+          return (
+            <form.AppField name="exitDate">
+              {(field) => (
+                <field.DatePicker label={BUILT_IN_FIELD_LABELS.exitDate} />
+              )}
+            </form.AppField>
+          )
+        default:
+          return (
+            <form.AppField name="referringCaregiver">
+              {(field) => (
+                <field.Input label={BUILT_IN_FIELD_LABELS.referringCaregiver} />
+              )}
+            </form.AppField>
+          )
+      }
     }
 
     const renderField = (f: ServiceField) => (
@@ -162,20 +187,6 @@ export const CategoryFields = withForm({
         </div>
         {note}
         <div className="mt-2 bg-input rounded-lg p-6 flex flex-col gap-3">
-          {serviceFileReady && category.dateField === 'entryDate' && (
-            <form.AppField name="entryDate">
-              {(field) => (
-                <field.DatePicker label={DATE_FIELD_LABELS.entryDate} />
-              )}
-            </form.AppField>
-          )}
-          {serviceFileReady && category.dateField === 'exitDate' && (
-            <form.AppField name="exitDate">
-              {(field) => (
-                <field.DatePicker label={DATE_FIELD_LABELS.exitDate} />
-              )}
-            </form.AppField>
-          )}
           {items.map(({ id, field: f }) => (
             <Fragment key={id}>
               {f ? serviceFileReady && renderField(f) : renderBuiltIn(id)}

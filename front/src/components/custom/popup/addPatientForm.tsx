@@ -262,6 +262,7 @@ function AddPatientContent({ close }: { close: () => void }) {
               form={serviceFileForm}
               category={current}
               fields={fields}
+              omit={['exitDate']}
               renderPatientField={(key) => (
                 <PatientBuiltInField form={form} fieldKey={key} />
               )}

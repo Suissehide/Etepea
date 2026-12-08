@@ -154,7 +154,7 @@ const categories: ServiceFieldCategory[] = [
     label: 'Parcours & Inclusion',
     dateField: 'entryDate',
     builtIn: null,
-    builtInOrder: null,
+    builtInOrder: { entryDate: -1 },
   }),
   category({
     id: 'cat-sortie',
@@ -162,7 +162,7 @@ const categories: ServiceFieldCategory[] = [
     order: 1,
     dateField: 'exitDate',
     builtIn: null,
-    builtInOrder: null,
+    builtInOrder: { exitDate: -1 },
   }),
 ]
 
@@ -435,7 +435,7 @@ describe('ecran de configuration de la fiche patient', () => {
     expect(within(dialogue).getByLabelText('Clinique')).toBeDisabled()
   })
 
-  it('la fleche descendre du premier champ inverse les deux identifiants ; monter est desactivee', async () => {
+  it('la fleche descendre inverse deux identifiants, la date d’entrée en tête comprise', async () => {
     const fetchMock = monter([
       routeGetServiceFields([orientation, comorbidite]),
       routeReorder(),
@@ -443,9 +443,6 @@ describe('ecran de configuration de la fiche patient', () => {
 
     await screen.findByText('Comorbidité')
     const detail = await ouvrirDetail('Orientation')
-    expect(
-      within(detail).getByRole('button', { name: 'Monter' }),
-    ).toBeDisabled()
     await userEvent.click(
       within(detail).getByRole('button', { name: 'Descendre' }),
     )
@@ -453,7 +450,7 @@ describe('ecran de configuration de la fiche patient', () => {
     await waitFor(() =>
       expect(bodyOf(fetchMock, '/service-fields/order')).toEqual({
         categoryId: 'cat-parcours',
-        ids: ['f4', 'f1'],
+        ids: ['entryDate', 'f4', 'f1'],
       }),
     )
   })
@@ -473,7 +470,7 @@ describe('ecran de configuration de la fiche patient', () => {
     await waitFor(() =>
       expect(bodyOf(fetchMock, '/service-fields/order')).toEqual({
         categoryId: 'cat-parcours',
-        ids: ['f4', 'f1', 'f3'],
+        ids: ['entryDate', 'f4', 'f1', 'f3'],
       }),
     )
   })
@@ -637,7 +634,7 @@ describe('ecran de configuration — sommaire des catégories', () => {
     )
   })
 
-  it('compte les champs actifs de chaque catégorie, date fixe comprise', async () => {
+  it('compte les champs actifs de chaque catégorie, dates comprises', async () => {
     monter([
       routeGetServiceFields([orientation, comorbidite, ancienDiagnostic]),
     ])
@@ -651,7 +648,7 @@ describe('ecran de configuration — sommaire des catégories', () => {
     ).toHaveTextContent(/1$/)
   })
 
-  it('montre la date fixe de chaque onglet de parcours, en tête et verrouillée', async () => {
+  it('la date d’entrée est un champ natif obligatoire : en tête, avec son détail, déplaçable', async () => {
     monter([routeGetServiceFields([orientation])])
 
     await screen.findByText('Orientation')
@@ -662,14 +659,18 @@ describe('ecran de configuration — sommaire des catégories', () => {
       .map((li) => li.textContent)
     expect(lignes[0]).toMatch(/^Date d'entrée/)
     expect(lignes[1]).toMatch(/^Orientation/)
-    expect(screen.getByLabelText('Date fixe')).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: "Détail de Date d'entrée" }),
-    ).not.toBeInTheDocument()
 
-    await ouvrirCategorie('Sortie & Bilan')
-    expect(screen.getByText('Date de sortie')).toBeInTheDocument()
-    expect(screen.queryByText('Aucun champ')).not.toBeInTheDocument()
+    const detail = await ouvrirDetail("Date d'entrée")
+    expect(within(detail).getByLabelText('Catégorie')).toBeInTheDocument()
+    expect(
+      within(detail).getByRole('button', { name: 'Monter' }),
+    ).toBeDisabled()
+    expect(
+      within(detail).getByRole('button', { name: 'Descendre' }),
+    ).toBeEnabled()
+    expect(
+      within(detail).queryByRole('button', { name: /supprimer/i }),
+    ).not.toBeInTheDocument()
   })
 
   it('avec « Supprimés », une catégorie supprimée apparaît avec « Restaurer »', async () => {

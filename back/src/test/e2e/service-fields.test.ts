@@ -101,7 +101,8 @@ describe('definitions des champs de la fiche', () => {
     expect(res.statusCode).toBe(201)
     const field = res.json() as ServiceFieldResponse
     expect(field.key).toBe('comorbidites')
-    expect(field.order).toBe(0)
+    // Rang 0 tenu par la date d'entrée, champ natif en tête de sa catégorie.
+    expect(field.order).toBe(1)
     expect(field.choices.map((c) => c.key)).toEqual(['HTA', 'DIABETE_TYPE_2'])
     premierChampId = field.id
   })
@@ -120,7 +121,7 @@ describe('definitions des champs de la fiche', () => {
     expect(res.statusCode).toBe(201)
     const field = res.json() as ServiceFieldResponse
     expect(field.key).toBe('comorbidites2')
-    expect(field.order).toBe(1)
+    expect(field.order).toBe(2)
     secondChampId = field.id
   })
 
@@ -208,7 +209,7 @@ describe('definitions des champs de la fiche', () => {
       cookies: coordinateurCookies,
       payload: {
         categoryId: entryId,
-        ids: [secondChampId, premierChampId],
+        ids: ['entryDate', secondChampId, premierChampId],
       } as never,
     })
     expect(res.statusCode).toBe(204)

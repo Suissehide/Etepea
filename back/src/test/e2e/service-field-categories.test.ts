@@ -305,7 +305,8 @@ describe('categories de la fiche', () => {
     expect(deplacement.statusCode).toBe(200)
     const champDeplace = deplacement.json() as FieldResponse
     expect(champDeplace.categoryId).toBe(exitId)
-    expect(champDeplace.order).toBe(0)
+    // Rang 0 tenu par la date de sortie, champ natif en tête de sa catégorie.
+    expect(champDeplace.order).toBe(1)
 
     const suppression = await testApp.app.inject({
       method: 'PATCH',
@@ -501,5 +502,32 @@ describe('categories de la fiche', () => {
     })
     expect(refus.statusCode).toBe(400)
     expect((await move('email', identityId)).statusCode).toBe(204)
+  })
+
+  it('la date d entree est un champ natif obligatoire : en tete de son onglet, deplacable, jamais retiree', async () => {
+    const move = (key: string, categoryId: string | null) =>
+      testApp.app.inject({
+        method: 'PUT',
+        url: url(`/service-field-categories/built-in-fields/${key}`),
+        cookies: coordinateurCookies,
+        payload: { categoryId } as never,
+      })
+    const ordre = async (id: string) =>
+      (
+        (await listCategories(coordinateurCookies)).json() as CategoryResponse[]
+      ).find((c) => c.id === id)?.builtInOrder
+
+    expect((await ordre(entryId))?.entryDate).toBe(0)
+    expect((await ordre(exitId))?.exitDate).toBe(0)
+
+    expect((await move('entryDate', null)).statusCode).toBe(400)
+    expect((await move('exitDate', null)).statusCode).toBe(400)
+
+    expect((await move('entryDate', identityId)).statusCode).toBe(204)
+    expect(await ordre(entryId)).not.toHaveProperty('entryDate')
+    expect(await ordre(identityId)).toHaveProperty('entryDate')
+
+    expect((await move('entryDate', entryId)).statusCode).toBe(204)
+    expect(await ordre(entryId)).toHaveProperty('entryDate')
   })
 })

@@ -110,7 +110,7 @@ describe('Affectation des champs Patient / PatientServiceFile — prisma/schema.
     expect(serviceFileColumns.size).toBe(4)
   })
 
-  it('chaque date fixe ne s’affiche que dans la catégorie qui la porte', () => {
+  it('chaque date du sous-dossier se rend comme un champ natif, là où elle est rangée', () => {
     const source = readFileSync(
       join(editDir, 'categoryFields.patient.tsx'),
       'utf8',
@@ -118,7 +118,7 @@ describe('Affectation des champs Patient / PatientServiceFile — prisma/schema.
     for (const date of ['entryDate', 'exitDate']) {
       expect(source).toMatch(
         new RegExp(
-          `category\\.dateField === '${date}' && \\(\\s*<form\\.AppField name="${date}"`,
+          `case '${date}':\\s*return \\(\\s*<form\\.AppField name="${date}"`,
         ),
       )
     }

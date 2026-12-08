@@ -18,16 +18,13 @@ export const BUILT_IN_FIELD_LABELS: Record<string, string> = {
   educationLevel: "Niveau d'étude",
   occupation: 'Profession',
   currentActivity: 'Activité actuelle',
-}
-
-// Date fixe d'un onglet de parcours : toujours en tête de l'onglet, ni déplaçable ni supprimable.
-export const DATE_FIELD_LABELS: Record<'entryDate' | 'exitDate', string> = {
   entryDate: "Date d'entrée",
   exitDate: 'Date de sortie',
 }
 
-// Onglet fixe où un champ natif retiré revient quand on le restaure.
-export const BUILT_IN_HOME: Record<string, 'identity' | 'profile'> = {
+// Onglet fixe d'origine d'un champ natif (`builtIn` ou `dateField` de la catégorie) : il y revient quand on le restaure.
+export type BuiltInHome = 'identity' | 'profile' | 'entryDate' | 'exitDate'
+export const BUILT_IN_HOME: Record<string, BuiltInHome> = {
   lastName: 'identity',
   firstName: 'identity',
   gender: 'identity',
@@ -41,13 +38,26 @@ export const BUILT_IN_HOME: Record<string, 'identity' | 'profile'> = {
   educationLevel: 'profile',
   occupation: 'profile',
   currentActivity: 'profile',
+  entryDate: 'entryDate',
+  exitDate: 'exitDate',
 }
+
+export const homeCategoryOf = (
+  categories: ServiceFieldCategory[],
+  key: string,
+) =>
+  categories.find(
+    (c) =>
+      c.builtIn === BUILT_IN_HOME[key] || c.dateField === BUILT_IN_HOME[key],
+  )
 
 // Miroir de REQUIRED_BUILT_IN_FIELDS (back) : ces champs se déplacent mais ne se retirent pas.
 export const REQUIRED_BUILT_IN_FIELDS: ReadonlySet<string> = new Set([
   'lastName',
   'firstName',
   'birthDate',
+  'entryDate',
+  'exitDate',
 ])
 
 // Champs natifs retirés de la fiche : présents dans aucun onglet.
@@ -84,6 +94,8 @@ export const formCategories = (
 export const SERVICE_FILE_BUILT_INS: ReadonlySet<string> = new Set([
   'referringCaregiver',
   'notes',
+  'entryDate',
+  'exitDate',
 ])
 
 export type CategoryItem = { id: string; order: number; field?: ServiceField }
