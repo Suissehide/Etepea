@@ -20,6 +20,12 @@ export const BUILT_IN_FIELD_LABELS: Record<string, string> = {
   currentActivity: 'Activité actuelle',
 }
 
+// Date fixe d'un onglet de parcours : toujours en tête de l'onglet, ni déplaçable ni supprimable.
+export const DATE_FIELD_LABELS: Record<'entryDate' | 'exitDate', string> = {
+  entryDate: "Date d'entrée",
+  exitDate: 'Date de sortie',
+}
+
 // Onglet fixe où un champ natif retiré revient quand on le restaure.
 export const BUILT_IN_HOME: Record<string, 'identity' | 'profile'> = {
   lastName: 'identity',

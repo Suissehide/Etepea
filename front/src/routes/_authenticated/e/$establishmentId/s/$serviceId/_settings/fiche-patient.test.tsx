@@ -637,7 +637,7 @@ describe('ecran de configuration — sommaire des catégories', () => {
     )
   })
 
-  it('compte les champs actifs de chaque catégorie', async () => {
+  it('compte les champs actifs de chaque catégorie, date fixe comprise', async () => {
     monter([
       routeGetServiceFields([orientation, comorbidite, ancienDiagnostic]),
     ])
@@ -645,10 +645,31 @@ describe('ecran de configuration — sommaire des catégories', () => {
     await screen.findByText('Orientation')
     expect(
       within(sommaire()).getByRole('button', { name: /Parcours & Inclusion/ }),
-    ).toHaveTextContent(/2$/)
+    ).toHaveTextContent(/3$/)
     expect(
       within(sommaire()).getByRole('button', { name: /Sortie & Bilan/ }),
-    ).toHaveTextContent(/0$/)
+    ).toHaveTextContent(/1$/)
+  })
+
+  it('montre la date fixe de chaque onglet de parcours, en tête et verrouillée', async () => {
+    monter([routeGetServiceFields([orientation])])
+
+    await screen.findByText('Orientation')
+    const lignes = within(
+      screen.getByRole('group', { name: 'Parcours & Inclusion' }),
+    )
+      .getAllByRole('listitem')
+      .map((li) => li.textContent)
+    expect(lignes[0]).toMatch(/^Date d'entrée/)
+    expect(lignes[1]).toMatch(/^Orientation/)
+    expect(screen.getByLabelText('Date fixe')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: "Détail de Date d'entrée" }),
+    ).not.toBeInTheDocument()
+
+    await ouvrirCategorie('Sortie & Bilan')
+    expect(screen.getByText('Date de sortie')).toBeInTheDocument()
+    expect(screen.queryByText('Aucun champ')).not.toBeInTheDocument()
   })
 
   it('avec « Supprimés », une catégorie supprimée apparaît avec « Restaurer »', async () => {

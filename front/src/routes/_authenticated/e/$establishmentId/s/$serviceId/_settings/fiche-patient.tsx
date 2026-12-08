@@ -65,6 +65,7 @@ import {
   BUILT_IN_HOME,
   type CategoryItem,
   categoryItems,
+  DATE_FIELD_LABELS,
   hiddenBuiltIns,
   REQUIRED_BUILT_IN_FIELDS,
 } from '@/utils/builtInFields.ts'
@@ -233,7 +234,33 @@ const itemLabel = (id: string, field?: ServiceField) =>
   field?.label ?? BUILT_IN_FIELD_LABELS[id] ?? id
 
 const activeCount = (category: ServiceFieldCategory, fields: ServiceField[]) =>
-  categoryItems(category, fields).filter((item) => !item.field?.archived).length
+  categoryItems(category, fields).filter((item) => !item.field?.archived)
+    .length + (category.dateField ? 1 : 0)
+
+// La date fixe d'un onglet de parcours, telle que la fiche l'affiche : en tête, verrouillée.
+function DateRow({ dateField }: { dateField: 'entryDate' | 'exitDate' }) {
+  const TypeIcon = SERVICE_FIELD_TYPE_ICONS.date
+  return (
+    <SettingsRow
+      locked
+      actions={
+        <span
+          title="Date fixe de l'onglet : toujours en tête, elle ne se déplace ni ne se supprime"
+          className="flex w-8 h-8 items-center justify-center text-[#94a3b8]"
+        >
+          <Lock aria-label="Date fixe" className="w-3.5 h-3.5" />
+        </span>
+      }
+    >
+      <span className="truncate text-[15px] font-medium text-foreground">
+        {DATE_FIELD_LABELS[dateField]}
+      </span>
+      <Tag icon={<TypeIcon aria-hidden="true" className="w-[13px] h-[13px]" />}>
+        {SERVICE_FIELD_TYPE_LABELS.date}
+      </Tag>
+    </SettingsRow>
+  )
+}
 
 interface SommaireProps {
   categories: ServiceFieldCategory[]
@@ -832,6 +859,9 @@ function CategorieOuverte({
   const active = items.filter((item) => !item.field?.archived)
   const categoryIndex = activeCategories.findIndex((c) => c.id === category.id)
   const n = active.length
+  // La date fixe compte comme un champ affiché, mais ne bloque pas la suppression (catégorie fixe).
+  const dateRow = !showDeleted && category.dateField ? category.dateField : null
+  const shownCount = activeCount(category, fields)
   const selectedIndex = active.findIndex((item) => item.id === selectedItemId)
   const selected =
     !showDeleted && selectedIndex >= 0 ? active[selectedIndex] : undefined
@@ -874,7 +904,7 @@ function CategorieOuverte({
           }
           renameLabel="Renommer la catégorie"
           inputLabel="Libellé de la catégorie"
-          count={`${n} champ${n > 1 ? 's' : ''}`}
+          count={`${shownCount} champ${shownCount > 1 ? 's' : ''}`}
           actions={
             canManage && (
               <CategoryActions
@@ -894,7 +924,7 @@ function CategorieOuverte({
             )
           }
           empty={
-            shownItems.length === 0
+            shownItems.length === 0 && !dateRow
               ? showDeleted
                 ? 'Aucun champ supprimé'
                 : 'Aucun champ'
@@ -912,6 +942,7 @@ function CategorieOuverte({
           }
         >
           <ul>
+            {dateRow && <DateRow dateField={dateRow} />}
             {shownItems.map((item) => (
               <ItemRow
                 key={item.id}

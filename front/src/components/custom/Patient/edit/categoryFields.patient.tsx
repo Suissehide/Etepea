@@ -16,6 +16,7 @@ import type {
 import {
   BUILT_IN_FIELD_LABELS,
   categoryItems,
+  DATE_FIELD_LABELS,
   SERVICE_FILE_BUILT_INS,
 } from '../../../../utils/builtInFields.ts'
 import { patientServiceFileFormOpts } from './form.patient.ts'
@@ -163,12 +164,16 @@ export const CategoryFields = withForm({
         <div className="mt-2 bg-input rounded-lg p-6 flex flex-col gap-3">
           {serviceFileReady && category.dateField === 'entryDate' && (
             <form.AppField name="entryDate">
-              {(field) => <field.DatePicker label="Date d'entrée" />}
+              {(field) => (
+                <field.DatePicker label={DATE_FIELD_LABELS.entryDate} />
+              )}
             </form.AppField>
           )}
           {serviceFileReady && category.dateField === 'exitDate' && (
             <form.AppField name="exitDate">
-              {(field) => <field.DatePicker label="Date de sortie" />}
+              {(field) => (
+                <field.DatePicker label={DATE_FIELD_LABELS.exitDate} />
+              )}
             </form.AppField>
           )}
           {items.map(({ id, field: f }) => (

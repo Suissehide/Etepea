@@ -178,8 +178,11 @@ export function SettingsRow({
   onSelect,
   dropHint,
   dragging,
+  locked,
 }: {
   deleted?: boolean
+  // Ligne fixe (ni déplaçable ni cliquable) : pas de poignée de glisser.
+  locked?: boolean
   actions?: ReactNode
   children: ReactNode
   // Ligne cliquable (ouvre un détail) ; la ligne choisie est surlignée.
@@ -211,7 +214,7 @@ export function SettingsRow({
         onSelect && 'cursor-pointer',
       )}
     >
-      {deleted ? (
+      {deleted || locked ? (
         <span />
       ) : (
         <GripVertical
