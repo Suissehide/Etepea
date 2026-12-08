@@ -23,7 +23,7 @@ import { combineDateAndTime } from '../../../utils/date'
 import {
   buildWeekMapping,
   computeEffectiveOffset,
-  matchSlotsToEtapes,
+  linkSlotsToEtapes,
 } from '../../../utils/pathway-schedule'
 import {
   flattenSlot,
@@ -248,6 +248,7 @@ class PathwayRepository implements PathwayRepositoryInterface {
           locationID: slotTemplate.locationID,
           description: slotTemplate.description,
           color: slotTemplate.color,
+          sourceSlotTemplateID: slotTemplate.id,
           soignantLinks: {
             create: slotTemplate.soignantLinks.map((l) => ({
               soignantId: l.soignantId,
@@ -456,7 +457,7 @@ class PathwayRepository implements PathwayRepositoryInterface {
               maxOffsetDays,
               forbiddenWeeks,
             )
-            const liens = matchSlotsToEtapes(
+            const liens = linkSlotsToEtapes(
               pathway.slots.map((slot) => slot.slotTemplate),
               template.slotTemplates,
               weekMapping,

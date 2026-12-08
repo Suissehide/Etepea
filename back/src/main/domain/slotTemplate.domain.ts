@@ -44,11 +44,11 @@ class SlotTemplateDomain implements SlotTemplateDomainInterface {
     params:
       | Pick<
           SlotTemplateCreateEntityDomain,
-          'locationID' | 'thematicId' | 'templateID'
+          'locationID' | 'thematicId' | 'templateID' | 'sourceSlotTemplateID'
         >
       | Pick<
           SlotTemplateUpdateEntityDomain,
-          'locationID' | 'thematicId' | 'templateID'
+          'locationID' | 'thematicId' | 'templateID' | 'sourceSlotTemplateID'
         >,
   ): Promise<void> {
     if (typeof params.locationID === 'string') {
@@ -59,6 +59,9 @@ class SlotTemplateDomain implements SlotTemplateDomainInterface {
     }
     if (typeof params.templateID === 'string') {
       await this.pathwayTemplateRepository.findByID(params.templateID)
+    }
+    if (typeof params.sourceSlotTemplateID === 'string') {
+      await this.slotTemplateRepository.findByID(params.sourceSlotTemplateID)
     }
   }
 

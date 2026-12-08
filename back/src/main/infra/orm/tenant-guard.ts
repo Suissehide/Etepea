@@ -360,6 +360,8 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
     slot: one('Slot'),
     soignantLinks: many('SlotTemplateSoignant'),
     template: one('PathwayTemplate'),
+    sourceSlotTemplate: one('SlotTemplate'),
+    copies: many('SlotTemplate'),
     location: one('Location'),
     thematic: one('Thematic'),
   },

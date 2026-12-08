@@ -159,4 +159,82 @@ describe('POST /pathway/refresh-appearance', () => {
     })
     expect(theorique.templateID).toBe(templateId)
   })
+
+  it("relie chaque copie à son étape, même quand les deux créneaux du jour changent d'heure", async () => {
+    templateId = (
+      await testDb.pathwayTemplate.create({
+        data: {
+          name: 'Deux séances le lundi',
+          color: '#0f0',
+          mainTag: 'RI',
+          secondaryTags: [],
+          serviceId,
+          establishmentId,
+        },
+      })
+    ).id
+    const matin = await etape(0, 9)
+    const aprem = await etape(0, 14)
+
+    const res = await t.app.inject({
+      method: 'POST',
+      url: url('/pathway/instantiate'),
+      cookies,
+      payload: {
+        pathwayTemplateID: templateId,
+        startDate: '2027-03-01T00:00:00.000Z',
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    const pathwayID = (res.json() as { id: string }).id
+    const [slotMatin, slotAprem] = await testDb.slot.findMany({
+      where: { pathwayID },
+      include: { slotTemplate: true },
+      orderBy: { startDate: 'asc' },
+    })
+    expect(slotMatin.slotTemplate.sourceSlotTemplateID).toBe(matin.id)
+    expect(slotAprem.slotTemplate.sourceSlotTemplateID).toBe(aprem.id)
+
+    // Les deux séances changent d'heure : sans le lien, aucune ne serait reconnue.
+    await testDb.slotTemplate.update({
+      where: { id: slotMatin.slotTemplateID },
+      data: { startTime: new Date(Date.UTC(1970, 0, 1, 11)) },
+    })
+    await testDb.slotTemplate.update({
+      where: { id: slotAprem.slotTemplateID },
+      data: { startTime: new Date(Date.UTC(1970, 0, 1, 16)) },
+    })
+    await testDb.slotTemplate.update({
+      where: { id: matin.id },
+      data: { color: '#a7f3d0' },
+    })
+    await testDb.slotTemplate.update({
+      where: { id: aprem.id },
+      data: { color: '#fde68a' },
+    })
+
+    const maj = await t.app.inject({
+      method: 'POST',
+      url: url('/pathway/refresh-appearance'),
+      cookies,
+      payload: {
+        pathwayTemplateIDs: [templateId],
+        fromDate: '2027-01-01T00:00:00.000Z',
+      },
+    })
+    expect(maj.statusCode).toBe(200)
+    expect(maj.json()).toEqual({
+      pathwaysUpdated: 1,
+      slotsUpdated: 2,
+      slotsUnmatched: 0,
+    })
+    const copies = await testDb.slotTemplate.findMany({
+      where: {
+        id: { in: [slotMatin.slotTemplateID, slotAprem.slotTemplateID] },
+      },
+    })
+    const couleur = new Map(copies.map((c) => [c.id, c.color]))
+    expect(couleur.get(slotMatin.slotTemplateID)).toBe('#a7f3d0')
+    expect(couleur.get(slotAprem.slotTemplateID)).toBe('#fde68a')
+  })
 })

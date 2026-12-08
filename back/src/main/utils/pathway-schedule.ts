@@ -86,7 +86,7 @@ export function findSourceSlotTemplate<T extends EtapeLike>(
 }
 
 // Relie les créneaux d'un parcours à leurs étapes ; un ambigu reprend l'étape que les autres ont laissée.
-// ponytail: deux créneaux du même jour déplacés d'heure restent ambigus ; lier le clone à son étape si ça gêne.
+// Ne sert plus qu'aux copies sans lien vers leur étape (voir linkSlotsToEtapes).
 export function matchSlotsToEtapes<S extends EtapeLike, T extends EtapeLike>(
   placed: S[],
   etapes: T[],
@@ -107,6 +107,35 @@ export function matchSlotsToEtapes<S extends EtapeLike, T extends EtapeLike>(
       liens.set(p, etape)
       libres.splice(libres.indexOf(etape), 1)
     }
+  }
+  return liens
+}
+
+type CopieLike = EtapeLike & { sourceSlotTemplateID: string | null }
+
+// Le lien posé à l'instanciation fait foi ; seules les copies sans lien (ou dont l'étape a disparu) passent par l'heuristique.
+export function linkSlotsToEtapes<
+  S extends CopieLike,
+  T extends EtapeLike & { id: string },
+>(placed: S[], etapes: T[], weekMapping: Map<number, number>): Map<S, T> {
+  const parID = new Map(etapes.map((e) => [e.id, e]))
+  const liens = new Map<S, T>()
+  for (const p of placed) {
+    const etape = p.sourceSlotTemplateID
+      ? parID.get(p.sourceSlotTemplateID)
+      : undefined
+    if (etape) {
+      liens.set(p, etape)
+    }
+  }
+  const prises = new Set<T>(liens.values())
+  const devines = matchSlotsToEtapes(
+    placed.filter((p) => !liens.has(p)),
+    etapes.filter((e) => !prises.has(e)),
+    weekMapping,
+  )
+  for (const [p, etape] of devines) {
+    liens.set(p, etape)
   }
   return liens
 }

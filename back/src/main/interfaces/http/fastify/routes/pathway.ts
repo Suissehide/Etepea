@@ -239,6 +239,7 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
           description: slotTemplate.description,
           color: slotTemplate.color,
           soignantIDs: slotTemplate.soignants.map((s) => s.id),
+          sourceSlotTemplateID: slotTemplate.id,
         })
 
         const base = dayjs(effectiveStartDate)

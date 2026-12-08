@@ -1,5 +1,6 @@
 import {
   findSourceSlotTemplate,
+  linkSlotsToEtapes,
   matchSlotsToEtapes,
 } from '../../../main/utils/pathway-schedule'
 
@@ -98,5 +99,39 @@ describe('matchSlotsToEtapes', () => {
       mapping,
     )
     expect(liens.size).toBe(0)
+  })
+})
+
+describe('linkSlotsToEtapes', () => {
+  const mapping = new Map([[0, 0]])
+  const matin = etape('matin', 0, '09:00')
+  const aprem = etape('aprem', 0, '14:00')
+  const copie = (
+    id: string,
+    offsetDays: number,
+    heure: string,
+    sourceSlotTemplateID: string | null,
+  ) => ({ ...etape(id, offsetDays, heure), sourceSlotTemplateID })
+
+  it("suit le lien vers l'étape même quand les deux créneaux du jour ont changé d'heure", () => {
+    const a = copie('a', 0, '11:00', 'aprem')
+    const b = copie('b', 0, '16:00', 'matin')
+    const liens = linkSlotsToEtapes([a, b], [matin, aprem], mapping)
+    expect(liens.get(a)?.id).toBe('aprem')
+    expect(liens.get(b)?.id).toBe('matin')
+  })
+
+  it("devine une copie sans lien parmi les étapes qu'aucun lien n'a prises", () => {
+    const liee = copie('a', 0, '09:00', 'aprem')
+    const sansLien = copie('b', 0, '17:30', null)
+    const liens = linkSlotsToEtapes([liee, sansLien], [matin, aprem], mapping)
+    expect(liens.get(liee)?.id).toBe('aprem')
+    expect(liens.get(sansLien)?.id).toBe('matin')
+  })
+
+  it("retombe sur l'heuristique quand l'étape liée n'est plus dans le parcours", () => {
+    const orpheline = copie('a', 0, '14:00', 'supprimee')
+    const liens = linkSlotsToEtapes([orpheline], [matin, aprem], mapping)
+    expect(liens.get(orpheline)?.id).toBe('aprem')
   })
 })

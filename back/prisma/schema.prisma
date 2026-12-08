@@ -319,14 +319,19 @@ model SlotTemplate {
 
   slot       Slot?
   templateID String?
+  // Copie posée par un parcours : étape du parcours théorique dont elle vient (null sur une étape).
+  sourceSlotTemplateID String?
 
-  soignantLinks SlotTemplateSoignant[]
-  template      PathwayTemplate?       @relation(fields: [templateID], references: [id])
+  soignantLinks      SlotTemplateSoignant[]
+  template           PathwayTemplate?       @relation(fields: [templateID], references: [id])
+  sourceSlotTemplate SlotTemplate?          @relation("EtapeDOrigine", fields: [sourceSlotTemplateID], references: [id], onDelete: SetNull)
+  copies             SlotTemplate[]         @relation("EtapeDOrigine")
   location      Location?              @relation(fields: [locationID], references: [id], onDelete: Restrict)
   thematic      Thematic?              @relation(fields: [thematicId], references: [id], onDelete: Restrict)
 
   @@unique([id, serviceId])
   @@index([templateID])
+  @@index([sourceSlotTemplateID])
   @@index([locationID])
   @@index([thematicId])
   @@index([serviceId])
