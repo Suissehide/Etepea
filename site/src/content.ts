@@ -26,7 +26,7 @@ const fr = {
     title:
       "Etepea | Logiciel de gestion des programmes d'éducation thérapeutique (ETP)",
     description:
-      "Etepea est le logiciel qui planifie, coordonne et suit vos programmes d'éducation thérapeutique du patient (ETP) : planning annuel, agenda, suivi des présences et diagnostic éducatif.",
+      "Etepea est le logiciel qui planifie, coordonne et suit vos programmes d'éducation thérapeutique du patient (ETP) : planning par cycles, agenda, suivi des présences et diagnostic éducatif.",
   },
   nav: {
     links: [
@@ -84,8 +84,8 @@ const fr = {
         text: "Vous posez les semaines d'un cycle. Etepea **le répète** aussi longtemps que dure le programme.",
         points: [
           "Allonger ou raccourcir le cycle à tout moment",
-          "Fermer des semaines sans casser la répétition",
-          "Exporter par soignant ou par période",
+          "Exporter en PDF par soignant, par salle ou par période",
+          "Restaurer une suppression depuis l'historique",
         ],
         screen: SCREENS.planning,
         focus: "70% 0%",
@@ -95,9 +95,9 @@ const fr = {
         title: "L'agenda du jour",
         text: "Le matin, chacun sait **qui vient, où et avec qui**.",
         points: [
-          "Patients attendus et places restantes",
-          "Présences et accompagnants",
-          "Transmissions entre intervenants",
+          "Une vue en liste ou en colonnes par soignant",
+          "Présences et accompagnants pointés sur place",
+          "Notes de transmission entre intervenants",
         ],
         screen: SCREENS.agenda,
         focus: "0% 0%",
@@ -108,7 +108,7 @@ const fr = {
         text: "La participation de chaque patient se lit **d'un coup d'œil**.",
         points: [
           "Pointer une présence en un clic",
-          "Voir les absences et leurs motifs",
+          "Filtrer par patient ou par parcours",
           "Une vue par mois pour tout le service",
         ],
         screen: SCREENS.suivi,
@@ -120,7 +120,7 @@ const fr = {
         text: "Chaque patient, ses parcours et son **bilan éducatif partagé** au même endroit.",
         points: [
           "Modèles de diagnostic adaptés à votre programme",
-          "Fiche patient configurable par service",
+          "Fiche patient aux onglets et champs choisis par le service",
           "Programme PDF à remettre au patient",
         ],
         screen: SCREENS.patients,
@@ -162,7 +162,7 @@ const fr = {
         gains: [
           "Un planning qui se répète seul d'un cycle à l'autre",
           "Les conflits de salle signalés avant la séance",
-          "Moins de temps passé à recopier et à compter",
+          "Chaque modification du planning tracée et réversible",
         ],
       },
       {
@@ -177,7 +177,7 @@ const fr = {
         who: "DSI et DPO",
         gains: [
           "Des données cloisonnées par établissement et par service",
-          "Des comptes ouverts sur invitation, chacun avec son rôle",
+          "Des comptes sur invitation et des rôles réglés droit par droit",
           "Un journal des accès aux dossiers et un journal d'activité",
         ],
       },
@@ -192,7 +192,7 @@ const fr = {
       ],
       [
         "Des comptes sur invitation",
-        "**Personne ne s'inscrit seul.** Chaque compte reçoit un rôle qui borne ce qu'il peut voir et modifier.",
+        "**Personne ne s'inscrit seul.** Chaque compte reçoit un rôle, réglé **écran par écran**, qui borne ce qu'il peut voir et modifier.",
       ],
       [
         "Un journal des accès aux dossiers",
@@ -214,7 +214,7 @@ const fr = {
       ],
       [
         "Paramétrage",
-        "Vos services, vos parcours, vos modèles de diagnostic et les champs de votre fiche patient.",
+        "Vos services, vos parcours, vos rôles, vos modèles de diagnostic et les champs de votre fiche patient.",
       ],
       [
         "Invitation de l'équipe",
@@ -311,7 +311,7 @@ const en: typeof fr = {
   meta: {
     title: "Etepea | Software to run therapeutic patient education programs",
     description:
-      "Etepea is the software that plans, coordinates and tracks your therapeutic patient education programs: yearly planning, daily agenda, attendance follow-up and educational assessment.",
+      "Etepea is the software that plans, coordinates and tracks your therapeutic patient education programs: cycle planning, daily agenda, attendance follow-up and educational assessment.",
   },
   nav: {
     links: [
@@ -367,8 +367,8 @@ const en: typeof fr = {
         text: "You lay out the weeks of a cycle. Etepea **repeats it** for as long as the program runs.",
         points: [
           "Lengthen or shorten the cycle at any time",
-          "Close weeks without breaking the repetition",
-          "Export by practitioner or by period",
+          "Export to PDF by practitioner, room or period",
+          "Restore a deletion from the history",
         ],
         screen: SCREENS.planning,
         focus: "70% 0%",
@@ -378,8 +378,8 @@ const en: typeof fr = {
         title: "The daily agenda",
         text: "Every morning everyone knows **who is coming, where and with whom**.",
         points: [
-          "Expected patients and remaining places",
-          "Attendance and companions",
+          "A list view or one column per practitioner",
+          "Attendance and companions recorded on the spot",
           "Handover notes between practitioners",
         ],
         screen: SCREENS.agenda,
@@ -391,7 +391,7 @@ const en: typeof fr = {
         text: "Every patient's attendance reads **at a glance**.",
         points: [
           "Record attendance in one click",
-          "See absences and their reasons",
+          "Filter by patient or by pathway",
           "One monthly view for the whole department",
         ],
         screen: SCREENS.suivi,
@@ -403,7 +403,7 @@ const en: typeof fr = {
         text: "Every patient, their pathways and their **shared educational assessment** in one place.",
         points: [
           "Assessment templates tailored to your program",
-          "Patient record configurable per department",
+          "A patient record whose tabs and fields each department chooses",
           "PDF program to hand to the patient",
         ],
         screen: SCREENS.patients,
@@ -445,7 +445,7 @@ const en: typeof fr = {
         gains: [
           "A schedule that repeats by itself from one cycle to the next",
           "Room conflicts flagged before the session",
-          "Less time spent copying and counting",
+          "Every planning change traced and reversible",
         ],
       },
       {
@@ -460,7 +460,7 @@ const en: typeof fr = {
         who: "IT and data protection",
         gains: [
           "Data isolated per facility and per department",
-          "Accounts opened by invitation, each with its role",
+          "Accounts by invitation and roles set permission by permission",
           "A record access log and an activity log",
         ],
       },
@@ -475,7 +475,7 @@ const en: typeof fr = {
       ],
       [
         "Accounts by invitation",
-        "**Nobody signs up alone.** Each account gets a role that limits what it can see and change.",
+        "**Nobody signs up alone.** Each account gets a role, set **screen by screen**, that limits what it can see and change.",
       ],
       [
         "A record access log",
@@ -497,7 +497,7 @@ const en: typeof fr = {
       ],
       [
         "Setup",
-        "Your departments, your pathways, your assessment templates and the fields of your patient record.",
+        "Your departments, your pathways, your roles, your assessment templates and the fields of your patient record.",
       ],
       [
         "Inviting the team",
