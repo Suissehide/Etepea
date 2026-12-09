@@ -1,4 +1,4 @@
-import { pdfDesignContentSchema } from '../../../../main/interfaces/http/fastify/schemas/pdf-design-content.schema'
+import { pdfDesignContentSchema } from '../../../../main/interfaces/http/fastify/schemas/pdfDesignContent.schema'
 import {
   REFERENCE_PRESET_CONTENT,
   REFERENCE_PRESET_ID,

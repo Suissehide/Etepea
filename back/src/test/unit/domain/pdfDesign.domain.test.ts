@@ -1,4 +1,4 @@
-import { nomDeCopie, nomVierge } from '../../../main/domain/pdf-design.domain'
+import { nomDeCopie, nomVierge } from '../../../main/domain/pdfDesign.domain'
 
 describe('nomDeCopie', () => {
   it('rend « (copie) » quand rien n est pris', () => {

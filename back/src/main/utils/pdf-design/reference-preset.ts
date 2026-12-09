@@ -1,4 +1,4 @@
-import type { PdfDesignContentInput } from '../../interfaces/http/fastify/schemas/pdf-design-content.schema'
+import type { PdfDesignContentInput } from '../../interfaces/http/fastify/schemas/pdfDesignContent.schema'
 
 export const REFERENCE_PRESET_ID = 'preset-smcv-reference'
 export const REFERENCE_PRESET_NAME = 'Programme SMCV'

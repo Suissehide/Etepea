@@ -1,5 +1,5 @@
 import type { IocContainer } from '../types/application/ioc'
-import type { NotificationDispatcherInterface } from '../types/domain/notification-dispatcher.interface'
+import type { NotificationDispatcherInterface } from '../types/domain/notificationDispatcher.interface'
 import type {
   PathwayCreateEntityDomain,
   PathwayDomainInterface,

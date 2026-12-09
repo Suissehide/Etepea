@@ -3,7 +3,7 @@ import type {
   NotificationContextRepositoryInterface,
   SessionSnapshot,
   SlotOccupancy,
-} from '../../../types/infra/orm/repositories/notification-context.repository.interface'
+} from '../../../types/infra/orm/repositories/notificationContext.repository.interface'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
 import { soignantLinksInclude } from '../includes/slot-template.include'
 import type { PostgresPrismaClient } from '../postgres-client'

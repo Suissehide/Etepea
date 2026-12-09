@@ -1,5 +1,5 @@
 import type { PlanningEntity } from '../../utils/app-event-bus'
-import type { SessionSnapshot } from '../infra/orm/repositories/notification-context.repository.interface'
+import type { SessionSnapshot } from '../infra/orm/repositories/notificationContext.repository.interface'
 
 export type { SessionSnapshot }
 

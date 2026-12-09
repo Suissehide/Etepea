@@ -4,7 +4,7 @@ import { demoRequestMail } from '../../../../infra/mail/templates'
 import {
   type DemoRequestInput,
   demoRequestSchema,
-} from '../schemas/demo-request.schema'
+} from '../schemas/demoRequest.schema'
 
 const DEMO_REQUEST_URL = '/demo-request'
 

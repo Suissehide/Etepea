@@ -1,4 +1,4 @@
-import { designsUtilisant } from '../../../main/domain/pdf-asset.domain'
+import { designsUtilisant } from '../../../main/domain/pdfAsset.domain'
 
 const contenu = (assetId?: string) => ({
   version: 1,

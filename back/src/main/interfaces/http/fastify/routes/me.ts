@@ -12,7 +12,7 @@ import {
 import {
   type NotificationPrefsBody,
   notificationPrefsSchema,
-} from '../schemas/notification-prefs.schema'
+} from '../schemas/notificationPrefs.schema'
 
 const accountServices = (user: FastifyRequest['currentUser']): Set<string> =>
   new Set(

@@ -8,13 +8,13 @@ import {
   notificationMail,
 } from '../infra/mail/notification-templates'
 import type { IocContainer } from '../types/application/ioc'
-import type { NotificationMailerInterface } from '../types/domain/notification-mailer.interface'
+import type { NotificationMailerInterface } from '../types/domain/notificationMailer.interface'
 import type { MailerInterface } from '../types/infra/mail/mailer.interface'
 import type {
   NotificationMailRepositoryInterface,
   PendingNotificationRow,
   RecipientRow,
-} from '../types/infra/orm/repositories/notification-mail.repository.interface'
+} from '../types/infra/orm/repositories/notificationMail.repository.interface'
 import type { Logger } from '../types/utils/logger'
 import { mailAllows } from '../utils/notification-prefs'
 

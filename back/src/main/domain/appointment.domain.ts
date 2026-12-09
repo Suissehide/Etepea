@@ -7,7 +7,7 @@ import type {
   AppointmentEntityDomain,
   AppointmentUpdateEntityDomain,
 } from '../types/domain/appointment.domain.interface'
-import type { NotificationDispatcherInterface } from '../types/domain/notification-dispatcher.interface'
+import type { NotificationDispatcherInterface } from '../types/domain/notificationDispatcher.interface'
 import type { SlotDomainInterface } from '../types/domain/slot.domain.interface'
 import type {
   AppointmentRepositoryInterface,

@@ -1,5 +1,5 @@
 import seedPdfDesignPresets from '../../../prisma/seed/pdfDesignPreset'
-import { pdfDesignPresetSummarySchema } from '../../main/interfaces/http/fastify/schemas/pdf-design-preset.schema'
+import { pdfDesignPresetSummarySchema } from '../../main/interfaces/http/fastify/schemas/pdfDesignPreset.schema'
 import {
   REFERENCE_PRESET_CONTENT,
   REFERENCE_PRESET_ID,

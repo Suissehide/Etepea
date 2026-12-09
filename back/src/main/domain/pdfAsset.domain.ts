@@ -6,9 +6,9 @@ import type {
   PdfAssetCreateDomain,
   PdfAssetDomainInterface,
   PdfAssetSummaryDomain,
-} from '../types/domain/pdf-asset.domain.interface'
-import type { PdfAssetRepositoryInterface } from '../types/infra/orm/repositories/pdf-asset.repository.interface'
-import type { PdfDesignRepositoryInterface } from '../types/infra/orm/repositories/pdf-design.repository.interface'
+} from '../types/domain/pdfAsset.domain.interface'
+import type { PdfAssetRepositoryInterface } from '../types/infra/orm/repositories/pdfAsset.repository.interface'
+import type { PdfDesignRepositoryInterface } from '../types/infra/orm/repositories/pdfDesign.repository.interface'
 
 // Les premiers octets d'un fichier disent ce qu'il est. Le `mimeType` du corps, lui, est
 // DECLARE par le client : accepter sa parole laisserait stocker un PDF ou un script sous un

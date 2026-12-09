@@ -1,6 +1,6 @@
 import { z } from 'zod/v4'
 
-import { pdfDesignContentSchema } from './pdf-design-content.schema'
+import { pdfDesignContentSchema } from './pdfDesignContent.schema'
 
 // Pas d'`isDefault` : un modele livre n'est le defaut d'aucun service, et le promettre ici
 // laisserait croire a un reglage qui n'existe pas. Pas de `z.cuid()` sur l'identifiant non

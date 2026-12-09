@@ -10,7 +10,7 @@ import {
   pdfAssetListResponseSchema,
   pdfAssetSummarySchema,
   TAILLE_MAXIMALE_OCTETS,
-} from '../schemas/pdf-asset.schema'
+} from '../schemas/pdfAsset.schema'
 
 // `bodyLimit` releve pour CETTE route seule : Fastify plafonne les corps a 1 Mo, et 2 Mo
 // d'image font ~2,7 Mo de base64 — mesure : sans ce reglage, deposer une image de 2 Mo repond

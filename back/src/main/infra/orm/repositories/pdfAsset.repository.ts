@@ -4,7 +4,7 @@ import type {
   PdfAssetEntityRepo,
   PdfAssetRepositoryInterface,
   PdfAssetSummaryEntityRepo,
-} from '../../../types/infra/orm/repositories/pdf-asset.repository.interface'
+} from '../../../types/infra/orm/repositories/pdfAsset.repository.interface'
 import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
 import type { PostgresPrismaClient } from '../postgres-client'

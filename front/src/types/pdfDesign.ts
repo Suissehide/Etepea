@@ -1,4 +1,4 @@
-// Le schema Zod du back (pdf-design-content.schema.ts) est l'autorite : il valide chaque
+// Le schema Zod du back (pdfDesignContent.schema.ts) est l'autorite : il valide chaque
 // ecriture et applique les defauts. Ce fichier en est la lecture cote front, APRES defauts.
 export const PDF_FIELD_KEYS = [
   'patient.name',

@@ -4,7 +4,7 @@ import type {
   NotificationMailRepositoryInterface,
   PendingNotificationRow,
   RecipientRow,
-} from '../../../types/infra/orm/repositories/notification-mail.repository.interface'
+} from '../../../types/infra/orm/repositories/notificationMail.repository.interface'
 import type { UserRepositoryInterface } from '../../../types/infra/orm/repositories/user.repository.interface'
 import type { PostgresPrismaClient } from '../postgres-client'
 

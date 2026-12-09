@@ -1,6 +1,6 @@
 import type { IocContainer } from '../types/application/ioc'
 import type {} from '../types/domain/appointment.domain.interface'
-import type { NotificationDispatcherInterface } from '../types/domain/notification-dispatcher.interface'
+import type { NotificationDispatcherInterface } from '../types/domain/notificationDispatcher.interface'
 import type {
   SlotCreateEntityDomain,
   SlotDateRangeDomain,

@@ -9,7 +9,7 @@ import {
   timeOfDaySchema,
 } from '../interfaces/http/fastify/schemas/patient.schema'
 import type { IocContainer } from '../types/application/ioc'
-import type { NotificationDispatcherInterface } from '../types/domain/notification-dispatcher.interface'
+import type { NotificationDispatcherInterface } from '../types/domain/notificationDispatcher.interface'
 import type {
   EnrollExistingPatientInPathwaysInput,
   EnrollmentAppointment,

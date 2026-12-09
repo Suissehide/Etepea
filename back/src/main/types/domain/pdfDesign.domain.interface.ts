@@ -1,4 +1,4 @@
-import type { PdfDesignContent } from '../../interfaces/http/fastify/schemas/pdf-design-content.schema'
+import type { PdfDesignContent } from '../../interfaces/http/fastify/schemas/pdfDesignContent.schema'
 
 export type PdfDesignSummaryDomain = {
   id: string

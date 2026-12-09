@@ -1,7 +1,7 @@
 import { z } from 'zod/v4'
 
 import { cuid } from './id.schema'
-import { pdfDesignContentSchema } from './pdf-design-content.schema'
+import { pdfDesignContentSchema } from './pdfDesignContent.schema'
 
 // L'identifiant d'un preset n'est pas un cuid : le preset de reference porte un id stable
 // ecrit a la main (`preset-smcv-reference`), dont depend le seed.

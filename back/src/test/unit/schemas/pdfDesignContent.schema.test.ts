@@ -1,4 +1,4 @@
-import { pdfDesignContentSchema } from '../../../main/interfaces/http/fastify/schemas/pdf-design-content.schema'
+import { pdfDesignContentSchema } from '../../../main/interfaces/http/fastify/schemas/pdfDesignContent.schema'
 
 const pageAvecUnTexte = (element: unknown) => ({
   version: 1,

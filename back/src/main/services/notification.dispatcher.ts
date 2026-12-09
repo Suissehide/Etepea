@@ -1,6 +1,6 @@
 import type { NotificationType } from '../../generated/enums'
 import type { IocContainer } from '../types/application/ioc'
-import type { NotificationDispatcherInterface } from '../types/domain/notification-dispatcher.interface'
+import type { NotificationDispatcherInterface } from '../types/domain/notificationDispatcher.interface'
 import type {
   MembershipRepositoryInterface,
   ServiceMemberRow,
@@ -9,7 +9,7 @@ import type { NotificationRepositoryInterface } from '../types/infra/orm/reposit
 import type {
   NotificationContextRepositoryInterface,
   SessionSnapshot,
-} from '../types/infra/orm/repositories/notification-context.repository.interface'
+} from '../types/infra/orm/repositories/notificationContext.repository.interface'
 import type { UserRepositoryInterface } from '../types/infra/orm/repositories/user.repository.interface'
 import type { Logger } from '../types/utils/logger'
 import type { TenantContextInterface } from '../types/utils/tenant-context'

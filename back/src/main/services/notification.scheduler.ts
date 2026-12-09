@@ -4,7 +4,7 @@ import utc from 'dayjs/plugin/utc'
 
 import type { NotificationType } from '../../generated/enums'
 import type { IocContainer } from '../types/application/ioc'
-import type { NotificationSchedulerInterface } from '../types/domain/notification-scheduler.interface'
+import type { NotificationSchedulerInterface } from '../types/domain/notificationScheduler.interface'
 import type {
   DiagnosticDueRow,
   MemberBySoignantRow,
@@ -14,7 +14,7 @@ import type {
   SoignantOfRoleRow,
   TaskDueRow,
   UpcomingAppointmentRow,
-} from '../types/infra/orm/repositories/notification-schedule.repository.interface'
+} from '../types/infra/orm/repositories/notificationSchedule.repository.interface'
 import type { UserRepositoryInterface } from '../types/infra/orm/repositories/user.repository.interface'
 import type { Logger } from '../types/utils/logger'
 import { sessionInstant } from '../utils/date'

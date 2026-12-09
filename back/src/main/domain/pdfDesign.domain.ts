@@ -3,7 +3,7 @@ import Boom from '@hapi/boom'
 import {
   type PdfDesignContentInput,
   pdfDesignContentSchema,
-} from '../interfaces/http/fastify/schemas/pdf-design-content.schema'
+} from '../interfaces/http/fastify/schemas/pdfDesignContent.schema'
 import type { IocContainer } from '../types/application/ioc'
 import type {
   PdfDesignCreateDomain,
@@ -11,8 +11,8 @@ import type {
   PdfDesignListDomain,
   PdfDesignSummaryDomain,
   PdfDesignUpdateDomain,
-} from '../types/domain/pdf-design.domain.interface'
-import type { PdfDesignRepositoryInterface } from '../types/infra/orm/repositories/pdf-design.repository.interface'
+} from '../types/domain/pdfDesign.domain.interface'
+import type { PdfDesignRepositoryInterface } from '../types/infra/orm/repositories/pdfDesign.repository.interface'
 import type { Logger } from '../types/utils/logger'
 
 type LigneDeDesign = {

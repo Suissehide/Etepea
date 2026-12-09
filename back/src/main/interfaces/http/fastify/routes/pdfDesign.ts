@@ -12,7 +12,7 @@ import {
   pdfDesignSummarySchema,
   type UpdatePdfDesignBody,
   updatePdfDesignSchema,
-} from '../schemas/pdf-design.schema'
+} from '../schemas/pdfDesign.schema'
 
 // Les presets globaux et les designs du service, en une reponse. `referentials:read` est dans
 // READ_ALL, donc accordee a tous les roles de service : quiconque detient `pdf:export` peut

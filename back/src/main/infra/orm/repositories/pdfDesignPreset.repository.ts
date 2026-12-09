@@ -5,12 +5,12 @@ import type {
   PdfDesignPresetEntityRepo,
   PdfDesignPresetRepositoryInterface,
   PdfDesignPresetUpdateEntityRepo,
-} from '../../../types/infra/orm/repositories/pdf-design-preset.repository.interface'
+} from '../../../types/infra/orm/repositories/pdfDesignPreset.repository.interface'
 import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
 import type { PostgresPrismaClient } from '../postgres-client'
 
-// UN DEPOT A PART, et non deux methodes de plus dans `pdf-design.repository.ts` : celui-la lit
+// UN DEPOT A PART, et non deux methodes de plus dans `pdfDesign.repository.ts` : celui-la lit
 // les memes lignes sous contexte de TENANT, ou un modele global passe sans filtre. Encadrer ses
 // methodes casserait ce chemin-la.
 //

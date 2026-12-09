@@ -1,17 +1,17 @@
 import Boom from '@hapi/boom'
 
-import { pdfDesignContentSchema } from '../interfaces/http/fastify/schemas/pdf-design-content.schema'
+import { pdfDesignContentSchema } from '../interfaces/http/fastify/schemas/pdfDesignContent.schema'
 import type { IocContainer } from '../types/application/ioc'
 import type {
   PdfDesignPresetCreateDomain,
   PdfDesignPresetDomainInterface,
   PdfDesignPresetSummaryDomain,
   PdfDesignPresetUpdateDomain,
-} from '../types/domain/pdf-design-preset.domain.interface'
-import type { PdfDesignPresetRepositoryInterface } from '../types/infra/orm/repositories/pdf-design-preset.repository.interface'
+} from '../types/domain/pdfDesignPreset.domain.interface'
+import type { PdfDesignPresetRepositoryInterface } from '../types/infra/orm/repositories/pdfDesignPreset.repository.interface'
 import type { Logger } from '../types/utils/logger'
 import { sameIds } from '../utils/service-field-types'
-import { CONTENU_VIERGE, nomDeCopie, premierLibre } from './pdf-design.domain'
+import { CONTENU_VIERGE, nomDeCopie, premierLibre } from './pdfDesign.domain'
 
 type LigneDePreset = {
   id: string

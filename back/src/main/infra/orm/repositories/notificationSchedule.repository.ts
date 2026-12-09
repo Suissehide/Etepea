@@ -10,7 +10,7 @@ import type {
   SoignantOfRoleRow,
   TaskDueRow,
   UpcomingAppointmentRow,
-} from '../../../types/infra/orm/repositories/notification-schedule.repository.interface'
+} from '../../../types/infra/orm/repositories/notificationSchedule.repository.interface'
 import { soignantLinksInclude } from '../includes/slot-template.include'
 import type { PostgresPrismaClient } from '../postgres-client'
 

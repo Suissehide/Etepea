@@ -14,7 +14,7 @@ import {
   reorderPdfDesignPresetsSchema,
   type UpdatePdfDesignPresetBody,
   updatePdfDesignPresetSchema,
-} from '../../schemas/pdf-design-preset.schema'
+} from '../../schemas/pdfDesignPreset.schema'
 
 // Les modeles livres, geres par le super-admin seul. Herite de
 // `assertRoutePermission`/`requireSuperAdmin` (super-admin.routes.ts) comme ses soeurs : la

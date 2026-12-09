@@ -1,6 +1,6 @@
-import { PdfDesignPresetDomain } from '../../../main/domain/pdf-design-preset.domain'
+import { PdfDesignPresetDomain } from '../../../main/domain/pdfDesignPreset.domain'
 import type { IocContainer } from '../../../main/types/application/ioc'
-import type { PdfDesignPresetEntityRepo } from '../../../main/types/infra/orm/repositories/pdf-design-preset.repository.interface'
+import type { PdfDesignPresetEntityRepo } from '../../../main/types/infra/orm/repositories/pdfDesignPreset.repository.interface'
 
 const CONTENU = {
   version: 1,

@@ -1,4 +1,4 @@
-import { NotificationMailRepository } from '../../../main/infra/orm/repositories/notification-mail.repository'
+import { NotificationMailRepository } from '../../../main/infra/orm/repositories/notificationMail.repository'
 import type { IocContainer } from '../../../main/types/application/ioc'
 import { DEFAULT_PREFS } from '../../../main/utils/notification-prefs'
 
