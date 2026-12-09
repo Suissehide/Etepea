@@ -41,7 +41,7 @@ export const useSoignantQueries = (archived = false) => {
     retry: 0,
   })
 
-  // Les inactifs (MDS-76) ne sont proposés nulle part : seuls les écrans
+  // Les inactifs ne sont proposés nulle part : seuls les écrans
   // d'administration lisent `allSoignants`.
   const soignants = useMemo(
     () => (archived ? allSoignants : allSoignants?.filter((s) => !s.inactive)),

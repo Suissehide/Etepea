@@ -66,7 +66,7 @@ class ServiceFieldRepository implements ServiceFieldRepositoryInterface {
           clinical: params.clinical,
           unit: params.unit,
           ...this.scope,
-          // La ligne nestée refuse `serviceId` à l'exécution même si tsc l'accepte : seul `establishmentId` passe (tâche 3).
+          // La ligne nestée refuse `serviceId` à l'exécution même si tsc l'accepte : seul `establishmentId` passe.
           choices: {
             create: params.choices.map((choice) => ({
               key: choice.key,
@@ -117,7 +117,7 @@ class ServiceFieldRepository implements ServiceFieldRepositoryInterface {
     params: ServiceFieldChoiceCreateEntityRepo,
   ): Promise<ServiceFieldEntityRepo> {
     try {
-      // Création directe (non nestée) : contrairement à `choices.create` sous une définition, `serviceId` est bien exigé ici (tâche 3).
+      // Création directe (non nestée) : contrairement à `choices.create` sous une définition, `serviceId` est bien exigé ici.
       await this.prisma.serviceFieldChoice.create({
         data: {
           key: params.key,

@@ -1079,7 +1079,7 @@ describe('EditPatient — la touche Entrée enregistre', () => {
   })
 })
 
-// Le signal de suivi ailleurs (spec §5.3/§6). Trois états, pas deux :
+// Le signal de suivi ailleurs. Trois états, pas deux :
 // `followedElsewhere` vrai affiche la mention, faux et absent n'affichent
 // RIEN — ni l'un ni l'autre ne doit se distinguer à l'écran d'une absence de question posée. Le
 // booléen vient de `patient` (déjà lu par `GET /patient/:id`, la même requête qui a rempli tout

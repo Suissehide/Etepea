@@ -15,7 +15,7 @@ import { accessibleDestinations } from '../utils/tenantContext.ts'
 
 const columnHelper = createColumnHelper<Features, EstablishmentListItem>()
 
-// Colonnes de la liste des établissements (spec §3.3) : une par clé exacte de
+// Colonnes de la liste des établissements : une par clé exacte de
 // `establishmentListItemSchema` (voir
 // `back/src/main/interfaces/http/fastify/schemas/establishment.schema.ts`),
 // plus l'identifiant copiable requis.

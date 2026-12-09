@@ -18,11 +18,11 @@ import {
   PopupTrigger,
 } from '../../ui/popup.tsx'
 
-// MDS-17 : le coordinateur invite dans SON service. Ni service ni role d'etablissement a choisir
+// Le coordinateur invite dans SON service. Ni service ni role d'etablissement a choisir
 // — le back pose le premier depuis le tenant resolu, et le second est toujours « Membre ».
 //
 // DEUX ISSUES, ET LA POPUP LES DISTINGUE. Une adresse sans compte ici recoit un e-mail
-// d'invitation (MDS-35) et son LIEN DE PREMIERE CONNEXION s'affiche ici UNE SEULE FOIS, pour la
+// d'invitation et son LIEN DE PREMIERE CONNEXION s'affiche ici UNE SEULE FOIS, pour la
 // remise en main propre (c'est un mot de passe a usage unique) ; un compte deja rattache ici ou
 // en poste dans un autre etablissement n'en recoit aucun — il a deja le sien. Rien d'autre n'est rendu par la route, a
 // dessein : le nom stocke et l'identifiant d'un compte preexistant seraient des oracles

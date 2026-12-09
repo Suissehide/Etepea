@@ -8,7 +8,7 @@ import { pathWithoutQuery } from '../../../../utils/url-helper'
 // segment de chemin, pour la fuite qu'il ferme déjà. Un jeton passé
 // en paramètre d'URL (`/consume/:token`) resterait donc entier dans ces deux lignes — c'est
 // précisément ce que le test de fuite du jeton démontre par exécution, et
-// pourquoi le lien d'accès ne voyage QUE dans le corps d'un POST (spec §6.1).
+// pourquoi le lien d'accès ne voyage QUE dans le corps d'un POST.
 export const incomingRequestLog = (
   requestId: string | number,
   method: string,

@@ -111,7 +111,7 @@ function Dashboard() {
         .find((e) => e.id === establishmentId)
         ?.services.find((s) => s.id === serviceId)?.soignantId ?? null,
   )
-  // MDS-37 : sans sélection, on ouvre sur le soignant du compte connecté — une fois par visite,
+  // Sans sélection, on ouvre sur le soignant du compte connecté — une fois par visite,
   // pour qu'effacer la sélection reste possible.
   const preselected = useRef(false)
   useEffect(() => {

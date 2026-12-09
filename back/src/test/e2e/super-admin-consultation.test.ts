@@ -1,5 +1,5 @@
-// La liste des établissements et ses compteurs (spec §3.3), le détail d'un établissement —
-// services, membres, journal d'activité (spec §6.2) — et la recherche d'un compte (spec §3.4)
+// La liste des établissements et ses compteurs, le détail d'un établissement —
+// services, membres, journal d'activité — et la recherche d'un compte
 // — l'écran qui répond à « untel ne voit plus ses patients ».
 //
 // Property centrale : ces réponses ne portent JAMAIS de donnée de patient — ni son IDENTITÉ,
@@ -43,7 +43,7 @@ const createPatient = (
     data: { establishmentId, firstName, lastName, createDate: new Date() },
   })
 
-// Un dossier clinique rempli (spec §5, `PatientServiceFile`) — le CONTENU dont la fuite ne se
+// Un dossier clinique rempli — le CONTENU dont la fuite ne se
 // verrait que par sous-chaîne sur le corps entier, jamais par une clé (aucune route de ce
 // fichier n'a de raison de déclarer un champ clinique, donc rien ne l'affirmerait par sa forme).
 const createClinicalRecord = (params: {

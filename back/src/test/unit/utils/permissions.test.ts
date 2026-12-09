@@ -87,7 +87,7 @@ describe('permissions', () => {
     expect(ESTABLISHMENT_PERMISSIONS.MEMBER).toHaveLength(0)
   })
 
-  // MDS-17 : l'equipe d'un service se gere depuis ce service, par son coordinateur seul. La
+  // L'equipe d'un service se gere depuis ce service, par son coordinateur seul. La
   // propriete qui compte ici est la SEPARATION des deux echelles, pas le nom choisi :
   // `service-members:manage` ne doit jamais tomber dans la branche d'etablissement (un ADMIN
   // sans service courant l'obtiendrait alors sur une route DE SERVICE), et `members:manage` ne

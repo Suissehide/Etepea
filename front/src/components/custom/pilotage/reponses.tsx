@@ -49,7 +49,7 @@ export function Reponses({
   )
 }
 
-// Sortie du bloc (decision 4, spec §2.4) : rendu seulement si r.completion existe.
+// Bloc rendu seulement si r.completion existe.
 function ReponseCompletion({
   completion,
   definitions,

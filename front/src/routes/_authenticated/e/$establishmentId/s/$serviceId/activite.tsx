@@ -23,7 +23,7 @@ import { usePilotagePeriodeStore } from '@/store/usePilotagePeriodeStore.ts'
 import type { ActivityReport } from '@/types/activity.ts'
 import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
-// Tableau de bord d'activité du service, en chiffres agrégés (MDS-40).
+// Tableau de bord d'activité du service, en chiffres agrégés.
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/activite',
 )({

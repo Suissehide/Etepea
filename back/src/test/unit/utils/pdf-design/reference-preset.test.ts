@@ -107,7 +107,7 @@ describe('preset de reference', () => {
     expect(nom.fontSize).toBe(28)
     // bottom: 48 aujourd'hui -> le bas de la boite tombe a 841.89 - 48.
     expect(nom.y + nom.h).toBeCloseTo(PAGE_H - 48, 2)
-    // MDS-79 : la boite s'arrete au bord du rond, un nom long passe a la ligne.
+    // La boite s'arrete au bord du rond, un nom long passe a la ligne.
     expect(nom.w).toBe(270)
     expect(nom.color).toEqual({
       token: 'pathway.contrast',
@@ -182,7 +182,7 @@ describe('preset de reference', () => {
   // deduisent d'aucun style ; sans eux, seul le titre etait tenu.
   it('garde la geometrie relevee du bloc centre de la couverture', () => {
     expect(texte(0, 'cover-program').y).toBe(445)
-    // MDS-79 : le titre reste noir, la couleur du parcours passe au soulignement.
+    // Le titre reste noir, la couleur du parcours passe au soulignement.
     expect(texte(0, 'cover-program').color).toBe('#000000')
     expect(element(0, 'cover-program-underline')).toMatchObject({
       y: 483,

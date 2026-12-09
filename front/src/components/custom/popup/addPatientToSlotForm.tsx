@@ -130,7 +130,7 @@ type SelectSuggestion = (suggestion: SlotSuggestion, start?: string) => void
 type PathwayInfo = { id: string; name: string; color: string }
 
 /**
- * Recherche par parcours (MDS-74) : les modèles de parcours, par identifiant.
+ * Recherche par parcours : les modèles de parcours, par identifiant.
  * Présent, il fait afficher sur chaque ligne le parcours et la thématique du
  * créneau, et colore la barre à la couleur du parcours.
  */
@@ -176,7 +176,7 @@ export const getTrancheCapacityLabel = (tranches: SlotTranche[]) => {
 }
 
 /**
- * Créneau individuel dont la thématique a une durée (MDS-75) : au lieu de la
+ * Créneau individuel dont la thématique a une durée : au lieu de la
  * plage entière, les heures de début possibles. Les heures déjà prises restent
  * affichées, barrées, pour qu'on voie pourquoi elles manquent.
  */
@@ -400,7 +400,7 @@ export const SlotList = ({
   isLoading: boolean
   onSelect: SelectSuggestion
   onLoadMore: () => void
-  /** Parcours cherchés (MDS-74) : chaque jour dit lesquels y ont une place. */
+  /** Parcours cherchés : chaque jour dit lesquels y ont une place. */
   coverage?: PathwayInfo[]
   /** Ne garder que les jours où tous les parcours de `coverage` ont une place. */
   allOnly?: boolean
@@ -772,7 +772,7 @@ function TrancheTimeFields({
 }
 
 /**
- * Recherche des créneaux (MDS-74) : par une thématique, comme avant, ou par un
+ * Recherche des créneaux : par une thématique, comme avant, ou par un
  * ou plusieurs parcours. Le dernier mode choisi est retenu d'une ouverture à
  * l'autre.
  */
@@ -868,7 +868,7 @@ function useSlotSearch({
     }
   }
 
-  // Par parcours ou par sous-thématique, la thématique est celle du créneau (MDS-74).
+  // Par parcours ou par sous-thématique, la thématique est celle du créneau.
   const thematicOf = (slot?: Slot) =>
     byPathway || subThematic ? (slot?.thematicId ?? '') : thematicID
   const isReady =
@@ -1176,7 +1176,7 @@ function AddPatientToSlotContent({
   ).length
 
   const selectedPatient = patients?.find((patient) => patient.id === patientID)
-  // Par parcours, la thématique est celle du créneau retenu (MDS-74).
+  // Par parcours, la thématique est celle du créneau retenu.
   const effectiveThematicID = search.thematicOf(selected?.slot)
   const selectedThematic = thematics?.find(
     (thematic) => thematic.id === effectiveThematicID,
@@ -1198,7 +1198,7 @@ function AddPatientToSlotContent({
   const isJoining = !!joinedAppointment
   const areTimeFieldsDisabled = isJoining || !selected?.isIndividual
 
-  // Individuel : débuts calés sur des tranches de la durée de la thématique (MDS-77).
+  // Individuel : débuts calés sur des tranches de la durée de la thématique.
   const { tranches, tranche, noFreeTranche } = getTrancheChoice(
     selected?.slot,
     [selectedSub?.duration, selectedThematic?.duration],
@@ -1229,7 +1229,7 @@ function AddPatientToSlotContent({
     )
   }, [selected, individualFreeInterval, startTime])
 
-  // `start` : l'heure cliquée à l'étape 1 sur un créneau découpé (MDS-75).
+  // `start` : l'heure cliquée à l'étape 1 sur un créneau découpé.
   const handleSelectSuggestion = (
     suggestion: SlotSuggestion,
     start?: string,

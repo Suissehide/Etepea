@@ -12,7 +12,7 @@ import { fetchWithAuth } from './fetchWithAuth.ts'
 // (`service-members:manage`). Sous le prefixe de service : c'est le seul endroit ou les
 // soignants, propres a chaque service, sont lisibles.
 //
-// Inviter, changer le role et retirer suivent `service-members:manage` (MDS-17) : le perimetre
+// Inviter, changer le role et retirer suivent `service-members:manage` : le perimetre
 // s'arrete au service courant, les comptes et les rattachements d'etablissement restant a
 // l'administration (`members:manage`).
 

@@ -270,7 +270,7 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
     {
       label: 'Membres',
       to: '/e/$establishmentId/s/$serviceId/members',
-      // La MEME permission que le `beforeLoad` de l'ecran (MDS-17) : un onglet garde autrement
+      // La MEME permission que le `beforeLoad` de l'ecran : un onglet garde autrement
       // mene a une redirection, et l'ecart ne se verrait qu'au clic.
       permission: 'service-members:manage',
       group: 'Administration',

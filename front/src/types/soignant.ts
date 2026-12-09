@@ -2,7 +2,7 @@ export type Soignant = {
   id: string
   name: string
   color?: string
-  /** MDS-76 : décoché « Actif » ; absent de l'Agenda, du tableau de bord et des formulaires. */
+  /** Décoché « Actif » ; absent de l'Agenda, du tableau de bord et des formulaires. */
   inactive?: boolean
   /** Masqué : absent de l'Agenda et des filtres du tableau de bord, toujours sélectionnable. */
   hidden?: boolean

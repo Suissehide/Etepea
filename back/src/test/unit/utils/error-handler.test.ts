@@ -27,7 +27,7 @@ const buildPrismaValidationError = () =>
     { clientVersion: '0.0.0-test' },
   )
 
-// Meme exigence, pour la branche `PrismaClientKnownRequestError` (task-5-re-review-3.md, I1) :
+// Meme exigence, pour la branche `PrismaClientKnownRequestError` :
 // aucun des trois tests ci-dessus n'en instancie une seule, alors que c'est la seule branche qui
 // lit `meta`. On construit ici un `meta` qui porte la valeur clinique la ou le code la lisait
 // avant simplification (`cause`, `target`) : si une lecture de `meta` etait reintroduite, ces deux

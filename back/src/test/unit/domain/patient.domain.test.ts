@@ -799,7 +799,7 @@ describe('PatientDomain – même parcours ajouté deux fois', () => {
   })
 })
 
-// MDS-67 : Pathway.startDate est la date théorique du cycle, ses séances peuvent tomber bien après.
+// Pathway.startDate est la date théorique du cycle, ses séances peuvent tomber bien après.
 describe('PatientDomain – date « au plus tôt » en mode cycle', () => {
   const day = (month: number, date: number) =>
     new Date(2026, month - 1, date, 10, 0, 0, 0)

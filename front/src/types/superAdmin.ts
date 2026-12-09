@@ -18,7 +18,7 @@ export type SuperAdminFirstAdmin = {
   lastName: string | null
 }
 
-// `establishmentListItemSchema` (spec §3.3) : clés exactes, une par colonne
+// `establishmentListItemSchema` : clés exactes, une par colonne
 // de la liste.
 export type EstablishmentListItem = {
   id: string

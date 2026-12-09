@@ -27,7 +27,7 @@ export type SlotSuggestion = {
   freeInterval?: FreeInterval
   /**
    * Toutes les tranches du créneau, prises comprises — créneaux individuels
-   * dont la durée de thématique est connue (MDS-75). On les montre à l'étape 1.
+   * dont la durée de thématique est connue. On les montre à l'étape 1.
    */
   tranches?: SlotTranche[]
   /** Rendez-vous collectif existant que le patient peut rejoindre. */
@@ -248,7 +248,7 @@ export const slotPathwayTemplateID = (slot: Slot): string | undefined =>
 
 /**
  * `match` : une thématique (son identifiant), ou un prédicat — la recherche par
- * parcours (MDS-74) garde les créneaux de plusieurs modèles de parcours.
+ * parcours garde les créneaux de plusieurs modèles de parcours.
  * `trancheMinutes` : la durée de découpe, fixe ou propre à chaque créneau (sa
  * thématique) quand les créneaux mêlent plusieurs thématiques.
  */

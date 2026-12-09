@@ -172,8 +172,8 @@ describe('filtrage des champs cliniques selon clinical:read / clinical:write', (
     expect(one).toMatchObject({ firstName: 'Jean' })
 
     // Sous-dossier : meme route, memes permissions que le patient
-    // (patient:read) — le filtrage doit s'y appliquer sans modification
-    // (spec §5.2). "Comme aujourd'hui" : trois champs cliniques masques sur
+    // (patient:read) — le filtrage doit s'y appliquer sans modification.
+    // "Comme aujourd'hui" : trois champs cliniques masques sur
     // seize, les donnees administratives du parcours restent visibles.
     const file = (
       await get(cookies, `/patient/${patientId}/service-file`)
@@ -435,7 +435,7 @@ describe('filtrage des champs cliniques selon clinical:read / clinical:write', (
   // Second chemin peu exerce : la creation, pas seulement la modification,
   // du sous-dossier par un role sans `clinical:write`. La colonne `notes` a
   // quitte `Patient` pour `PatientServiceFile`, qui n'est jamais cree par
-  // `POST /patient` (spec §5.1) mais seulement a sa premiere ecriture — donc
+  // `POST /patient` mais seulement a sa premiere ecriture — donc
   // ici, par le premier `PATCH /patient/:id/service-file` du patient
   // nouvellement cree.
   it('cree le sous-dossier a sa premiere ecriture sans les champs cliniques envoyes par un secretariat', async () => {

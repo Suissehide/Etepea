@@ -25,8 +25,8 @@ export type Patient = {
 
   // Suivi ailleurs : ce patient a-t-il au moins un sous-dossier dans un autre service du même
   // établissement. Vit sur le patient, pas sur `PatientServiceFile`
-  // (`types/patientServiceFile.ts`) — voir `patient.domain.ts#findByID` (back) et la spec
-  // §5.3/§6. N'apparaît que sur la lecture détaillée d'un patient (`patientDetailResponseSchema`),
+  // (`types/patientServiceFile.ts`) — voir `patient.domain.ts#findByID` (back).
+  // N'apparaît que sur la lecture détaillée d'un patient (`patientDetailResponseSchema`),
   // pas sur les listes ni sur create/update.
   //
   // `?` ici est un VRAI optionnel, pas seulement "absent des listes" : même sur la lecture
@@ -34,7 +34,7 @@ export type Patient = {
   // pour ce patient — jamais `false` dans ce cas, un `false` dirait « je sais, et c'est non ».
   // Sans cette garde, un `id` obtenu par la recherche (`PatientIdentityMatch`, qui elle ne porte
   // jamais ce champ) suffisait, avec `GET /patient/:id`, à apprendre qu'un patient est suivi
-  // ailleurs sans jamais le suivre soi-même — exactement ce que la spec §6 interdit.
+  // ailleurs sans jamais le suivre soi-même.
   followedElsewhere?: boolean
 }
 

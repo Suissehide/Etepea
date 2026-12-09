@@ -13,11 +13,11 @@ import {
 type Cookies = { access_token: string }
 
 const servicePath = (patientId: string) => `/patient/${patientId}/service-file`
-// Le signal vit sur la lecture du patient (spec §6, "bloc d'identite"), pas sur celle du
+// Le signal vit sur la lecture du patient, pas sur celle du
 // sous-dossier de service — voir l'en-tete plus bas.
 const identityPath = (patientId: string) => `/patient/${patientId}`
 
-// Le signal de suivi ailleurs (design §5.3/§6) : une lecture qui traverse volontairement la
+// Le signal de suivi ailleurs : une lecture qui traverse volontairement la
 // frontiere entre services (`impactDesactivation` en est une autre — voir
 // patientServiceFile.repository.ts pour pourquoi ce n'est PAS le meme calcul : le signal
 // ci-dessous reste vrai meme si l'ailleurs est un service desactive, puisque le sous-dossier

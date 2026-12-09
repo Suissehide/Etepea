@@ -22,7 +22,7 @@ const WEEK_BLOCK_MARGIN_BOTTOM = 14
 const LABEL_COLUMN_WIDTH = 52
 // Une demi-heure garde ainsi la place de son horaire et de sa thématique.
 const HOUR_HEIGHT = 46
-// MDS-80 : un trou de plus d'une heure, tous jours confondus, devient une
+// Un trou de plus d'une heure, tous jours confondus, devient une
 // bande « pause » de cette hauteur au lieu d'heures vides.
 const GAP_MIN_MINUTES = 60
 const GAP_BAND_HEIGHT = 14
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     padding: 0.75,
   },
-  // MDS-80 : contenu centré dans les deux sens, barre de couleur à gauche.
+  // Contenu centré dans les deux sens, barre de couleur à gauche.
   slotBlock: {
     flexGrow: 1,
     paddingVertical: 1,

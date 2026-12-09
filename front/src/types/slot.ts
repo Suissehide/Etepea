@@ -7,7 +7,7 @@ import type { Soignant } from './soignant.ts'
 export type SlotSettings = {
   thematic?: string
   thematicId?: string | null
-  /** Thématique interne (MDS-71) : créneau réservé au Planning. */
+  /** Thématique interne : créneau réservé au Planning. */
   internal?: boolean
   locationID?: string | null
   isIndividual?: boolean

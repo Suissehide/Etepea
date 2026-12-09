@@ -88,7 +88,7 @@ export default function EditPatient({ patient }: PatientParam) {
   }, [selectedTabExists, firstTab])
 
   // Le sous-dossier peut ne pas exister (absence normale : `serviceFile` vaut `null`, le
-  // premier enregistrement le crée côté back — spec §2.1/§5.1), ou sa lecture peut avoir
+  // premier enregistrement le crée côté back), ou sa lecture peut avoir
   // échoué (403, 500 — un vrai refus, jamais confondu avec une absence par
   // `usePatientServiceFileQuery`). Dans les deux cas où elle n'a pas *abouti normalement*,
   // `serviceFileReady` reste faux : les blocs qui dépendent du sous-dossier restent démontés

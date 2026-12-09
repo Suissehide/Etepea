@@ -44,7 +44,7 @@ function SuperAdminEstablishmentDetail() {
   const [renommer, setRenommer] = useState(false)
   const renameEstablishment = useSuperAdminRenameEstablishment()
   const [pagination, setPagination] = useState(PREMIERE_PAGE)
-  // Le paramètre de route DÉSIGNE l'établissement demandé (§6.2) : ce n'est
+  // Le paramètre de route DÉSIGNE l'établissement demandé : ce n'est
   // pas ici un tenant implicite, il n'est jamais posé dans le store
   // (`setContext`) ni utilisé par une fabrique d'URL de tenant — voir le
   // commentaire de tête de `super-admin.tsx`.

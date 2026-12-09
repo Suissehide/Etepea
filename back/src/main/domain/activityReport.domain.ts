@@ -11,7 +11,7 @@ import {
 } from '../utils/activity-indicators'
 import type { DateRange } from '../utils/indicators/cohort'
 
-// Même cohorte que les jeux d'indicateurs : les deux écrans partagent leurs définitions (MDS-40).
+// Même cohorte que les jeux d'indicateurs : les deux écrans partagent leurs définitions.
 class ActivityReportDomain implements ActivityReportDomainInterface {
   private readonly indicatorCohortRepository: IndicatorCohortRepositoryInterface
   private readonly serviceDomain: ServiceDomainInterface
@@ -44,7 +44,7 @@ class ActivityReportDomain implements ActivityReportDomainInterface {
   }
 
   // Motifs d'arrêt : réglages du service (`Service.stopReasonFieldKey`/`completedChoiceKey`), pas
-  // de champ ni de valeur codés en dur (décision 4, spec §2.4). Réglé seulement si les DEUX clés
+  // de champ ni de valeur codés en dur. Réglé seulement si les DEUX clés
   // sont posées : un champ choisi sans valeur de fin encore désignée (configuration à mi-chemin)
   // compterait sinon tout motif non vide comme un abandon.
   private async activitySettings(): Promise<ActivitySettings | null> {

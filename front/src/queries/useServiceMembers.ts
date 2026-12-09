@@ -46,7 +46,7 @@ export const useServiceMemberMutations = () => {
     },
   })
 
-  // MDS-17. L'INVITATION NE VIT QUE DANS LE CACHE DE MUTATION : son lien de premiere connexion
+  // L'INVITATION NE VIT QUE DANS LE CACHE DE MUTATION : son lien de premiere connexion
   // est un mot de passe a usage unique, il ne doit jamais entrer dans une cle de REQUETE (que
   // n'importe quel ecran pourrait relire). Meme regle que `createMemberAccount`
   // (`useMembers.ts`). Pas de toast de succes : le lien s'affiche dans la popup.

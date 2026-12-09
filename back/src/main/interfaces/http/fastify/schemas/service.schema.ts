@@ -28,7 +28,7 @@ export const updateServiceSchema = z.object({
   deactivated: z.boolean().optional(),
 })
 
-// Décision 3.6 (spec §3.6) : le second compte est celui qui importe — voir
+// Le second compte est celui qui importe — voir
 // `ServiceDeactivationImpactDomain` (types/domain/service.domain.interface.ts).
 export const serviceDeactivationImpactResponseSchema = z.object({
   suivisIci: z.number().int().nonnegative(),

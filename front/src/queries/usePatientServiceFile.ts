@@ -106,8 +106,8 @@ export const usePatientServiceFileMutations = () => {
     },
   })
 
-  // Rattache une identite existante (trouvee par PatientApi.searchIdentity) au service courant
-  // (spec §6) : cree le sous-dossier s'il n'existe pas deja, sans jamais toucher a
+  // Rattache une identite existante (trouvee par PatientApi.searchIdentity) au service courant :
+  // cree le sous-dossier s'il n'existe pas deja, sans jamais toucher a
   // l'identite ni au sous-dossier d'un autre service. Pas de mise a jour optimiste du cache — le
   // sous-dossier cree est vide, et le seul contenu que ce flux ecrit est "ce patient est
   // desormais suivi ici" : la liste du service courant (PATIENT.GET_ALL_WITH_TAGS) est invalidee

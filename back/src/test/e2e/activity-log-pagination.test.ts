@@ -141,7 +141,10 @@ describe('journal d activite : pagination et recherche', () => {
 
     const res = await t.app.inject({
       method: 'GET',
-      url: adminUrl(E.id, '/activity-log?action=planning.created,planning.deleted'),
+      url: adminUrl(
+        E.id,
+        '/activity-log?action=planning.created,planning.deleted',
+      ),
       cookies,
     })
 

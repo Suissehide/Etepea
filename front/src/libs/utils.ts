@@ -412,7 +412,7 @@ export const generateDurationOptions = (
 }
 
 // Agenda : un tableau par soignant (un créneau partagé apparaît dans chacun), limité
-// aux soignants cochés s'il y en a. Un soignant inactif (MDS-76) ou masqué compte comme absent :
+// aux soignants cochés s'il y en a. Un soignant inactif ou masqué compte comme absent :
 // ses créneaux vont dans « Sans soignant », affiché sans sélection ou s'il est coché.
 // `garder` : ligne affichée quelle que soit la sélection (rendez-vous visé par un lien).
 export const groupDaySlotRowsBySoignant = (

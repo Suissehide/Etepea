@@ -27,7 +27,7 @@ import { resolveTenantContext } from '@/utils/tenantContext.ts'
 // `utils/weekCycle.ts` et `ui/weekPicker.tsx` — `main.tsx` n'est pas charge sous test.
 dayjs.extend(utc)
 
-// Un jeu d'indicateurs du service, en chiffres agrégés (MDS-26). Même garde et même
+// Un jeu d'indicateurs du service, en chiffres agrégés. Même garde et même
 // redirection que `patient/$patientID/acces.tsx` : le contexte reste valide, seule la permission
 // manque.
 export const Route = createFileRoute(

@@ -152,7 +152,7 @@ function AddAppointmentForm({
 
   const capacity = slot?.capacity ?? 1
 
-  // Individuel : débuts calés sur des tranches de la durée de la thématique du créneau (MDS-77).
+  // Individuel : débuts calés sur des tranches de la durée de la thématique du créneau.
   const startTime = useStore(form.store, (state) => state.values.startTime)
   const subThematicId = useStore(
     form.store,
@@ -399,7 +399,7 @@ function SlotThematicField({
           ...thematicOptions,
         ]
       : thematicOptions
-  // La thématique du créneau garde sa durée, contrairement aux sous-thématiques (MDS-77).
+  // La thématique du créneau garde sa durée, contrairement aux sous-thématiques.
   const labelled = options.map((o) => ({
     ...o,
     label: thematicLabelByID(thematics, String(o.value)) ?? o.label,

@@ -6,7 +6,7 @@ import {
   activityReportResponseSchema,
 } from '../schemas/activityReport.schema'
 
-// Tableau de bord d'activité du service courant : chiffres agrégés, aucune donnée nominative (MDS-40).
+// Tableau de bord d'activité du service courant : chiffres agrégés, aucune donnée nominative.
 const activityReportRouter: FastifyPluginAsync = (fastify) => {
   const { activityReportDomain } = fastify.iocContainer
 

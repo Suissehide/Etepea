@@ -104,7 +104,7 @@ describe('e-mails d invitation et mot de passe oublie', () => {
     await setPasswordAndSignIn(tokenOf(mail), 'nouvelle@lilas.fr')
   })
 
-  // MDS-17 : l'invitation par un coordinateur est le CINQUIEME chemin qui remet un jeton, et il
+  // L'invitation par un coordinateur est le CINQUIEME chemin qui remet un jeton, et il
   // passe par le meme coeur (`createAccountCore`) — donc par le meme envoi. Le dire par
   // execution : si l'envoi redescendait dans `createAccount` seul, cette personne resterait sans
   // acces alors que la route a rendu 201.

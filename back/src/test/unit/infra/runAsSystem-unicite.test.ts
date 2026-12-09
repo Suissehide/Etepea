@@ -494,7 +494,7 @@ describe('unicite de l exception runAsSystem au cloisonnement multi-tenant', () 
 
     // Sens 1 : un emploi ajoute ailleurs doit faire rougir ce test. runAsSystem() hors des deux
     // emplacements autorises : cette exception au cloisonnement multi-tenant doit rester unique
-    // et declaree (design §5.3, back/CLAUDE.md). Le tableau (vide s'il n'y a rien d'interdit)
+    // et declaree. Le tableau (vide s'il n'y a rien d'interdit)
     // s'affiche dans le diff Jest en cas d'echec : chaque entree porte deja fichier et ligne.
     expect(interdits).toEqual([])
 

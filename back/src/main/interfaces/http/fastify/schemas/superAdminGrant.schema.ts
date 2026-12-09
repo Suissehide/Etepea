@@ -1,6 +1,6 @@
 import { z } from 'zod/v4'
 
-// `POST /super-admin/grants` (spec §3.5, §6.2). Deux exigences, chacune tenue par le
+// `POST /super-admin/grants`. Deux exigences, chacune tenue par le
 // schéma plutôt que dupliquée dans le domaine :
 //   - `reason` : motif obligatoire, une chaîne vide REFUSÉE elle aussi (`.trim().min(1)`, même
 //     forme que `createEstablishmentSchema.name`) — sans cette contrainte, la moitié comptable
@@ -31,7 +31,7 @@ export const grantResponseSchema = z.object({
 export const grantIdParamsSchema = z.object({ id: z.string() })
 export type GrantIdParams = z.infer<typeof grantIdParamsSchema>
 
-// `GET /e/:establishmentId/admin/grants` (spec §3.5, §6.2) : les octrois en cours ET
+// `GET /e/:establishmentId/admin/grants` : les octrois en cours ET
 // passés de CET établissement, avec leur motif et leur auteur. Nom visible (`grantedBy`), comme
 // partout ailleurs où un administrateur regarde un compte — voir le commentaire sur `FirstAdmin`
 // (establishment.repository.interface.ts) : un nom de collègue n'est pas une donnée de santé.

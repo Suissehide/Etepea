@@ -39,7 +39,7 @@ const TIMERS_REELS = [
 ] as const
 
 // Le second service — ce qui rend enfin démontrable, à l'écran, le
-// cloisonnement par service (design §1). Trois décisions y sont éprouvées : créer un service y rattache son créateur,
+// cloisonnement par service. Trois décisions y sont éprouvées : créer un service y rattache son créateur,
 // comme COORDINATEUR (§3.2) ; désactiver avertit plutôt que d'exiger un transfert, et réactiver
 // rend tout (§3.6) ; et un service désactivé sous les pieds d'un membre —
 // ne doit plus servir sa requête suivante, sans révéler plus qu'un tenant inconnu (404).
@@ -91,7 +91,7 @@ describe('routes services', () => {
     return establishment?.services ?? []
   }
 
-  // Créer un service y rattache son créateur, comme COORDINATEUR (spec §3.2). Le motif
+  // Créer un service y rattache son créateur, comme COORDINATEUR. Le motif
   // (pourquoi ce n'est pas un accès de plus) vit dans le domaine (`ServiceDomain.create`) et dans
   // la spécification, pas ici — ce test éprouve seulement que le rattachement a bien lieu.
   it('cree un service et y rattache son createur comme coordinateur, visible depuis /me', async () => {
@@ -147,7 +147,7 @@ describe('routes services', () => {
     ])
   })
 
-  // Sous un octroi temporaire (spec §4.3),
+  // Sous un octroi temporaire,
   // l'acteur est un membre ordinaire au sens des permissions, mais AUCUNE appartenance réelle
   // n'est jamais matérialisée. Créer un service ne doit donc PAS échouer faute d'appartenance à
   // rattacher, et ne doit PAS non plus en créer une — l'octroi donne déjà accès à tous les
@@ -175,7 +175,7 @@ describe('routes services', () => {
     expect(membership).toBeNull()
 
     // Et pourtant l'accès fonctionne : l'octroi confère COORDINATEUR sur chaque service actif
-    // de l'établissement (spec §3.5), y compris celui qui vient d'être créé — les services sont
+    // de l'établissement, y compris celui qui vient d'être créé — les services sont
     // relus frais à chaque requête (`AccessGrantRepository.findForUser`), jamais figés au moment
     // de l'octroi.
     const acces = await testApp.app.inject({
@@ -304,7 +304,7 @@ describe('routes services', () => {
     expect(second.statusCode).toBe(409)
   })
 
-  // Les compteurs de la désactivation (spec §3.6). Le second compte
+  // Les compteurs de la désactivation. Le second compte
   // (`suivisNullePartAilleurs`) est celui qui importe : trois patients suivis dans le service
   // évalué, dont deux le sont AUSSI dans un autre service du même établissement — seul le
   // troisième deviendrait invisible de toutes les listes. Un jeu où les deux comptes

@@ -49,8 +49,8 @@ class DiagnosticEducatifDomain implements DiagnosticEducatifDomainInterface {
         params.templateId,
       )
     }
-    // Le diagnostic pose une clé étrangère (patientId, serviceId) → PatientServiceFile (spec
-    // §5.1) : garantir que le sous-dossier existe avant l'écriture, comme pour l'inscription en
+    // Le diagnostic pose une clé étrangère (patientId, serviceId) → PatientServiceFile :
+    // garantir que le sous-dossier existe avant l'écriture, comme pour l'inscription en
     // parcours (voir PatientDomain.processEnrollments).
     await this.patientServiceFileDomain.ensureExists(params.patientId)
     const diag = await this.diagnosticEducatifRepository.create(params)

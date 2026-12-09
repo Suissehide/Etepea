@@ -1,4 +1,4 @@
-// Les octrois temporaires (spec §3.5, §4.3, §6.2). Trois routes :
+// Les octrois temporaires. Trois routes :
 //   - `POST /super-admin/grants` : s'accorder l'accès, motif obligatoire, durée bornée.
 //   - `DELETE /super-admin/grants/:id` : révoquer avant terme (pose `revokedAt`, ne supprime
 //     jamais la ligne).
@@ -299,7 +299,7 @@ describe('octrois temporaires', () => {
 
     // La révocation n'était
     // restreinte à personne — n'importe quel super-admin pouvait clore l'octroi d'un autre.
-    // Restreint désormais au titulaire (spec §3.5, « s'accorder l'accès ») : 404, jamais 403,
+    // Restreint désormais au titulaire : 404, jamais 403,
     // pour ne pas distinguer « n'existe pas » de « n'est pas à vous ».
     it("un autre super-admin ne peut pas revoquer l'octroi d'un tiers", async () => {
       const est = await createEstablishment('OctroiDautrui')

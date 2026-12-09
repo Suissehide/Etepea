@@ -986,7 +986,7 @@ describe('isolation par tenant', () => {
     })
   })
 
-  // L'octroi temporaire de super-admin (spec §3.5, §4.3). C'est CE fichier
+  // L'octroi temporaire de super-admin. C'est CE fichier
   // qui fait foi pour l'isolation — un cas ailleurs (par exemple dans
   // `super-admin-grants.test.ts` ou `tenant-resolution.test.ts`) ne le remplace pas. Un octroi
   // sur l'etablissement A ne doit rien laisser passer sur B, alors meme que le titulaire de

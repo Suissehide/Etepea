@@ -10,7 +10,7 @@ import type { Logger } from '../../types/utils/logger'
 const RETRY_DELAYS_MS = [10_000, 60_000, 300_000]
 
 // ponytail: file en mémoire, perdue au redémarrage — l'admin peut toujours copier le lien ;
-// passer à une table d'envoi si les convocations patients (MDS-24) l'exigent.
+// passer à une table d'envoi si les convocations patients l'exigent.
 class Mailer implements MailerInterface {
   private readonly mailTransport: MailTransport | null
   private readonly logger: Logger

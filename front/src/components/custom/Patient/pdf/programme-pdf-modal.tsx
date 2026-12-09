@@ -57,7 +57,7 @@ const lireDernierDesign = (): string | null => {
   }
 }
 
-// Seances a venir (defaut) ou programme complet depuis la premiere seance (MDS-78).
+// Seances a venir (defaut) ou programme complet depuis la premiere seance.
 export type PorteeRdv = 'a-venir' | 'tous'
 
 export const creneauxDuProgramme = (

@@ -315,8 +315,7 @@ describe('routes du patient', () => {
     // Meme defaut qu'au-dessus, sur la route voisine : `patientData` de
     // `enrollPatientInPathwaysSchema` n'etait pas strict, donc un des seize
     // champs y survivait a Zod puis se faisait jeter en silence, sans
-    // jamais atteindre le sous-dossier que la route cree pourtant
-    // (task-5-re-review.md, point 2).
+    // jamais atteindre le sous-dossier que la route cree pourtant.
     const enrolledWithClinical = await post('/patient/enroll', {
       patientData: {
         firstName: 'Refuse',

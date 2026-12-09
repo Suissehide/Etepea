@@ -20,7 +20,7 @@ export type ServiceMember = {
   }
 }
 
-// Inviter dans le service courant (MDS-17). Ni service ni role d'etablissement : le back les
+// Inviter dans le service courant. Ni service ni role d'etablissement : le back les
 // pose lui-meme (le service vient du tenant resolu, le rattachement est toujours `MEMBER`).
 export type InviteServiceMemberInput = {
   email: string

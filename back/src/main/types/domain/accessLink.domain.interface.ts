@@ -1,6 +1,6 @@
 import type { PrimaTransactionClient } from '../infra/orm/client'
 
-// Le lien de première connexion / réinitialisation d'accès (spec §6.1) : émis par
+// Le lien de première connexion / réinitialisation d'accès : émis par
 // `establishments:manage`, `members:manage`, le super-admin, et le « mot de passe oublié ».
 // `resendableAt` : null si le renvoi est déjà possible, sinon la fin du délai de 5 minutes.
 export type InvitationLinkState = { active: boolean; resendableAt: Date | null }

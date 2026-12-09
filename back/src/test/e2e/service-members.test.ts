@@ -9,7 +9,7 @@ import {
   tenantUrl,
 } from './setup/fixtures'
 
-// MDS-17 : LE COORDINATEUR GERE L'EQUIPE DE SON SERVICE — il invite, change le role de service et
+// LE COORDINATEUR GERE L'EQUIPE DE SON SERVICE — il invite, change le role de service et
 // retire, sous `service-members:manage`. Trois proprietes sont eprouvees ici, et elles ne se
 // recouvrent pas :
 //

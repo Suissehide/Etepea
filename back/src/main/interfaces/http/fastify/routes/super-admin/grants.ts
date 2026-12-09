@@ -12,9 +12,8 @@ import {
 // Sous `/super-admin` (super-admin.routes.ts) : hérite de `assertRoutePermission` et de
 // `requireSuperAdmin`, exactement comme `establishmentsRouter`/`usersRouter`.
 //
-// `userId` du corps de la création n'existe PAS : c'est TOUJOURS `request.currentUser.id`
-// (spec §3.5, « le super-admin peut S'ACCORDER l'accès ») — jamais un id soumis, qui aurait
-// permis d'octroyer un accès à un tiers plutôt qu'à soi-même.
+// `userId` du corps de la création n'existe PAS : c'est TOUJOURS `request.currentUser.id`,
+// jamais un id soumis, qui aurait permis d'octroyer un accès à un tiers plutôt qu'à soi-même.
 const grantsRouter: FastifyPluginAsync = (fastify) => {
   const { superAdminGrantDomain } = fastify.iocContainer
 
@@ -39,7 +38,7 @@ const grantsRouter: FastifyPluginAsync = (fastify) => {
     },
   )
 
-  // Révoque avant terme (spec §6.2). PAS une suppression : `SuperAdminGrantDomain.revoke` pose
+  // Révoque avant terme. PAS une suppression : `SuperAdminGrantDomain.revoke` pose
   // `revokedAt`, la ligne survit — le `DELETE` est un verbe HTTP, pas une opération de
   // suppression en base (voir le commentaire sur `SuperAdminGrantEntityRepo`). `callerId` :
   // seul le titulaire de l'octroi peut le révoquer — jamais un id soumis,

@@ -63,7 +63,7 @@ export type PatientPathwayEntityRepo = {
   priority: number | null
 }
 
-// Recherche d'identite existante avant creation (design §6) : filtre facultatif par
+// Recherche d'identite existante avant creation : filtre facultatif par
 // prenom/nom (insensible a la casse, "contains") et date de naissance exacte.
 export type PatientIdentitySearchFilters = {
   firstName?: string

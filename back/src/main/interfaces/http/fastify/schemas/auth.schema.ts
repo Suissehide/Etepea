@@ -14,7 +14,7 @@ export const signInResponseSchema = meResponseSchema
 
 export type SignInInput = z.infer<typeof signInSchema>
 
-// Le jeton passe dans le CORPS d'un POST, jamais dans une URL (spec §6.1) : cette forme est ce
+// Le jeton passe dans le CORPS d'un POST, jamais dans une URL : cette forme est ce
 // qui l'exige — il n'existe aucun paramètre d'URL ni de query pour ce champ.
 export const accessLinkConsumeSchema = z.object({
   token: z.string({

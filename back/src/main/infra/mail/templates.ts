@@ -1,6 +1,6 @@
 import type { Mail } from '../../types/infra/mail/mailer.interface'
 
-// Contenu NEUTRE (MDS-35) : produit et établissement seulement, jamais de service, de
+// Contenu NEUTRE : produit et établissement seulement, jamais de service, de
 // pathologie ni de donnée patient — un e-mail se lit par-dessus l'épaule et se transfère.
 
 export const escapeHtml = (value: string): string =>

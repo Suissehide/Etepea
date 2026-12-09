@@ -94,7 +94,7 @@ class TaskDomain implements TaskDomainInterface {
     const candidateIds = [
       ...new Set([...requestedAssignees, ...soignantRecipientIds]),
     ].filter((id) => id !== userId)
-    // MENTION obeit aussi a la preference `mention` (spec etape 2).
+    // MENTION obeit aussi a la preference `mention`.
     const { serviceId } = this.tenantContext.scope()
     const prefs =
       await this.userRepository.findNotificationPrefsMany(candidateIds)

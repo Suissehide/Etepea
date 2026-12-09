@@ -29,7 +29,7 @@ export type PatientWithAppointmentsDomain = PatientEntityDomain & {
   })[]
   enrollmentIssues: EnrollmentIssueEntityDomain[]
 }
-// Signal de suivi ailleurs (spec §5.3/§6) porte par la lecture du patient,
+// Signal de suivi ailleurs porte par la lecture du patient,
 // pas par celle du sous-dossier : voir PatientDomain.findByID.
 //
 // `followedElsewhere?` : absent quand le service courant n'a

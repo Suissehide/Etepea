@@ -329,7 +329,7 @@ describe('ecran d activite', () => {
     expect(within(carte).getByText('10 autres sortis')).toBeInTheDocument()
   })
 
-  // Decision 4 (spec §2.4) : sans reglage de motif d'arret, pas de completion.
+  // Sans reglage de motif d'arret, pas de completion.
   it('masque la completion et les motifs sans reglage', async () => {
     monter({ ok: true, status: 200, corps: { ...rapport, completion: null } })
     await screen.findByText('148')

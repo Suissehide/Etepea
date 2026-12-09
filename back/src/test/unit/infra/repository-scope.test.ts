@@ -1480,7 +1480,7 @@ describe('scoping appointment', () => {
     // partie de la cle etrangere composite de la relation `appointment`
     // ([appointmentId, serviceId]), donc Prisma le refuse dans cette forme
     // ("Unknown argument `serviceId`") — voir le commentaire de
-    // `AppointmentRepository.create` (task-5-re-review.md, point 3). Le rendez-vous et ses
+    // `AppointmentRepository.create`. Le rendez-vous et ses
     // participants sont donc deux ecritures de premier niveau, dans la transaction.
     expect(calls[0]).toMatchObject({
       model: 'appointment',
@@ -1628,7 +1628,7 @@ describe('scoping appointment', () => {
   })
 })
 
-// `estSuiviAilleurs` traverse volontairement la frontiere entre services (design §5.3) —
+// `estSuiviAilleurs` traverse volontairement la frontiere entre services —
 // `impactDesactivation`, plus bas dans ce fichier, en est une autre. Ce bloc verifie le
 // mecanisme, pas seulement le resultat : la forme exacte de la
 // requete (ses deux bornes, memes sous `runAsSystem`), et — a la place ou l'aurait laissee un
@@ -2143,7 +2143,7 @@ describe('PatientAccessLogRepository', () => {
   })
 })
 
-// `soignantDuService` (MDS-37), emploi declare du mode systeme (`runAsSystem-unicite.test.ts`) :
+// `soignantDuService`, emploi declare du mode systeme (`runAsSystem-unicite.test.ts`) :
 // ses BORNES sont gardees ici.
 describe('MembershipRepository.soignantDuService', () => {
   const adminEtab = { ...tenant, serviceId: null, servicePermissions: null }

@@ -70,11 +70,11 @@ export const SERVICE_PERMISSION_KEYS = [
   // pour la meme raison que `consultations:read`.
   'service-journal:read',
   // Indicateurs de l'enquete annuelle ARS du service courant, en chiffres agreges et sans donnee
-  // nominative (MDS-26). Non accordee a LECTURE : la direction lit `activity:read`.
+  // nominative. Non accordee a LECTURE : la direction lit `activity:read`.
   'stats:read',
   // Saisir les indicateurs ARS a renseigner a la main (2.5, 4.2) du service courant.
   'stats:write',
-  // Tableau de bord d'activite du service courant, en chiffres agreges (MDS-40). Accordee a
+  // Tableau de bord d'activite du service courant, en chiffres agreges. Accordee a
   // LECTURE : c'est l'ecran de la direction.
   'activity:read',
   // Ajouter (RDV, collectif) depuis le Dashboard, qui reste en consultation pour les autres rôles.

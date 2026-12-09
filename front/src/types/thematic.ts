@@ -7,7 +7,7 @@ export type Thematic = {
   /** Consigne affichee au patient dans le PDF du programme. */
   pdfNotice?: string | null
   role?: ThematicRole | null
-  /** MDS-71 : créneaux sans patient, visibles seulement dans le Planning. */
+  /** Créneaux sans patient, visibles seulement dans le Planning. */
   internal?: boolean
   soignants: { id: string; name: string }[]
 }
@@ -17,7 +17,7 @@ export type CreateThematicParams = {
   duration?: number | null
   pdfNotice?: string | null
   role?: ThematicRole | null
-  /** MDS-71 : créneaux sans patient, visibles seulement dans le Planning. */
+  /** Créneaux sans patient, visibles seulement dans le Planning. */
   internal?: boolean
   soignantIDs: string[]
   subThematicIDs?: string[]
@@ -29,7 +29,7 @@ export type UpdateThematicParams = {
   duration?: number | null
   pdfNotice?: string | null
   role?: ThematicRole | null
-  /** MDS-71 : créneaux sans patient, visibles seulement dans le Planning. */
+  /** Créneaux sans patient, visibles seulement dans le Planning. */
   internal?: boolean
   soignantIDs?: string[]
   subThematicIDs?: string[]

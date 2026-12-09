@@ -14,8 +14,8 @@ import type {
 
 // Les seize champs de parcours, d'inclusion et de contenu clinique qui vivaient ici ont
 // déménagé vers `patientServiceFileFormOpts`, plus bas dans ce fichier : ils appartiennent au
-// sous-dossier de service (`types/patientServiceFile.ts`), pas au patient (décision 2.3/3.2 de
-// la spec). Les envoyer encore dans le corps du patient est précisément ce qui cassait ce
+// sous-dossier de service (`types/patientServiceFile.ts`), pas au patient.
+// Les envoyer encore dans le corps du patient est précisément ce qui cassait ce
 // formulaire : le back les refuse par un 400
 // (`patient.schema.ts`, `.strict()`) — ne les réintroduis pas ici.
 export const patientFormOpts = formOptions({
@@ -31,7 +31,7 @@ export const patientFormOpts = formOptions({
     phone2: '',
     email: '',
 
-    // Personal & Social Info — reste partagé entre les services de l'établissement (spec §3.2),
+    // Personal & Social Info — reste partagé entre les services de l'établissement,
     // porté par le bloc « identité partagée » (`builtInFields.patient.tsx`).
     distance: '',
     educationLevel: '',
@@ -44,8 +44,8 @@ export const patientFormOpts = formOptions({
 // quels sur le réseau — c'est le patron que `patientFormOpts` a laissé filer.
 // `edit.patient.tsx` ne monte les blocs qui s'appuient sur ce formulaire (`serviceFileReady`)
 // qu'une fois la lecture du sous-dossier résolue, moment où ces défauts sont déjà remplacés par
-// les valeurs lues (ou restent vides si le sous-dossier n'existe pas encore — absence normale,
-// spec §2.1/§5.1). Et à l'enregistrement, seuls les champs dont `isDefaultValue` est devenu faux
+// les valeurs lues (ou restent vides si le sous-dossier n'existe pas encore — absence normale).
+// Et à l'enregistrement, seuls les champs dont `isDefaultValue` est devenu faux
 // partent dans le corps du PATCH (voir `edit.patient.tsx`) : une charge partielle, jamais un
 // objet reconstruit à partir de ces défauts.
 export const patientServiceFileFormOpts = formOptions({

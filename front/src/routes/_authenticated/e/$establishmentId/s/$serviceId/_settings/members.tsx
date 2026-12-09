@@ -19,7 +19,7 @@ import type { ServiceMember } from '@/types/serviceMember.ts'
 import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Membres du service (2026-09-29), dans le menu Administration du service. Garde par
-// `service-members:manage` depuis MDS-17 : c'est devenu l'ecran ou l'equipe se gere (inviter,
+// `service-members:manage` : c'est devenu l'ecran ou l'equipe se gere (inviter,
 // changer le role de service, retirer), et non plus seulement la liste de qui y travaille. La
 // lecture de l'API reste ouverte a tout membre du service (`members:read`).
 export const Route = createFileRoute(

@@ -69,7 +69,7 @@ function ServicesAdmin() {
     (service: Service) => {
       const deactivated = service.deactivatedAt !== null
       if (deactivated) {
-        // Réactiver rend tout (décision 3.6, back) : aucun compteur à
+        // Réactiver rend tout : aucun compteur à
         // vérifier avant, contrairement à désactiver.
         updateService.mutate({ id: service.id, deactivated: false })
         return

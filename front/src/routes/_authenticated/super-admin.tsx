@@ -15,7 +15,7 @@ import { createFileRoute, notFound, Outlet } from '@tanstack/react-router'
 // `isSuperAdmin` reçoit `notFound()`, EXACTEMENT comme n'importe quelle
 // destination inconnue — jamais un écran « réservé aux
 // super-administrateurs », qui annoncerait à qui n'y a pas droit que cette
-// zone existe (spec §5.2/§6.2 ; back rend 404, jamais 403, pour la même
+// zone existe (le back rend 404, jamais 403, pour la même
 // raison).
 //
 // Une REDIRECTION vers '/' a d'abord

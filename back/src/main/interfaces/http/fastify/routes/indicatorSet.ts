@@ -156,7 +156,7 @@ const indicatorSetRouter: FastifyPluginAsync = (fastify) => {
     },
   )
 
-  // Chiffres agrégés du jeu, aucune donnée nominative (MDS-26).
+  // Chiffres agrégés du jeu, aucune donnée nominative.
   fastify.get<{ Params: SetIdParams; Querystring: RangeQuery }>(
     '/:setId/results',
     {
@@ -249,7 +249,7 @@ const indicatorSetRouter: FastifyPluginAsync = (fastify) => {
 }
 
 // Catalogue des mesures disponibles : lecture seule, pas de jeu en jeu — greffon séparé pour
-// rester monté hors du préfixe `/indicator-sets` (brief tâche 4).
+// rester monté hors du préfixe `/indicator-sets`.
 const indicatorCatalogRouter: FastifyPluginAsync = (fastify) => {
   fastify.get(
     '/',

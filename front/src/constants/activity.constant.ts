@@ -8,7 +8,7 @@ export const JOURS = [
   'dimanche',
 ]
 
-// Les mêmes phrases à l'écran et dans le CSV : la spec MDS-40 §3 en est la source.
+// Les mêmes phrases à l'écran et dans le CSV.
 export const ACTIVITY_DEFINITIONS = [
   {
     label: 'File active',

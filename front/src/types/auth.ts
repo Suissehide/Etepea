@@ -28,8 +28,8 @@ export type User = {
       affecte?: boolean
     }[]
     // `GET /me` (back/src/main/utils/me-mapper.ts) rend TOUJOURS ce champ —
-    // une appartenance réelle ou un accès ouvert par un octroi temporaire
-    // (spec §3.5). Optionnel ici plutôt que requis pour ne pas devoir
+    // une appartenance réelle ou un accès ouvert par un octroi temporaire.
+    // Optionnel ici plutôt que requis pour ne pas devoir
     // retoucher la douzaine de fixtures de test qui construisent un `User` sans lui : une entrée sans
     // `origine` se traite exactement comme 'reelle' par tout code qui ne
     // teste que `=== 'octroi'`, ce qui est la seule lecture qu'en fait

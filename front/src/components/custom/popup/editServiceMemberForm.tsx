@@ -17,7 +17,7 @@ import {
   PopupTrigger,
 } from '../../ui/popup.tsx'
 
-// MDS-17 : le role et le soignant incarne dans CE service. Le rattachement a l'etablissement et
+// Le role et le soignant incarne dans CE service. Le rattachement a l'etablissement et
 // les affectations aux autres services restent a l'administration (`members:manage`).
 function EditServiceMemberForm({ member }: { member: ServiceMember }) {
   const [open, setOpen] = useState(false)

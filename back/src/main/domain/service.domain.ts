@@ -37,14 +37,14 @@ class ServiceDomain implements ServiceDomainInterface {
     return this.serviceRepository.findAll()
   }
 
-  // Décision 3.2 (spec §3.2) : créer un service y rattache son créateur, comme COORDINATEUR.
+  // Créer un service y rattache son créateur, comme COORDINATEUR.
   // Motif écrit à sa place (design, la seule source de vérité pour ce genre de règle) : la
   // personne qui crée un service est déjà administratrice de son établissement, donc elle
   // pouvait de toute façon s'y affecter en un clic — le rattachement ne lui accorde rien
   // qu'elle ne pouvait s'accorder, il lui épargne un détour et évite qu'un établissement neuf
   // commence par un cul-de-sac (aucun service, donc aucun écran de service accessible à
   // personne). `creatorUserId` vient du tenant courant, jamais du corps de la requête. Sous un
-  // octroi temporaire (spec §4.3), ce rattachement n'a pas lieu — voir `ServiceRepository.create`
+  // octroi temporaire, ce rattachement n'a pas lieu — voir `ServiceRepository.create`
   // pour pourquoi, et pour ce qui distingue les deux cas.
   create(
     serviceCreateParams: ServiceCreateEntityDomain,
@@ -64,7 +64,7 @@ class ServiceDomain implements ServiceDomainInterface {
     })
   }
 
-  // Décision 3.6 (spec §3.6) : avertir plutôt qu'exiger un transfert. Vérifie d'abord que le
+  // Avertir plutôt qu'exiger un transfert. Vérifie d'abord que le
   // service appartient bien à l'établissement courant (`findByID` lève 404 sinon) avant de
   // livrer les deux comptes à l'écran.
   async impactDesactivation(

@@ -3220,7 +3220,7 @@ describe('sans aucun contexte, un modele global suit une liste declaree', () => 
       args: { where: { id: 'u1' }, create: {}, update: {} },
     },
     { model: 'User', operation: 'findMany', args: {} },
-    // Plus d'inscription publique (MDS-17) : un compte naît d'une invitation, jamais sans contexte.
+    // Plus d'inscription publique : un compte naît d'une invitation, jamais sans contexte.
     {
       model: 'User',
       operation: 'create',

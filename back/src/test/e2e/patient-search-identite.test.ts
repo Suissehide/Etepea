@@ -1,5 +1,5 @@
 // Avant de creer un patient, l'ecran cherche une identite
-// existante dans l'etablissement, pour eviter les doublons (spec §6). La propriete centrale :
+// existante dans l'etablissement, pour eviter les doublons. La propriete centrale :
 // la recherche ne doit JAMAIS rendre autre chose que
 // l'identite — nom, prenom, date de naissance — meme quand le patient trouve a un dossier riche
 // dans un AUTRE service. Ce fichier prouve cette propriete par execution, champ par champ, avant

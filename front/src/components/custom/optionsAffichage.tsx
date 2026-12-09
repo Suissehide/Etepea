@@ -16,9 +16,9 @@ const option = (name: string) =>
     ),
   )
 
-// MDS-70 : les créneaux verrouillés sont masqués hors du Planning, sauf demande explicite.
+// Les créneaux verrouillés sont masqués hors du Planning, sauf demande explicite.
 export const useAfficherVerrouilles = option('afficher-verrouilles')
-// MDS-71 : les créneaux internes (sans patient) aussi.
+// Les créneaux internes (sans patient) aussi.
 export const useAfficherInternes = option('afficher-internes')
 // Dashboard : sans elle, les rendez-vous ne montrent pas les noms des patients.
 export const useAfficherPatients = option('afficher-patients')

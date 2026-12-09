@@ -446,7 +446,7 @@ describe('getFreeTranches', () => {
 })
 
 describe('getSlotTranches', () => {
-  // MDS-75 : consultation de 9h15 a 12h15, thematique de 45 min, 10h00 deja pris.
+  // Consultation de 9h15 a 12h15, thematique de 45 min, 10h00 deja pris.
   const consultation = {
     id: 'slot-1',
     startDate: '2026-11-06T09:15:00.000Z',
