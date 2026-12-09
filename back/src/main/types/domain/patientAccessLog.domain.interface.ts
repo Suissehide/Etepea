@@ -5,32 +5,16 @@ import type {
   PlatformAccessLogFilters,
 } from '../infra/orm/repositories/patientAccessLog.repository.interface'
 
-// Journal des consultations d'un dossier patient. Quatre evenements distingues, sans
-// que le journal ne porte jamais lui-meme de contenu clinique (voir `record`,
-// domain/patientAccessLog.domain.ts, et `utils/clinical-fields.ts` pour la liste des cles
-// interdites dans `exportFilters`).
-//
-// `echecsInscription.consultes` est la quatrieme valeur, ajoutee (arbitrage de Leo) pour
-// `GET /patient/:patientID/enrollment-issue` : cette lecture
-// designe nommement un dossier (la reponse porte `patientId`) et son champ `reason` est du texte
-// libre, donc elle doit etre journalisee — mais aucune des trois autres valeurs ne la decrirait
-// sans induire en erreur qui relit le journal. La colonne `action` de `PatientAccessLog` est une
-// chaine libre en base (prisma/schema.prisma) : cet ajout n'a demande aucune migration.
+// Quatre événements, jamais de contenu clinique. `echecsInscription.consultes` : la réponse porte
+// `patientId` et un motif libre.
 export type AccessAction =
   | 'dossier.ouvert'
   | 'sousDossier.ouvert'
   | 'echecsInscription.consultes'
   | 'export'
 
-// `patientId` est optionnel : `GET /patient/export` n'a aucun
-// identifiant de patient dans son URL, structurellement -- voir `utils/access-log-routes.ts`
-// (`PATIENT_EXPORT_ROUTE_URL`, `plannedPatientExportAccess`) pour le mecanisme dedie qui la
-// journalise quand meme, en une seule ligne. ARBITRAGE DE LEO (2026-09-27) : plutot que de
-// deplacer l'export dans `ActivityLog`, la colonne `PatientAccessLog.patientId` (prisma/
-// schema.prisma) devient nullable -- verifie avant d'ecrire que la cle etrangere composite
-// (patientId, establishmentId) le tolere : Postgres, par defaut, en `MATCH SIMPLE`, n'exige la
-// correspondance que lorsque AUCUNE colonne referente n'est nulle. Une ligne d'export
-// (patientId `NULL`, establishmentId renseigne) ne declenche donc jamais la contrainte.
+// `patientId` optionnel pour l'export (une ligne sans patient) ; la clé étrangère composite en
+// `MATCH SIMPLE` tolère la nullité.
 export type RecordAccessInput = {
   patientId?: string
   userID: string
@@ -41,14 +25,7 @@ export type RecordAccessInput = {
   exportFilters?: string
 }
 
-// Ce que rendent les deux premieres
-// LECTURES du journal. Le type complet (`PatientAccessLog`, importe ci-dessous) porte des
-// colonnes que ni l'une ni l'autre route ne doit rendre (`patientId`, `exportCount`,
-// `exportFilters`) : c'est le schema Zod de reponse
-// (interfaces/http/fastify/schemas/patientAccessLog.schema.ts), pas ce type, qui borne ce qui
-// sort reellement en HTTP — voir son commentaire pour la liste exacte des cinq champs (auteur,
-// action, date, service, `accesParOctroi`). `accesParOctroi` figurait a tort dans la liste
-// exclue ici : voir le commentaire du schema pour la raison.
+// Le schéma Zod borne ce qui sort, pas ce type.
 export type PatientAccessLogEntityDomain = PatientAccessLog
 
 export interface PatientAccessLogDomainInterface {
@@ -61,9 +38,6 @@ export interface PatientAccessLogDomainInterface {
     patientId: string,
     params: PatientAccessLogPageParams,
   ) => Promise<PatientAccessLogPage>
-  // La TROISIEME lecture, a l'echelle de la plateforme (super-admin). Simple
-  // relais vers le depot, comme les deux precedentes — voir `PatientAccessLogRepository.
-  // findAllPlatformWide` pour le cloisonnement (delibere absent : c'est voulu).
   findAllPlatformWide: (
     filters: PlatformAccessLogFilters,
   ) => Promise<PatientAccessLogPage>

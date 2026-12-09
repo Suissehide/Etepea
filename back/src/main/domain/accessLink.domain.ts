@@ -12,9 +12,7 @@ import type { AccessLinkRepositoryInterface } from '../types/infra/orm/repositor
 import type { UserRepositoryInterface } from '../types/infra/orm/repositories/user.repository.interface'
 import { randomToken, sha256Hex } from '../utils/hash'
 
-// 32 octets, encodés en base64url par `randomToken` (utils/hash.ts). Invitation : trente jours,
-// au-delà l'invitation s'affiche « expirée » et l'admin la renvoie. Mot de passe
-// oublié : une heure, la personne vient de le demander (MDS-35).
+// Invitation : trente jours. Mot de passe oublié : une heure.
 const TOKEN_BYTES = 32
 const INVITATION_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000
 const RESET_VALIDITY_MS = 60 * 60 * 1000
@@ -123,34 +121,9 @@ class AccessLinkDomain implements AccessLinkDomainInterface {
   ): Promise<{ token: string }> {
     const now = new Date()
     const token = randomToken(TOKEN_BYTES)
-    // `client` : voir le commentaire détaillé sur
-    // `AccessLinkDomainInterface.issue`. Change seulement le SORT de CET appel (rattaché à une
-    // transaction plus large s'il en fournit une) — n'a aucun effet sur la course décrite
-    // ci-dessous, qui porte sur DEUX APPELS DISTINCTS à `issue`, chacun avec son propre `client`
-    // (ou aucun), jamais sur les deux écritures d'un même appel entre elles.
-    // Réémettre invalide tout lien encore utilisable du même compte (spec §6.1), AVANT de créer
-    // le nouveau : une réémission qui suit une réémission précédente (l'usage attendu — un seul
-    // administrateur, un clic, puis un autre plus tard) invalide bien la précédente ; éprouvé en
-    // e2e (« reemettre un lien invalide le precedent »).
-    //
-    // CE QUE CECI NE FERME PAS : le nombre de survivants est VARIABLE, sans chiffre stable
-    // observé d'une machine à l'autre — `invalidateActiveForUser` et `create` ne sont pas une
-    // seule opération atomique, et rien n'empêche N appels de ce domaine de s'exécuter en
-    // parallèle sur le même `userId`, chacun invalidant ce qui existait AVANT que les autres
-    // n'aient écrit leur propre ligne. Ce qui reste vrai dans TOUS les cas mesurés, à ce jour,
-    // quelle que soit la machine : il en reste PLUS D'UN — jamais réduit à 1 seul — la course
-    // n'est pas fermée. Contrairement à `consumeIfActive`, qui protège une PROPRIÉTÉ garantie
-    // explicitement par ailleurs (un jeton ne se consomme qu'une fois, y compris sous course),
-    // rien ne demande qu'ÉMETTRE soit mutuellement exclusif — seulement que RÉÉMETTRE invalide ce
-    // qui précède, ce qui reste vrai en séquence. Fermer aussi le cas concurrent demanderait une
-    // contrainte portée par la base (ex. un index unique partiel sur `(userId) WHERE usedAt IS
-    // NULL`) ou un verrou consultatif par compte — une migration de schéma ou un mécanisme de
-    // verrouillage qu'aucune exigence actuelle ne réclame, pour un scénario rare (le MÊME compte
-    // administrateur émettant pour le MÊME utilisateur au même instant) et auto-limité par
-    // l'expiration (trente jours au plus) de tout lien qui en résulterait. Choix assumé : documenter la
-    // limite plutôt que la fermer sans qu'elle soit demandée — voir « emissions simultanees »
-    // dans access-link.test.ts, qui constate ce comportement (plus d'un lien utilisable) plutôt
-    // que d'affirmer le contraire.
+    // Réémettre invalide les liens encore utilisables avant de créer le nouveau. Limite assumée : deux
+    // émissions concurrentes pour le même compte peuvent laisser plus d'un lien valide (borné par
+    // l'expiration, access-link.test.ts le constate).
     await this.accessLinkRepository.invalidateActiveForUser(userId, now, client)
     await this.accessLinkRepository.create(
       {
@@ -173,16 +146,12 @@ class AccessLinkDomain implements AccessLinkDomainInterface {
     if (!link) {
       throw Boom.resourceGone(INVALID_OR_EXPIRED)
     }
-    // Vérifié AVANT toute consommation : un compte désactivé refuse un lien par ailleurs valide,
-    // et ce refus ne doit jamais brûler le jeton. Un lien qui n'est PAS
-    // consommé ici reste utilisable si le compte est un jour réactivé.
+    // Avant toute consommation : le refus ne brûle pas le jeton.
     if (link.user.deactivatedAt !== null) {
       throw Boom.unauthorized('Account deactivated')
     }
     const now = new Date()
-    // Usage unique tenu PAR LA BASE : voir le commentaire de
-    // `AccessLinkRepositoryInterface.consumeIfActive`. Sous deux consommations simultanées du
-    // même jeton, une seule de ces deux invocations reçoit `true`.
+    // Usage unique tenu par la base, y compris sous course.
     const consumed = await this.accessLinkRepository.consumeIfActive(
       tokenHash,
       now,

@@ -56,22 +56,8 @@ const appearanceChanges = (
   return Object.keys(changes).length > 0 ? changes : null
 }
 
-// Include partagé : un parcours embarque ses créneaux, chacun avec ses
-// réglages (liens soignants aplatis par flattenSlot, clé composite
-// (slotId, serviceId) : sûre par construction) et ses rendez-vous. `appointments` (clé composite (slotID,
-// serviceId)), `appointmentPatients` (clé composite (appointmentId,
-// serviceId)) et `patient` (clé composite (patientId, establishmentId))
-// sont sûres pour la même raison.
-//
-// `slots` elle-même est la relation inverse Pathway → Slot, portée par le
-// FK scalaire `pathwayID` (pas de clé composite avec serviceId) : voir la
-// note dans pathwayTemplate.repository.ts sur `slotTemplates`, le même
-// raisonnement s'applique ici à l'identique. Elle est sûre parce que
-// `pathwayID` n'est jamais écrit depuis l'extérieur : les types d'entrée de
-// SlotRepository/SlotDomain l'excluent, et la seule écriture de cette
-// colonne est le `connect` composite de `create` ci-dessous, complété par la
-// construction interne de `regenerate`/`delete`. Aucun identifiant de
-// parcours venu d'un client ne peut donc atteindre cette colonne.
+// Relations sûres par clés composites avec `serviceId`. `slots` passe par `pathwayID` seul, jamais
+// écrit depuis l'extérieur (voir pathwayTemplate.repository.ts).
 const slotsWithTemplateInclude = {
   slots: {
     include: {
@@ -82,10 +68,7 @@ const slotsWithTemplateInclude = {
     },
   },
 } as const
-// Ligne de créneau telle que la ramène `slotsWithTemplateInclude`. La
-// nommer ici plutôt que de la déduire de la contrainte de `flattenSlot`
-// (qui, elle, ignore `appointments`) préserve les rendez-vous dans le
-// résultat aplati.
+// Nommée pour garder `appointments` dans le résultat aplati.
 type SlotRowWithAppointments = Slot & {
   soignantLinks: { soignant: Soignant }[]
   appointments: AppointmentWithPatientsRepo[]
@@ -117,10 +100,7 @@ class PathwayRepository implements PathwayRepositoryInterface {
     return this.prisma.pathway.findMany({
       where: this.scope,
       include: {
-        // `template` : scalaire `templateID`, relation à un seul
-        // enregistrement — même sûreté que `template`/`location`/`thematic`
-        // dans slot-template.include.ts. `slots` : voir la note en tête de
-        // fichier.
+        // Relation à-un ; `slots` : voir en tête de fichier.
         template: true,
         slots: true,
       },
@@ -493,10 +473,7 @@ class PathwayRepository implements PathwayRepositoryInterface {
         },
       },
       include: {
-        // `template` : même sûreté que dans findAll ci-dessus (scalaire,
-        // un seul enregistrement). `slots` : voir la note en tête de
-        // fichier — le `where` ci-dessous ne filtre que par date, pas par
-        // tenant.
+        // Relation à-un ; `slots` : voir en tête de fichier.
         template: true,
         slots: {
           where: {

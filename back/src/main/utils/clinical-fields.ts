@@ -1,19 +1,5 @@
-// Champs cliniques que le document d'habilitations réserve à `clinical:read`
-// (le secrétariat et la lecture seule ne doivent pas les voir) :
-//   - sur le sous-dossier de service : notes, details, clinicalData (valeurs des champs configurables cliniques) ;
-//   - sur un patient inscrit à un rendez-vous : transmissionNotes.
-//
-// Les valeurs non cliniques des champs configurables (`data`) n'en font pas
-// partie : un secrétariat a de bonnes raisons de les voir.
-//
-// `notes`, `details` et `clinicalData` n'existent que sur
-// `PatientServiceFile`, le sous-dossier de service d'un patient — une
-// migration a déplacé et retiré ces colonnes de `Patient`, qui ne les
-// porte plus. `transmissionNotes` n'existe qu'une fois, sur
-// `AppointmentPatient`. Si l'un de ces noms venait à apparaître sur un
-// modèle qui n'a rien de clinique, il faudrait repasser à un filtrage par
-// forme — un test le rappelle, en nommant les modèles porteurs attendus
-// plutôt qu'en comptant les occurrences.
+// Champs réservés à `clinical:read` : notes, details, clinicalData (sous-dossier de service) et
+// transmissionNotes (AppointmentPatient). Un test vérifie qu'aucun autre modèle ne porte ces noms.
 export const CLINICAL_FIELDS: readonly string[] = [
   'notes',
   'details',
@@ -23,11 +9,7 @@ export const CLINICAL_FIELDS: readonly string[] = [
 
 const CLINICAL_FIELD_SET: ReadonlySet<string> = new Set(CLINICAL_FIELDS)
 
-// Strictement les objets simples : une instance de classe est laissee telle
-// quelle. La recopier champ par champ la degraderait en objet nu, et la
-// reponse differerait alors pour les seuls roles sans acces clinique — une
-// divergence de comportement difficile a diagnostiquer. Date et Buffer sont
-// deja exclus par la meme regle, comme toute instance.
+// Objets simples seulement : recopier une instance la dégraderait pour les seuls rôles sans clinique.
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) {
     return false
@@ -36,16 +18,8 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   return prototype === Object.prototype || prototype === null
 }
 
-// Copie la charge utile en retirant les champs cliniques, à tous les niveaux
-// d'imbrication : un patient reste filtré même quand il est embarqué par un
-// rendez-vous, lui-même embarqué par un créneau, lui-même embarqué par un
-// parcours. Ne modifie jamais l'objet reçu.
-//
-// Sert dans les deux sens : en sortie, pour ne pas livrer ce que l'appelant
-// n'a pas le droit de lire ; en entrée, pour ne pas écrire ce qu'il n'a pas
-// le droit de modifier. Retirer la clé d'un corps de requête laisse la
-// colonne **inchangée** en base — Prisma ignore `undefined` dans un `update`
-// — là où l'envoyer à vide l'écraserait.
+// Copie sans les champs cliniques, à toute profondeur, sans muter l'entrée. En entrée, retirer la clé
+// laisse la colonne inchangée (Prisma ignore `undefined`).
 export const withoutClinicalFields = <T>(payload: T): T => {
   if (Array.isArray(payload)) {
     return payload.map((item) => withoutClinicalFields(item)) as unknown as T
