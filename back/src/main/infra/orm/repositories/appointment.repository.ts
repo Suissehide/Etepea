@@ -18,30 +18,13 @@ import {
 } from '../includes/slot-template.include'
 import type { PostgresPrismaClient } from '../postgres-client'
 
-// Include partagé : un rendez-vous embarque sa sous-thématique (clé composite
-// (subThematicId, serviceId), sûre par construction) et ses
-// participants. `appointmentPatients` est la relation inverse portée par la
-// clé composite (appointmentId, serviceId) : Prisma ne peut ramener que les
-// lignes dont le couple (appointmentId, serviceId) correspond à la ligne
-// Appointment déjà filtrée par service — sûre par construction. `patient`,
-// sous chaque `appointmentPatients`, est atteint depuis AppointmentPatient
-// par la clé composite (patientId, establishmentId) : establishmentId y est
-// la colonne propre de la ligne AppointmentPatient, toujours posée par ce
-// repository via `this.scope` (services et établissements sont en relation
-// fixe), donc toujours égale à l'établissement du tenant courant. Prisma ne
-// peut donc résoudre que le patient de cet établissement — sûre par
-// construction, malgré le changement de famille (établissement) au sein
-// d'une relation de service.
+// Relations sûres par construction : clés composites avec `serviceId`, et `patient` atteint par
+// `(patientId, establishmentId)` posé par ce dépôt.
 const appointmentInclude = {
   subThematic: true,
   appointmentPatients: { include: { patient: true } },
 } as const
-// `slot` : clé composite (slotID, serviceId), sûre par construction, même
-// raisonnement. `soignantLinks.soignant`,
-// `location` et `thematic` sont sûres pour les raisons documentées dans
-// slot-template.include.ts (composite pour les liens soignants, scalaire à
-// un seul enregistrement pour location/thematic). `pathway` et son `template` :
-// clés scalaires à un seul enregistrement, même raisonnement.
+// Mêmes raisons ; voir slot-template.include.ts.
 const appointmentWithSlotInclude = {
   ...appointmentInclude,
   slot: {
@@ -103,19 +86,8 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
       const { patientIDs, transmissionNotes, ...rest } = appointmentCreateParams
       const { serviceId } = this.scope
 
-      // Pas de creation imbriquee ici (`appointment.create({ data: { appointmentPatients:
-      // { create: [...] } } })`) : `serviceId` fait partie de la cle etrangere composite de la
-      // relation `appointment` ([appointmentId, serviceId]), donc Prisma le deduit de la ligne
-      // Appointment en cours de creation et REFUSE qu'on le passe dans la creation imbriquee
-      // ("Unknown argument `serviceId`"). Et l'omettre ne suffit pas non plus : le garde-fou de
-      // tenant (tenant-guard.ts, assertRowScope) exige `serviceId` explicitement sur toute
-      // ligne AppointmentPatient ecrite, imbriquee ou non — l'omettre y declenche
-      // `TenantScopeMissingError`. Les deux contraintes ne peuvent pas etre satisfaites en meme
-      // temps sur UNE creation imbriquee. On cree donc l'Appointment seul, puis chaque
-      // AppointmentPatient par une creation de premier niveau (meme forme que
-      // `addPatientToAppointment` et la branche `create` de l'`upsert` de `update()`
-      // ci-dessous, qui passent deja `...this.scope` en entier), dans une transaction pour
-      // rester atomique.
+      // Pas de création imbriquée : Prisma refuse `serviceId` dans l'enfant (déduit de la clé composite) et
+      // le garde-fou l'exige. Création à plat, en transaction.
       return await this.prisma.$transaction(async (tx) => {
         const appointment = await tx.appointment.create({
           data: { ...rest, ...this.scope },

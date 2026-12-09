@@ -12,34 +12,15 @@ import type {
 } from '../types/infra/orm/repositories/accessGrant.repository.interface'
 import type { EstablishmentRepositoryInterface } from '../types/infra/orm/repositories/establishment.repository.interface'
 
-// Deux octrois vivants sur le même établissement dédoublaient la ligne dans `/me`
-// (`effectiveMemberships` en absorbe désormais le cas en défense, voir
-// domain/accessGrant.domain.ts, `dedoublonneParEtablissement`) — reste à trancher entre
-// empêcher un second octroi, ou se contenter du dédoublonnage. CHOIX RETENU : empêcher.
-// S'accorder un DEUXIÈME octroi sur un établissement où
-// l'on en détient déjà un ACTIF n'a aucune valeur d'usage (l'accès existe déjà) et ne fait que
-// semer la confusion comptable (deux lignes pour la même intervention, avec des motifs et des
-// échéances possiblement différents). Le message ci-dessous ne cache pas la raison : révoquer
-// l'octroi existant, ou attendre son terme, est le chemin explicite pour en obtenir un autre.
+// Un second octroi actif sur le même établissement n'apporte rien : refusé, révoquer ou attendre.
 const ACTIVE_GRANT_EXISTS =
   'An active grant already exists for this establishment — revoke it before requesting a new one'
 
-// Un octroi sur un établissement
-// désactivé était accepté (201) et sans le moindre effet — `AccessGrantRepository.findForUser`
-// l'exclut déjà de toute lecture (CONTRAT 1, accessGrant.repository.interface.ts), donc l'accès
-// promis n'existerait jamais. Refusé ICI, à l'écriture, plutôt que de laisser l'appelant croire
-// qu'il a obtenu quelque chose : un établissement désactivé n'a de toute façon plus personne à
-// diagnostiquer (spec « désactivé = invisible partout »).
+// Un octroi sur un établissement désactivé ne donnerait aucun accès : refusé à l'écriture.
 const ESTABLISHMENT_DEACTIVATED =
   'Cannot grant access to a deactivated establishment'
 
-// Quatre heures par défaut (spec §3.5) : « assez pour comprendre un ennui et agir, trop peu pour
-// qu'un octroi oublié devienne un accès permanent ». Le plafond de vingt-quatre heures, lui,
-// n'est PAS appliqué ici : il est tenu par le schéma HTTP (`superAdminGrant.schema.ts`,
-// `durationHours: z.number().positive().max(24)`), qui REFUSE une demande hors bornes plutôt que
-// de la ramener silencieusement à la limite — un plafond qui tronque sans le dire fait croire à
-// ce qu'on a demandé. Dupliquer la borne ici serait une seconde source de
-// vérité pour la même règle, avec le risque qu'elles divergent un jour.
+// Plafond de 24 h tenu par le schéma HTTP, qui refuse au lieu de tronquer.
 const DEFAULT_GRANT_DURATION_HOURS = 4
 const MS_PER_HOUR = 60 * 60 * 1000
 
@@ -55,11 +36,7 @@ class SuperAdminGrantDomain implements SuperAdminGrantDomainInterface {
     this.establishmentRepository = establishmentRepository
   }
 
-  // `findByIdOrThrow` lève `Boom.notFound` si `establishmentId` est inconnu — vérifié AVANT
-  // d'écrire, plutôt que de laisser la contrainte de clé étrangère de `SuperAdminAccessGrant`
-  // échouer et retomber sur un message d'erreur générique pensé pour une suppression
-  // (`errorHandler.boomErrorFromPrismaError`, code `FOREIGN_KEY_CONSTRAINT_FAILED` : « cannot be
-  // deleted because... », trompeur ici puisqu'il s'agit d'une création).
+  // Vérifié avant d'écrire : l'erreur de clé étrangère parlerait de suppression.
   async grant({
     userId,
     establishmentId,
@@ -72,20 +49,8 @@ class SuperAdminGrantDomain implements SuperAdminGrantDomainInterface {
       throw Boom.conflict(ESTABLISHMENT_DEACTIVATED)
     }
     const now = new Date()
-    // Refuse AVANT d'écrire — voir le commentaire au-dessus de `ACTIVE_GRANT_EXISTS`. COURSE
-    // SYSTÉMATIQUE, PAS HYPOTHÉTIQUE (reproduit par exécution : trois essais, trois fois deux
-    // octrois vivants créés) : deux requêtes concurrentes qui visent le MÊME établissement
-    // passent TOUJOURS ce contrôle toutes les deux avant que l'une n'écrive — la fenêtre s'ouvre
-    // à chaque fois, elle ne se referme jamais d'elle-même. Sans conséquence de sûreté : le
-    // dédoublonnage (`effectiveMemberships`, `dedoublonneParEtablissement`) absorbe le cas et
-    // `/me` ne montre qu'une ligne. Conséquence réelle, assumée : la liste de l'administrateur
-    // d'établissement (`GET /e/:establishmentId/admin/grants`) montre alors DEUX lignes vivantes,
-    // simultanément — elle ne dédoublonne pas, spec §3.5 exige « en cours ET passés », donc
-    // chaque ligne réelle. Pas de contrainte Postgres qui ferme proprement cette fenêtre-là ici
-    // (une expiration COURANTE, `expiresAt > now()`, n'est pas un prédicat d'index partiel
-    // valide : elle varie dans le temps, contrairement à `revokedAt IS NULL`, qui bloquerait à
-    // tort un octroi FUTUR après la simple expiration naturelle d'un précédent jamais révoqué).
-    // Non fermé ici — assumé volontairement (voir plus haut).
+    // Deux requêtes concurrentes passent toutes deux ce contrôle : `/me` dédoublonne, mais la liste de
+    // l'administrateur montre deux lignes. Pas d'index partiel possible sur une expiration ; assumé.
     const dejaVivant = await this.accessGrantRepository.hasLiveGrant(
       userId,
       establishmentId,

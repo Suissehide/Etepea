@@ -13,11 +13,7 @@ import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
 import type { PostgresPrismaClient } from '../postgres-client'
 
-// Repli défensif, nommé plutôt que laissé en `?? ''` silencieux :
-// `membersFor` vient de lire la ligne `EstablishmentMembership`, son `userId` DEVRAIT donc
-// toujours trouver un `User` — sauf suppression physique d'un compte, qu'aucune route n'effectue
-// aujourd'hui. Une chaîne vide plutôt qu'une exception : un diagnostic de super-admin doit
-// rester utilisable même face à une incohérence, pas s'arrêter dessus.
+// Repli défensif : un diagnostic de super-admin doit survivre à une incohérence.
 const UNRESOLVED_ACCOUNT_EMAIL = ''
 
 class EstablishmentRepository implements EstablishmentRepositoryInterface {
@@ -42,15 +38,8 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
-  // `EstablishmentMembership.create` figure dans SUPERADMIN_OPERATIONS (tenant-guard.ts) :
-  // c'est la seule écriture qu'un compte super-admin peut effectuer sur un modèle
-  // d'établissement, hors de tout tenant courant. Encadrée par `runAsSuperAdmin`, avec
-  // `await` À L'INTÉRIEUR du rappel — une requête Prisma est paresseuse : sans ce `await`
-  // interne, la requête part hors de la portée du contexte et le garde-fou lit le tenant
-  // ambiant, pas `superadmin`. Ce `runAsSuperAdmin` reste posé ici même quand l'appelant
-  // (`EstablishmentDomain.createWithFirstAdmin`) en a déjà ouvert un englobant : nester deux
-  // `run` de même nature est sans effet (`AsyncLocalStorage.run` est réentrant), et ça garde
-  // cette méthode sûre par elle-même pour un futur appelant qui ne l'ouvrirait pas.
+  // Seule écriture superadmin sur un modèle d'établissement. `runAsSuperAdmin` gardé même sous un
+  // appelant qui l'a déjà ouvert : réentrant, et la méthode reste sûre seule.
   async attachAdmin(
     establishmentId: string,
     userId: string,
@@ -97,9 +86,7 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
-  // Les routes `/super-admin` s'exécutent sans store : sans ce `runAsSuperAdmin`, l'`update`
-  // tomberait sous NO_CONTEXT_GLOBAL_OPERATIONS, qui le refuse (500). Même piège d'`await` que
-  // `attachAdmin`. 404 si l'id est inconnu.
+  // Sans `runAsSuperAdmin`, l'`update` tomberait sous NO_CONTEXT_GLOBAL_OPERATIONS (500).
   async rename(id: string, name: string) {
     try {
       return await this.tenantContext.runAsSuperAdmin(async () => {
@@ -132,30 +119,10 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
-  // Compteurs de la liste/du détail (spec §3.3) pour UN établissement. `Service.count`,
-  // `EstablishmentMembership.findMany`, `Patient.count` et `ActivityLog.findMany` sont déclarés
-  // dans SUPERADMIN_OPERATIONS : encadrés par `runAsSuperAdmin`, `await` À
-  // L'INTÉRIEUR du rappel (même piège que `attachAdmin` ci-dessus). `Patient.findMany` n'est
-  // volontairement PAS déclaré : seul `count` l'est, donc seul un nombre peut sortir d'ici,
-  // jamais une ligne.
-  //
-  // RÈGLE DE COMPTAGE DES DÉSACTIVÉS — voir le commentaire complet sur `EstablishmentCounters`
-  // (établissement.repository.interface.ts) :
-  // `serviceCount` exclut les services désactivés (`deactivatedAt: null` en base, sans jointure
-  // — une colonne propre à `Service`) ; `accountCount` exclut, EN MÉMOIRE, les comptes dont le
-  // `User` lié est désactivé, pour la même raison que `firstAdmin` juste en dessous : ces trois
-  // signaux répondent tous à « cet établissement est-il vivant », donc tous excluent qui ne
-  // peut plus s'en servir.
-  //
-  // `firstAdmin` retombe sur `User`, un modèle global : au lieu d'un `include: { user: true }`
-  // sur `EstablishmentMembership.findMany` (refusé par `assertNoGlobalBridgeUnderSuperAdmin`),
-  // une SECONDE lecture nue sur `User` par ses identifiants, puis une jointure EN MÉMOIRE — le
-  // contournement sûr documenté au-dessus de `SUPERADMIN_OPERATIONS` (tenant-guard.ts).
-  //
-  // `lastActivityAt` (RENOMMÉ depuis `lastAccessAt`) vient d'`ActivityLog`, filtré sur CET
-  // établissement — jamais de `User.lastLoginAt`, qui ne dit rien sur CET établissement
-  // précisément (un membre de deux établissements connecté à l'un faisait, à tort, bouger
-  // l'autre).
+  // Compteurs d'un établissement, sous superadmin. Seul `Patient.count` est déclaré : un nombre, jamais
+  // une ligne. Services et comptes désactivés exclus. Les utilisateurs sont lus à part et joints en
+  // mémoire (un `include` vers `User` est refusé). `lastActivityAt` vient de l'ActivityLog de cet
+  // établissement, pas de `User.lastLoginAt`.
   async countersFor(establishmentId: string): Promise<EstablishmentCounters> {
     try {
       return await this.tenantContext.runAsSuperAdmin(async () => {
@@ -168,8 +135,7 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
             this.prisma.establishmentMembership.findMany({
               where: { establishmentId },
               select: { userId: true, role: true, createdAt: true },
-              // Départage à créneau égal — voir le commentaire sur `FirstAdmin`
-              // (establishment.repository.interface.ts).
+              // Départage déterministe, voir `FirstAdmin`.
               orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
             }),
             this.prisma.activityLog.findMany({
@@ -234,12 +200,7 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
-  // `Patient.count` pour `EstablishmentDomain.getById` : la seule lecture du détail qui ne
-  // peut pas être dérivée d'un tableau déjà chargé
-  // (`Patient.findMany` n'est pas déclaré, spec §3.3) — une petite duplication du `count` inline
-  // de `countersFor` ci-dessus, préférée à un partage qui aurait fait sortir l'appel Prisma de
-  // son `runAsSuperAdmin` synchrone (même piège que partout ailleurs : `await` À L'INTÉRIEUR du
-  // rappel).
+  // Petite duplication du `count` de `countersFor`, pour garder l'appel dans son `runAsSuperAdmin`.
   async patientCountFor(establishmentId: string): Promise<number> {
     try {
       return await this.tenantContext.runAsSuperAdmin(async () => {
@@ -253,10 +214,7 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
-  // Recherche d'un compte (spec §3.4) : tous les rattachements d'UN compte, tous
-  // établissements confondus. `EstablishmentMembership.findMany` est déclaré dans
-  // SUPERADMIN_OPERATIONS ; le nom de chaque établissement est résolu ailleurs
-  // (`findManyByIds`, appelé par `UserDomain.searchByEmail`), jamais par un `include` imbriqué.
+  // Rattachements d'un compte ; les noms d'établissement sont résolus à part, jamais par `include`.
   async membershipsForUser(
     userId: string,
   ): Promise<EstablishmentMembershipRow[]> {
@@ -282,9 +240,7 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
-  // Détail d'un établissement (spec §6.2) : ses services, quel que soit
-  // leur état — désactivé n'est pas supprimé, l'écran de diagnostic doit le montrer, à la
-  // différence du compteur `serviceCount` ci-dessus qui, lui, ne compte que l'utilisable.
+  // Désactivés compris : l'écran de diagnostic doit les montrer.
   async servicesFor(
     establishmentId: string,
   ): Promise<EstablishmentServiceRow[]> {
@@ -309,9 +265,7 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
-  // Les membres de l'établissement (spec §6.2), désactivés compris — même raison que
-  // `servicesFor`. Même contournement que `countersFor` : deux lectures (`EstablishmentMembership`
-  // puis `User` par ses identifiants), jointes EN MÉMOIRE.
+  // Désactivés compris. Utilisateurs lus à part et joints en mémoire.
   async membersFor(establishmentId: string): Promise<EstablishmentMemberRow[]> {
     try {
       return await this.tenantContext.runAsSuperAdmin(async () => {
@@ -340,8 +294,6 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
           const user = userById.get(membership.userId)
           return {
             id: membership.userId,
-            // Ne devrait jamais manquer (la ligne `EstablishmentMembership` vient d'être lue) —
-            // nommé plutôt que silencieux, voir le même choix sur `UserDomain.searchByEmail`.
             email: user?.email ?? UNRESOLVED_ACCOUNT_EMAIL,
             firstName: user?.firstName ?? null,
             lastName: user?.lastName ?? null,
@@ -359,23 +311,8 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
-  // Le journal d'activité de l'établissement (spec §6.2). Aucune identité de patient : les
-  // colonnes `userFirstName`/`userLastName` du modèle désignent l'AUTEUR de l'action (un membre du
-  // personnel), jamais un patient — `entityID` peut être l'identifiant d'un patient, un
-  // identifiant copiable comme la spec §3.4 les autorise tous, jamais son nom.
-  //
-  // PAGINÉE DEPUIS LE 2026-10-01, à la place d'`ACTIVITY_LOG_DETAIL_LIMIT` (100, supprimée avec
-  // son commentaire). Cette borne était défendue comme « la dernière tranche du journal, pas son
-  // historique entier » — vrai du besoin, faux du résultat : au-delà de 100 lignes, rien ne disait
-  // qu'il y en avait davantage, et rien ne permettait d'y aller. `total` répond à la première
-  // question, `page`/`pageSize` à la seconde. La borne de requête n'a pas disparu pour autant, elle
-  // a changé de place : c'est le `max(100)` du schéma HTTP qui la tient désormais, par page.
-  //
-  // DEUX APPELANTS, deux besoins distincts : la route dédiée (`GET
-  // /super-admin/establishments/:id/activity-log`), et `EstablishmentDomain.getById`, qui ne veut
-  // qu'une ligne — la plus récente, pour `lastActivityAt`. Le second passe `pageSize: 1` plutôt
-  // qu'une seconde méthode : le tri est `createdAt desc`, donc la tête de la première page EST la
-  // dernière activité, quelle que soit la taille de page.
+  // Journal de l'établissement, paginé. `userFirstName`/`userLastName` désignent l'auteur, jamais un
+  // patient. `getById` passe `pageSize: 1` pour la dernière activité.
   async activityLogFor(
     establishmentId: string,
     { page, pageSize }: { page: number; pageSize: number },

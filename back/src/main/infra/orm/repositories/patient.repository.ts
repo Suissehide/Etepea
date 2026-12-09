@@ -33,9 +33,7 @@ type AppointmentPatientWithMainTag = {
   } | null
 }
 
-// Nombre maximum de resultats affiches par une recherche d'identite (design §6) —
-// voir `PatientRepository.searchByIdentity` pour la garde anti-doublon (`hasMore`) qui en
-// depend. Exporte pour que la source de verite reste unique (pas un `20` duplique ailleurs).
+// Exporté pour rester la seule source de cette limite.
 export const IDENTITY_SEARCH_LIMIT = 20
 
 // Tags principaux distincts des parcours du patient, dans l'ordre de getPathwaysForPatient,
@@ -101,12 +99,8 @@ class PatientRepository implements PatientRepositoryInterface {
   async findAllWithTags(): Promise<PatientWithTagsEntityRepo[]> {
     const now = new Date()
     const patients = await this.prisma.patient.findMany({
-      // La liste rend les patients ayant un sous-dossier dans le SERVICE courant, pas tous ceux
-      // de l'etablissement : avant ce filtre, les deux
-      // services montraient la meme liste — voir le test de cloisonnement
-      // dans patient.test.ts. `some` ne filtre que les LIGNES rendues, `include.serviceFiles`
-      // ci-dessous continue de porter son propre `where` pour ne recuperer, pour ce patient, que
-      // le sous-dossier du service courant (jamais celui d'un autre service).
+      // Seulement les patients suivis par le service courant ; `include.serviceFiles` garde son propre
+      // filtre pour ne ramener que ce sous-dossier.
       where: {
         ...this.establishmentScope,
         serviceFiles: { some: { serviceId: this.scope.serviceId } },
@@ -140,10 +134,7 @@ class PatientRepository implements PatientRepositoryInterface {
             },
           },
         },
-        // Les problemes d'inscription et la date d'entree vivent desormais sur le sous-dossier
-        // de service : la lecture passe par lui, puis s'aplatit pour
-        // garder la meme forme qu'avant sur le patient (au plus un sous-dossier par service,
-        // donc pas de doublon).
+        // Lu via le sous-dossier du service, puis aplati (au plus un par service).
         pathwayPriorities: {
           where: { serviceId: this.scope.serviceId },
           select: { pathwayID: true, priority: true },
@@ -267,24 +258,8 @@ class PatientRepository implements PatientRepositoryInterface {
             },
           },
         },
-        // Sous-dossier du service courant : le parcours et le contenu clinique de l'export
-        // y vivent desormais, plus sur Patient. Filtre de service
-        // explicite requis par le garde-fou d'ORM (relation vers un modele de service). Les
-        // problemes d'inscription, eux aussi rattaches au sous-dossier, sont
-        // inclus ici pour la meme raison qu'avant : garder la forme `PatientWithTagsEntityRepo`.
-        //
-        // `include` (pas `select`) est necessaire ici, a la difference de `findAllWithTags` et
-        // `findByID` : ceux-ci ne gardent que `enrollmentIssues` et jettent le reste du
-        // sous-dossier, `select: { enrollmentIssues: true }` leur suffit donc. Cette methode-ci
-        // expose au contraire le sous-dossier complet sous `serviceFile` (dix-neuf colonnes,
-        // lues par EXPORT_COLUMNS dans patient.domain.ts) : il lui faut les scalaires ET la
-        // relation. Prisma n'a pas de forme "tous les scalaires + une relation" hors `include` —
-        // un `select` explicite obligerait a enumerer chaque colonne du sous-dossier ici, une
-        // liste qui se desynchroniserait silencieusement de `prisma/schema.prisma` a la
-        // prochaine colonne ajoutee. `enrollmentIssues` est donc retire explicitement plus bas,
-        // apres la requete, plutot que par la forme de la requete elle-meme (`serviceFile` ne
-        // doit porter aucune cle que `PatientServiceFileEntityRepo` ne
-        // declare pas).
+        // Sous-dossier du service courant, complet, pour l'export. `include` plutôt que `select` : un select
+        // devrait énumérer toutes ses colonnes. `enrollmentIssues` est retiré après la requête.
         pathwayPriorities: {
           where: { serviceId: this.scope.serviceId },
           select: { pathwayID: true, priority: true },
@@ -322,37 +297,10 @@ class PatientRepository implements PatientRepositoryInterface {
     )
   }
 
-  // Recherche d'identite existante avant creation (design §6) : rend UNIQUEMENT
-  // l'identite — id (necessaire pour choisir un resultat), prenom, nom, date de naissance —
-  // jamais le contact (genre, telephones, email...), jamais le suivi, jamais un contenu de
-  // service. `select` explicite, pas `include` ni l'entite complete : c'est la requete
-  // elle-meme qui ne fait jamais entrer les autres colonnes en memoire, pas une projection
-  // appliquee apres coup (une premiere version naive, qui renvoyait l'entite entiere, a ete
-  // prouvee rouge contre le test de confidentialite avant ce correctif — voir
-  // patient-search-identite.test.ts, "la recherche ne rend que l'identite"). Ce `select` est un
-  // renfort, pas la garantie qui compte : voir `patientIdentitySearchResponseSchema`
-  // (patient.schema.ts) pour ce qui tient reellement la forme de la reponse HTTP.
-  //
-  // Establishment-scope, PAS `runAsSystem` : Patient est un modele d'etablissement (comme
-  // `establishmentScope` ci-dessus le sert deja a `findByID`/`findAll`/`create`), donc le
-  // garde-fou d'ORM normal — un `where` qui porte `establishmentId` — suffit a filtrer TOUT
-  // l'etablissement courant sans avoir a l'assouplir. Voir le commentaire de
-  // `PatientDomain.searchByIdentity` pour pourquoi ce choix n'etend pas l'exception de
-  // `estSuiviAilleurs`.
-  //
-  // `escapeLikePattern` : `contains`/`mode: insensitive` se
-  // traduit en `ILIKE` sur Postgres, et `%`/`_` y sont des jokers — un nom cherche contenant l'un
-  // des deux (ou meme un simple `%`, sans nom) faisait sinon remonter tout l'etablissement,
-  // exactement ce que le `.refine` du schema de requete (searchPatientIdentityQuerySchema) est
-  // cense empecher. Prisma ne les echappe pas lui-meme : la valeur saisie est inseree telle
-  // quelle dans le motif `%valeur%` envoye a Postgres. Ce n'est pas une injection SQL — Prisma
-  // parametre deja la requete — seul le MOTIF `LIKE` est affecte.
-  //
-  // `take: IDENTITY_SEARCH_LIMIT + 1` : une ligne de plus que
-  // ce qu'on affiche jamais, uniquement pour savoir s'il y en a davantage — `hasMore` le dit,
-  // sans jamais compter combien exactement (un `count()` sur toute la table couterait une
-  // seconde requete a chaque recherche, pour un ecran qui n'a besoin que de savoir qu'il faut
-  // affiner).
+  // Recherche d'identité avant création : `select` limité à l'identité, jamais le contact ni le suivi
+  // (le schéma de réponse reste la vraie garantie). Portée établissement, sans `runAsSystem`.
+  // `escapeLikePattern` : `%` et `_` sont des jokers de ILIKE, un `%` seul ramènerait tout.
+  // `take` + 1 pour savoir s'il y en a davantage sans compter.
   async searchByIdentity(
     filters: PatientIdentitySearchFilters,
   ): Promise<PatientIdentitySearchRepoResult> {
@@ -398,9 +346,7 @@ class PatientRepository implements PatientRepositoryInterface {
 
   async findByID(patientID: string): Promise<PatientWithAppointmentsDomain> {
     try {
-      // Les problemes d'inscription vivent desormais sur le sous-dossier de service : la lecture
-      // passe par lui, puis s'aplatit pour garder la meme forme
-      // qu'avant sur le patient (au plus un sous-dossier par service, donc pas de doublon).
+      // Lu via le sous-dossier du service, puis aplati (au plus un par service).
       const { serviceFiles, ...patient } =
         await this.prisma.patient.findUniqueOrThrow({
           where: {

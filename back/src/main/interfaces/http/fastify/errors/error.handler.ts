@@ -35,13 +35,7 @@ const normalizeResponse = (
   }
 }
 
-// Ne garde, dans une pile, que les lignes de frame (`    at ...`). Verifie contre une vraie
-// PrismaClientValidationError et une vraie PrismaClientKnownRequestError plutot que suppose :
-// « la pile ne contient pas la charge utile » est FAUX en l'etat, les deux ont un `.stack` dont les premieres lignes SONT le message (V8
-// prefixe une pile par `${name}: ${message}`), donc une valeur soumise portee par le message s'y
-// retrouve integralement si on la journalise telle quelle. Ne garder que les lignes qui matchent
-// `/^\s*at\s/` retire ce prefixe quel que soit le nombre de lignes qu'il occupe, sans dependre de
-// la forme du message.
+// Ne garde que les lignes `at ...` : la pile commence par le message, qui peut porter des valeurs soumises.
 const stackFramesOnly = (error: unknown): string | undefined => {
   if (!(error instanceof Error) || !error.stack) {
     return undefined
@@ -55,25 +49,13 @@ const isBoomLike = (error: unknown): boolean =>
   error !== null &&
   (error as { isBoom?: boolean }).isBoom === true
 
-// Erreurs maison dont le message est un texte que NOUS avons ecrit, jamais recopie d'une entree
-// soumise — au meme titre qu'un Boom. `TenantScopeMissingError` et
-// `TenantContextMissingError` (`utils/tenant-errors.ts`) portent, dans leur message, le nom du
-// modele/de l'operation/du champ manquant que `back/CLAUDE.md` promet de journaliser ("the error
-// message names the entry to add") : sans cette ligne, le garde-fou de tenant refuse une requete
-// sans jamais dire pourquoi, a aucun niveau de journal.
+// Messages écrits par nous, comme un Boom ; le garde-fou de tenant y nomme l'entrée à ajouter.
 const isOwnErrorMessage = (error: unknown): boolean =>
   isBoomLike(error) ||
   error instanceof TenantScopeMissingError ||
   error instanceof TenantContextMissingError
 
-// Ce qu'un journal d'erreur peut porter sans jamais reproduire une valeur soumise :
-// - la classe de l'erreur : jamais une valeur soumise.
-// - son message, UNIQUEMENT si c'est un Boom ou une des erreurs maison ci-dessus : ni l'un ni
-//   l'autre n'est jamais construit qu'a la main dans notre propre code (`boomErrorFromPrismaError`,
-//   un `Boom.xxx(...)` explicite dans un domaine, ou le garde-fou de tenant) — son message est
-//   donc toujours un texte que l'on a ecrit, jamais recopie d'une erreur brute. C'est la meme
-//   distinction que celle d'`error.normalizer.ts` cote reponse HTTP.
-// - la pile, filtree aux seules lignes de frame (voir `stackFramesOnly` ci-dessus).
+// Classe, message seulement s'il vient de notre code, et pile filtrée : jamais une valeur soumise.
 const diagnosticOf = (error: unknown): string => {
   const errorClass =
     error instanceof Error ? error.constructor.name : typeof error
@@ -100,12 +82,7 @@ const buildErrorHandler = (...errorNormalizers: ErrorNormalizer[]) => {
     request: FastifyRequest,
     reply: FastifyReply,
   ): string | { error: string; message: string; statusCode: number } {
-    // Pas de `this.log.debug(error)` ici : c'etait un second canal d'erreur brute,
-    // recopiant l'objet entier, message et pile compris. Il n'etait
-    // eteint qu'a `LOG_LEVEL=INFO` en production — pas a `DEBUG`, qui est justement le reglage
-    // qu'on active pour enqueter sur un incident, c'est-a-dire le moment ou ce canal est lu. Le
-    // diagnostic ci-dessous (classe, route, pile filtree aux frames) est deja journalise a
-    // `error`, donc visible a `DEBUG` aussi (`error` >= `debug`) : rien n'est perdu.
+    // Pas de `log.debug(error)` : second canal d'erreur brute, actif justement en enquête.
     this.log.error(
       `Error (#${request.id}) ${routeOf(request)}: ${diagnosticOf(error)}`,
     )
@@ -132,8 +109,5 @@ const buildErrorHandler = (...errorNormalizers: ErrorNormalizer[]) => {
   }
 }
 
-// Exportée : `scripts/bootstrap-super-admin.ts` la
-// réutilise pour la même raison qu'ici — un message d'erreur n'est sûr à afficher que si NOUS
-// l'avons écrit (Boom ou une des erreurs maison ci-dessus), jamais s'il vient de recopier une
-// erreur brute (Prisma, entre autres) qui peut porter une valeur soumise.
+// Exportée pour `scripts/bootstrap-super-admin.ts`.
 export { buildErrorHandler, isOwnErrorMessage, normalizeResponse }

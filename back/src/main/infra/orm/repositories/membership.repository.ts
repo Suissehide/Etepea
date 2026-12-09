@@ -11,17 +11,8 @@ import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
 import type { PostgresPrismaClient } from '../postgres-client'
 
-// Famille établissement : EstablishmentMembership porte establishmentId.
-//
-// Note sur les `include` (règle B) :
-// - `user` mène au modèle global User, par la clé étrangère simple `userId`.
-//   La relation est à un seul enregistrement, lue depuis une ligne déjà
-//   filtrée par établissement : Prisma ne peut ramener que l'identité
-//   précise déjà rattachée. Le `select` n'expose ni `password` ni `salt`.
-// - `serviceMemberships` mène à ServiceMembership (même famille), par la clé
-//   étrangère simple `establishmentMembershipId` : elle ne porte pas la
-//   colonne de tenant, donc la relation reçoit un filtre explicite sur
-//   `establishmentId` plutôt qu'une justification.
+// Famille établissement. `user` est une relation à-un depuis une ligne filtrée, sans `password` ni
+// `salt` ; `serviceMemberships` reçoit un filtre explicite sur `establishmentId`.
 class MembershipRepository implements MembershipRepositoryInterface {
   private readonly prisma: PostgresPrismaClient
   private readonly errorHandler: ErrorHandlerInterface
@@ -37,9 +28,7 @@ class MembershipRepository implements MembershipRepositoryInterface {
     return this.tenantContext.establishmentScope()
   }
 
-  // Les membres d'un SERVICE (2026-09-29), lus sous le contexte de ce service : `scope()` porte
-  // establishmentId (le filtre qu'exige cette famille) ET serviceId (le service courant). Meme
-  // regle B que ci-dessus pour `user` : une identite precise, sans `password` ni `salt`.
+  // Membres du service courant ; `scope()` porte établissement et service.
   private readonly serviceMemberSelect = {
     id: true,
     establishmentMembershipId: true,
@@ -287,33 +276,10 @@ class MembershipRepository implements MembershipRepositoryInterface {
     })
   }
 
-  // « CE COMPTE EST-IL RATTACHE AILLEURS ? », UN BOOLEEN ET RIEN D'AUTRE.
-  //
-  // CE QU'ELLE REMPLACE. `MembershipDomain` lisait `UserRepository.findByID`, qui embarque
-  // l'arbre COMPLET des appartenances du compte — tous etablissements confondus, avec leur nom et
-  // leurs services — pour n'en garder qu'un `length` ou un `filter(...).length > 0`. Cette
-  // lecture-la repart du modele GLOBAL `User` par une relation A-PLUSIEURS, et c'est le pont que
-  // cette methode ferme sur le chemin de tenant (`assertNoGlobalToManyBridge`, tenant-guard.ts).
-  // La question elle-meme reste legitime — `User.deactivatedAt` et un lien d'acces sont GLOBAUX,
-  // donc agir dessus depuis un etablissement toucherait les autres, et c'est precisement ce que
-  // les gardes appelantes refusent. Mais elle se pose en rendant UN BOOLEEN, jamais un
-  // identifiant, un nom d'etablissement ni une date : ce qui traverse la frontiere passe de
-  // l'arbre entier a un bit.
-  //
-  // POURQUOI `runAsSystem`, et pourquoi ce n'est pas un contournement du resserrement. La
-  // question porte, par nature, sur les etablissements AUTRES que le courant : aucune requete
-  // bornee au tenant courant ne peut y repondre, et le garde-fou refuse a juste titre un
-  // `establishmentId: { not: … }` sous un contexte de tenant (prouve dans
-  // `repository-scope.test.ts`, qui verifie aussi les BORNES de cette requete — ce fichier-la, pas
-  // `runAsSystem-unicite.test.ts`, qui ne garde que la CAPACITE). C'est exactement la forme de
-  // `PatientServiceFileRepository.estSuiviAilleurs` : une traversee declaree, nommee, bornee, qui
-  // ne rend qu'un agregat. Cinquieme emploi declare du mode systeme ; voir
-  // `runAsSystem-unicite.test.ts` pour l'enumeration.
-  //
-  // PIEGE DU DEPOT : Prisma est paresseux. L'etablissement courant est lu AVANT d'entrer dans le
-  // mode encadre (`current()` y leverait, le store n'y etant plus de type tenant), et la requete
-  // est `await`ee A L'INTERIEUR du rappel — sans quoi elle partirait hors de la portee du
-  // contexte et le garde-fou lirait le tenant ambiant.
+  // « Rattaché ailleurs ? », un booléen et rien d'autre, à la place de l'arbre complet des
+  // appartenances (refusé sous tenant). La question porte sur les autres établissements : traversée
+  // déclarée sous `runAsSystem`, bornes vérifiées par repository-scope.test.ts. Établissement courant
+  // lu avant le mode système, `await` à l'intérieur du rappel.
   async estRattacheAilleurs(userId: string): Promise<boolean> {
     const { establishmentId } = this.establishmentScope
     return await this.tenantContext.runAsSystem(async () => {
@@ -324,10 +290,8 @@ class MembershipRepository implements MembershipRepositoryInterface {
     })
   }
 
-  // Le soignant appartient-il a CE service de l'etablissement courant ? Un BOOLEEN, rien d'autre.
-  // L'administration d'etablissement n'a pas de service courant, et `Soignant` est un modele de
-  // service : seul le mode systeme permet la lecture, bornee par l'etablissement lu AVANT d'y
-  // entrer. Bornes verifiees par `repository-scope.test.ts`.
+  // Booléen. L'administration d'établissement n'a pas de service courant : mode système, borné par
+  // l'établissement lu avant.
   async soignantDuService(
     soignantId: string,
     serviceId: string,
@@ -348,9 +312,7 @@ class MembershipRepository implements MembershipRepositoryInterface {
     return count > 0
   }
 
-  // `client` optionnel : voir le commentaire équivalent sur
-  // `UserRepositoryInterface.create`. Sert à inscrire le rattachement dans la MÊME
-  // transaction que la création du compte et l'émission du lien.
+  // `client` : même transaction que la création du compte et l'émission du lien.
   async create(
     { services, ...params }: MembershipCreateRepo,
     client: PrimaTransactionClient = this.prisma,
@@ -394,10 +356,8 @@ class MembershipRepository implements MembershipRepositoryInterface {
           where: { id_establishmentId: { id, establishmentId } },
         })
         if (services) {
-          // Retirer, mettre a jour ou ajouter, jamais tout effacer puis tout recreer : une
-          // affectation conservee garde son rattachement a un soignant du service
-          // (`ServiceMembership.soignantId`, regle par le coordinateur), que l'ecran des membres
-          // de l'etablissement ne connait pas et ne renvoie donc pas.
+          // Différentiel plutôt que tout effacer : une affectation conservée garde son soignant, que cet
+          // écran ne connaît pas.
           const existantes = await tx.serviceMembership.findMany({
             where: { establishmentMembershipId: id, establishmentId },
             select: { serviceId: true },

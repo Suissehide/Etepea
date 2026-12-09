@@ -32,32 +32,12 @@ class PatientAccessLogDomain implements PatientAccessLogDomainInterface {
     this.config = config
   }
 
-  // `exportFilters` est le seul champ libre de la table (voir le commentaire du modele,
-  // prisma/schema.prisma) — le seul par lequel du contenu clinique pourrait s'y glisser. Refus
-  // avant tout appel au depot : une ligne dont les filtres portent une des quatre cles reservees
-  // a `clinical:read` (`utils/clinical-fields.ts`) n'est jamais ecrite, meme partiellement.
-  //
-  // Cette garde est verifiee sur le CHEMIN REEL
-  // (patientAccessLog.domain.test.ts monte desormais un `tenantContext` reel, entre par
-  // `ctx.run`, avant d'appeler `record`), pas seulement avec un domaine construit sans
-  // tenantContext. L'ancienne version du test (domaine
-  // sans tenantContext) rougissait bien sous un sabotage etroit (retirer `notes` de la liste
-  // verifiee) — mais pour la MAUVAISE raison : un `TypeError` sur `this.tenantContext.current()`
-  // undefined, pas le rejet clinique que l'assertion `/clinique/i` pretendait eprouver. Rejoue
-  // avec un tenantContext reel, le meme sabotage laissait la ligne s'ecrire, `exportFilters`
-  // clinique intact, dans l'appel Prisma capture — la garde ne protegeait donc RIEN sur le
-  // chemin de production. Verifier avant ou apres la lecture du tenant ne change plus rien au
-  // resultat de ce test desormais.
+  // `exportFilters` est le seul champ libre de la table : refusé avant tout appel au dépôt s'il porte
+  // une clé clinique. Testé avec un vrai contexte de tenant.
   async record(input: RecordAccessInput): Promise<void> {
     this.assertNoClinicalContent(input.exportFilters)
-    // Decision du 2026-09-27 : un acces obtenu par octroi temporaire (superadmin muni
-    // d'un SuperAdminAccessGrant vivant) emprunte le chemin de tenant ordinaire, avec les memes
-    // appartenances qu'un membre reel (`effectiveMemberships`,
-    // domain/accessGrant.domain.ts) — il serait donc journalise de facon indiscernable d'un
-    // acces de soin sans cette colonne. `tenantContext.current().origine` porte cette
-    // information (`resolveTenantFromUser`, interfaces/http/fastify/plugins/tenant.plugin.ts) ;
-    // absente (contexte construit hors de cette resolution, comme dans la plupart des tests de
-    // ce depot), elle vaut par defaut un acces reel — jamais l'inverse.
+    // Un accès par octroi doit se distinguer d'un accès de soin. Sans `origine` (contexte construit hors
+    // résolution, dans les tests), c'est un accès réel, jamais l'inverse.
     const { origine } = this.tenantContext.current()
     await this.patientAccessLogRepository.create({
       ...input,
@@ -65,11 +45,7 @@ class PatientAccessLogDomain implements PatientAccessLogDomainInterface {
     })
   }
 
-  // Simples relais vers le depot — aucune logique metier ici, le
-  // cloisonnement se joue entierement dans `PatientAccessLogRepository` (`scope()` vs
-  // `establishmentScope()`, voir son commentaire). Le filtrage du contenu clinique (aucun ici,
-  // par construction du schema Zod de reponse) n'a pas besoin d'etre reecrit : ce que ces deux
-  // methodes rendent n'est jamais un dossier patient, seulement des lignes du journal d'audit.
+  // Relais : le cloisonnement se joue dans le dépôt.
   findByPatientInService(
     patientId: string,
     params: PatientAccessLogPageParams,
@@ -96,10 +72,7 @@ class PatientAccessLogDomain implements PatientAccessLogDomainInterface {
     return this.patientAccessLogRepository.findAllPlatformWide(filters)
   }
 
-  // Retention parametrable : `config.logRetentionMonths`, jamais douze en
-  // dur -- meme calcul qu'`ActivityLogDomain.cleanup`, DUPLIQUE plutot que factorise a dessein
-  // (voir son commentaire) : un sabotage qui remet douze en dur ici seul ne doit faire rougir que
-  // le test de CE domaine.
+  // Rétention paramétrable, calcul dupliqué à dessein avec `ActivityLogDomain.cleanup`.
   async cleanup(): Promise<{ deleted: number }> {
     const cutoff = new Date()
     cutoff.setMonth(cutoff.getMonth() - this.config.logRetentionMonths)
@@ -108,15 +81,8 @@ class PatientAccessLogDomain implements PatientAccessLogDomainInterface {
     return { deleted }
   }
 
-  // Deux trous elargis a dessein, sur la SEULE barriere qui
-  // protege ce journal de contenu clinique :
-  //   - la verification etait limitee au premier niveau des cles ; un filtre exotique portant
-  //     la cle clinique sous un objet ou un tableau imbrique (`{ criteres: [{ notes: '...' }] }`)
-  //     passait sans etre vu. `findClinicalKey` descend desormais recursivement dans les objets
-  //     ET les tableaux.
-  //   - une chaine non analysable comme JSON etait silencieusement ACCEPTEE (`return` dans le
-  //     `catch`) — la seule barriere du journal laissait alors passer tout ce qu'elle ne savait
-  //     pas lire. Elle REFUSE desormais, au lieu d'accepter par defaut.
+  // Seule barrière contre du contenu clinique dans ce journal : cherche à toute profondeur, et refuse
+  // une chaîne qui n'est pas du JSON au lieu de l'accepter.
   private assertNoClinicalContent(exportFilters: string | undefined): void {
     if (exportFilters === undefined) {
       return
@@ -137,11 +103,7 @@ class PatientAccessLogDomain implements PatientAccessLogDomainInterface {
     }
   }
 
-  // Cherche une cle clinique (`utils/clinical-fields.ts`) a n'importe quelle profondeur, dans un
-  // objet comme dans un tableau — la forme exacte de `exportFilters` n'est pas figee, et un
-  // filtre exotique ne doit pas pouvoir se nicher hors de portee de cette recherche. Scindee en
-  // trois petites methodes (plutot qu'une seule recursive) pour rester sous le seuil de
-  // complexite cognitive du lint.
+  // Scindée en trois méthodes pour la complexité cognitive.
   private findClinicalKey(value: unknown): string | null {
     if (Array.isArray(value)) {
       return this.findClinicalKeyInList(value)

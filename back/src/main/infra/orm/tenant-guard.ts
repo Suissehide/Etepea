@@ -400,25 +400,16 @@ export const NO_CONTEXT_GLOBAL_OPERATIONS: Readonly<
   Record<string, readonly string[]>
 > = {
   User: [
-    // `AccessGrantRepository.findForUser` relit le drapeau `isSuperAdmin` HORS de
-    // `runAsSuperAdmin`, à dessein (voir son commentaire) : `POST /auth/sign-in`, `GET /me`,
-    // `PATCH /me`, `POST /auth/refresh`.
-    // `UserRepository.findNotificationPrefs` : `GET /me/notification-preferences`.
+    // `AccessGrantRepository.findForUser` (sign-in, `/me`, refresh) ; `findNotificationPrefs`.
     'findUnique',
-    // `UserRepository.findByID` / `.findIdentity` / `.findByEmail` : le crochet `onRequest` de
-    // `routes/index.ts` (via `cookie.plugin.ts`, donc TOUTE requête authentifiée),
-    // `POST /auth/sign-in`, `POST /auth/refresh`, `POST /auth/password-forgot`, `GET`/`PATCH /me`, `GET /super-admin/users`,
-    // `POST /super-admin/establishments`, `POST /super-admin/users/:id/access-link`.
+    // `UserRepository.findByID`/`findIdentity`/`findByEmail` : toute requête authentifiée, auth, `/me`,
+    // `/super-admin/users`, `/super-admin/establishments`.
     'findUniqueOrThrow',
-    // `UserRepository.recordLogin` (`POST /auth/sign-in`, pose `lastLoginAt`),
-    // `.updatePassword` (`POST /auth/access-link/consume`), `.updateProfile` (`PATCH /me`).
-    // `.setNotificationPrefs` : `PUT /me/notification-preferences`.
+    // `recordLogin`, `updatePassword`, `updateProfile`, `setNotificationPrefs`.
     'update',
   ],
   Establishment: [
-    // `EstablishmentRepository.findAll` (`GET /super-admin/establishments`) et `.findManyByIds`
-    // (`GET /super-admin/users`, qui joint les noms d'établissement EN MÉMOIRE plutôt que par un
-    // `include`).
+    // `findAll` et `findManyByIds` (noms joints en mémoire).
     'findMany',
     // `EstablishmentRepository.findByIdOrThrow` : `GET /super-admin/establishments/:id` et
     // `POST /super-admin/grants` (vérification de l'établissement visé avant d'écrire l'octroi).
@@ -427,9 +418,7 @@ export const NO_CONTEXT_GLOBAL_OPERATIONS: Readonly<
   AccessLink: [
     // `AccessLinkRepository.findByTokenHashWithUser` : `POST /auth/access-link/consume`.
     'findUnique',
-    // `AccessLinkRepository.create` depuis `AccessLinkDomain.issue` :
-    // `POST /super-admin/users/:id/access-link`, `POST /auth/password-forgot`. (Le même `issue` sous
-    // `POST /super-admin/establishments` passe, lui, par `runAsSuperAdmin`.)
+    // `AccessLinkDomain.issue` hors `runAsSuperAdmin` : réémission, mot de passe oublié.
     'create',
     // `AccessLinkRepository.invalidateActiveForUser` (réémission, même route que `create`) et
     // `.consumeIfActive` (`POST /auth/access-link/consume`, marque `usedAt` sous condition).

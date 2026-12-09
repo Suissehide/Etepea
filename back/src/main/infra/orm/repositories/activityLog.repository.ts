@@ -44,14 +44,8 @@ class ActivityLogRepository implements ActivityLogRepositoryInterface {
     }
   }
 
-  // `client` optionnel : `UserDomain.bootstrapSuperAdmin`
-  // l'appelle sous transaction, avec les écritures de `User` qu'elle journalise — pour qu'une
-  // écriture ne puisse jamais survivre seule à l'échec de l'autre. Try/catch : cette méthode
-  // était la seule du dépôt à écrire sans passer par
-  // `errorHandler.boomErrorFromPrismaError`, contrairement à toutes ses voisines
-  // (`user.repository.ts` notamment) — une erreur Prisma brute, dont le message recopie
-  // intégralement le `data` de l'écriture ratée (userID, action, entityID…), pouvait donc
-  // atteindre un appelant sans être absorbée.
+  // `client` : transaction de `bootstrapSuperAdmin`, pour que journal et écriture tombent ensemble.
+  // Try/catch : un message Prisma brut recopierait le `data`.
   async create(
     params: ActivityLogCreateEntityRepo,
     client: PrimaTransactionClient = this.prisma,
@@ -73,17 +67,9 @@ class ActivityLogRepository implements ActivityLogRepositoryInterface {
     }
   }
 
-  // Perimetre de lecture et de purge, en plus de `establishmentScope()`.
-  //
-  // Sous le contexte d'ETABLISSEMENT (administration, `serviceId` nul) — le seul ou les routes
-  // du journal sont montees depuis la navigation par echelle (2026-09-28) : tout
-  // l'etablissement, tous services confondus, lignes sans service comprises. C'est le perimetre
-  // que `docs/multi-tenant/habilitations.md` donne a `activity-log:read` (« journal d'activite de
-  // l'etablissement »), prerogative de l'administrateur. `filters.serviceId` le resserre a un
-  // service ; `establishmentScope()` garantit qu'un service d'un autre etablissement ne rend rien.
-  //
-  // Sous un contexte de SERVICE (journal du chef de service) : le seul service courant, sans les
-  // lignes d'administration de l'etablissement. `filters` y est ignore.
+  // Périmètre de lecture et de purge. Contexte d'établissement : tout l'établissement, lignes sans
+  // service comprises, resserré par `filters.serviceId`. Contexte de service : ce service seul,
+  // `filters` ignoré.
   private scopeFilter(filters: ActivityLogScopeFilters = {}) {
     const { serviceId } = this.tenantContext.current()
     if (serviceId !== null) {
@@ -108,10 +94,7 @@ class ActivityLogRepository implements ActivityLogRepositoryInterface {
       ...(action ? { action: { in: action.split(',') } } : {}),
       ...(userID ? { userID } : {}),
       ...(from ? { createdAt: { gte: from } } : {}),
-      // Chaque mot doit figurer dans le prenom ou le nom recopies dans la ligne (ceux de
-      // l'auteur au moment de l'action). Cote serveur, et non plus sur la seule page affichee :
-      // c'est ce qui rend la recherche juste sur tout le journal. `AND` et non `OR` au premier
-      // niveau : `scopeFilter` peut deja poser un `OR`.
+      // Chaque mot doit figurer dans le prénom ou le nom de l'auteur. `AND` : `scopeFilter` peut déjà poser un `OR`.
       ...(user ? { AND: this.userSearchFilter(user) } : {}),
     }
     const [data, total] = await Promise.all([
@@ -139,42 +122,14 @@ class ActivityLogRepository implements ActivityLogRepositoryInterface {
       }))
   }
 
-  // `GET /super-admin/access-log` (source=activite) — SANS borne de tenant,
-  // à l'échelle de la plateforme entière. `ActivityLog.findMany` est déjà déclaré dans
-  // `SUPERADMIN_OPERATIONS` : encadré par `runAsSuperAdmin`. C'est cette lecture, sans
-  // aucun `establishmentId` dans le `where`, qui rend enfin lisibles les lignes du script
-  // d'amorçage (`UserDomain.bootstrapSuperAdmin`, écrites sous `runAsSystem`,
-  // `establishmentId: null`) : aucune autre route ne les filtrait jusqu'ici, ni la lecture
-  // d'établissement (`establishment.repository.ts#activityLogFor`, qui exige un
-  // `establishmentId` précis), ni le tenant ordinaire (`findMany` ci-dessus, qui n'existe que
-  // sous un tenant).
-  //
-  // PAGINÉE DEPUIS LE 2026-10-01, ce qui ferme la limite §8 de
-  // `docs/multi-tenant/decisions-etape-4b.md` : la borne dure de 200 lignes
-  // (`PLATFORM_ACCESS_LOG_LIMIT`, supprimée avec ce commentaire) rendait les plus anciennes lignes
-  // du périmètre demandé INATTEIGNABLES, sans rien pour y revenir.
-  //
-  // `await` À L'INTÉRIEUR du rappel — mais lisez `utils/tenant-context.ts#runAsSuperAdmin` avant
-  // de recopier cette forme ailleurs. Ce n'est PAS parce que l'enrobage `async` tiendrait la
-  // portée du contexte — `back/CLAUDE.md` et l'annexe des décisions nomment cet énoncé comme un
-  // SYMPTÔME : **ce qui compte, c'est que la lecture du contexte survienne AVANT le premier
-  // point de suspension**. Un rappel SYNCHRONE NU perd le contexte ICI (mesuré : 5 tests
-  // rougissent en 500) parce que la requête Prisma est PARESSEUSE — rien n'est lu avant que
-  // `run` n'ait rendu la main. Le même rappel synchrone nu convient parfaitement ailleurs s'il
-  // lit tout de suite : `deleteOlderThan`, quarante lignes plus bas, appelle
-  // `tenantContext.peek()` synchroniquement en tête de son corps, et la propriété tient.
-  // L'`await` ci-dessous reste écrit pour le lint (`suspicious/useAwait`) et la lisibilité.
+  // `GET /super-admin/access-log` (source=activite), à l'échelle de la plateforme, seule lecture qui
+  // atteint les lignes sans établissement (script d'amorçage). Lecture du contexte avant la première
+  // suspension, voir `runAsSuperAdmin`.
   async findAllPlatformWide(
     filters: PlatformAccessLogFilters,
   ): Promise<PlatformAccessLogPage> {
     const where = {
-      // Trois états, jamais deux à la fois — la valeur réservée `SANS_ETABLISSEMENT` du
-      // schéma HTTP arrive ici sous la forme du booléen, pas d'un identifiant, et elle
-      // l'emporte si jamais les deux venaient à coexister (voir le commentaire de
-      // `PlatformAccessLogFilters`). Ce filtre était, avant la pagination, la SEULE façon
-      // d'atteindre les lignes du script d'amorçage une fois le journal au-delà de 200 entrées :
-      // elles n'ont pas d'établissement, et ce sont les plus anciennes de la table. Il reste le
-      // chemin le plus court vers elles, il n'est plus le seul.
+      // Le booléen « sans établissement » l'emporte sur un identifiant.
       ...(filters.sansEtablissement
         ? { establishmentId: null }
         : filters.establishmentId
@@ -185,11 +140,7 @@ class ActivityLogRepository implements ActivityLogRepositoryInterface {
     }
     try {
       return await this.tenantContext.runAsSuperAdmin(async () => {
-        // LES DEUX LECTURES PARTENT ENSEMBLE, ET DANS LE MÊME `runAsSuperAdmin` : `count` est une
-        // opération de `SUPERADMIN_OPERATIONS` comme `findMany`, elle a besoin du même contexte.
-        // Un `Promise.all` construit les deux promesses AVANT de rendre la main, donc les deux
-        // lectures du contexte surviennent avant le premier point de suspension — ce que la règle
-        // du dépôt exige (voir le commentaire ci-dessus, et `back/CLAUDE.md`).
+        // `Promise.all` crée les deux promesses avant la première suspension, dans le même contexte.
         const [data, total] = await Promise.all([
           this.prisma.activityLog.findMany({
             where,

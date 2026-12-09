@@ -18,9 +18,6 @@ import {
 } from '../../../utils/notification-prefs'
 import type { PostgresPrismaClient } from '../postgres-client'
 
-// Inclusion de l'arbre des appartenances (établissements puis services).
-// Autorisée par le garde-fou tenant uniquement sur un findUnique(OrThrow) :
-// voir GLOBAL_TENANT_RELATIONS dans tenant-guard.ts.
 const roleOf = (
   roles: Map<string, MembershipRole>,
   roleId: string,
@@ -83,24 +80,8 @@ class UserRepository implements UserRepositoryInterface {
     }
   }
 
-  // L'IDENTITE GLOBALE SEULE, SANS SON ARBRE D'APPARTENANCES.
-  //
-  // `findByID` ci-dessus embarque `membershipsInclude`, qui repart du modele GLOBAL `User` par la
-  // relation A-PLUSIEURS `establishmentMemberships` : il ramene donc les appartenances de TOUS
-  // les etablissements du compte, avec le nom de chacun et la liste de ses services. Sur le
-  // chemin de connexion (aucun contexte) c'est exactement ce qu'il faut — c'est la lecture qui
-  // ETABLIT a quels etablissements le compte appartient. Sous un contexte de TENANT, c'est le
-  // pont que ferme `assertNoGlobalToManyBridge` (tenant-guard.ts) : un
-  // administrateur de l'etablissement A n'a pas a faire charger l'arbre de B pour une adresse
-  // qu'il choisit lui-meme.
-  //
-  // Cette methode-ci est ce qu'il reste quand on retire l'include : la LIGNE `User`, rien de plus
-  // — de quoi lire `isSuperAdmin` et `deactivatedAt`, qui sont des colonnes du compte et ne
-  // disent rien d'un autre etablissement. La question « ce compte est-il rattache ailleurs ? »,
-  // elle, ne se lit plus ici du tout : elle est posee a `MembershipRepository.
-  // estRattacheAilleurs`, qui rend UN BOOLEEN et rien d'autre. Deux lectures separees a la place
-  // d'un include — le contournement documente au-dessus de `SUPERADMIN_OPERATIONS`
-  // (tenant-guard.ts), applique ici au contexte tenant.
+  // La ligne `User` seule, sans l'arbre des appartenances (refusé sous tenant). « Rattaché ailleurs »
+  // se demande à `MembershipRepository.estRattacheAilleurs`.
   async findIdentity(userID: string): Promise<UserEntityRepo> {
     try {
       return await this.prisma.user.findUniqueOrThrow({ where: { id: userID } })
@@ -179,10 +160,7 @@ class UserRepository implements UserRepositoryInterface {
     }
   }
 
-  // `client` optionnel : `UserDomain.bootstrapSuperAdmin` l'appelle sous
-  // transaction, avec `grantSuperAdmin` et l'écriture d'`ActivityLog` — voir le commentaire sur
-  // cette méthode. Les appelants existants (membership.domain.ts) ne le fournissent pas et
-  // retombent sur `this.prisma`, sans changement de comportement.
+  // `client` : transaction de `bootstrapSuperAdmin`.
   async setDeactivated(
     userID: string,
     at: Date | null,
@@ -201,10 +179,7 @@ class UserRepository implements UserRepositoryInterface {
     }
   }
 
-  // Posée sur le chemin de connexion (`AuthDomain.signIn`), qui n'a aucun contexte de
-  // tenant ni de superadmin — `User` est global, cette écriture n'a donc rien à encadrer (voir
-  // le commentaire au-dessus de `SUPERADMIN_GLOBAL_OPERATIONS`, tenant-guard.ts : PAS `update`
-  // pour cette raison précise).
+  // Chemin de connexion, sans contexte : déclaré dans NO_CONTEXT_GLOBAL_OPERATIONS.
   async recordLogin(userID: string, at: Date): Promise<void> {
     try {
       await this.prisma.user.update({
@@ -219,13 +194,7 @@ class UserRepository implements UserRepositoryInterface {
     }
   }
 
-  // Appelée uniquement par `UserDomain.bootstrapSuperAdmin`, elle-même
-  // encadrée en mode système (`tenantContext`, voir ce fichier) — seul appelant, hors de toute
-  // requête HTTP. `client` optionnel, même motif que `setDeactivated` ci-dessus : les deux, plus
-  // l'écriture d'`ActivityLog`, partagent une seule transaction — sans elle, une promotion pouvait
-  // rester acquise en base alors que sa ligne de journal échouait, perdue sans recours puisque
-  // l'idempotence de `bootstrapSuperAdmin` empêche ensuite tout second appel de rejouer cette
-  // branche.
+  // Seul appelant : `bootstrapSuperAdmin`, en mode système. `client` : même transaction que le journal.
   async grantSuperAdmin(
     userID: string,
     client: PrimaTransactionClient = this.prisma,

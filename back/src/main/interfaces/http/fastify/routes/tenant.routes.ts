@@ -43,50 +43,13 @@ import { subThematicRouter } from './subThematic'
 import { taskRouter } from './task'
 import { thematicRouter } from './thematic'
 
-// Partagee avec le garde-fou racine ci-dessous et l'enregistrement du greffon (routes/index.ts),
-// pour qu'un futur renommage du prefixe ne puisse pas faire diverger les deux en silence. Meme
-// forme que `SUPER_ADMIN_PREFIX` (super-admin.routes.ts), et pour la meme raison.
+// Partagé avec l'enregistrement du plugin pour qu'ils ne divergent pas.
 export const TENANT_PREFIX = '/e/:establishmentId/s/:serviceId'
 
-// TROISIEME garde-fou racine, frere d'`assertTenantShapedRoute` et d'`assertSuperAdminShapedRoute`.
-//
-// Le probleme qu'il ferme : `assertPatientReadLogged` et `recordPatientAccess` sont poses par
-// `tenantRoutes`, donc invisibles a une route enregistree AILLEURS. Une route de lecture qui
-// designerait un dossier depuis `/e/:establishmentId/admin/...`, depuis `/super-admin/...` ou
-// depuis la racine ne serait ni journalisee ni signalee — le journal aurait un trou, et rien ne le
-// dirait.
-//
-// Il refuse SECHEMENT, sans consulter aucune liste JOURNALISEE — et c'est le point : l'inscrire
-// dans `LOGGED_PATIENT_ROUTES` afficherait une couverture que le crochet d'ecriture, absent de
-// la, ne tiendrait pas. La seule reponse juste POUR UNE ROUTE QUI LIT UN DOSSIER est « remets
-// cette route sous le prefixe de tenant ».
-//
-// CE QUE L'ABSOLU NE COUVRE PAS SANS Y PRENDRE GARDE : une route qui ne lit JAMAIS le dossier —
-// une lecture du JOURNAL des consultations, qui filtre une table d'audit par un identifiant de
-// patient sans jamais rendre le dossier — pourrait echapper au filet en renommant son parametre
-// (`:patientID` -> un nom que `patientIdParamOf` ne reconnait pas). DEMONTRE FAUX PAR EXECUTION :
-// une sonde reelle enregistree sous ce nom
-// renomme (`GET /e/:establishmentId/admin/patients/:patientRef/sonde`, servie par un vrai
-// `findUniqueOrThrow` sur `Patient`) rendait un dossier COMPLET, sans ecrire aucune ligne de
-// journal, et rien ne le signalait — le meme code, le meme fichier, seul le nom du parametre
-// change separe un dossier complet rendu du refus de demarrage. Un renommage n'est pas une
-// exemption : il ne declare rien, et desarme le filet pour TOUTE route future qui choisirait ce
-// nom, pas seulement celle qui l'a fait en premier.
-//
-// La reponse retenue est `EXEMPTED_ADMIN_PATIENT_ROUTES` (utils/access-log-routes.ts) :
-// consultee ICI, juste apres le test du prefixe, pour les seules routes de lecture qui NE LISENT
-// JAMAIS le dossier — une exemption ne promet aucune couverture par le crochet d'ecriture (elle
-// n'en a pas besoin, contrairement a une entree de `EXEMPTED_PATIENT_ROUTES`), elle declare
-// qu'aucune n'est due. `patientIdParamOf` continue de reconnaitre CE nom de parametre
-// normalement (rien n'est desarme) : seule l'URL EXACTE declaree echappe au refus, une route non
-// declaree de la meme forme reste refusee (`assertNoDeadAdminPatientExemption`, plus bas, en garde
-// la contrepartie : une entree qui ne correspond plus a aucune route reelle fait echouer le
-// demarrage, exactement comme `assertNoDeadPatientAccessEntry` pour l'autre liste).
-//
-// MEME LIMITE, elle, que ses deux freres, et leurs commentaires la disent deja : Fastify n'offre,
-// au moment ou `onRoute` s'execute, aucun moyen public de savoir quelle chaine de crochets une
-// route heritera reellement. Une route posee hors de `tenantRoutes` mais avec ce prefixe LITTERAL
-// passerait donc ce controle sans pour autant heriter du crochet d'ecriture.
+// Garde-fou racine : une lecture de dossier enregistrée hors de `tenantRoutes` échapperait au journal.
+// Refus sec, sauf les routes de `EXEMPTED_ADMIN_PATIENT_ROUTES` qui ne lisent jamais le dossier
+// (URL exacte ; renommer un paramètre n'est pas une exemption). Limite : une route posée ailleurs
+// avec ce préfixe littéral passerait sans hériter du crochet.
 export const assertPatientRouteUnderTenant = (route: {
   method: unknown
   url: string
@@ -109,14 +72,7 @@ export const assertPatientRouteUnderTenant = (route: {
   )
 }
 
-// L'autre sens de la meme comparaison, symetrique d'`assertNoDeadPatientAccessEntry`
-// (tenant.plugin.ts) mais pour `EXEMPTED_ADMIN_PATIENT_ROUTES` : une entree qui ne correspond
-// plus a aucune route GET reelle laisserait croire a une exemption qui ne protege plus rien —
-// la route aurait disparu ou change d'URL, et l'entree resterait, muette. Posee en `onReady`
-// A LA RACINE (routes/index.ts), avec les routes REELLEMENT vues par son propre crochet
-// `onRoute` — jamais une liste recopiee — puisque c'est la, et non sous `tenantRoutes`, que vit
-// `assertPatientRouteUnderTenant` lui-meme, et que les routes d'administration sont enregistrees
-// ailleurs que sous `tenantRoutes`.
+// Une exemption qui ne correspond plus à aucune route réelle bloque le démarrage.
 export const assertNoDeadAdminPatientExemption = (
   seenRoutes: readonly { method: unknown; url: string }[],
 ): void => {
@@ -138,21 +94,13 @@ export const assertNoDeadAdminPatientExemption = (
   }
 }
 
-// Toute route enregistrée ici vit sous /e/:establishmentId/s/:serviceId et
-// doit déclarer `config.permission`. Le hook onRoute fait échouer le
-// démarrage sinon (fail-safe).
+// Toute route ici doit déclarer `config.permission`, sinon le démarrage échoue.
 const tenantRoutes: FastifyPluginAsyncZod = async (fastify) => {
   fastify.addHook('onRoute', assertRoutePermission)
-  // Journal des consultations — LA propriete centrale du chantier : toute
-  // route GET posee ici dont l'URL designe un dossier patient est journalisee ou explicitement
-  // exemptee, sinon le demarrage echoue. Voir assertPatientReadLogged (tenant.plugin.ts) et les
-  // deux listes (utils/access-log-routes.ts).
+  // Toute lecture de dossier posée ici est journalisée ou exemptée, sinon le démarrage échoue.
   fastify.addHook('onRoute', assertPatientReadLogged)
-  // L'autre sens de la comparaison. Les routes sont collectees TELLES QUE FASTIFY LES ENREGISTRE
-  // — pas recopiees — puis confrontees aux deux listes une fois toutes posees, d'ou le `onReady`
-  // (un `onRoute` ne peut pas savoir qu'il a vu la derniere route). Le tableau est cree ICI, a
-  // chaque enregistrement du greffon, donc une seconde application dans le meme processus
-  // (les tests en montent plusieurs) repart d'une collecte vierge.
+  // Sens inverse, en `onReady` sur les routes réellement enregistrées. Tableau recréé à chaque
+  // enregistrement : les tests montent plusieurs applications.
   const seenTenantRoutes: { method: unknown; url: string }[] = []
   fastify.addHook('onRoute', (route) => {
     seenTenantRoutes.push({ method: route.method, url: route.url })
@@ -163,16 +111,11 @@ const tenantRoutes: FastifyPluginAsyncZod = async (fastify) => {
   })
   fastify.addHook('onRequest', fastify.resolveTenant)
   fastify.addHook('preHandler', fastify.enforcePermission)
-  // Retire les champs cliniques du corps de la requête quand l'appelant n'a
-  // pas `clinical:write` : il ne doit pas pouvoir écraser ce qu'il ne peut
-  // pas lire. Voir tenant.plugin.ts.
+  // Sans `clinical:write`, on ne peut pas écraser ce qu'on ne peut pas lire.
   fastify.addHook('preValidation', fastify.stripClinicalInput)
   // Retire les champs cliniques des réponses quand l'appelant n'a pas
   // `clinical:read` (secrétariat, lecture seule). Voir tenant.plugin.ts.
   fastify.addHook('preSerialization', fastify.stripClinicalFields)
-  // Ecrit la ligne du journal des consultations, apres que la reponse soit partie. Pose ici, a
-  // cote des deux crochets cliniques, et jamais sur les routes individuelles : voir
-  // tenant.plugin.ts.
   fastify.addHook('onResponse', fastify.recordPatientAccess)
 
   await fastify.register(appointmentRouter, { prefix: '/appointment' })

@@ -50,54 +50,10 @@ class FastifyHttpServer implements HttpServer {
       exposeHeadRoutes: false,
       forceCloseConnections: 'idle',
       requestTimeout: 3000,
-      // Sans confiance explicite dans le
-      // proxy, `request.ip` (donc la cle par defaut de `@fastify/rate-limit`,
-      // `defaultKeyGenerator = (req) => req.ip`, node_modules/@fastify/rate-limit/index.js) vaut
-      // l'adresse du DERNIER sauteur TCP. TOUTES les requetes de TOUS les utilisateurs
-      // partageraient donc la meme adresse cote Fastify, et la limite de 10/minute sur
-      // `/auth/sign-in`/`/auth/access-link/consume` serait partagee par tout le monde plutot
-      // qu'appliquee par client.
-      //
-      // CE QUE `trustProxy: 1` AVAIT FAIT DE FAUX — mesure par exécution contre de
-      // VRAIES connexions TCP (voir back/src/test/unit/interfaces/trust-proxy.test.ts) :
-      // `getTrustProxyFn` (node_modules/fastify/lib/request.js) traduit un NOMBRE en
-      // `(adresse, i) => i < n` — une confiance PUREMENT POSITIONNELLE, qui ne regarde JAMAIS qui
-      // est réellement le pair TCP direct. N'importe quel appelant qui se connecte EN DIRECT
-      // (sans passer par Traefik) est alors traité comme « le premier sauteur », et son propre
-      // `X-Forwarded-For` — qu'il écrit lui-même — est honoré tel quel : la limite de débit
-      // devenait contournable à volonté (25 requetes avec une adresse differente a chaque fois,
-      // mesurees : zero refus, la de la limite mordait quinze fois des que ce reglage etait
-      // retire).
-      //
-      // LE REMEDE, qui NE renvoie PAS la question a l'infrastructure (le code peut se
-      // proteger seul) : une confiance PAR ADRESSE/PLAGE plutot que par POSITION —
-      // `@fastify/proxy-addr` (dont Fastify se sert pour toute valeur non numerique) ne lit alors
-      // `X-Forwarded-For` QUE si le pair TCP DIRECT appartient lui-meme a une des plages
-      // ci-dessous ; sinon `request.ip` reste l'adresse reelle du socket, sans jamais consulter
-      // l'en-tete. `uniquelocal` couvre les plages privees RFC1918
-      // (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 — celle ou Docker place les reseaux definis
-      // par l'utilisateur, dont `proxy`/`deploy/compose.yaml`, sans jamais en fixer l'adresse
-      // exacte) ; `loopback`/`linklocal` couvrent les deux autres formes usuelles d'un saut de
-      // confiance local.
-      //
-      // RESERVE. MESURE par execution : un appelant qui atteint le port
-      // PUBLIE du conteneur `back` -- que ce soit un appel LOCAL (meme machine) ou un appel via
-      // l'adresse RESEAU DE L'HOTE lui-meme (le port publie ecoute sur toutes les interfaces,
-      // `ports: - '${PORT}:${PORT}'` dans `deploy/compose.yaml`, jamais modifie ici -- question de
-      // deploiement, pas de code) -- voit son adresse traduite par Docker et ARRIVE au conteneur
-      // comme une adresse PRIVEE, donc DANS la plage de confiance ci-dessus. Le residu n'est donc
-      // pas limite a « un autre conteneur deja present sur le reseau Docker `proxy` » : il couvre
-      // tout appelant qui atteint l'HOTE lui-meme, conteneur ou non.
-      //
-      // CE QUI RESTE NON VERIFIE, et qu'il ne faut pas non plus affirmer dans l'autre sens : pour
-      // un appelant reellement EXTERNE (depuis l'internet public, atteignant l'adresse publique de
-      // l'hote), la traduction d'adresse standard sur Docker/Linux (DNAT sans SNAT/hairpin)
-      // PRESERVE l'adresse source d'origine -- le conteneur verrait alors une adresse PUBLIQUE,
-      // hors de toute plage de confiance, et son en-tete resterait ignore. Rien dans ce depot ne
-      // permet donc d'affirmer que la production, telle que reellement deployee (au-dela de ce que
-      // `deploy/compose.yaml` decrit), est vulnerable par ce vecteur precis pour un appelant public
-      // ordinaire -- ni de l'exclure pour de bon : les deux moities de cette reserve se lisent
-      // ensemble, l'une n'efface pas l'autre.
+      // Confiance par plage d'adresses, pas par position : avec `trustProxy: 1`, un appelant direct
+      // forgeait son `X-Forwarded-For` et contournait la limite de débit (trust-proxy.test.ts).
+      // L'en-tête n'est lu que si le pair TCP est privé, loopback ou link-local.
+      // Réserve : un appelant qui atteint le port publié de l'hôte arrive avec une adresse privée.
       trustProxy: 'loopback,linklocal,uniquelocal',
     }
 
@@ -117,15 +73,7 @@ class FastifyHttpServer implements HttpServer {
       )
     })
     fastify.setNotFoundHandler(notFoundHandler)
-    // `prismaErrorNormalizer` a ete retire : sa detection
-    // (`error.type === 'PrismaClientKnownRequestError'`) ne correspond a aucun champ reel d'une
-    // PrismaClientKnownRequestError (verifie contre une vraie instance : `.type` vaut toujours
-    // `undefined`), donc il ne s'executait jamais. Une PrismaClientKnownRequestError qui atteint
-    // ce point (parce qu'un depot l'a laissee s'echapper sans `catch`) tombe desormais sur le
-    // dernier normalizer de la chaine (`errorNormalizer`, error.normalizer.ts), qui la traite deja
-    // sans jamais recopier son message. Le remettre en etat de fonctionner aurait fait renvoyer
-    // `error.message` — qui, pour une erreur Prisma non attrapee, peut porter integralement les
-    // valeurs de l'ecriture qui a echoue.
+    // Pas de normaliseur Prisma : le dernier normaliseur traite ces erreurs sans recopier leur message.
     fastify.setErrorHandler(
       buildErrorHandler(fastifyErrorNormalizer, boomErrorNormalizer),
     )
