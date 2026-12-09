@@ -72,16 +72,9 @@ type PrincipalSpan = { start?: Date; end?: Date }
 type SlotDuration = (slot: SlotWithSettingsAndAppointmentsRepo) => number
 type PatientAppointments = { appointment: Interval }[]
 const GAP_SEARCH_DAYS = 14
-// Les deux boucles d'inscription (processEnrollments, enrollInSlot) attrapent toute erreur
-// levee par un depot pour la transformer en echec partiel plutot qu'en 500 : la reponse
-// (`failedEnrollments[].reason`, affichee a l'ecran par front/src/queries/usePatient.tsx) et le
-// journal en portent le message. Un Boom est sans risque : son message est toujours ecrit par
-// notre propre code (`boomErrorFromPrismaError`, ou un `Boom.xxx(...)` explicite d'un domaine).
-// Mais 17 depots sur 19 ont des methodes sans `catch` : si l'une
-// d'elles est appelee ici et jette une erreur brute (Prisma ou autre), ce n'est plus un Boom, et
-// son message peut porter integralement les arguments de l'appel qui a echoue. On ne fait donc
-// jamais confiance a `error.message` en dehors d'un Boom : seule sa classe, qui ne peut porter
-// aucune valeur soumise, va au journal, et la reponse ne recoit qu'un texte generique.
+// Un échec d'inscription devient un échec partiel affiché à l'écran. Seul un Boom porte un message
+// écrit par notre code ; pour toute autre erreur, seule sa classe va au journal et la réponse reçoit
+// un texte générique (un message Prisma recopie les arguments).
 const describeEnrollmentFailure = (
   context: string,
   error: unknown,
@@ -100,13 +93,8 @@ const describeEnrollmentFailure = (
   }
 }
 
-// Une seule source de verite pour l'export Excel : en-tete, largeur de colonne et valeur lue
-// vivent ensemble, dans cet ordre. `ws['!cols']` etait auparavant un tableau positionnel
-// commente a la main, en regard de l'ordre des cles d'un objet construit juste au-dessus — rien
-// (ni tsc, ni un schema Zod) ne les reliait, et un decalage entre les deux ne produisait aucune
-// erreur, seulement des largeurs de colonnes fausses a l'ouverture du fichier. `entryDate` et
-// `exitDate` vivent sur le sous-dossier de service (`p.serviceFile`), plus sur `Patient` — `null`
-// quand le patient n'a pas encore de sous-dossier dans le service courant.
+// En-tête, largeur et valeur de chaque colonne de l'export, ensemble. Dates d'entrée et de sortie :
+// sur le sous-dossier du service, `null` sans sous-dossier.
 type ExportColumn = {
   header: string
   width: number
@@ -252,47 +240,16 @@ class PatientDomain implements PatientDomainInterface {
     }))
   }
 
-  // Recherche d'identite existante avant creation (design §6) : passe-plat vers le
-  // depot, SANS `runAsSystem`. Contrairement a `estSuiviAilleurs` (patientServiceFile.repository
-  // .ts), qui doit traverser la frontiere entre SERVICES, cette recherche ne traverse qu'une
-  // frontiere de SERVICE a l'interieur du MEME etablissement : Patient est un modele
-  // d'etablissement (voir `establishmentScope` dans patient.repository.ts, deja utilise par
-  // `findByID`/`findAll`/`create`), donc une lecture filtree sur l'etablissement courant du
-  // garde-fou d'ORM normal suffit — nul besoin d'assouplir quoi que ce soit. Ne pas y ajouter
-  // `runAsSystem` : l'exception unique ici reste `estSuiviAilleurs`, et
-  // `runAsSystem-unicite.test.ts` le verifie par lecture de source.
-  //
-  // `hasMore` fait partie de la reponse depuis le depot lui-meme : c'est lui qui possede le
-  // `take` et la limite, voir `PatientRepository.searchByIdentity`. Passe-plat pur, comme avant.
+  // Sans `runAsSystem` : Patient est un modèle d'établissement, la lecture normale suffit.
+  // `hasMore` vient du dépôt, qui possède la limite.
   searchByIdentity(
     filters: PatientIdentitySearchFilters,
   ): Promise<PatientIdentitySearchResultDomain> {
     return this.patientRepository.searchByIdentity(filters)
   }
 
-  // Le signal de suivi ailleurs (spec §5.3/§6) est porte ici, pas sur le
-  // sous-dossier de service. `followedElsewhere` n'est calcule, et present dans la reponse, QUE
-  // si le service courant a deja son propre sous-dossier pour ce patient : tout patient cree ou
-  // rattache dans un service y possede un sous-dossier (`ensureExists`), donc cette condition
-  // recouvre exactement « ce patient est chez moi ». Le signal existe pour avertir un service
-  // qui suit DEJA un patient qu'il est suivi ailleurs — pas pour renseigner
-  // quelqu'un qui se contente de le chercher : la recherche (`searchByIdentity` ci-dessus) rend
-  // un `id` accessible a `patient:read`, donc a LECTURE, et cet `id` mene ici. Sans cette garde,
-  // deux requetes HTTP sans aucune ecriture suffisaient a apprendre qu'un patient est suivi dans
-  // un autre service — exactement ce que la spec §6 interdit ("trouver quelqu'un ne revele que
-  // son identite, jamais son suivi"). Voir `dossier-service.test.ts` pour les trois cas.
-  //
-  // `estSuiviAilleurs` traverse la frontiere entre services (spec §5.3) : seule la condition qui
-  // decide de l'appeler a change ici.
-  //
-  // CE QU'IL REPOND, ET POURQUOI CE N'EST PAS LE MEME CALCUL QUE L'IMPACT D'UNE DESACTIVATION :
-  // `estSuiviAilleurs` repond « un sous-dossier existe-t-il ailleurs », vrai MEME si cet ailleurs
-  // est un service aujourd'hui desactive — le sous-dossier existe toujours, et ce service peut
-  // etre reactive (reactiver rend tout). `ServiceDomain.impactDesactivation`
-  // (via `PatientServiceFileRepository.impactDesactivation`) repond une question DIFFERENTE : «
-  // ce patient va-t-il devenir invisible partout », et un ailleurs deja desactive ne protege de
-  // rien — il compte donc les services ACTIFS seulement. Deux questions, deux reponses justes,
-  // volontairement PAS alignees : les aligner casserait l'une des deux.
+  // `followedElsewhere` n'est calculé que si le service suit déjà ce patient : trouver quelqu'un ne
+  // doit révéler que son identité, jamais son suivi (dossier-service.test.ts).
   async findByID(patientID: string): Promise<PatientDetailDomain> {
     const patient = await this.patientRepository.findByID(patientID)
     const hasFileHere =
@@ -348,8 +305,7 @@ class PatientDomain implements PatientDomainInterface {
       type: 'buffer',
       bookType: 'xlsx',
     }) as Buffer
-    // `count` : le nombre de dossiers REELLEMENT rendus, pour le journal des
-    // consultations -- voir `PatientExportResult` (types/domain/patient.domain.interface.ts).
+    // Nombre de dossiers réellement rendus, pour le journal des consultations.
     return { buffer, count: patients.length }
   }
 
@@ -362,30 +318,9 @@ class PatientDomain implements PatientDomainInterface {
       createDate: new Date().toISOString(),
     }
     const patient = await this.patientRepository.create(patientInputParams)
-    // Cree le sous-dossier de service des la creation du patient — troisieme appel a
-    // `ensureExists`, meme forme que les deux autres (processEnrollments plus bas, et
-    // DiagnosticEducatifDomain.create) : ni transaction, ni try/catch, une erreur remonte telle
-    // quelle (Boom via errorHandler.boomErrorFromPrismaError). Avant ce correctif, seuls
-    // processEnrollments et DiagnosticEducatifDomain.create appelaient `ensureExists` : un
-    // patient cree par le bouton « Creer sans parcours » du formulaire d'ajout (POST /patient
-    // seul, aucune inscription, aucun diagnostic) ne recevait donc aucun sous-dossier. Depuis
-    // que la liste de patients filtre sur le sous-dossier du service courant (voir
-    // PatientRepository.findAllWithTags), ce patient disparaissait de la liste de TOUT
-    // service — y compris celui ou il vient d'etre cree : il restait en base et dans l'export,
-    // mais plus aucune route normale ne permettait de le rouvrir. Une perte d'acces a un dossier
-    // de sante, sur un chemin de creation qui existe dans l'interface.
-    //
-    // Decision : creer un patient depuis un service, c'est le
-    // suivre dans ce service. Le cout est connu et assume : un patient cree par erreur dans le
-    // mauvais service y laissera un sous-dossier vide IRREVERSIBLE (aucune route ne supprime un
-    // sous-dossier, voir le commentaire au-dessus de `ensureExists` dans
-    // patientServiceFile.repository.ts), qui allumera le signal « suivi ailleurs »
-    // (`estSuiviAilleurs`) pour les autres services de l'etablissement. C'est exactement la
-    // meme consequence, deja acceptee et documentee, qu'un diagnostic cree dans le mauvais
-    // service (voir le test correspondant dans dossier-service.test.ts). Entre une trace de
-    // trop — qui se voit, par le signal — et un dossier introuvable, la trace de trop est le
-    // moindre mal : le signal ne revele jamais qu'un booleen (spec §5.3), quand l'absence de
-    // sous-dossier privait le soignant de tout acces normal au dossier.
+    // Créer un patient depuis un service, c'est le suivre dans ce service : sans sous-dossier, un patient
+    // créé sans parcours disparaissait de toutes les listes. Un sous-dossier créé par erreur reste et
+    // allume « suivi ailleurs », moindre mal qu'un dossier introuvable.
     await this.patientServiceFileDomain.ensureExists(patient.id)
     this.appEventBus.emit('patient.created', { userID, patientId: patient.id })
     return patient
@@ -700,7 +635,6 @@ class PatientDomain implements PatientDomainInterface {
 
   // Choisit le parcours où inscrire le patient pour ce tag, ou dit pourquoi aucun ne convient.
   // `patientID` absent : patient pas encore créé, donc sans prérequis ni rendez-vous.
-  // Sans ce droit, le hook a déjà retiré les notes : on ne peut pas les exiger.
   private canWriteClinical() {
     const { servicePermissions, establishmentRole } =
       this.tenantContext.current()
@@ -1012,7 +946,7 @@ class PatientDomain implements PatientDomainInterface {
   }
 
   // Sans date saisie, un parcours optionnel part au début du premier parcours principal :
-  // celui de la demande, sinon celui où le patient est déjà inscrit (MDS-68).
+  // celui de la demande, sinon celui où le patient est déjà inscrit.
   private async startDateOf(
     enrollment: PathwayEnrollmentInput,
     templates: TemplateFlags[],
@@ -1186,11 +1120,8 @@ class PatientDomain implements PatientDomainInterface {
     optionalsWithinPrincipal = false,
     optionalsAllowGaps = false,
   ): Promise<EnrollmentResult> {
-    // Point de passage unique de l'inscription en parcours (enrollPatientInPathways et
-    // enrollExistingPatientInPathways y mènent toutes deux) : c'est donc ici, et nulle part
-    // ailleurs, que la spec (§5.1) exige la création du sous-dossier de service, avant toute
-    // écriture d'un `EnrollmentIssue` plus bas — sans quoi sa clé étrangère (patientId,
-    // serviceId) → PatientServiceFile serait violée dès qu'une inscription échoue.
+    // Passage unique de l'inscription : le sous-dossier doit exister avant tout `EnrollmentIssue` (clé
+    // étrangère vers PatientServiceFile).
     await this.patientServiceFileDomain.ensureExists(patient.id)
 
     const enrollments: EnrollmentResult['enrollments'] = []
@@ -1536,11 +1467,7 @@ class PatientDomain implements PatientDomainInterface {
           return enrollmentAppointments
         }
       } catch (error) {
-        // Catch muet corrige : c'est lui qui a laisse vivre trois jours, sans aucune trace,
-        // le defaut de composite key de AppointmentRepository.create — une erreur de
-        // programmation rendue au patient comme un probleme de disponibilite de creneau. Meme
-        // forme que le catch de enrollPatientInPathways ci-dessus : describeEnrollmentFailure,
-        // jamais le message brut d'une erreur qui n'est pas un Boom.
+        // Jamais de catch muet : même traitement que les autres échecs d'inscription.
         const { reason, logLine } = describeEnrollmentFailure(
           `au créneau du ${slot.startDate}`,
           error,

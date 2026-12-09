@@ -8,18 +8,9 @@ import type {
 } from '../types/utils/tenant-context'
 import { TenantContextMissingError } from './tenant-errors'
 
-// Porte le tenant de la requête courante. `enter` est appelé par le hook
-// onRequest du plugin tenant (même mécanisme que @fastify/request-context) ;
-// `run` sert aux tests et aux traitements encadrés ; `runAsSystem` aux
-// tâches hors requête (purge planifiée) ; `clear` referme la portée en tête
-// de chaque requête.
-//
-// Le stockage est typé `TenantStore | undefined` : `enterWith` teinte le
-// contexte asynchrone jusqu'à la fin de la chaîne, sans refermer sa portée.
-// Sur un worker réutilisé, une requête sans tenant hériterait donc du tenant
-// de la précédente. `clear()` pose explicitement l'absence de tenant, et le
-// hook onRequest global (interfaces/http/fastify/routes/index.ts) l'appelle
-// en toute première instruction : chaque requête démarre sans tenant.
+// `enter` est appelé par le hook du plugin tenant, `run` par les tests et traitements encadrés,
+// `runAsSystem` par les tâches hors requête. `enterWith` ne referme pas sa portée : `clear()` est
+// appelé en tête de chaque requête pour ne pas hériter du tenant de la précédente.
 const geler = (tenant: Tenant): Tenant => {
   if (tenant.servicePermissions !== null) {
     Object.freeze(tenant.servicePermissions)
@@ -30,36 +21,9 @@ const geler = (tenant: Tenant): Tenant => {
 class TenantContext implements TenantContextInterface {
   private readonly storage = new AsyncLocalStorage<TenantStore | undefined>()
 
-  // Mesuré par exécution : une porte que ni le nom
-  // d'une méthode ni la forme d'un appel ne peuvent surveiller : muter en place l'objet que
-  // `peek()`/`getStore()` renvoie (`const s = tenantContext.peek(); (s as any).kind =
-  // 'superadmin'`) change le store que TOUT code lira ensuite dans la même portée asynchrone —
-  // sans jamais appeler `run` ni `enterWith`. `Object.freeze` sur le store CONSTRUIT ICI, avant
-  // qu'il n'entre dans le stockage, ferme cette porte à l'exécution plutôt que de se contenter de
-  // la nommer comme irréductible : une mutation ultérieure échoue silencieusement en mode non
-  // strict, ou lève un `TypeError` en mode strict (les modules ES le sont — voir
-  // `tenant-context.test.ts` pour la preuve par exécution).
-  //
-  // Ce premier gel était SUPERFICIEL : la porte restait grande ouverte à côté, mesuré par
-  // exécution : `Object.freeze` ne gèle que l'enveloppe, donc
-  // `peek().tenant.establishmentId = 'e9'` réussissait, survivait à une frontière asynchrone, et
-  // repointait TOUT le contexte sur un autre établissement — une lecture filtrée sur
-  // l'établissement substitué passait alors le garde-fou. Le `tenant` imbriqué est
-  // donc gelé lui aussi, avec sa seule colonne non scalaire, `servicePermissions` (un `push` y
-  // accorderait une permission) : un test le tient (`tenant-context.test.ts`, « le gel est
-  // total »), pour que l'ajout d'une autre colonne imbriquée fasse rougir plutôt que de rouvrir
-  // la porte en silence.
-  //
-  // Vérifié dans l'autre sens, celui qui casse : aucun appelant ne mute un tenant. Les
-  // emplois de `peek()` hors de ce fichier ne font que LIRE ses colonnes
-  // (`activityLog.repository.ts`, `tenant-guard.ts`, `tenant.plugin.ts` — le compte figurait ici
-  // en toutes lettres et dérivait en silence à chaque nouvel emploi, il a donc été retiré),
-  // `resolveTenantFromUser` (`tenant.plugin.ts`) construit un objet
-  // NEUF à chaque requête, et `currentService()` plus bas en rend une copie étalée plutôt que de
-  // l'amender. Le gel se propage volontairement à `request.tenant`, qui est le MÊME objet que
-  // celui posé ici (`tenant.plugin.ts` : `request.tenant = tenant` puis `tenantContext.enter(tenant)`)
-  // et que `requireTenant` distribue à tous les handlers : c'était l'autre chemin par lequel le
-  // store était atteint sans jamais appeler `peek()`.
+  // Store et tenant gelés en profondeur (`servicePermissions` compris) : muter l'objet rendu par
+  // `peek()` repointerait tout le contexte. `request.tenant` est le même objet. tenant-context.test.ts
+  // vérifie que le gel est total.
   enter(tenant: Tenant): void {
     this.storage.enterWith(
       Object.freeze({ kind: 'tenant', tenant: geler(tenant) }),
@@ -115,46 +79,11 @@ class TenantContext implements TenantContextInterface {
     return this.storage.run(Object.freeze({ kind: 'system' }), fn)
   }
 
-  // Troisieme contexte du garde-fou : substitue au filtre de tenant une
-  // liste declaree et exhaustive de couples (modele, operation) permis — voir
-  // SUPERADMIN_OPERATIONS, infra/orm/tenant-guard.ts.
-  //
-  // LE PIEGE REEL, MESURE — ce fichier fait autorite sur l'enonce qui suit.
-  //
-  // L'ENONCE EXACT, ET C'EST LE SEUL A RECOPIER AILLEURS :
-  //
-  //     LA LECTURE DU CONTEXTE DOIT SURVENIR AVANT LE PREMIER POINT DE SUSPENSION.
-  //
-  // `this.storage.run` ci-dessous ne tient la portee que jusqu'a ce que le rappel rende la main.
-  // Une requete Prisma est PARESSEUSE : `prisma.x.findMany(...)` ne lit rien au moment ou on
-  // l'ecrit, la lecture du contexte par le garde-fou survient quand la promesse est reellement
-  // executee. Un rappel SYNCHRONE NU qui se contente de RENDRE cette promesse —
-  // `runAsSuperAdmin(() => prisma.x.findMany(...))` — a donc deja quitte la portee quand la
-  // lecture arrive : le garde-fou lit le contexte ambiant. Mesure par sabotage e2e sur un
-  // appelant reel (`PatientAccessLogRepository.findAllPlatformWide`) : 5 tests
-  // sur 244 echouent, tous en `TenantScopeMissingError` (500).
-  //
-  // POURQUOI CE N'EST PAS « L'ENROBAGE `async` QUI TIENT LA PROPRIETE » — une croyance repandue,
-  // et fausse DANS LE SENS QUI FAIT MAL. Elle decrit le symptome : une fonction `async` qui rend
-  // une valeur "thenable" la fait passer par une resolution de promesse que Node rattache a la
-  // portee active, ce qui revient a ne pas suspendre avant d'avoir lu. Mais generalisee, elle
-  // trompe deux fois :
-  //   - il declare DEFECTUEUX un appelant de production qui va tres bien. `deleteOlderThan`
-  //     (activityLog.repository.ts ET patientAccessLog.repository.ts) est appele par un rappel
-  //     SYNCHRONE NU (`runAsSystem(() => activityLogDomain.cleanup())`, application/starter.ts),
-  //     et la propriete tient — parce que ce chemin lit `tenantContext.peek()` SYNCHRONIQUEMENT
-  //     en tete de son corps, avant tout `await` ;
-  //   - surtout, il rassure a tort : un rappel `async` ne protege de RIEN s'il lit le contexte
-  //     APRES une attente. Qui croit l'enrobage suffisant placera la lecture apres un `await`,
-  //     et perdra le contexte avec un rappel de la forme officiellement « correcte ».
-  //
-  // CE QUI RESTE VRAI, ET POURQUOI ECRIRE `await` A L'INTERIEUR DEMEURE LA CONVENTION DE CE
-  // DEPOT — mais pour une raison DIFFERENTE de celle qu'on croyait : la regle Biome
-  // `suspicious/useAwait` (voir CLAUDE.md, section Code style) REFUSE un rappel `async` sans
-  // aucun `await` — verifie, `npm run lint` echoue exactement sur cette forme — et un rappel qui
-  // ne suspend jamais se lit mal a cote de ses voisins qui, eux, suspendent reellement. La
-  // pratique etait bonne, le motif etait faux. Vaut a l'identique pour `run`/`runAsSystem`
-  // ci-dessus : meme primitive (`this.storage.run`), meme mecanisme.
+  // Contexte superadmin : liste déclarée de couples (modèle, opération), voir SUPERADMIN_OPERATIONS.
+  // La lecture du contexte doit survenir avant la première suspension : une requête Prisma est
+  // paresseuse, et `run` ne tient la portée que jusqu'au retour du rappel. Un rappel synchrone nu qui
+  // rend la promesse Prisma perd donc le contexte ; un rappel `async` qui lit après un `await` aussi.
+  // `await` à l'intérieur reste la convention (et `suspicious/useAwait` l'exige).
   runAsSuperAdmin<T>(fn: () => Promise<T>): Promise<T> {
     return this.storage.run(Object.freeze({ kind: 'superadmin' }), fn)
   }

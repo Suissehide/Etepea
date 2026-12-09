@@ -28,34 +28,23 @@ import type { TenantContextInterface } from '../types/utils/tenant-context'
 import type { AppEventBus } from '../utils/app-event-bus'
 import { hashPassword, randomToken } from '../utils/hash'
 
-// Le refus opaque de l'invitation : compte super-admin, ou compte désactivé en poste ailleurs.
-// Il cache le MOTIF, pas l'existence d'un compte — une adresse inconnue reçoit 201. Mesuré, pas
-// supposé : voir « constat : la reponse de l invitation identifie la nature du compte »
-// (members.test.ts).
+// Refus opaque (super-admin, ou désactivé en poste ailleurs) : cache le motif, pas l'existence.
 const UNADDABLE_EMAIL = 'This e-mail address cannot be added as a member'
 
-// Message lu tel quel par `front/src/api/members.api.ts`, qui le fait
-// correspondre au texte français affiché : le modifier ici sans mettre à jour
-// la table du front ferait retomber l'écran sur son message générique.
+// Lu tel quel par `front/src/api/members.api.ts` pour afficher le texte français.
 const SELF_DEMOTION = 'Cannot remove your own administrator role'
 
-// Longueur du mot de passe posé sur un compte fraîchement créé : jamais rendu, jamais
-// journalisé, jamais transmis — le compte n'est utilisable qu'après consommation du lien
-// (spec §3.1). Même valeur, même raison qu'`establishment.domain.ts`.
+// Mot de passe jeté : le compte ne sert qu'après consommation du lien.
 const PLACEHOLDER_PASSWORD_BYTES = 32
 
-// Volontairement générique : ne dit ni depuis quand le compte est désactivé, ni à combien
-// d'établissements il appartient. Voir `establishment.domain.ts`, même refus, même motif.
+// Générique : ne dit ni depuis quand ni combien d'établissements.
 const DEACTIVATED_ACCOUNT =
   'This account is deactivated and cannot be added as a member'
 
-// Contrairement à `UNADDABLE_EMAIL`, ceci ne divulgue RIEN de nouveau : l'appelant est
-// administrateur de cet établissement, et `GET /members` lui montre déjà cette adresse.
+// Ne divulgue rien : `GET /members` montre déjà cette adresse.
 const ALREADY_MEMBER = 'This account is already a member of this establishment'
 
-// `setDeactivated` et la réémission d'un lien refusent l'une comme l'autre un compte
-// multi-établissement, pour le MÊME motif (`User` est global) mais avec des conséquences
-// différentes : deux messages distincts, pour qu'un test sache lequel s'est déclenché.
+// Même motif que la réémission (`User` est global), messages distincts pour les tests.
 const MULTI_ESTABLISHMENT_ACTIVATION =
   'This account belongs to several establishments; its activation cannot be changed from here'
 const MULTI_ESTABLISHMENT_LINK =
@@ -136,9 +125,7 @@ class MembershipDomain implements MembershipDomainInterface {
     })
   }
 
-  // Sous le contexte de SERVICE (2026-09-29) : les membres du service courant, et le soignant
-  // que chacun y incarne. Le coordinateur regle ce rattachement depuis son service, le seul
-  // endroit ou les soignants — propres a chaque service — sont lisibles.
+  // Membres du service courant et soignant que chacun y incarne.
   findServiceMembers(): Promise<ServiceMemberRowDomain[]> {
     return this.membershipRepository.findServiceMembers()
   }
@@ -185,16 +172,9 @@ class MembershipDomain implements MembershipDomainInterface {
     return this.setServiceSoignant(affectation.id, soignantId)
   }
 
-  // L'EQUIPE DU SERVICE COURANT, geree par son coordinateur (`service-members:manage`) : il
-  // invite, change le role de service et retire. Jamais le rattachement d'etablissement, jamais
-  // un autre service — `serviceId` vient du tenant resolu, et les depots appeles sont bornes a
-  // ce service.
-  //
-  // CE QUE L'INVITATION REND, ET CE QU'ELLE NE REND PAS : `accessLink` seul, jamais l'identite du
-  // compte. Meme motif que `createMemberAccountResponseSchema` — sur une adresse qui a DEJA un
-  // compte, le nom STOCKE et le cuid (qui encode l'instant de creation) seraient des oracles
-  // d'existence. `null` dit « ce compte etait deja rattache ici, il a son mot de passe » : le
-  // seul fait dont l'appelant a besoin pour savoir s'il a un lien a transmettre.
+  // Équipe du service courant, gérée par son coordinateur. L'invitation ne rend que `accessLink`,
+  // jamais l'identité du compte (nom stocké et cuid seraient des oracles d'existence) ; `null` dit
+  // « déjà rattaché, il a son mot de passe ».
   async inviteToService({
     email,
     firstName,
@@ -236,9 +216,7 @@ class MembershipDomain implements MembershipDomainInterface {
       return { accessLink: null }
     }
 
-    // Compte neuf, ou compte existant rattache nulle part : `createAccountCore` porte TOUTES les
-    // gardes de jeton (super-admin, rattache ailleurs, desactive), elles ne sont pas recopiees
-    // ici. `role: 'MEMBER'` n'est jamais soumis — un coordinateur n'accorde pas l'etablissement.
+    // `createAccountCore` porte toutes les gardes de jeton. Toujours `MEMBER` : un coordinateur n'accorde pas l'établissement.
     const { member, accessLink } = await this.createAccountCore(
       { email, firstName, lastName, role: 'MEMBER', services },
       soignant?.name,
@@ -250,12 +228,9 @@ class MembershipDomain implements MembershipDomainInterface {
     return { accessLink }
   }
 
-  // Un coordinateur ne se retire ni ne se retrograde lui-meme, meme regle qu'`assertNotSelf` a
-  // l'echelle de l'etablissement : sans elle il se ferme la porte de son propre service.
-  //
-  // ponytail: aucune garde « dernier coordinateur du service » — le chef d'etablissement est
-  // coordinateur implicite de tous les services actifs (`effectiveMemberships`), donc un service
-  // sans coordinateur reste administrable. A rouvrir si ce coordinateur implicite disparait.
+  // Un coordinateur ne se retire ni ne se rétrograde lui-même.
+  // ponytail: pas de garde « dernier coordinateur », le chef d'établissement en est un implicite ;
+  // à rouvrir si ce coordinateur implicite disparaît.
   private async assertOtherServiceMember(
     serviceMembershipId: string,
   ): Promise<ServiceMemberRowDomain> {
@@ -302,10 +277,7 @@ class MembershipDomain implements MembershipDomainInterface {
     return this.membershipRepository.findAll()
   }
 
-  // Les services venus du client sont vérifiés dans l'établissement courant avant toute
-  // écriture, par un `count` filtré. Le rattachement à un soignant n'est plus posé ici : les
-  // soignants sont propres à chaque service depuis le 2026-09-29, et le coordinateur le règle
-  // depuis son service (`ServiceMemberDomain`).
+  // Services venus du client vérifiés dans l'établissement courant avant toute écriture.
   // `held` : affectations déjà en base ; renvoyer le rôle déjà tenu n'est pas l'attribuer.
   private async assertReferences(
     services: ServiceAssignment[] | undefined,
@@ -354,10 +326,7 @@ class MembershipDomain implements MembershipDomainInterface {
     }
   }
 
-  // Un établissement doit garder au moins un administrateur actif. Un compte
-  // déjà désactivé ne compte pas parmi eux (`countAdmins` l'exclut) : refuser
-  // de le retirer ou de le rétrograder ne protégerait donc rien, et
-  // empêcherait de faire le ménage.
+  // Au moins un administrateur actif ; un compte désactivé ne compte pas.
   private async assertNotLastAdmin(
     membership: MembershipRowDomain,
   ): Promise<void> {
@@ -380,9 +349,7 @@ class MembershipDomain implements MembershipDomainInterface {
     }
   }
 
-  // Un compte ne reduit jamais seul ses propres droits, c'est un collegue qui
-  // le fait — par symetrie avec `assertNotSelf` ci-dessus. Retrograder
-  // quelqu'un d'autre reste permis.
+  // On ne réduit jamais seul ses propres droits.
   private assertNotSelfDemotion(
     membership: MembershipRowDomain,
     role: EstablishmentRole | undefined,
@@ -392,25 +359,8 @@ class MembershipDomain implements MembershipDomainInterface {
     }
   }
 
-  // `User.deactivatedAt` porte sur l'identité globale, partagée par tous les
-  // établissements du compte : l'écrire depuis un établissement couperait
-  // aussi l'accès aux autres, où l'administrateur n'a aucun droit. Tant que
-  // la désactivation n'est pas portée par l'appartenance, on refuse les deux
-  // sens (couper comme rétablir) sur un compte multi-établissement.
-  //
-  // CE QUI A CHANGÉ, ET CE QUI NE CHANGE PAS. Le prédicat était
-  // `user.establishmentMemberships.length > 1`, lu sur l'arbre COMPLET des appartenances que
-  // `UserRepository.findByID` embarquait. Cette lecture-là repart du modèle global `User` par une
-  // relation à-plusieurs : le garde-fou la refuse désormais sous un contexte de tenant (voir
-  // `assertNoGlobalToManyBridge`, infra/orm/tenant-guard.ts), et c'est l'APPEL qui est corrigé,
-  // pas le garde-fou. La question est posée directement — « rattaché ailleurs ? » — à
-  // `MembershipRepository.estRattacheAilleurs`, qui rend un booléen et rien d'autre.
-  //
-  // Le verdict est le MÊME, et plus fidèle à l'intention écrite ci-dessus : l'appartenance visée
-  // est celle de l'établissement courant, donc `length > 1` voulait déjà dire « il y en a une
-  // ailleurs » (`@@unique([userId, establishmentId])` interdit deux appartenances au même
-  // établissement, donc les deux prédicats coïncident exactement). Ce qui traverse la frontière
-  // passe, lui, de l'arbre entier — noms des autres établissements, leurs services — à un bit.
+  // `User.deactivatedAt` est global : l'écrire depuis un établissement couperait aussi les autres.
+  // Refusé dans les deux sens pour un compte rattaché ailleurs.
   private async assertRattachementUnique(
     userId: string,
     message: string,
@@ -420,64 +370,24 @@ class MembershipDomain implements MembershipDomainInterface {
     }
   }
 
-  // AUTRE CONSÉQUENCE DE LA MÊME CLASSE DE PROBLÈME, vérifiée de bout en bout par
-  // `members.test.ts` (« ne desactive pas le compte global d un super-admin »).
-  // Ce n'est pas une prise de contrôle mais un DÉNI DE SERVICE : `deactivatedAt` vit sur le
-  // `User`, global, et un simple ADMIN d'établissement coupait l'accès du super-admin à TOUTE
-  // la plateforme. Ni `assertRattachementUnique` (aucun rattachement ailleurs suffit à la
-  // satisfaire) ni `assertNotLastAdmin` (muette dès qu'un second administrateur existe) ne s'y
-  // opposaient.
-  //
-  // Les DEUX sens sont refusés, comme pour le compte multi-établissement juste au-dessus et
-  // pour la même raison : ce qui se décide au niveau de la plateforme ne se défait pas depuis
-  // un établissement. Message propre plutôt qu'opaque : la cible est un membre déjà visible
-  // dans `GET /members`, il n'y a rien à cacher sur son existence — et l'administrateur a
-  // besoin de comprendre pourquoi le bouton ne marche pas.
+  // Un admin d'établissement ne (dés)active pas un super-admin : ce qui se décide au niveau plateforme
+  // ne se défait pas depuis un établissement.
   private assertNotSuperAdmin(user: { isSuperAdmin: boolean }): void {
     if (user.isSuperAdmin) {
       throw Boom.conflict(SUPER_ADMIN_ACTIVATION)
     }
   }
 
-  // LA GARDE DU JETON. Appelée avant CHAQUE
-  // `issue()` de ce niveau — une seule méthode, pas une copie par route : c'est
-  // `access-link-issue-sites.test.ts` qui exige que chaque site d'émission de `src/main` soit
-  // déclaré, et que ce fichier en appelle autant que d'émissions.
-  //
-  // POURQUOI ELLE PORTE SUR LE JETON ET NON SUR LA ROUTE. Un lien d'accès réinitialise le mot
-  // de passe du `User`, qui est GLOBAL : il ne donne pas accès « à cet établissement », il donne
-  // accès AU COMPTE, donc à tout ce que ce compte atteint. Poser cette garde sur la seule
-  // réémission ne suffit pas : `POST /account` la contournerait entièrement —
-  // l'administrateur de A soumettrait l'adresse d'une personne administratrice de B, recevrait un
-  // jeton, et administrerait B. Deux refus :
-  //
-  //   1. UN COMPTE SUPER-ADMIN NE SE DÉPANNE JAMAIS DEPUIS UN ÉTABLISSEMENT.
-  //      Rien, ailleurs, ne lisait `isSuperAdmin` : un simple ADMIN prenait le compte
-  //      super-admin en un appel, ou en trois via un rattachement puis la réémission. Message
-  //      OPAQUE (`UNADDABLE_EMAIL`) plutôt qu'un motif propre : un refus qui dirait « cette
-  //      adresse est un super-admin » ferait de la route un détecteur de super-admins,
-  //      utilisable sur n'importe quelle adresse. CONSÉQUENCE ASSUMÉE : un super-admin qui
-  //      exerce aussi en service devra avoir un second compte, ordinaire.
-  //   2. AUCUN RATTACHEMENT AILLEURS. Compté par rapport à l'établissement COURANT, pas par un
-  //      `length > 1` : à la création, le compte n'est pas encore membre d'ici (zéro ou N
-  //      rattachements étrangers) ; à la réémission, il l'est déjà (un rattachement d'ici, plus
-  //      les étrangers). Le même prédicat couvre les deux, là où `length > 1` n'aurait été juste
-  //      que pour la seconde.
-  //
-  // LA SOUPAPE, sans laquelle cette garde serait une impasse : une personne réellement en poste
-  // dans deux établissements qui perd son mot de passe n'a aucun recours ici. Elle passe par
-  // « mot de passe oublié » (le lien part à SA propre adresse, MDS-35) ou par
-  // `UserDomain.reissueAccessLink`, sous le préfixe super-admin — l'autorité qui traverse
-  // légitimement les établissements. C'est elle qui rend ce refus tenable ; ne pas la retirer
-  // sans rouvrir la question.
+  // Garde du jeton, avant chaque `issue()` (access-link-issue-sites.test.ts le vérifie). Un lien
+  // réinitialise le mot de passe du `User` global, donc donne accès à tout le compte. Deux refus :
+  // 1. jamais un super-admin, par un message opaque pour ne pas en faire un détecteur ;
+  // 2. aucun rattachement ailleurs que l'établissement courant.
+  // Recours : « mot de passe oublié » ou `UserDomain.reissueAccessLink` côté super-admin.
   private async assertIssuableToken(
     userId: string,
     refusRattachementAilleurs: () => Error,
   ): Promise<void> {
-    // `findIdentity` (la ligne `User` seule) et non `findByID` (qui embarque l'arbre
-    // des appartenances de TOUS les établissements). Les deux faits dont cette garde a besoin
-    // sont désormais lus séparément : `isSuperAdmin` est une colonne du compte, et « rattaché
-    // ailleurs » un booléen — voir `assertRattachementUnique` plus haut pour le détail.
+    // `findIdentity` (ligne `User` seule) plutôt que l'arbre de toutes les appartenances.
     const user = await this.userRepository.findIdentity(userId)
     if (user.isSuperAdmin) {
       throw Boom.badRequest(UNADDABLE_EMAIL)
@@ -543,51 +453,15 @@ class MembershipDomain implements MembershipDomainInterface {
     )
   }
 
-  // LE RAISONNEMENT QU'ON NE REPREND PAS (voir `establishment.domain.ts#createWithFirstAdmin`).
-  // Là-bas, créer un compte calcule un PBKDF2 à
-  // 210 000 itérations là où réutiliser un compte existant ne le fait pas : le temps de réponse
-  // dit donc, à lui seul, si l'adresse a déjà un compte. Cette fuite y a été ASSUMÉE au motif que
-  // l'appelant est un super-admin, qui dispose de toute façon d'une recherche de comptes par
-  // adresse (`GET /super-admin/users?email=`). CETTE PRÉMISSE EST FAUSSE ICI :
-  // l'appelant est un administrateur d'établissement, qui n'a pas la recherche de comptes du
-  // super-admin (`GET /super-admin/users?email=`).
-  //
-  // CE QUE CE HACHAGE NE FERME PAS. Il existe une route de recherche de comptes
-  // (`POST /e/:establishmentId/admin/members`), et le couple (400, 400) rendu par les deux
-  // routes d'ajout identifie EXACTEMENT un super-admin, en deux appels, sans écrire une seule
-  // ligne (« constat : le couple de refus … », members.test.ts). Il existe donc bel et bien un
-  // oracle gratuit et sans trace, que ce hachage ne ferme pas.
-  //
-  // CE QUE CE HACHAGE FERME, LUI, ET QUE RIEN D'AUTRE NE FERME. Deux natures d'adresse rendent
-  // le MÊME couple `201 / 400` : une adresse inconnue, et un compte qui existe déjà mais n'est
-  // rattaché nulle part. Sur ces deux-là, le statut est identique, la réponse ne porte que des
-  // valeurs soumises par l'appelant (voir `createMemberAccountResponseSchema`), et le TEMPS DE
-  // RÉPONSE était le dernier discriminant — 49 ms contre 11 ms, sans recouvrement. C'est ce
-  // couple-là, et lui seul, que l'égalisation rend indistinguable ; le test de constat le
-  // vérifie explicitement (`expect(libre.couple).toEqual(inconnue.couple)`).
-  //
-  // Autrement dit : la fermeture n'est pas redondante avec la divulgation constatée, elle porte
-  // sur une distinction que la divulgation constatée ne permet PAS de faire.
-  //
-  // Le canal est donc fermé plutôt que documenté : la branche « compte réutilisé » paie
-  // EXACTEMENT le même PBKDF2, sur un mot de passe jeté qui n'est écrit nulle part.
-  //
-  // Ce que ce calcul ferme, et ce qu'il ne ferme pas (mesuré, pas supposé — voir
-  // « ne dit pas, par son temps de reponse… », members.test.ts) : il supprime l'écart dominant,
-  // celui d'un hachage entier, dont les deux distributions ne se recouvraient pas. Il subsiste
-  // la différence d'UN `INSERT` (le compte neuf), de l'ordre de la milliseconde, noyée dans la
-  // variance des quatre autres allers-retours que les deux branches partagent. Fermé « au coût
-  // d'un hachage près », donc, pas « à zéro près ».
+  // Égalise le temps de réponse entre compte neuf et compte réutilisé (49 ms contre 11 ms) : sans
+  // cela le temps dit si l'adresse a déjà un compte, ici l'appelant n'est pas super-admin. Reste
+  // l'écart d'un INSERT, de l'ordre de la milliseconde.
   private equalizeAccountCreationCost(): void {
-    // NE PAS SUPPRIMER en croyant à un calcul mort : c'est le coût lui-même qui est l'effet
-    // recherché. `hashPassword` est synchrone (`crypto.pbkdf2Sync`), le temps est donc bien
-    // brûlé ici, et le résultat volontairement jeté.
+    // Le coût est l'effet recherché : calcul synchrone, résultat jeté.
     hashPassword(randomToken(PLACEHOLDER_PASSWORD_BYTES))
   }
 
-  // LE COEUR, SANS EVENEMENT : deux surfaces le partagent — l'administration d'etablissement
-  // (`createAccount`) et l'invitation par un coordinateur (`inviteToService`) —, et chacune
-  // nomme son action dans le journal. Toutes les gardes de compte vivent ici, une seule fois.
+  // Cœur partagé par `createAccount` et `inviteToService` ; chacun émet son propre événement.
   private async createAccountCore(
     {
       email,
@@ -598,45 +472,32 @@ class MembershipDomain implements MembershipDomainInterface {
     }: MembershipCreateAccountDomain,
     soignantName?: string,
   ): Promise<MembershipCreateAccountResult> {
-    // Une LECTURE d'abord, jamais un `upsert` : un compte déjà connu ne doit être écrasé ni
-    // dans son nom ni dans son mot de passe. `findByEmail` lève
-    // plutôt que de rendre `null` ; absorbé ici.
+    // Lecture puis création, jamais `upsert` : un compte connu ne doit pas être écrasé.
     const existing = await this.userRepository
       .findByEmail(email)
       .catch(() => null)
 
     if (existing) {
-      // Dans cet ordre : « déjà membre ici » est le refus que l'administrateur peut lire et
-      // corriger, et il ne lui apprend rien (`GET /members` le lui montre déjà).
+      // D'abord le refus lisible et sans divulgation.
       if (await this.membershipRepository.findByUserID(existing.id)) {
         throw Boom.conflict(ALREADY_MEMBER)
       }
-      // Déjà en poste ailleurs : rattaché SANS jeton (un lien réinitialiserait un mot de passe
-      // qui sert aussi là-bas, voir `assertIssuableToken`) ; la personne garde le sien.
+      // Déjà en poste ailleurs : rattaché sans jeton, la personne garde son mot de passe.
       if (await this.membershipRepository.estRattacheAilleurs(existing.id)) {
         return await this.attachExistingAccount(existing, role, services)
       }
-      // AVANT le refus « désactivé » ci-dessous, à dessein.
-      // Un compte désactivé rattaché à un AUTRE établissement reçoit ainsi le refus opaque,
-      // jamais le 409 qui dirait son état — le fait le plus sensible l'emporte.
+      // Avant le refus « désactivé » : le refus opaque l'emporte sur le 409 qui dirait l'état.
       await this.assertIssuableToken(existing.id, () =>
         Boom.badRequest(UNADDABLE_EMAIL),
       )
-      // Refusé EN AMONT, avant la moindre écriture : `AccessLinkDomain.consume` refuse un compte
-      // désactivé, donc la route rendrait 201 sur un accès qui ne pourra jamais être consommé.
-      //
-      // DIVULGATION RÉSIDUELLE, ASSUMÉE ET NOMMÉE : ce 409 dit « cette adresse
-      // a un compte, et il est désactivé ». Elle est plus étroite que l'oracle général (elle ne
-      // porte que sur les comptes désactivés) et elle ne peut pas être masquée sans mentir à
-      // l'appelant — un 201 qui ne créerait rien laisserait un administrateur attendre un accès
-      // qui n'arrivera jamais.
+      // Un compte désactivé ne pourra jamais consommer le lien. Le 409 dit « compte désactivé » :
+      // divulgation assumée, un 201 qui ne crée rien serait pire.
       if (existing.deactivatedAt !== null) {
         throw Boom.conflict(DEACTIVATED_ACCOUNT)
       }
     }
 
-    // Les références soumises sont vérifiées dans l'établissement courant AVANT d'ouvrir la
-    // transaction : un 404/400 ne doit rien avoir écrit, ni rien avoir gardé ouvert.
+    // Avant la transaction : un 404/400 ne doit rien avoir écrit.
     await this.assertReferences(services)
 
     if (existing) {
@@ -644,12 +505,7 @@ class MembershipDomain implements MembershipDomainInterface {
       this.equalizeAccountCreationCost()
     }
 
-    // Le compte (s'il est neuf), le rattachement ET l'émission du lien : une seule transaction,
-    // un seul sort. Si l'émission échoue, il ne reste ni compte orphelin, ni membre sans moyen
-    // de se connecter. `await` À L'INTÉRIEUR de chaque étape : la paresse de Prisma ferait
-    // repartir l'exécution hors de la portée, et le garde-fou lirait le tenant ambiant.
-    // (Ici le contexte est posé par `enterWith` pour toute la requête, donc il ne serait pas
-    // perdu ; on garde la discipline plutôt que de dépendre de ce détail.)
+    // Compte, rattachement et lien dans une seule transaction : ni compte orphelin ni membre sans accès.
     const { membership, accessLink } =
       await this.postgresOrm.executeWithTransactionClient(async (tx) => {
         const account =
@@ -675,11 +531,7 @@ class MembershipDomain implements MembershipDomainInterface {
         return { membership, accessLink }
       })
 
-    // L'E-MAIL PART DU COEUR, comme l'emission du jeton (MDS-35 + MDS-17) : les DEUX surfaces qui
-    // creent un compte — l'administration d'etablissement et l'invitation par un coordinateur —
-    // doivent l'envoyer, et un seul endroit l'envoie. L'EVENEMENT, lui, reste a l'appelant : c'est
-    // la seule chose qui differe entre les deux (`member.accountCreated` contre
-    // `serviceMember.accountCreated`).
+    // L'e-mail part d'ici pour les deux surfaces ; l'événement reste à l'appelant.
     await this.sendInvitation(
       membership.user.email,
       accessLink.token,
@@ -688,8 +540,7 @@ class MembershipDomain implements MembershipDomainInterface {
     return { member: membership, accessLink }
   }
 
-  // Super-admin et compte désactivé : le refus opaque, comme une adresse qu'on ne peut pas
-  // ajouter — jamais un message qui dirait l'état d'un compte d'un autre établissement.
+  // Refus opaque : jamais un message qui dirait l'état d'un compte d'un autre établissement.
   private async attachExistingAccount(
     user: {
       id: string
@@ -731,28 +582,15 @@ class MembershipDomain implements MembershipDomainInterface {
     return result
   }
 
-  // LE POINT LE PLUS DANGEREUX DE CETTE MÉTHODE : un lien d'accès
-  // réinitialise le mot de passe du `User`, qui est GLOBAL — pas celui de l'appartenance. Un
-  // administrateur de l'établissement A qui réémet un lien pour un compte membre AUSSI de B
-  // prendrait, par ce lien, le contrôle de son accès à B, où il n'a aucun droit.
-  // `assertRattachementUnique` — la garde que `setDeactivated` porte déjà, pour le motif
-  // JUMEAU (`User.deactivatedAt` est global de la même façon) — refuse donc ici aussi, en 409.
-  //
-  // L'identité visée n'est JAMAIS un `userId` reçu du client : c'est `membership.userId`, lu
-  // sur une ligne que `findByID` a chargée par une clé composite `(id, establishmentId)` —
-  // un `membershipId` d'un autre établissement rend 404, jamais un lien.
+  // Le lien réinitialise le mot de passe global : refusé pour un compte rattaché ailleurs.
+  // L'identité vient de `membership.userId`, chargé par clé composite `(id, establishmentId)`.
   async reissueAccessLink(id: string): Promise<{ token: string }> {
     const membership = await this.membershipRepository.findByID(id)
-    // La MÊME garde que `createAccount`, pas une copie : voir `assertIssuableToken`. Le refus
-    // « rattaché ailleurs » garde ici son message propre (409) plutôt que le message opaque :
-    // le compte est DÉJÀ membre d'ici, donc visible dans `GET /members` — il n'y a rien à
-    // cacher sur son existence, et l'administrateur a besoin de savoir quoi faire.
+    // Même garde que `createAccount`, mais message propre : le compte est déjà visible ici.
     await this.assertIssuableToken(membership.userId, () =>
       Boom.conflict(MULTI_ESTABLISHMENT_LINK),
     )
-    // Un lien émis pour un compte désactivé ne pourrait jamais être consommé
-    // (`AccessLinkDomain.consume` le refuse) : la route rendrait 201 sur un accès inutilisable.
-    // Refusé avant l'émission, qui invaliderait au passage les liens encore actifs du compte.
+    // Un lien pour un compte désactivé serait inutilisable, et invaliderait les liens actifs.
     if (membership.user.deactivatedAt !== null) {
       throw Boom.conflict(DEACTIVATED_LINK)
     }
@@ -771,8 +609,6 @@ class MembershipDomain implements MembershipDomainInterface {
     deactivated: boolean,
   ): Promise<MembershipRowDomain> {
     const membership = await this.membershipRepository.findByID(id)
-    // La ligne `User` seule pour la garde super-admin, qui porte sur une colonne du compte ; le
-    // rattachement ailleurs se demande à part, en un booléen.
     const user = await this.userRepository.findIdentity(membership.userId)
     this.assertNotSuperAdmin(user)
     await this.assertRattachementUnique(

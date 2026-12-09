@@ -35,18 +35,9 @@ import { hasPermission, type Permission } from '../../../../utils/permissions'
 
 declare module 'fastify' {
   export interface FastifyRequest {
-    // Optionnel, et c'est important : le tenant n'existe qu'une fois
-    // `resolveTenant` passé. Sur le chemin d'échec — établissement ou service
-    // qui ne correspond à aucune appartenance — il n'est jamais posé, et les
-    // hooks suivants s'exécutent quand même sur la réponse d'erreur. Le
-    // déclarer non optionnel faisait passer les déstructurations pour sûres.
+    // Optionnel : absent sur le chemin d'échec de `resolveTenant`, où les hooks suivants tournent quand même.
     tenant?: Tenant
-    // Journal des consultations, export. `GET /patient/export` n'a aucun
-    // parametre de route ou lire un identifiant de patient : `recordPatientAccess` (plus bas)
-    // n'a donc pas d'autre moyen de savoir combien de dossiers l'export a rendus que de le lire
-    // ici -- seul le handler (`routes/patient.ts`) le sait, et il le pose juste avant de
-    // repondre. `undefined` sur toute autre route, et sur celle-ci si le handler ne l'a jamais
-    // pose (voir le commentaire de `recordPatientAccess`).
+    // Posé par le handler de `GET /patient/export`, seul à connaître le nombre de dossiers rendus.
     patientExportCount?: number
   }
   export interface FastifyContextConfig {
@@ -54,37 +45,22 @@ declare module 'fastify' {
     permission?: Permission | readonly Permission[]
   }
   export interface FastifyInstance {
-    // Style callback (done), pas promesse : voir le commentaire au-dessus de leur définition
-    // plus bas — un `enterWith` appelé après un `await` réel, sous forme promesse, perd le
-    // contexte asynchrone entre deux requêtes concurrentes (démontré par exécution).
+    // Style callback : un `enterWith` après un `await` en mode promesse perd le contexte (voir `resolve`).
     resolveTenant: onRequestHookHandler
     resolveEstablishmentAdmin: onRequestHookHandler
     enforcePermission: preHandlerAsyncHookHandler
     stripClinicalFields: preSerializationAsyncHookHandler
     stripClinicalInput: preValidationAsyncHookHandler
-    // Journal des consultations. Pose en `onResponse`, donc APRES que la
-    // reponse soit partie : le code de statut est connu (on ne journalise pas un echec), et une
-    // ecriture lente n'allonge jamais la lecture du dossier.
+    // En `onResponse` : le statut est connu et l'écriture n'allonge pas la lecture du dossier.
     recordPatientAccess: onResponseAsyncHookHandler
   }
 }
 
 type TenantParams = { establishmentId: string; serviceId?: string }
 
-// De l'arbre des appartenances EFFECTIVES (réelles + octrois vivants — voir
-// `effectiveMemberships`, domain/accessGrant.domain.ts, LA seule fonction qui décide de cet
-// arbre, aussi employée par `/me` : voir
-// src/test/unit/domain/effectiveMemberships-seul-appelant.test.ts) et des paramètres d'URL vers
-// le tenant. 404 dans tous les cas d'échec, y compris un octroi qui vient d'expirer, pour ne pas
-// révéler l'existence d'un établissement ou d'un service auquel on n'a plus accès.
-//
-// `grants` N'A PAS de valeur par défaut, à dessein : un défaut
-// à `[]` compilerait sans broncher pour un appelant qui aurait oublié de lire les octrois — la
-// divergence exacte qu'il faut empêcher, silencieuse puisque ce fichier est
-// typé et vérifié par `tsc` (voir back/CLAUDE.md). Chaque appelant, y compris un test, doit donc
-// dire explicitement « aucun octroi » (`[]`) plutôt que de le recevoir par omission. `now` garde
-// un défaut (`new Date()`) : aucun appelant ne peut se tromper en omettant l'heure réelle, ce
-// n'est pas la même classe de risque.
+// Tenant résolu depuis les appartenances effectives (réelles + octrois vivants, `effectiveMemberships`).
+// 404 dans tous les cas d'échec pour ne pas révéler l'existence d'un établissement ou d'un service.
+// `grants` sans défaut à dessein : chaque appelant doit dire explicitement « aucun octroi ».
 export const resolveTenantFromUser = (
   user: UserWithMemberships,
   params: TenantParams,
@@ -99,12 +75,7 @@ export const resolveTenantFromUser = (
   if (!membership) {
     throw Boom.notFound()
   }
-  // Le soignant lié n'existe que pour une appartenance RÉELLE (un octroi n'en pose jamais), et
-  // seulement dans un SERVICE : depuis le 2026-09-29, il est porté par l'affectation de service
-  // (`ServiceMembership.soignantId`), les soignants étant propres à chaque service. Lu sur
-  // `user.establishmentMemberships`, une simple consultation de donnée déjà chargée — pas une
-  // seconde décision sur ce qui est accessible, qui reste entièrement celle
-  // d'`effectiveMemberships` ci-dessus.
+  // Le soignant lié n'existe que pour une appartenance réelle, porté par l'affectation de service.
   const soignantDuService = (serviceId: string): string | null =>
     membership.origine === 'reelle'
       ? (user.establishmentMemberships
@@ -123,12 +94,7 @@ export const resolveTenantFromUser = (
       serviceId: null,
       servicePermissions: null,
       soignantId: null,
-      // Le journal des consultations (`PatientAccessLogDomain.record`) doit
-      // pouvoir distinguer un acces obtenu par octroi temporaire d'un acces reel — sans quoi les
-      // deux seraient indiscernables l'un de l'autre dans le journal, precisement ce qu'un
-      // journal d'audit existe pour empecher. `membership.origine` le sait deja
-      // (`effectiveMemberships` ci-dessus) ; il ne restait qu'a le transmettre plutot que de le
-      // laisser disparaitre a la sortie de cette fonction.
+      // Le journal des consultations doit distinguer un accès par octroi d'un accès réel.
       origine: membership.origine,
     }
   }
@@ -179,14 +145,8 @@ export const assertRoutePermission = (route: {
   }
 }
 
-// Second fail-safe, posé à la racine des routes plutôt que dans les deux
-// plugins de tenant. `assertRoutePermission` ne voit que les routes déclarées
-// *sous* ces plugins, donc sous leurs hooks de résolution, de permission et de
-// filtrage clinique. Une route dont l'URL porte un identifiant
-// d'établissement mais qui serait enregistrée ailleurs échapperait à tous ces
-// hooks sans que rien ne le signale : elle lirait la base sans tenant, et le
-// garde-fou Prisma serait la seule barrière restante. Ici, la forme de l'URL
-// suffit à exiger la déclaration, où que la route soit posée.
+// Posé à la racine : une route dont l'URL porte un établissement mais enregistrée hors des plugins
+// de tenant échapperait à tous leurs hooks.
 export const assertTenantShapedRoute = (route: {
   method: unknown
   url: string
@@ -197,39 +157,15 @@ export const assertTenantShapedRoute = (route: {
   }
 }
 
-// `route.method` vaut une chaine pour `fastify.get(...)` et un tableau pour un
-// `fastify.route({ method: ['GET', 'POST'] })`. Les deux formes existent dans Fastify ; ne
-// traiter que la premiere aurait laissé un trou silencieux. Exporte : le garde-fou racine
-// (`assertPatientRouteUnderTenant`, routes/tenant.routes.ts) doit poser exactement la meme
-// question que celui du greffon, sans en recopier la reponse.
+// Chaîne pour `fastify.get`, tableau pour `fastify.route({ method: [...] })`.
 export const isReadRoute = (method: unknown): boolean =>
   (Array.isArray(method) ? method.map(String) : [String(method)]).includes(
     'GET',
   )
 
-// Troisieme fail-safe de demarrage, frere des deux ci-dessus : une route de lecture qui
-// designe un dossier patient est journalisee par defaut,
-// ou le serveur refuse de demarrer. Sans lui, la couverture du journal serait une liste tenue a
-// la main, qui se desynchronise au premier routeur ajoute — en silence, et dans le sens qui
-// perd des traces.
-//
-// Portee, dite exactement : seules les lectures (GET) sont concernees — les ecritures sont deja
-// tracees par `ActivityLog`. Le nom du parametre de patient n'est pas uniforme dans ce depot
-// (`:patientID` chez les uns, `:patientId` chez `diagnosticEducatifRouter`) : c'est
-// `patientIdParamOf` (utils/access-log-routes.ts) qui le reconnait, pas une comparaison
-// litterale, sans quoi les trois routes de diagnostic seraient passees au travers.
-//
-// PORTEE : ce crochet est pose par `tenantRoutes`
-// (routes/tenant.routes.ts), au meme endroit que le crochet d'ecriture `recordPatientAccess` —
-// donc tout ce qu'il examine est aussi ce que le crochet couvre, et inversement, ce qui est
-// exactement la propriete voulue (une entree de `LOGGED_PATIENT_ROUTES` est toujours REELLEMENT
-// journalisee). Le hors-greffon N'A PAS la meme limite qu'`assertTenantShapedRoute` : ce
-// dernier est pose A LA
-// RACINE precisement pour NE PAS avoir cette limite (« la forme de l'URL suffit a exiger la
-// declaration, ou que la route soit posee », son commentaire trente lignes plus haut), et
-// `assertSuperAdminShapedRoute` de meme. Le hors-greffon est donc couvert ici aussi, par un frere
-// racine ecrit pour ca : `assertPatientRouteUnderTenant` (routes/tenant.routes.ts), qui refuse
-// sechement plutot que d'afficher une couverture qu'il ne pourrait pas tenir.
+// Toute lecture (GET) qui désigne un dossier patient doit être journalisée, sinon le serveur refuse
+// de démarrer. Le paramètre patient n'a pas un nom uniforme : `patientIdParamOf` le reconnaît.
+// Le hors-plugin est couvert par `assertPatientRouteUnderTenant` (routes/tenant.routes.ts).
 export const assertPatientReadLogged = (route: {
   method: unknown
   url: string
@@ -253,10 +189,7 @@ export const assertPatientReadLogged = (route: {
   )
 }
 
-// L'autre sens de la meme comparaison, et il compte autant : une entree qui ne correspond plus a
-// aucune route reelle (route renommee, routeur retire) laisserait croire a une couverture qui
-// n'existe plus. Posee en `onReady` par `tenantRoutes`, une fois toutes les routes enregistrees,
-// avec les routes REELLEMENT vues par son crochet `onRoute` — jamais une liste recopiee.
+// Sens inverse : une entrée qui ne correspond plus à aucune route ferait croire à une couverture.
 export const assertNoDeadPatientAccessEntry = (
   seenRoutes: readonly { method: unknown; url: string }[],
 ): void => {
@@ -285,10 +218,7 @@ export const assertNoDeadPatientAccessEntry = (
   }
 }
 
-// À utiliser dans un handler qui a besoin du tenant. `enforcePermission` l'a
-// déjà exigé en `preHandler`, donc il est présent — mais le type ne le sait
-// pas, et le faire croire par une assertion rendrait muette la prochaine route
-// qui oublierait le hook. Ici l'absence coûte un 404, comme partout ailleurs.
+// Le type ne sait pas que `enforcePermission` a déjà exigé le tenant : 404 plutôt qu'une assertion.
 export const requireTenant = (request: FastifyRequest): Tenant => {
   if (!request.tenant) {
     throw Boom.notFound()
@@ -296,12 +226,7 @@ export const requireTenant = (request: FastifyRequest): Tenant => {
   return request.tenant
 }
 
-// Ce qu'il y a a journaliser pour CETTE requete -- un dossier (les quatre routes de
-// `LOGGED_PATIENT_ROUTES`) ou l'export (dispositif dedie) -- ou `null`. Petite fonction
-// a part, pour que `recordPatientAccess` (plus bas) reste lisible d'un trait : le lint l'impose
-// (`noExcessiveCognitiveComplexity`). La connaissance de CE qu'il faut journaliser reste
-// entierement dans `utils/access-log-routes.ts` ; ce crochet ne fait qu'assembler les deux
-// resolveurs qu'il expose, jamais une troisieme regle a lui.
+// Ce qu'il faut journaliser pour cette requête : un dossier, l'export, ou `null`.
 const resolvePlannedAccess = (
   request: FastifyRequest,
 ): {
@@ -334,29 +259,9 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
       serviceRoleRepository,
     } = fastify.iocContainer
 
-    // Résoudre le tenant lit aussi les octrois vivants de
-    // l'utilisateur (`liveGrantsForUser` — un
-    // relais qui appelle TOUJOURS `AccessGrantRepository.findForUser` ; c'est cette dernière qui
-    // décide, en interne, si la lecture va plus loin qu'une seule colonne — voir
-    // accessGrant.domain.ts) AVANT d'appeler `tenantContext.enter` — alors qu'avant, `enter` était
-    // le tout premier geste, synchrone, du hook. Ce délai réel change la forme qu'exige
-    // `tenantContext.enter` (qui repose sur `AsyncLocalStorage.enterWith`).
-    //
-    // CE N'EST PAS UN DÉFAUT DE CONCURRENCE — démontré par exécution : posé en mode PROMESSE (fonction
-    // `async` à un seul argument, comme le reste de ce fichier), le contexte posé par
-    // `enterWith` ne survivait pas jusqu'au handler pour une requête SEULE et SÉQUENTIELLE — pas
-    // seulement sous deux requêtes concurrentes. La suite e2e entière le démontrait (79 des 113
-    // tests rougissaient, un échec déterministe, pas une course rare frôlée de peu). Sa seule
-    // bonne nouvelle : c'était une perte TOTALE du contexte pour la requête qui le posait, jamais
-    // une contamination croisée vers une autre — huit tenants résolus ensemble donnaient huit
-    // résultats corrects une fois le remède posé, et les deux façons naïves d'écrire encore le
-    // crochet échouaient elles aussi fermé (404/500), jamais en silence.
-    //
-    // Remède, vérifié par exécution (`tenant-plugin-concurrency.test.ts` et par la suite e2e
-    // entière) : repasser en mode CALLBACK (troisième paramètre `done`, type
-    // `onRequestHookHandler` plutôt qu'`onRequestAsyncHookHandler`) et n'appeler `done()`
-    // qu'APRÈS `enter()`, à l'intérieur du `.then()` de la promesse asynchrone — Fastify enchaîne
-    // alors la phase suivante à même cette continuation, et le contexte survit.
+    // Mode callback obligatoire : en mode promesse, le contexte posé par `enterWith` après la lecture
+    // asynchrone des octrois ne survit pas jusqu'au handler (tenant-plugin-concurrency.test.ts).
+    // `done()` n'est appelé qu'après `enter()`, dans le `.then()`.
     const resolve = (options: {
       requireEstablishmentAdmin: boolean
     }): onRequestHookHandler =>
@@ -368,9 +273,7 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
       ) {
         liveGrantsForUser(request.currentUser.id, accessGrantRepository)
           .then((grants) => {
-            // Horloge prise ICI, à l'instant de la résolution — jamais mise en cache d'une
-            // requête à l'autre : c'est ce qui fait qu'un octroi qui vient d'expirer est refusé
-            // dès la requête suivante, sans attendre une reconnexion.
+            // Horloge lue à chaque requête : un octroi expiré est refusé dès la requête suivante.
             const tenant = resolveTenantFromUser(
               request.currentUser,
               paramsOf(request),
@@ -417,9 +320,7 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
         if (!permission) {
           throw Boom.internal('Route without permission')
         }
-        // Sans tenant, on ne peut rien autoriser : même 404 que
-        // `resolveTenantFromUser`, pour ne pas distinguer « service inconnu »
-        // de « service auquel vous n'appartenez pas ».
+        // Même 404 que `resolveTenantFromUser` : ne pas distinguer « inconnu » de « non autorisé ».
         if (!request.tenant) {
           throw Boom.notFound()
         }
@@ -436,11 +337,7 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
         return Promise.resolve()
       },
     )
-    // Filtre de sortie des champs cliniques. Posé en hook plutôt que recopié
-    // dans chaque handler : une route nouvelle qui renverrait un patient — ou
-    // qui en embarquerait un via un rendez-vous, un créneau ou un parcours —
-    // est filtrée sans que son auteur ait à y penser. C'est le même parti pris
-    // de refus par défaut que le garde `onRoute` des permissions.
+    // Filtre de sortie des champs cliniques, en hook pour couvrir toute route qui renverrait un patient.
     fastify.decorate(
       'stripClinicalFields',
       function (
@@ -449,10 +346,7 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
         _reply: unknown,
         payload: unknown,
       ) {
-        // Ce hook s'exécute aussi sur la charge d'une réponse d'erreur, donc
-        // sur le chemin où le tenant n'a jamais été résolu. Sans tenant, on
-        // filtre : refus par défaut, et surtout pas une exception, qui
-        // remplacerait le corps du 404 par un message interne.
+        // Aussi exécuté sur une réponse d'erreur, sans tenant : on filtre, sans lever.
         if (!request.tenant) {
           return Promise.resolve(withoutClinicalFields(payload))
         }
@@ -468,13 +362,8 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
         return Promise.resolve(withoutClinicalFields(payload))
       },
     )
-    // Pendant du filtre de sortie, sur l'entrée. Sans lui, un rôle qui ne peut
-    // pas *lire* le contenu clinique peut quand même l'*écraser* : le
-    // secrétariat a `patient:write` et enverrait `notes` à vide sans jamais
-    // pouvoir relire ce qu'il détruit. Posé en `preValidation` : le champ est
-    // retiré avant même la validation, donc ni le schéma ni le handler ne le
-    // voient. Retirer la clé — plutôt que la mettre à vide — laisse la colonne
-    // inchangée en base.
+    // Pendant en entrée : un rôle qui ne lit pas le clinique ne doit pas pouvoir l'écraser. Retirer la clé
+    // avant validation laisse la colonne inchangée.
     fastify.decorate(
       'stripClinicalInput',
       function (this: FastifyInstance, request: FastifyRequest) {
@@ -495,54 +384,22 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
         return Promise.resolve()
       },
     )
-    // Journal des consultations. Pose en crochet plutot que recopie dans
-    // chaque handler, pour la meme raison que les deux filtres cliniques ci-dessus : une route de
-    // lecture nouvelle est couverte sans que son auteur ait a y penser — et, ici, le garde-fou de
-    // demarrage `assertPatientReadLogged` le lui rappelle de toute facon.
-    //
-    // LE CONTEXTE DE TENANT, QUI EST TOUTE LA DIFFICULTE DE CE CROCHET. `record`
-    // (domain/patientAccessLog.domain.ts) lit `tenantContext.current().origine`, et le depot y
-    // lit `scope()` : sans contexte, aucune ligne ne s'ecrit ; avec le MAUVAIS contexte, une
-    // ligne FAUSSE s'ecrirait, attribuee au mauvais etablissement — de loin le pire des deux.
-    //
-    // Un crochet `onResponse` s'execute apres la fin de la reponse, donc rien ne garantit a
-    // priori qu'il herite encore de la portee `AsyncLocalStorage` teintee par `resolveTenant`.
-    // MESURE plutot que supposee (sonde jetable) : le contexte survit,
-    // par `app.inject` COMME par une vraie connexion TCP. Mais une mesure n'est pas une
-    // garantie, et ce crochet ne peut pas non plus reposer le store lui-meme : poser un store
-    // hors de `utils/tenant-context.ts` est precisement ce que le volet B de
-    // `runAsSystem-unicite.test.ts` interdit, a dessein.
-    //
-    // D'ou la VERIFICATION, qui ne coute rien et ne suppose rien : `peek()` doit rendre LE MEME
-    // OBJET que `request.tenant` — pas un tenant qui lui ressemble, le meme, par identite.
-    // `resolveTenant` (plus haut) pose les deux a partir d'une seule valeur gelee, donc cette
-    // egalite ne peut etre vraie que pour la portee de CETTE requete. Si elle est fausse, rien
-    // n'est ecrit et l'incident est journalise : perdre une ligne se voit, une ligne attribuee
-    // au mauvais etablissement ne se voit pas.
+    // Journal des consultations, en crochet pour couvrir toute nouvelle route de lecture.
+    // `record` lit le contexte de tenant : on vérifie que `peek()` rend le même objet que
+    // `request.tenant`, sinon une ligne serait attribuée au mauvais établissement. En cas de doute,
+    // rien n'est écrit et l'incident est journalisé.
     fastify.decorate(
       'recordPatientAccess',
       (request: FastifyRequest, reply: FastifyReply) => {
-        // 1. Une reponse en erreur n'est pas une consultation : un 404 sur un identifiant
-        //    inconnu, un 403, un 500 ne doivent laisser aucune ligne.
+        // 1. Une réponse en erreur n'est pas une consultation.
         if (reply.statusCode >= 400) {
           return Promise.resolve()
         }
-        // 1 bis. Une requete HEAD ne rend AUCUN corps : personne n'a rien lu. Le jumeau qu'en
-        //    cree `exposeHeadRoutes` porte pourtant la MEME `routeOptions.url` que la route GET,
-        //    donc rien d'autre ici ne l'en distinguerait. MESURE :
-        //    aujourd'hui l'application n'expose aucune route HEAD (`exposeHeadRoutes: false`,
-        //    fastify-http-server.ts) et un HEAD recoit 404 — ce filtre ne change donc rien
-        //    AUJOURD'HUI, il rend la propriete independante d'un reglage qui tient en un mot
-        //    ailleurs. Un journal qui enregistre des lectures qui n'ont pas eu lieu induit en
-        //    erreur autant qu'un journal qui en manque.
+        // 1 bis. Un HEAD ne rend aucun corps (aucune route HEAD aujourd'hui, mais sans dépendre de ce réglage).
         if (request.method !== 'GET') {
           return Promise.resolve()
         }
-        // 1 ter. L'export est le SEUL cas ou ce crochet peut savoir qu'une ligne est
-        //    due sans pouvoir la construire : `request.patientExportCount` vient du handler
-        //    (`routes/patient.ts`), pose juste avant de repondre. Absent ici, sur CETTE route,
-        //    c'est un bug d'assemblage -- un export sans aucun resultat pose `0`, jamais rien --
-        //    et il se signale, plutot que d'ecrire une ligne au compte inconnu ou de se taire.
+        // 1 ter. Export sans compteur posé par le handler : bug d'assemblage, signalé.
         if (
           request.routeOptions.url === PATIENT_EXPORT_ROUTE_URL &&
           request.patientExportCount === undefined
@@ -552,26 +409,16 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
           )
           return Promise.resolve()
         }
-        // 2. Seules les routes declarees journalisees le sont, ou l'export (dispositif dedie,
-        //    voir `resolvePlannedAccess` ci-dessus). `routeOptions.url` est l'URL DECLAREE (avec
-        //    ses `:parametres`), la meme chaine exactement que celle que `assertPatientReadLogged`
-        //    a vue au demarrage pour un dossier — les deux ne peuvent pas diverger.
+        // 2. Seules les routes déclarées journalisées, ou l'export.
         const prevu = resolvePlannedAccess(request)
         if (prevu === null) {
           return Promise.resolve()
         }
         const { action, patientId, exportCount, exportFilters } = prevu
-        // 3. UNE SEULE comparaison, qui couvre DEUX choses — et c'est voulu, plutot qu'une garde
-        //    `if (!request.tenant)` en plus, qu'aucun test n'aurait pu faire rougir seule
-        //    (mesure : celle-ci la subsume entierement). Elle refuse a la fois le tenant absent
-        //    — `request.tenant` est optionnel par construction, voir la declaration en tete de
-        //    ce fichier, et `store.tenant` n'est jamais `undefined` — et le contexte d'une AUTRE
-        //    portee, qui ferait ecrire une ligne au nom du mauvais etablissement. On sort sans
-        //    lever, comme les deux filtres cliniques, mais PAS en silence.
+        // 3. Refuse à la fois le tenant absent et le contexte d'une autre requête, sans lever mais en le disant.
         const store = tenantContext.peek()
         if (store?.kind !== 'tenant' || store.tenant !== request.tenant) {
-          // `request.log` et non `fastify.log` : une perte de ligne d'audit doit porter le
-          // `reqId`, sans quoi elle est irrattachable a la requete qui aurait du laisser la trace.
+          // `request.log` pour garder le `reqId`.
           request.log.error(
             `PatientAccessLog: contexte de tenant absent ou etranger a la requete, ${action} non journalise`,
           )
@@ -580,8 +427,7 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
         return patientAccessLogDomain
           .record({
             patientId,
-            // `store.tenant.userId` plutot que `request.user.userID` : c'est la meme valeur,
-            // mais celle-ci vient du contexte dont l'identite vient d'etre verifiee.
+            // Valeur issue du contexte qui vient d'être vérifié.
             userID: store.tenant.userId,
             userFirstName: request.currentUser?.firstName ?? null,
             userLastName: request.currentUser?.lastName ?? null,
@@ -590,21 +436,10 @@ const tenantPlugin: FastifyPluginAsync = fastifyPlugin(
             exportFilters,
           })
           .catch((err: unknown) => {
-            // UNE ECRITURE DE JOURNAL QUI ECHOUE NE DOIT PAS EMPECHER DE SOIGNER : la reponse est
-            // deja partie, et refuser l'acces a un dossier parce que le journal est indisponible
-            // transformerait un incident de base de donnees en impossibilite de soin. Mais elle
-            // ne doit pas non plus disparaitre en silence — c'est la lecon de l'etape precedente,
-            // ou un `.catch` a vide la colonne « auteur » de toutes les lignes neuves sans que
-            // rien ne le signale (voir services/activity-log.subscriber.ts).
-            //
-            // Jamais `${err}` ni `err.message` : une erreur Prisma non attrapee recopie
-            // integralement le `data` de l'ecriture ratee — donc l'identifiant du patient et le
-            // nom de l'agent. Seule la CLASSE de l'erreur, qui ne peut porter aucune valeur
-            // soumise, va au journal technique.
+            // Un journal en panne ne doit pas empêcher de soigner, ni disparaître en silence. Seule la classe de
+            // l'erreur est journalisée : le message Prisma recopie le `data` (patient, agent).
             const errorClass =
               err instanceof Error ? err.constructor.name : typeof err
-            // `request.log`, pour la meme raison que ci-dessus : cette ligne doit pouvoir etre
-            // rattachee a la requete dont la trace manque.
             request.log.error(
               `PatientAccessLog: echec de journalisation de ${action} [${errorClass}]`,
             )
