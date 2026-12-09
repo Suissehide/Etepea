@@ -232,25 +232,14 @@ export const hasSlotAvailability = (
     ? getBookableIntervals(slot, trancheMinutes).length > 0
     : getBookedPatientCount(slot) < getSlotCapacity(slot)
 
-/**
- * Les prochains créneaux d'une thématique, disponibles ou non. Les créneaux
- * complets (`isFull`) et ceux où le patient est déjà inscrit (`alreadyBooked`)
- * restent dans la liste — la vue les affiche non cliquables — pour que
- * l'utilisateur voie l'agenda réel plutôt qu'une liste trouée.
- *
- * `from` (date ISO) décale le début de la recherche : on part du début de ce
- * jour-là, jamais avant maintenant — un créneau déjà écoulé n'est proposé dans
- * aucun cas, y compris quand `from` vaut aujourd'hui.
- */
 /** Modèle de parcours d'un créneau, qu'il soit chargé ou seulement référencé. */
 export const slotPathwayTemplateID = (slot: Slot): string | undefined =>
   slot.pathway?.template?.id ?? slot.pathway?.pathwayTemplateID
 
 /**
- * `match` : une thématique (son identifiant), ou un prédicat — la recherche par
- * parcours garde les créneaux de plusieurs modèles de parcours.
- * `trancheMinutes` : la durée de découpe, fixe ou propre à chaque créneau (sa
- * thématique) quand les créneaux mêlent plusieurs thématiques.
+ * Créneaux complets ou déjà réservés gardés dans la liste (non cliquables) pour montrer l'agenda réel.
+ * `from` décale le début, jamais avant maintenant. `match` : une thématique ou un prédicat (recherche
+ * par parcours). `trancheMinutes` : fixe ou propre à chaque créneau.
  */
 export const getUpcomingSlotSuggestions = (
   slots: Slot[] | undefined,
@@ -312,12 +301,7 @@ export const getUpcomingSlotSuggestions = (
     })
 }
 
-/**
- * Plage horaire à afficher pour un patient. Sur un créneau individuel, chaque
- * patient a son propre rendez-vous (une sous-plage du créneau) : on affiche
- * l'horaire de ce rendez-vous plutôt que celui du créneau entier. Sinon, on
- * garde l'horaire du créneau.
- */
+/** Sur un créneau individuel, l'horaire du rendez-vous du patient plutôt que celui du créneau. */
 export const getSlotDisplayRange = (
   slot: Slot,
   patientID?: string,
@@ -336,14 +320,8 @@ export const getSlotDisplayRange = (
 }
 
 /**
- * Date de début de chaque parcours POUR UN PATIENT : son premier rendez-vous
- * dedans, indexé par identifiant de parcours.
- *
- * `Pathway.startDate` ne convient pas à cet affichage : c'est le début de la
- * session entière. Sur un parcours individuel (`firstAppointmentOnly`), elle
- * couvre plusieurs semaines et a démarré bien avant l'inscription, d'où une
- * date affichée dans le passé. Les parcours de groupe (RC, RI) ne bougent pas :
- * on n'y entre qu'à leur première séance.
+ * Début de chaque parcours pour un patient : son premier rendez-vous dedans. `Pathway.startDate` est
+ * le début de la session et tomberait dans le passé pour un parcours individuel.
  */
 export const getPathwayStartDates = (
   slots: Slot[] | undefined,
@@ -370,15 +348,7 @@ export const getPathwayStartDates = (
   return startDates
 }
 
-/**
- * Rendez-vous d'un patient, séparés entre à venir et passés. Le classement suit
- * l'horaire affiché : sur un créneau individuel, celui du rendez-vous du
- * patient et non celui du créneau entier.
- *
- * Partagé entre l'aperçu (qui les liste) et l'en-tête de la fiche (qui n'en
- * compte que les à venir) : deux comptes dérivés séparément auraient fini par
- * se contredire.
- */
+/** À venir / passés selon l'horaire affiché. Partagé entre l'aperçu et l'en-tête pour que les comptes ne divergent pas. */
 export const splitPatientSlots = (
   slots: Slot[] | undefined,
   patientID?: string,
@@ -410,18 +380,8 @@ export const splitPatientSlots = (
 export type PathwayProgress = { done: number; total: number }
 
 /**
- * Avancement de chaque parcours POUR UN PATIENT : ses présences notées sur des rendez-vous
- * PASSÉS sur `done`, tous ses rendez-vous du parcours sur `total`, indexés par parcours.
- *
- * Le passé est une condition, pas une évidence : la base porte des présences notées sur des
- * rendez-vous à venir (vu sur le service Cardiologie), et les compter affichait « 1 / 1 réalisés »
- * sur un parcours qui commence le mois prochain.
- *
- * Dérivé des créneaux déjà chargés (`usePatientSlotsQuery` les rend TOUS, sans
- * fenêtre de dates) plutôt que demandé au back : le lien créneau → parcours est
- * celui que `getPathwayStartDates` utilise déjà. Un parcours sans aucun créneau
- * est absent de la carte, pas à zéro — « 0 / 0 réalisés » dirait un avancement
- * là où il n'y a rien à mesurer.
+ * Avancement par parcours : présences sur des rendez-vous passés seulement (la base en porte sur des
+ * rendez-vous à venir). Un parcours sans créneau est absent, pas « 0 / 0 ».
  */
 export const getPathwayProgress = (
   slots: Slot[] | undefined,

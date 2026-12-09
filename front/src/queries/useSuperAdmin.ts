@@ -16,21 +16,8 @@ import type {
 } from '../types/superAdmin.ts'
 import { meQueryOptions } from './useMe.ts'
 
-// Écrans du super-admin : hors de tout tenant. Aucune clé de
-// requête ici ne porte d'établissement ou de service au sens de
-// front/CLAUDE.md (§ « Query keys deliberately do not carry the tenant »),
-// et pour cause : ces écrans ne vivent sous AUCUN des deux layouts de
-// tenant, donc `hooks/useTenantSwitch.ts` ne les distingue jamais les uns
-// des autres — `tenantKey(null)` vaut la chaîne vide pour tout compte qui
-// n'a jamais posé de contexte, quel que soit ce compte. Ce n'est PAS « un
-// seul et même `QueryClient` » pour toujours : ils vivent sous LE CLIENT DU COUPLE
-// COURANT, qui peut très bien être celui d'un compte précédent si personne
-// n'a changé de couple entre deux — par exemple deux super-admins qui se
-// succèdent sans qu'aucun des deux ne visite jamais un écran de tenant.
-// C'est pour cette raison précise que `useLogout` (`queries/useAuth.ts`)
-// vide le cache actif à la déconnexion : la garantie ne vient pas d'un
-// client dédié à cette zone, qui n'existe pas, mais d'un cache remis à zéro
-// à chaque changement de compte.
+// Hors tenant : ces écrans vivent sous le client du couple courant, qui peut être celui d'un compte
+// précédent. C'est pourquoi `useLogout` vide le cache à la déconnexion.
 
 // * QUERIES
 
@@ -51,13 +38,7 @@ export const useSuperAdminEstablishmentsQuery = () => {
   return { establishments, isPending, error }
 }
 
-// L'identifiant reçu en paramètre est la DONNÉE demandée (`GET
-// /super-admin/establishments/:id`), pas un tenant implicite — voir
-// l'exception déclarée dans conventions-tenant-api-queries.test.ts. Il
-// figure dans la clé de requête pour la même raison qu'un `patientID` y
-// figure sur une fiche patient : ce n'est pas le mécanisme de cloisonnement
-// par tenant que garde `hooks/useTenantSwitch.ts` (un seul client sert tous
-// ces écrans), seulement l'identité de la ressource demandée.
+// L'id est la ressource demandée, pas un tenant implicite (exception déclarée dans conventions-tenant-api-queries.test.ts).
 export const useSuperAdminEstablishmentQuery = (establishmentId: string) => {
   const {
     data: establishment,
@@ -105,15 +86,7 @@ export const useSuperAdminEstablishmentActivityLogQuery = (
 
 // * MUTATIONS
 
-// Voir `api/superAdmin.api.ts`. LE JETON RENDU EST UN MOT DE PASSE À USAGE
-// UNIQUE (même exigence que `useMemberMutations().createMemberAccount`) :
-// cette mutation ne l'écrit dans AUCUNE clé de requête, AUCUN
-// cache — son seul effet observable pour l'appelant est
-// `createEstablishment.data`, tenu par React Query dans le cache des
-// MUTATIONS (jamais atteignable par `getQueryData`/`getQueriesData`).
-// `invalidate()` ne rafraîchit que la LISTE des établissements
-// (`GET_ALL_ESTABLISHMENTS`), qui ne porte jamais le jeton en clair (voir
-// `establishmentListItemSchema`, back : pas de champ `accessLink`).
+// Le jeton rendu ne vit que dans le cache des mutations, jamais dans une clé de requête. La liste invalidée ne le porte pas.
 export const useSuperAdminCreateEstablishment = () => {
   const queryClient = useQueryClient()
   const { toast } = useToast()

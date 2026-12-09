@@ -87,37 +87,17 @@ export default function EditPatient({ patient }: PatientParam) {
     }
   }, [selectedTabExists, firstTab])
 
-  // Le sous-dossier peut ne pas exister (absence normale : `serviceFile` vaut `null`, le
-  // premier enregistrement le crée côté back), ou sa lecture peut avoir
-  // échoué (403, 500 — un vrai refus, jamais confondu avec une absence par
-  // `usePatientServiceFileQuery`). Dans les deux cas où elle n'a pas *abouti normalement*,
-  // `serviceFileReady` reste faux : les blocs qui dépendent du sous-dossier restent démontés
-  // plus bas (jamais affichés), et `handleSave` ne soumet jamais leur formulaire. Un formulaire
-  // affiché avant que la lecture ait abouti partirait de seize défauts à '' non protégés côté
-  // back pour treize d'entre eux — voir `form.patient.ts` pour le patron à ne pas reproduire.
+  // Sous-dossier absent (normal) ou en échec : ses blocs restent démontés et ne sont jamais soumis,
+  // sinon seize défauts vides partiraient au back (voir `form.patient.ts`).
   const serviceFileReady =
     !isServiceFilePending &&
     !isServiceFileError &&
     !isFieldsPending &&
     !isCategoriesPending
 
-  // POURQUOI une référence figée plutôt que
-  // `serviceFile` lu en direct :
-  // `FormApi.update()` (appelé à chaque rendu par `useForm`) recopie `options.defaultValues`
-  // *sans condition*, mais ne touche `state.values` que si le formulaire n'a encore jamais été
-  // touché. Passer `serviceFile` (qui change à chaque relecture — y compris celle que déclenche
-  // notre propre `onSettled`) directement en `defaultValues` fait donc diverger, dès le premier
-  // champ touché, ce que `isDefaultValue` croit être la valeur de référence de ce que l'écran
-  // affiche réellement : le filtre de `changedFields` plus bas se met à comparer la saisie à une
-  // cible qui a bougé sous ses pieds, et se met à désigner comme « changés » des champs que
-  // personne n'a touchés.
-  //
-  // `serviceFileSnapshot` casse cette dérive : il ne bouge que deux fois — une fois quand la
-  // lecture initiale aboutit (`hasHydratedServiceFile`, ci-dessous), une fois après un
-  // enregistrement réussi (`onSuccess` du formulaire, plus bas), toujours à partir de ce que le
-  // serveur a effectivement renvoyé. Une relecture en arrière-plan qui n'est pas la nôtre — y
-  // compris celle déclenchée par notre propre `onSettled` — ne le touche jamais : c'est
-  // précisément ce qui empêche une valeur périmée d'écraser une valeur posée ailleurs.
+  // Référence figée : `useForm` recopie `defaultValues` à chaque rendu, et une relecture ferait dériver
+  // `isDefaultValue` jusqu'à marquer comme changés des champs non touchés. Ne bouge qu'à la lecture
+  // initiale et après un enregistrement réussi.
   const [serviceFileSnapshot, setServiceFileSnapshot] =
     useState<PatientServiceFile | null>(null)
   const hasHydratedServiceFile = useRef(false)
@@ -134,12 +114,7 @@ export default function EditPatient({ patient }: PatientParam) {
     setServiceFileSnapshot(serviceFile ?? null)
   }, [isServiceFilePending, isFieldsPending, serviceFile])
 
-  // Même figeage côté patient, pour la même raison : `patient` est lui aussi une valeur de
-  // requête vivante (`usePatientByIDQuery`, invalidée par notre propre `onSettled`), qui ne
-  // doit pas faire bouger la référence pendant que le formulaire est touché. Le formulaire
-  // patient renvoie toujours l'objet complet (jamais de filtre `isDefaultValue` sur ce corps,
-  // voir la garde plus bas dans `serviceFileForm.onSubmit`) : figer ce côté sert `reset()`,
-  // pas une propriété de charge partielle.
+  // Même figeage côté patient, pour `reset()` : ce corps part toujours complet.
   const [patientSnapshot] = useState<Patient | undefined>(patient)
 
   const patientForm = useAppForm({
@@ -150,14 +125,8 @@ export default function EditPatient({ patient }: PatientParam) {
         return
       }
 
-      // Exactement la même garde que côté
-      // sous-dossier (`serviceFileForm.onSubmit`, plus bas) : sans elle, ce formulaire
-      // s'enregistrait à chaque clic sur « Sauvegarder », même quand aucun de ses champs n'avait
-      // été touché — un toast « Patient modifié avec succès » qui ment, et une écriture qui
-      // réécrit la photographie lue par-dessus une modification faite entre-temps par quelqu'un
-      // d'autre. Le corps envoyé reste l'objet complet (le back n'accepte que ça sur cette
-      // route, contrairement au sous-dossier qui accepte une charge partielle) : seule la
-      // décision d'écrire ou non change.
+      // N'écrire que si un champ a changé, sans quoi on écraserait une modification concurrente.
+      // Le corps reste complet : la route patient n'accepte pas de charge partielle.
       const changedFields = (
         Object.keys(value) as (keyof typeof value)[]
       ).filter((field) => formApi.getFieldMeta(field)?.isDefaultValue === false)
@@ -189,13 +158,7 @@ export default function EditPatient({ patient }: PatientParam) {
         return
       }
 
-      // Seuls les champs réellement modifiés depuis la lecture partent dans le corps du PATCH —
-      // jamais un objet reconstruit à partir des défauts de `patientServiceFileFormOpts`.
-      // Champs fixes : `isDefaultValue` (pas `isDirty`, qui ne redevient jamais faux une fois un
-      // champ touché, même reporté à sa valeur d'origine) reflète l'écart réel avec ce qui a été
-      // lu — et reste vrai d'un enregistrement à l'autre parce que `defaultValues` vient de
-      // `serviceFileSnapshot`, une référence que rien ne bouge sans notre accord (voir plus
-      // haut). Champs configurables : comparaison des valeurs à envoyer (`changedFieldData`).
+      // Seuls les champs modifiés partent. `isDefaultValue` plutôt que `isDirty`, qui ne redevient jamais faux.
       const changedFields = (
         Object.keys(value) as (keyof typeof value)[]
       ).filter(
@@ -242,22 +205,8 @@ export default function EditPatient({ patient }: PatientParam) {
 
   const isSaving = updatePatient.isPending || updatePatientServiceFile.isPending
 
-  // Une seule action pour l'utilisateur, deux écritures indépendantes : chaque mutation a son
-  // propre toast de succès/erreur (`usePatient.tsx`, `usePatientServiceFile.ts`), donc si l'une
-  // échoue l'autre le dit distinctement — jamais un message générique qui laisserait croire que
-  // tout a été enregistré. `serviceFileForm.handleSubmit()` n'est jamais appelé si la lecture du
-  // sous-dossier n'a pas abouti.
-  //
-  // Les deux `await` ci-dessous ne mettent PAS les
-  // deux soumissions en séquence : `handleSubmit` tel qu'exposé par `useForm`
-  // (`@tanstack/react-form/dist/esm/useForm.js`) appelle `formApi._handleSubmit(...)` sans en
-  // renvoyer la promesse, donc il rend `undefined` et l'`await` ne porte sur rien. Les deux
-  // `_handleSubmit` démarrent donc l'un après l'autre dans le même tick, pas l'un après la fin
-  // de l'autre — en pratique en parallèle. Sans conséquence : les deux écritures sont
-  // indépendantes (patient et sous-dossier, deux ressources, deux toasts distincts), donc aucun
-  // des deux n'a besoin d'attendre le résultat de l'autre. Les `await` restent ici par
-  // cohérence avec la forme habituelle d'un gestionnaire de soumission, pas parce qu'un ordre
-  // réel est garanti.
+  // Deux écritures indépendantes, chacune avec son toast. `handleSubmit` de `useForm` ne rend pas sa
+  // promesse : les `await` ne séquencent rien, les deux partent en parallèle, sans conséquence.
   const handleSave = async () => {
     await patientForm.handleSubmit()
     if (serviceFileReady) {
@@ -265,14 +214,7 @@ export default function EditPatient({ patient }: PatientParam) {
     }
   }
 
-  // La touche Entrée doit de nouveau enregistrer,
-  // comme sur l'ancien écran à un seul `<form>`. Le remède n'est PAS de rendre chacun des deux
-  // formulaires TanStack Form indépendant (un `<form>` par bloc) : deux `<form>` imbriqués ou
-  // côte à côte referaient le défaut que ce correctif doit éviter — l'Entrée dans un champ ne
-  // déclencherait que LE formulaire natif qui le contient, jamais les deux écritures. Un seul
-  // `<form>` natif enveloppe donc tout l'écran ; son `onSubmit` appelle le même `handleSave` que
-  // le bouton, qui soumet les deux formulaires TanStack Form l'un après l'autre (voir plus haut
-  // pour ce que « l'un après l'autre » veut dire réellement).
+  // Un seul `<form>` natif pour tout l'écran, pour qu'Entrée déclenche les deux écritures.
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (canWrite) {

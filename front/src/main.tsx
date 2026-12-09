@@ -41,41 +41,10 @@ dayjs.locale('fr')
 // par `useTenantQueryClient`, un par couple etablissement/service.
 const initialQueryClient = createTenantQueryClient()
 
-// INVARIANT MULTI-TENANT — les deux moities du mecanisme, ecrites ici parce
-// que c'est le fichier ou l'on vient quand on touche au routeur ou au client
-// de requetes.
-//
-// 1. UN CLIENT NEUF PAR COUPLE etablissement/service (`useTenantQueryClient`,
-//    plus bas dans `App`) : le cache du service precedent devient
-//    inatteignable plutot que simplement perime.
-// 2. LE DEMONTAGE DES ECRANS a chaque changement de couple, porte par le
-//    `remountDeps: ({ params }) => params` des deux layouts de tenant
-//    (`e/$establishmentId/s/$serviceId.tsx`, `e/$establishmentId/admin.tsx`).
-//
-// Aucune des deux ne suffit seule. React Query lie l'observateur au client A
-// LA CONSTRUCTION et ne le relie jamais : sans demontage, un ecran garde
-// l'observateur de l'ancien client et continue d'afficher le service
-// precedent sous l'URL du nouveau. Et comme les cles de requete ne portent
-// deliberement pas le tenant (D2), rien d'autre ne forcerait un
-// rechargement : il n'existe aucun filet sous ces deux lignes.
-//
-// Si l'on ajoutait un jour `defaultRemountDeps` ici, ce serait en
-// REMPLACEMENT des deux `remountDeps` locaux, jamais en doublon silencieux —
-// et en acceptant qu'il remonte aussi sur `$patientID`. En l'etat, ce
-// `createRouter` ne declare volontairement aucune dependance de remontage
-// globale.
-//
-// CONDITION QUI ROUVRE LE CAS, ecrite ici parce que c'est ici qu'on viendrait
-// l'enfreindre : cette absence est ce qui rend vraie une phrase de
-// `front/CLAUDE.md` (§ « Also implicit »), selon laquelle aucune dependance de
-// remontage ne s'applique aux ecrans vivant hors des deux layouts de tenant
-// (`/user/settings`) — et c'est cette phrase qui justifie d'y interdire tout
-// observateur de tenant, panneau des taches de la barre de navigation compris.
-// Poser `defaultRemountDeps` ici la rend fausse, et RIEN NE LE SIGNALE : la
-// suite du front a ete relancee entiere avec ce reglage pose, elle reste
-// verte, et `src/test/layouts-de-tenant.test.ts` ne lit que les fichiers de
-// `src/routes`, donc jamais celui-ci. Qui ajoute ce reglage corrige la phrase
-// du guide dans le meme changement.
+// Multi-tenant : un client neuf par couple (`useTenantQueryClient`) et le démontage des écrans par les
+// `remountDeps` des deux layouts de tenant. Aucun des deux ne suffit seul, les clés ne portant pas le tenant.
+// Pas de `defaultRemountDeps` ici : il remplacerait les deux locaux et rendrait fausse la règle de
+// front/CLAUDE.md sur les écrans hors tenant, sans qu'aucun test ne le signale.
 const router = createRouter({
   routeTree,
   context: {
@@ -92,31 +61,10 @@ declare module '@tanstack/react-router' {
   }
 }
 
-// Un 404 de route de tenant PEUT signifier que l'arbre des appartenances est
-// perime — affectation retiree pendant la session — mais peut tout aussi
-// bien etre une simple ressource absente du service courant, couple encore
-// valide : le back rend ce 404 deliberement neutre (pour ne rien reveler a
-// qui sonde des identifiants au hasard), donc rien dans la reponse ne permet
-// de trancher. On tranche ici, cote front : on recharge l'arbre des
-// appartenances, puis on reverifie contre lui le couple VISE PAR L'URL EN
-// ECHEC — jamais le contexte courant du store, qui a pu changer entre
-// l'emission de la requete et la resolution du 404. `isTenantRouteStale`
-// porte cette verification en reutilisant resolveTenantContext /
-// resolveEstablishmentContext, les memes fonctions que les gardes de route.
-// On ne navigue que si le couple a bien disparu : un 404 legitime ne
-// provoque donc rien.
-//
-// Enregistre ici, et non dans fetchWithAuth.ts, pour que ce dernier ne
-// depende ni du routeur ni du client de requetes.
-//
-// `router.options.context?.queryClient`, jamais une variable capturee au
-// chargement du module : un client neuf est construit a chaque changement
-// de contexte, et `AppRoutes` ne le pose sur
-// `router.options.context` qu'au rendu suivant (meme mecanisme que
-// `context.queryClient` dans `_authenticated.tsx`). Lire cette propriete au
-// moment ou le rappel se declenche, plutot qu'une reference figee a l'appel
-// de `registerStaleTenantHandler`, garantit de toujours viser le cache en
-// usage — jamais un cache devenu inerte apres un changement de contexte.
+// Le 404 neutre du back ne dit pas si l'arbre des appartenances est périmé : on le recharge et on
+// revérifie le couple de l'URL en échec. Navigation seulement si ce couple a disparu.
+// Ici plutôt que dans fetchWithAuth.ts, pour ne pas le lier au routeur. Le client est lu au
+// déclenchement, car un client neuf est construit à chaque changement de contexte.
 registerStaleTenantHandler(async (pathname) => {
   const queryClient = router.options.context?.queryClient
   if (!queryClient) {

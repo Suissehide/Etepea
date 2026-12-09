@@ -12,33 +12,14 @@ import { isApiError } from '../../libs/httpErrorHandler.ts'
 import { PASSWORD_RULES, passwordError } from '../../libs/password.ts'
 import { useConsumeAccessLink, useLogin } from '../../queries/useAuth.ts'
 
-// LE JETON EST UN MOT DE PASSE À USAGE UNIQUE : il arrive
-// ICI, dans le FRAGMENT de l'URL (`#…`, jamais envoyé à un serveur, donc
-// absent des journaux d'accès) — c'est ainsi que l'e-mail le transmet à la
-// personne — mais ne doit JAMAIS repartir dans l'URL d'un appel d'API : il
-// part dans le CORPS de `POST /auth/access-link/consume`
-// (`AuthApi.consumeAccessLink`), jamais dans une clé de cache de requête,
-// jamais dans un journal de console. Voir `access-link.test.tsx`, qui
-// reprend les quatre canaux de `accountSearchPanel.test.tsx` — PLUS un
-// cinquième : le jeton ne doit
-// pas non plus rester dans la barre d'adresse après une consommation
-// réussie (voir `consumedSuccessfully`/`replace: true` plus bas).
-//
-// Cette page vit sous `routes/auth/`, donc HORS de `_authenticated` :
-// atteignable sans session — vérifié sur le VRAI `routeTree.gen.ts` dans
-// `access-link.test.tsx` (describe « atteignabilite sans session, sur le
-// VRAI arbre de routes »), pas seulement sur un arbre de test synthétique
-// qui ne pourrait rien prouver sur ce point précis.
+// Le jeton est un mot de passe à usage unique : il arrive dans le fragment de l'URL, part dans le corps
+// du POST, jamais dans une URL d'API, une clé de cache, la console ni l'historique (access-link.test.tsx).
+// Hors de `_authenticated` : atteignable sans session.
 export const Route = createFileRoute('/auth/access-link')({
   component: AccessLinkPage,
 })
 
-// ARBITRAGE DE LÉO : c'est CETTE PAGE qui appelle la connexion ordinaire après
-// consommation, JAMAIS la route de consommation elle-même — celle-ci ne
-// rend qu'un `{ success }` (voir `accessLinkConsumeResponseSchema`, back),
-// aucun cookie de session, aucune identité. La page appelle donc
-// `POST /auth/sign-in` avec l'adresse et le mot de passe que la personne
-// vient de saisir sur ce même formulaire.
+// La consommation ne rend aucune session : la page enchaîne sur la connexion ordinaire avec le mot de passe saisi.
 function AccessLinkPage() {
   const token = useLocation({ select: (location) => location.hash })
   const navigate = useNavigate()
@@ -74,16 +55,8 @@ function AccessLinkPage() {
         {
           onSuccess: async ({ email }) => {
             setConsumedSuccessfully(true)
-            // CINQUIÈME CANAL : sans ceci, le
-            // jeton reste dans la barre d'adresse après une consommation
-            // réussie — un retour arrière re-affiche le formulaire avec le
-            // jeton encore visible dans l'URL, et une re-soumission
-            // recevrait 410 (« demandez-en un autre ») alors que la
-            // personne vient pourtant de réussir. `replace: true` change
-            // l'entrée d'historique COURANTE au lieu d'en empiler une
-            // nouvelle : un retour arrière ne peut plus jamais retomber sur
-            // l'URL porteuse du jeton, elle n'existe plus dans l'historique.
-            // Fait AVANT d'appeler la connexion, comme demandé.
+            // Retirer le jeton de l'historique avant la connexion : un retour arrière le réafficherait et une
+            // nouvelle soumission rendrait 410.
             await navigate({ to: '/auth/access-link', replace: true })
             loginMutation(
               // L'adresse est celle du compte que le lien désigne, jamais une saisie :

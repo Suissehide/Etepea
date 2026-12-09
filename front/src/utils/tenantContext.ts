@@ -8,12 +8,7 @@ export const LAST_CONTEXT_KEY = (userId: string) =>
 
 type Params = { establishmentId?: string; serviceId?: string }
 
-// Ce module est appelé depuis les gardes de route, donc avant tout rendu :
-// un `user` de forme inattendue (état persisté d'une version antérieure,
-// stockage corrompu) ne doit jamais faire lever `.find`/`.for…of` sur un
-// champ absent ou non-tableau. Une exception ici remplace toute l'application
-// par un écran d'erreur — c'est exactement ce qui s'est produit il y a
-// quelques heures sur ce dépôt (même garde dans useAuthStore.deriveContext).
+// Appelé par les gardes de route avant tout rendu : un `user` mal formé (état persisté ancien) ne doit pas lever.
 const establishmentsOf = (user: User | null): User['establishments'] =>
   user && Array.isArray(user.establishments) ? user.establishments : []
 
@@ -88,12 +83,7 @@ export const resolveEstablishmentContext = (
   }
 }
 
-// Reconnait la forme d'une route de tenant — celles que batissent
-// `tenantApiUrl` (`/e/:establishmentId/s/:serviceId/...`) et
-// `establishmentApiUrl` (`/e/:establishmentId/admin/...`) — pour en extraire
-// le couple ou l'etablissement vise. `null` si le chemin ne correspond a
-// aucune des deux formes ; ne devrait pas arriver depuis `fetchWithAuth`, qui
-// filtre deja sur `/e/`, mais autant rester total plutot que de lever.
+// Extrait le couple ou l'établissement d'une route de tenant, `null` sinon.
 const tenantRouteParams = (pathname: string): Params | null => {
   const withService = /^\/e\/([^/]+)\/s\/([^/]+)(?:\/|$)/.exec(pathname)
   if (withService) {
@@ -106,19 +96,8 @@ const tenantRouteParams = (pathname: string): Params | null => {
   return null
 }
 
-// Un 404 sur une route de tenant a deux causes indiscernables cote back (le
-// 404 est deliberement neutre, pour ne rien reveler a qui sonde des
-// identifiants au hasard) : une ressource absente du service courant (couple
-// toujours valide), ou un arbre des appartenances perime (affectation
-// retiree pendant la session). On les distingue cote front, en reverifiant
-// le couple/etablissement VISE PAR L'URL EN ECHEC (jamais le contexte
-// courant du store, qui a pu changer entre l'emission de la requete et la
-// resolution du 404) contre l'arbre FRAICHEMENT RECHARGE. S'il y figure
-// encore, le 404 etait legitime. S'il en a disparu, l'arbre etait perime.
-//
-// Reutilise resolveTenantContext/resolveEstablishmentContext — les memes
-// fonctions que les gardes de route — plutot que de definir une seconde
-// notion de « couple valide » qui pourrait diverger de la premiere.
+// Revérifie le couple visé par l'URL en échec contre l'arbre rechargé : absent, l'arbre était périmé ;
+// présent, le 404 était légitime. Mêmes fonctions que les gardes de route, pour ne pas diverger.
 export const isTenantRouteStale = (
   user: User | null,
   pathname: string,
@@ -173,14 +152,8 @@ export const forgetContext = (userId: string): void => {
   }
 }
 
-// Établissements où l'utilisateur est administrateur — validés via
-// `resolveEstablishmentContext` (même vérification de rôle, jamais
-// redupliquée ici) plutôt qu'un filtre direct sur `establishment.role`.
-// Utile à l'index (destination de repli) et à `/choose-context` (liste
-// complète) pour qui n'a aucun couple établissement/service accessible :
-// l'administration d'établissement reste un
-// accès réel, à distinguer de l'absence totale d'accès qui seule mérite
-// l'écran d'attente.
+// Établissements administrés, validés par `resolveEstablishmentContext`. L'administration est un accès
+// réel : seule l'absence totale d'accès mérite l'écran d'attente.
 export const administeredEstablishments = (
   user: User | null,
 ): User['establishments'] =>

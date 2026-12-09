@@ -45,15 +45,8 @@ export const tenantKey = (context: TenantContext | null): string =>
 export const currentTenantKey = (): string =>
   tenantKey(useAuthStore.getState().context)
 
-// Photo d'un ou plusieurs emplacements du cache, prise AVEC le couple du
-// moment. Une mutation optimiste photographie l'etat avant de le modifier,
-// puis le restaure si l'appel echoue.
-//
-// La donnee photographiee n'est pas un champ de cet objet : elle reste
-// enfermee dans la fermeture, et `reposer` porte la garde de couple. Ni la
-// reposer a la main, ni fabriquer une photo au couple menti ne sont donc
-// possibles a partir de ce type — la garde ne s'oublie pas en recopiant le
-// motif d'a cote.
+// Photo du cache prise avec le couple du moment, pour restaurer après une mutation optimiste en échec.
+// La donnée reste dans la fermeture : seule `reposer`, qui porte la garde de couple, peut la réécrire.
 export type TenantSnapshot = {
   readonly reposer: (client: QueryClient) => void
 }
@@ -79,29 +72,10 @@ export const snapshotForTenant = (
   }
 }
 
-// LE point d'application unique des restaurations. Il renonce si le couple a
-// change depuis la prise de la photo.
-//
-// Pourquoi c'est necessaire alors qu'un client neuf est construit a chaque
-// changement : une mutation DEJA EN VOL ne reste pas sur l'ancien client.
-// React Query reassocie ses options des que le composant qui l'heberge rend
-// une fois de plus avec le nouveau client (query-core,
-// `mutationObserver.js` : `this.#currentMutation.setOptions(this.options)`
-// quand la mutation est `pending`), et il lit `onError` AU MOMENT DU
-// REGLEMENT, pas au depart (`mutation.js`). Le rappel est une fermeture
-// recreee a chaque rendu sur le `queryClient` de ce rendu : la photo prise
-// sur l'ancien client serait donc reecrite dans le NOUVEAU, et ce qui
-// reapparait n'est pas une ligne mais la liste entiere du service precedent,
-// sous une cle que le nouveau service lit.
-//
-// Ce qui tient cette garantie, exactement : le type ci-dessus ferme les
-// contournements par la photo (la donnee est hors d'atteinte, le couple n'est
-// pas falsifiable), et `src/test/lecture-directe-du-cache.test.ts` ferme le
-// contournement qui reste — prendre sa propre photo par `getQueryData` puis
-// la reposer sans passer par ici. Ce n'est donc PAS le compilateur qui
-// l'empeche partout : c'est une regle de depot, et la voila nommee. Une
-// affirmation fausse sur un mecanisme de surete vaut moins que pas
-// d'affirmation du tout.
+// Seul point de restauration ; renonce si le couple a changé depuis la photo. Une mutation en vol
+// se rebranche sur le nouveau client et lit `onError` au règlement : sans cette garde, la liste du
+// service précédent serait réécrite dans le nouveau. lecture-directe-du-cache.test.ts interdit de
+// contourner ce point par `getQueryData`.
 export const restoreForTenant = (
   client: QueryClient,
   snapshot: TenantSnapshot | undefined,
@@ -109,13 +83,8 @@ export const restoreForTenant = (
   snapshot?.reposer(client)
 }
 
-// Les quatre stores qui tiennent en memoire vive de la donnee du service :
-// deux selections, une edition en cours, et surtout un MIROIR de donnees du
-// service (`soignants`). Il est exclu de son `partialize`, donc hors de
-// portee d'une rehydratation de stores persistes, et plusieurs composants
-// l'affichent : sans cette remise a zero, les noms des soignants du service
-// precedent restent a l'ecran, sans limite de temps sur un ecran qui ne
-// remonte pas sa requete.
+// Stores en mémoire vive qui tiennent des données du service, dont le miroir `soignants`, non persisté :
+// sans remise à zéro, les noms du service précédent restent affichés.
 export const resetTenantStores = (): void => {
   useDiagnosticStore.getState().reset()
   useDiagnosticTemplateStore.getState().reset()
@@ -123,23 +92,9 @@ export const resetTenantStores = (): void => {
   useSoignantStore.getState().reset()
 }
 
-// Les trois stores persistes indexes par service (`scopedStorage.ts`) :
-// leur tiroir change de nom avec le contexte, mais `zustand/persist` ne relit
-// le disque qu'au chargement du module. Sans cet appel explicite, un store
-// continuerait d'ecrire dans le nouveau tiroir tout en gardant en memoire les
-// valeurs de l'ancien.
-//
-// `switchScopedStorageContext()` PUIS les `rehydrate()`, dans cette
-// instruction : le tiroir de chaque store scinde ne bouge qu'ici, donc rien
-// entre-temps (aucune ecriture programmee ailleurs, entre le rendu qui
-// bascule le contexte et cet appel) ne peut viser le tiroir du nouveau
-// service avec une valeur qui n'en vient pas — cf. le commentaire de
-// `scopedStorage.ts`.
-//
-// Appelee au meme moment synchrone que `resetTenantStores`, pour la meme
-// raison : un miroir ou un filtre remis a jour apres une frontiere
-// asynchrone peut arriver apres la reponse du nouveau service et l'effacer a
-// l'ecran.
+// `zustand/persist` ne relit le disque qu'au chargement : on bascule le tiroir puis on réhydrate,
+// dans la même instruction synchrone que `resetTenantStores`, pour que rien n'écrive entre-temps
+// dans le tiroir du nouveau service ni n'arrive après sa réponse.
 export const rehydratePersistedStores = (): void => {
   switchScopedStorageContext()
   useSoignantStore.persist.rehydrate()
@@ -154,18 +109,8 @@ export const rehydratePersistedStores = (): void => {
 export const resetOnTenantChange = async (
   previousClient: QueryClient,
 ): Promise<void> => {
-  // La rehydratation AVANT la reinitialisation, et les deux avant toute
-  // attente, de facon synchrone.
-  //
-  // L'ordre n'est pas arbitraire. `useSoignantStore` est a la fois
-  // reinitialise (son miroir) et persiste (une autre part de son etat) : son
-  // `reset()` passe par le `set` enveloppe par `persist`, qui
-  // persiste l'INTEGRALITE de l'etat courant apres chaque ecriture — y
-  // compris la part persistee, inchangee par `reset()`. Reinitialiser
-  // d'abord ecrirait donc, sous la cle du NOUVEAU service, la valeur encore
-  // en memoire vive de l'ANCIEN — exactement la fuite que l'indexation existe
-  // pour ecarter. Rehydrater d'abord met cette valeur a jour AVANT cette
-  // ecriture, qui persiste alors un etat deja correct.
+  // Réhydrater avant de réinitialiser : `useSoignantStore.reset()` persiste tout l'état, et écrirait
+  // sinon la valeur de l'ancien service sous la clé du nouveau.
   rehydratePersistedStores()
 
   // Les miroirs sont realimentes par un effet des que la requete du nouveau
@@ -188,30 +133,11 @@ type CurrentClient = {
   previous: QueryClient | null
 }
 
-// Un client de requetes PAR COUPLE etablissement/service. Vider le cache ne
-// suffisait pas : les annulations optimistes de mutations, la suppression
-// differee de cinq secondes et toute reponse en retard reecrivent APRES le
-// vidage, et ce qui reapparait est une liste entiere du service precedent
-// sous une cle que le nouveau service lit. Avec un client neuf, ces ecritures
-// atteignent l'ancien client, devenu inerte : aucune d'elles n'a besoin de
-// connaitre le mecanisme, ce qui est la seule facon de n'en oublier aucune.
-//
-// Le nouveau client est adopte PENDANT LE RENDU, et non dans un effet : les
-// URL d'API sont calculees a l'appel depuis le contexte courant, donc un seul
-// rendu des enfants avec le nouveau contexte et l'ancien client suffirait a
-// ranger la reponse du nouveau service dans le cache de l'ancien.
-//
-// CE HOOK NE FAIT QUE LA MOITIE DU TRAVAIL, et ne peut pas faire l'autre.
-// Construire un client neuf ne REBRANCHE personne : React Query lie
-// l'observateur au client a la construction et ne le relie jamais. Un ecran
-// qui n'est pas DEMONTE garde donc l'observateur de l'ancien client et
-// continue d'afficher le service precedent — sans meme emettre de requete,
-// puisque les cles ne portent pas le tenant (D2). Le demontage est porte
-// ailleurs, par le `remountDeps: ({ params }) => params` des deux layouts de
-// tenant (`routes/_authenticated/e/$establishmentId/s/$serviceId.tsx` et
-// `.../admin.tsx`). Les deux moities sont tenues ensemble par
-// `routes/_authenticated/e/$establishmentId/remontage.test.tsx` ; les tests
-// de ce fichier-ci ne verifient que les pieces.
+// Un client de requêtes par couple : les écritures tardives (rollback optimiste, suppression différée,
+// réponse en retard) tombent dans l'ancien client inerte au lieu de repeupler le nouveau. Adopté pendant
+// le rendu, pas dans un effet, sinon un rendu avec l'ancien client suffirait à y ranger une réponse du
+// nouveau service. Un écran non démonté garde l'ancien observateur : le démontage est fait par
+// `remountDeps` des layouts de tenant (remontage.test.tsx tient les deux moitiés).
 export const useTenantQueryClient = (
   initialClient: QueryClient,
 ): QueryClient => {
