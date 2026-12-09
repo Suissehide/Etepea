@@ -1,6 +1,5 @@
 import Boom from '@hapi/boom'
 
-import type { PostgresOrm } from '../infra/orm/postgres-client'
 import type { IocContainer } from '../types/application/ioc'
 import type { AccessLinkDomainInterface } from '../types/domain/accessLink.domain.interface'
 import type {
@@ -8,6 +7,7 @@ import type {
   CreateEstablishmentResult,
   EstablishmentDomainInterface,
 } from '../types/domain/establishment.domain.interface'
+import type { PostgresORMInterface } from '../types/infra/orm/client'
 import type { PlatformAccessLogPage } from '../types/infra/orm/repositories/activityLog.repository.interface'
 import type {
   EstablishmentDetail,
@@ -36,7 +36,7 @@ class EstablishmentDomain implements EstablishmentDomainInterface {
   private readonly userRepository: UserRepositoryInterface
   private readonly accessLinkDomain: AccessLinkDomainInterface
   private readonly tenantContext: TenantContextInterface
-  private readonly postgresOrm: PostgresOrm
+  private readonly postgresOrm: PostgresORMInterface
 
   constructor({
     establishmentRepository,

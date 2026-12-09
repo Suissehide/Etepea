@@ -2,7 +2,6 @@ import Boom from '@hapi/boom'
 
 import type { EstablishmentRole } from '../../generated/enums'
 import { memberAddedMail } from '../infra/mail/templates'
-import type { PostgresOrm } from '../infra/orm/postgres-client'
 import type { IocContainer } from '../types/application/ioc'
 import type { AccessLinkDomainInterface } from '../types/domain/accessLink.domain.interface'
 import type {
@@ -16,6 +15,7 @@ import type {
   ServiceMemberRowDomain,
 } from '../types/domain/membership.domain.interface'
 import type { MailerInterface } from '../types/infra/mail/mailer.interface'
+import type { PostgresORMInterface } from '../types/infra/orm/client'
 import type { EstablishmentRepositoryInterface } from '../types/infra/orm/repositories/establishment.repository.interface'
 import type {
   MembershipRepositoryInterface,
@@ -83,7 +83,7 @@ class MembershipDomain implements MembershipDomainInterface {
   private readonly tenantContext: TenantContextInterface
   private readonly appEventBus: AppEventBus
   private readonly accessLinkDomain: AccessLinkDomainInterface
-  private readonly postgresOrm: PostgresOrm
+  private readonly postgresOrm: PostgresORMInterface
   private readonly soignantRepository: SoignantRepositoryInterface
   private readonly serviceRoleRepository: ServiceRoleRepositoryInterface
   private readonly establishmentRepository: EstablishmentRepositoryInterface

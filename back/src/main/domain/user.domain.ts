@@ -1,6 +1,5 @@
 import Boom from '@hapi/boom'
 
-import type { PostgresOrm } from '../infra/orm/postgres-client'
 import type { IocContainer } from '../types/application/ioc'
 import type { AccessLinkDomainInterface } from '../types/domain/accessLink.domain.interface'
 import type {
@@ -11,6 +10,7 @@ import type {
   UserEntityDomain,
   UserProfileUpdateDomain,
 } from '../types/domain/user.domain.interface'
+import type { PostgresORMInterface } from '../types/infra/orm/client'
 import type { ActivityLogRepositoryInterface } from '../types/infra/orm/repositories/activityLog.repository.interface'
 import type { EstablishmentRepositoryInterface } from '../types/infra/orm/repositories/establishment.repository.interface'
 import type {
@@ -62,7 +62,7 @@ class UserDomain implements UserDomainInterface {
   private readonly accessLinkDomain: AccessLinkDomainInterface
   private readonly activityLogRepository: ActivityLogRepositoryInterface
   private readonly tenantContext: TenantContextInterface
-  private readonly postgresOrm: PostgresOrm
+  private readonly postgresOrm: PostgresORMInterface
   private readonly appEventBus: AppEventBus
 
   constructor({
