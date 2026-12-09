@@ -16,12 +16,7 @@ const patientServiceFileEntity = {
   exitDate: z.coerce.date().optional().nullable(),
 }
 
-// Le signal de suivi ailleurs (spec §5.3/§6) vivait ici : indisponible tant qu'aucun sous-dossier
-// local n'existe encore, c'est-a-dire exactement au moment ou la decision 2.1 le rend le plus
-// utile (un second service qui accueille un patient deja suivi ailleurs part d'un sous-dossier
-// vide, donc d'un 404). Il vit desormais sur la lecture du patient (`patient.schema.ts`,
-// `patientDetailResponseSchema`), disponible avant qu'aucun sous-dossier de service n'existe —
-// voir domain/patient.domain.ts, `findByID`.
+// Le signal « suivi ailleurs » vit sur la lecture du patient, disponible avant tout sous-dossier local.
 export const patientServiceFileResponseSchema = z.object({
   id: cuid(),
   patientId: z.string(),
@@ -44,13 +39,7 @@ export const upsertPatientServiceFileBodySchema = z.object({
   clinicalData: z.record(z.string(), z.unknown()).optional(),
 })
 
-// Rattachement d'une identite existante au service courant (design §6) : cree le
-// sous-dossier s'il n'existe pas encore, sans toucher a une seule de ses colonnes s'il existe
-// deja — `alreadyFollowedHere` le dit explicitement, pour que l'ecran distingue les deux cas
-// sans avoir a comparer un etat avant/apres lui-meme. Volontairement
-// minimal : ni le contenu du sous-dossier (cree vide, ou deja existant et donc potentiellement
-// clinique) ni l'identite du patient n'ont a transiter dans cette reponse pour que l'ecran sache
-// quoi faire.
+// Minimal à dessein : `alreadyFollowedHere` suffit à l'écran, sans contenu clinique ni identité.
 export const attachPatientToCurrentServiceResponseSchema = z.object({
   patientId: cuid(),
   alreadyFollowedHere: z.boolean(),

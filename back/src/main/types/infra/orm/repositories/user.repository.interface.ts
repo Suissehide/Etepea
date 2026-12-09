@@ -36,10 +36,7 @@ export type UserProfileUpdateRepo = { firstName?: string; lastName?: string }
 
 export interface UserRepositoryInterface {
   findByID: (userId: string) => Promise<UserWithMemberships>
-  // La ligne `User` SEULE, sans l'arbre des appartenances — voir le
-  // commentaire sur l'implementation. `findByID` reste pour le chemin de CONNEXION, qui a besoin
-  // de cet arbre et n'a aucun contexte de tenant ; sous un contexte de tenant, c'est celle-ci
-  // qu'il faut, l'autre franchissant un pont que le garde-fou refuse desormais.
+  // La ligne `User` seule. Sous tenant, utiliser celle-ci : `findByID` (connexion) franchit un pont que le garde-fou refuse.
   findIdentity: (userID: string) => Promise<UserEntityRepo>
   findByEmail: (email: string) => Promise<UserEntityRepo>
   // `client` optionnel : voir le commentaire équivalent
@@ -61,17 +58,10 @@ export interface UserRepositoryInterface {
     at: Date | null,
     client?: PrimaTransactionClient,
   ) => Promise<UserEntityRepo>
-  // Posée à la connexion réussie (`AuthDomain.signIn`) — sans elle, la
-  // liste du super-admin affiche « jamais » pour tout le monde (spec §3.3, colonne « dernier
-  // accès »). `User` est global : aucun contexte de tenant à fournir, comme les méthodes
-  // voisines ci-dessus.
+  // Posée à la connexion réussie, pour la colonne « dernier accès » du super-admin.
   recordLogin: (userID: string, at: Date) => Promise<void>
-  // SEUL point d'écriture de `User.isSuperAdmin` — aucune route n'en a un
-  // (délibéré). N'existe qu'en sens « pose », jamais « retire » : voir `UserDomain.
-  // bootstrapSuperAdmin`, seul appelant, invoqué par `scripts/bootstrap-super-admin.ts`. `client`
-  // optionnel : `bootstrapSuperAdmin` l'appelle sous
-  // transaction avec `setDeactivated` et l'écriture d'`ActivityLog`, pour qu'une promotion ne
-  // puisse jamais survivre seule à l'échec de sa ligne de journal.
+  // Seul point d'écriture de `isSuperAdmin`, sans route ni retrait. Sous transaction avec la ligne de
+  // journal, pour qu'une promotion ne lui survive jamais seule.
   grantSuperAdmin: (
     userID: string,
     client?: PrimaTransactionClient,

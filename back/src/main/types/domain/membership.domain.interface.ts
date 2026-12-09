@@ -25,10 +25,7 @@ export type MembershipCreateAccountDomain = MembershipAddByEmailDomain & {
   lastName?: string
 }
 
-// Le jeton en clair, rendu une seule fois — voir `AccessLinkDomainInterface.issue`.
-// `member` est la ligne COMPLÈTE ; c'est la route qui la projette sur les seules colonnes que
-// l'appelant vient d'écrire (voir `createMemberAccountResponseSchema`), pour qu'aucune valeur
-// STOCKÉE d'un compte préexistant ne serve d'oracle d'existence.
+// `member` est la ligne complète ; la route la projette pour qu'aucune valeur stockée ne serve d'oracle.
 export type MembershipCreateAccountResult = {
   member: MembershipRowDomain
   accessLink: { token: string } | null
@@ -79,19 +76,12 @@ export interface MembershipDomainInterface {
     id: string,
     deactivated: boolean,
   ) => Promise<MembershipRowDomain>
-  // Le compte, son rattachement et son lien partagent un seul sort (une transaction Postgres).
-  // Lève `Boom.conflict` SANS RIEN ÉCRIRE si l'adresse désigne un compte déjà membre de cet
-  // établissement, ou un compte désactivé — un lien émis pour un compte désactivé ne pourrait
-  // jamais être consommé (`AccessLinkDomain.consume`), et la route rendrait 201 sur un accès
-  // inutilisable.
+  // Compte, rattachement et lien dans une transaction. `Boom.conflict` sans rien écrire si le compte est
+  // déjà membre ou désactivé (le lien ne pourrait pas être consommé).
   createAccount: (
     params: MembershipCreateAccountDomain,
   ) => Promise<MembershipCreateAccountResult>
-  // Réémettre le lien d'un membre existant (réinitialisation d'un accès
-  // oublié). `id` est un `membershipId`, chargé par un repository filtré sur l'établissement
-  // courant — JAMAIS un `userId` reçu du client : un lien réinitialise le mot de passe du
-  // `User`, qui est GLOBAL. Lève `Boom.conflict` si le compte appartient à plusieurs
-  // établissements (l'administrateur d'ici prendrait le contrôle de son accès ailleurs) ou
-  // s'il est désactivé (le lien ne pourrait jamais être consommé).
+  // `id` est un `membershipId` filtré sur l'établissement, jamais un `userId` client : le lien réinitialise
+  // un `User` global. `Boom.conflict` si le compte est rattaché ailleurs ou désactivé.
   reissueAccessLink: (id: string) => Promise<{ token: string }>
 }

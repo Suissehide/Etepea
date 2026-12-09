@@ -18,10 +18,7 @@ const SIGNATURES: Record<string, number[]> = {
   'image/jpeg': [0xff, 0xd8, 0xff],
 }
 
-// CE QUE CETTE VERIFICATION NE DIT PAS : elle dit la FAMILLE du fichier, pas qu'il est
-// decodable. Un PNG tronque garde ses quatre octets magiques et passe ; react-pdf journalise
-// alors et saute l'image, sans abattre le document (mesure). Aller plus loin demanderait un
-// decodeur, ce que l'etape n'a pas demande.
+// Vérifie la famille du fichier, pas qu'il est décodable : react-pdf saute une image tronquée sans casser le document.
 
 // Le type tel qu'un humain le nomme : « une image image/png » se lit mal dans un message.
 const NOMS: Record<string, string> = {
@@ -39,10 +36,7 @@ const signatureCorrespond = (bytes: Uint8Array, mimeType: string): boolean => {
 
 type DesignLu = { name: string; content: unknown }
 
-// On lit le JSON des contenus plutot que d'ajouter une table de liaison : un element image
-// porte deja son `assetId`, et une table de plus serait une seconde verite a tenir en phase a
-// chaque enregistrement de design. Un contenu illisible est ignore — il ne prouve rien sur
-// l'usage de l'image.
+// Lecture du JSON des contenus plutôt qu'une table de liaison, qui serait une seconde vérité. Un contenu illisible est ignoré.
 export const designsUtilisant = (
   designs: DesignLu[],
   assetID: string,
@@ -108,13 +102,8 @@ class PdfAssetDomain implements PdfAssetDomainInterface {
     }
   }
 
-  // `pdf-design:write` suffit a supprimer une image, mais pas a casser un design : la
-  // suppression est refusee tant qu'un contenu porte l'identifiant, et la reponse NOMME les
-  // designs pour que l'utilisateur sache ou aller les corriger.
-  //
-  // `findAllForService()` ne rend que les designs ACTIFS, et c'est voulu : un design supprime
-  // ne bloque pas: il n'est plus proposable, et le restaurer avec une image manquante tombe
-  // dans le cas deja couvert — le PDF sort sans cette image.
+  // Refusée tant qu'un design actif porte l'image, en nommant ces designs. Un design supprimé ne bloque
+  // pas : restauré, il sort simplement sans l'image.
   async remove(assetID: string): Promise<void> {
     if (!(await this.pdfAssetRepository.existe(assetID))) {
       throw Boom.notFound('PdfAsset not found')

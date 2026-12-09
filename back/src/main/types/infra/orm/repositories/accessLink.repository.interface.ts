@@ -26,17 +26,8 @@ export type LatestAccessLink = {
 export interface AccessLinkRepositoryInterface {
   findLatestCreatedAt: (userId: string) => Promise<Date | null>
   findLatestLinks: (userIds: string[]) => Promise<LatestAccessLink[]>
-  // Invalide (marque consommés) tous les liens NON consommés de ce compte. Appelé avant de créer
-  // le nouveau lien à l'émission : une réémission invalide les liens précédents du même compte
-  // (spec §6.1), pour un appelant SÉQUENTIEL (l'usage attendu). Ceci NE ferme PAS la course entre
-  // deux appels concurrents à `AccessLinkDomain.issue` pour le même compte — voir le commentaire
-  // détaillé sur `issue`, `domain/accessLink.domain.ts` — contrairement à `consumeIfActive`, ci-dessous, qui, lui, doit résister à
-  // deux appels simultanés.
-  // `client` optionnel : le client de
-  // transaction (`PrimaTransactionClient`) quand cet appel doit faire partie d'une transaction
-  // ouverte par l'appelant — `EstablishmentDomain.createWithFirstAdmin`, aujourd'hui, est seul à
-  // le fournir. Omis, retombe sur `this.prisma` (comportement inchangé pour tout appelant
-  // existant, `AccessLinkDomain.issue` en tête).
+  // Invalide les liens non consommés du compte avant une réémission. Ne ferme pas la course entre deux
+  // `issue` concurrents (voir `AccessLinkDomain.issue`). `client` : transaction de l'appelant, sinon `this.prisma`.
   invalidateActiveForUser: (
     userId: string,
     now: Date,
@@ -51,10 +42,6 @@ export interface AccessLinkRepositoryInterface {
   findByTokenHashWithUser: (
     tokenHash: string,
   ) => Promise<AccessLinkWithUser | null>
-  // Usage unique tenu PAR LA BASE : un `updateMany` conditionné sur
-  // `usedAt: null` ET `expiresAt` non dépassé, jamais une lecture suivie d'une écriture — deux
-  // appels simultanés sur le même jeton ne peuvent en toucher qu'un. Renvoie `true` si CETTE
-  // invocation a bien consommé la ligne (une seule des deux, sous concurrence), `false` sinon
-  // (jeton déjà consommé ou expiré entre-temps).
+  // Usage unique tenu par la base (`updateMany` conditionné) : sous concurrence, un seul appel rend `true`.
   consumeIfActive: (tokenHash: string, now: Date) => Promise<boolean>
 }

@@ -12,22 +12,12 @@ const CONTENT_W = PAGE_W - MARGIN * 2
 const LOGO_RATIO = 1.9488
 const LINES_RATIO = 0.815
 
-// D'OU VIENNENT LES COORDONNEES DE CE FICHIER, puisqu'on ne peut pas les recalculer de tete.
-//
-// Le decor porte la sienne en commentaire, ligne a ligne : ce sont les offsets CSS de
-// `cover-page.pdf.tsx`, convertis depuis le coin haut-gauche. On les verifie a la lecture.
-//
-// Les valeurs qui remplacent une mise en page EN FLUX — les `y`/`h` des quatre conseils,
-// `CLOSING_H`, et les quatre `y` du bloc centre de la couverture — ne se deduisent d'aucun
-// style : elles ont ete RELEVEES sur le rendu d'origine, en rendant l'ancien document et en
-// extrayant la position de chaque ligne de texte (`pdftotext -bbox`). Voir la tache 9 du plan.
-// Les toucher sans refaire cette mesure fait deriver le document, en silence.
+// Le décor reprend les offsets CSS de `cover-page.pdf.tsx`. Les `y`/`h` des conseils, `CLOSING_H` et le
+// bloc centré de la couverture ont été relevés sur l'ancien rendu (`pdftotext -bbox`) : les changer sans
+// refaire la mesure fait dériver le document.
 const CLOSING_H = 66
 
-// `y` et `h` remplacent des hauteurs automatiques : un texte rallonge pousse desormais vers le
-// bas sans etre tronque (le moteur rend une hauteur MINIMALE), mais il mordra sur le pave
-// suivant. Portes par le conseil lui-meme plutot que par un second tableau a garder aligne
-// par index.
+// Hauteurs minimales : un texte rallongé ne sera pas tronqué mais mordra sur le pavé suivant.
 const TIPS = [
   {
     y: 221,

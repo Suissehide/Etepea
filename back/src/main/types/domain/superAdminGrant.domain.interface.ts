@@ -3,10 +3,7 @@ import type {
   SuperAdminGrantEntityRepo,
 } from '../infra/orm/repositories/accessGrant.repository.interface'
 
-// S'accorder un accès temporaire — motif obligatoire, durée bornée (spec
-// §3.5). `userId` est TOUJOURS celui de l'appelant (`request.currentUser.id`, jamais du corps de
-// la requête) : le mécanisme est un accès qu'on S'ACCORDE, pas un octroi qu'on poserait sur un
-// tiers.
+// `userId` est toujours l'appelant, jamais le corps : un accès qu'on s'accorde, pas un octroi sur un tiers.
 export type GrantInput = {
   userId: string
   establishmentId: string
@@ -21,19 +18,8 @@ export interface SuperAdminGrantDomainInterface {
   // Lève `Boom.notFound` si `establishmentId` ne désigne aucun établissement (`Establishment`
   // est global, cette route n'a aucun tenant ambiant pour le garantir autrement).
   grant: (input: GrantInput) => Promise<SuperAdminGrantEntityRepo>
-  // Révoque avant terme (spec §6.2). Lève `Boom.notFound` si l'id est inconnu, OU si
-  // `callerId` n'est pas le titulaire de cet octroi (seul celui qui s'est accordé l'octroi peut
-  // le révoquer, jamais un autre super-admin) — même 404, pour ne pas distinguer les deux cas.
-  // Idempotent, PRÉCISION
-  // comprise : révoquer un octroi déjà révoqué est un no-op qui garde la PREMIÈRE date (voir
-  // `AccessGrantRepository.revoke`, qui lit la ligne avant d'écrire).
+  // Seul le titulaire révoque. Même 404 pour un id inconnu ou un autre titulaire. Idempotent, garde la première date.
   revoke: (id: string, callerId: string) => Promise<void>
-  // `GET /e/:establishmentId/admin/grants` : en cours ET passés (spec §3.5, §6.2), motif et
-  // auteur inclus. Aucun `establishmentId` en paramètre, à dessein (même parti pris que
-  // `MembershipRepository`, qui lit `tenantContext.establishmentScope()` en interne plutôt que de
-  // recevoir l'id en argument) : cette méthode n'est appelable QUE depuis une route déjà sous
-  // contexte tenant réel (`resolveEstablishmentAdmin`), jamais avec un id soumis par
-  // l'appelant — jamais l'id brut de l'URL, toujours celui que la résolution de tenant a déjà
-  // vérifié appartenir à l'administrateur courant.
+  // Sans `establishmentId` en argument : lu depuis le tenant déjà résolu, jamais depuis l'URL brute.
   forEstablishment: () => Promise<EstablishmentGrantRow[]>
 }

@@ -10,19 +10,9 @@ import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
 import type { PostgresPrismaClient } from '../postgres-client'
 
-// UN DEPOT A PART, et non deux methodes de plus dans `pdfDesign.repository.ts` : celui-la lit
-// les memes lignes sous contexte de TENANT, ou un modele global passe sans filtre. Encadrer ses
-// methodes casserait ce chemin-la.
-//
-// Ici, chaque requete entre dans `runAsSuperAdmin`. Sans cet encadrement elle s'executerait
-// SANS AUCUN STORE — les routes `/super-admin` n'entrent dans aucun contexte — et tomberait
-// sous `NO_CONTEXT_GLOBAL_OPERATIONS`, qui ne declare pas ce modele : refus. C'est
-// `SUPERADMIN_GLOBAL_OPERATIONS` qui l'autorise, et elle ne s'applique que dedans.
-//
-// Le rappel est `async` avec un `await` DEDANS : une requete Prisma est paresseuse, et le
-// contexte doit etre lu avant le premier point de suspension (back/CLAUDE.md).
-// Les colonnes qu'un PATCH touche, et elles seules : un champ absent du corps ne doit pas
-// arriver a `undefined` dans `data`, ou Prisma le remettrait a son defaut.
+// Dépôt à part : `pdfDesign.repository.ts` lit les mêmes lignes sous tenant. Ici, tout passe par
+// `runAsSuperAdmin`, sans quoi le garde-fou refuse ce modèle hors contexte (`await` dans le rappel).
+// Seules les colonnes présentes dans le PATCH : un `undefined` remettrait la valeur par défaut.
 const donneesDeMiseAJour = (params: PdfDesignPresetUpdateEntityRepo) => ({
   ...(params.name === undefined ? {} : { name: params.name }),
   ...(params.content === undefined

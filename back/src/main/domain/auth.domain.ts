@@ -60,12 +60,7 @@ class AuthDomain implements AuthDomainInterface {
   }
 
   async signIn(email: string, password: string): Promise<SignInResponse> {
-    // Adresse inconnue : `findByEmail` lève un 404 (findUniqueOrThrow), qu'on
-    // intercepte ici pour retomber sur `null`, exactement comme `refresh` le
-    // fait déjà pour un utilisateur disparu. On garde ainsi une seule forme
-    // d'interface (`findByEmail` continue de renvoyer `UserEntityRepo`, sans
-    // `| null`) et un seul endroit qui sait transformer « absent » en
-    // « identifiants invalides ».
+    // Adresse inconnue : le 404 de `findByEmail` devient `null`, comme dans `refresh`.
     const user = await this.userRepository
       .findByEmail(email)
       .catch((err: unknown) => {
@@ -75,10 +70,7 @@ class AuthDomain implements AuthDomainInterface {
         throw err
       })
 
-    // Protection contre les timing attacks : la vérification du mot de passe
-    // s'exécute toujours, même quand l'utilisateur n'existe pas, pour que les
-    // deux chemins (adresse inconnue / mot de passe erroné) coûtent le même
-    // temps et renvoient la même erreur.
+    // Toujours vérifier le mot de passe, même sans utilisateur : même durée et même erreur (timing attacks).
     const isValidPassword = verifyPassword({
       password,
       salt: user?.salt ?? this.DUMMY_SALT,
@@ -97,10 +89,7 @@ class AuthDomain implements AuthDomainInterface {
       throw Boom.unauthorized('Account deactivated')
     }
 
-    // Posée ICI, une fois le mot de passe vérifié et le compte confirmé
-    // actif — jamais sur `refresh`, qui ne redémontre aucun secret. Sans cette écriture,
-    // `User.lastLoginAt` reste vide pour tout le monde et la liste du super-admin affiche
-    // « jamais » à chaque établissement, quelle que soit son activité réelle (spec §3.3).
+    // Après vérification du secret seulement, jamais sur `refresh`.
     await this.userRepository.recordLogin(user.id, new Date())
 
     const full = await this.userRepository.findByID(user.id)
