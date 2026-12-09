@@ -26,10 +26,7 @@ export type MeResponse = {
       // Vraie affectation ; faux pour le coordinateur implicite (chef d'etablissement) ou un octroi.
       affecte: boolean
     }[]
-    // Dit à l'écran d'où vient cet accès — voir
-    // `EffectiveMembership.origine` (types/domain/accessGrant.domain.interface.ts). Sans ce
-    // champ, `/me` ne pourrait jamais distinguer un établissement où l'utilisateur est
-    // réellement membre d'un établissement qu'un octroi temporaire lui ouvre.
+    // Distingue un établissement où l'utilisateur est membre d'un établissement ouvert par un octroi.
     origine: 'reelle' | 'octroi'
   }[]
 }
@@ -40,21 +37,8 @@ const roleFields = (service: EffectiveService) => ({
   permissions: [...service.permissions],
 })
 
-// Arbre des appartenances EFFECTIVES (réelles + octrois vivants), actives seulement — un
-// établissement ou un service désactivé disparaît de la réponse, le front ne peut donc jamais le
-// sélectionner. `effectiveMemberships` (domain/accessGrant.domain.ts) est la SEULE fonction qui
-// décide de cet arbre ; la résolution de tenant (tenant.plugin.ts) l'appelle aussi, pour ne
-// jamais diverger de ce que `/me` affiche — voir
-// src/test/unit/domain/effectiveMemberships-seul-appelant.test.ts.
-//
-// `grants` N'A PAS de valeur par défaut, à dessein : un défaut à
-// `[]` compilait sans broncher pour un appelant qui aurait oublié de lire les octrois —
-// exactement le genre de divergence qu'un défaut masquerait (`routes/me.ts` omettant les octrois
-// passait toute la suite existante, sans qu'aucun test ne s'en aperçoive). `tsc` (voir
-// back/CLAUDE.md) force donc chaque appelant de `src/main`, y
-// compris un futur, à dire explicitement « aucun octroi » (`[]`). `now` garde un défaut
-// (`new Date()`) : aucun appelant ne peut se tromper en omettant l'heure réelle, ce n'est pas la
-// même classe de risque.
+// Appartenances effectives et actives. `effectiveMemberships` est aussi la source de la résolution de tenant,
+// pour que `/me` n'en diverge jamais. `grants` sans défaut, à dessein : un oubli des octrois doit casser à la compilation.
 export const toMeResponse = (
   user: UserWithMemberships,
   grants: LiveGrant[],

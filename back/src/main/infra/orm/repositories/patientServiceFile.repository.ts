@@ -104,14 +104,9 @@ class PatientServiceFileRepository
     }
   }
 
-  // Traversée de frontière assumée entre services. `runAsSystem` retire toute exigence du garde-fou :
-  // les bornes (même établissement, autre service) sont capturées avant et portées par la requête
-  // elle-même (repository-scope.test.ts les vérifie). Le filtre `establishmentId` reste utile si la
-  // clé étrangère composite cède.
-  // Ne rend qu'un booléen ; `select: { patientId }` pour ne faire transiter aucun identifiant de
-  // l'autre service.
-  // `await` à l'intérieur du rappel : la requête Prisma est paresseuse et partirait hors du mode
-  // système, une fois le contexte restauré.
+  // Traversée assumée entre services sous `runAsSystem` : les bornes (même établissement, autre service) sont
+  // portées par la requête. Rend un booléen, sans identifiant de l'autre service. `await` dans le rappel :
+  // la requête Prisma est paresseuse et partirait hors du mode système.
   async estSuiviAilleurs(patientId: string): Promise<boolean> {
     const { serviceId, establishmentId } = this.scope
     const autreSousDossier = await this.tenantContext.runAsSystem(async () => {

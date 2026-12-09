@@ -85,9 +85,7 @@ const patientRouter: FastifyPluginAsync = (fastify) => {
           : [pathwayTemplateTags]
         : []
 
-      // L'export est un Buffer : le hook `preSerialization` qui retire les
-      // champs cliniques des réponses JSON ne s'y applique pas, il faut donc
-      // décider ici de la présence des colonnes cliniques.
+      // Le Buffer échappe au `preSerialization` qui retire les champs cliniques : on décide ici des colonnes.
       const { servicePermissions, establishmentRole } = requireTenant(request)
       const { buffer, count } = await patientDomain.exportExcel(
         { search, pathwayTemplateTags: tags },
@@ -98,11 +96,7 @@ const patientRouter: FastifyPluginAsync = (fastify) => {
           ),
         },
       )
-      // Journal des consultations : cette route n'a aucun identifiant de
-      // patient dans son URL, donc `recordPatientAccess` (onResponse, plugins/tenant.plugin.ts)
-      // ne peut pas savoir combien de dossiers l'export a rendus sans le lire ici -- c'est le
-      // SEUL endroit qui le sait. Pose AVANT de repondre : le crochet `onResponse` s'execute
-      // apres l'envoi de la reponse, donc apres ce point de toute facon.
+      // Sans identifiant de patient dans l'URL, seul ce point connaît le nombre de dossiers exportés pour le journal.
       request.patientExportCount = count
 
       const filename = `patients_${new Date().toISOString().slice(0, 10)}.xlsx`
@@ -116,27 +110,9 @@ const patientRouter: FastifyPluginAsync = (fastify) => {
     },
   )
 
-  // Recherche d'identite existante avant creation (design §6, must be before
-  // /:patientID). Meme permission que la lecture du patient (`patient:read`) : aucune permission
-  // nouvelle — un secretariat obtient exactement la meme reponse qu'un coordinateur, la
-  // recherche ne portant aucun champ clinique (verifie par
-  // patient-search-identite.test.ts).
-  //
-  // Ce qui tient reellement la forme de la reponse : le corps
-  // HTTP effectivement rendu, verifie par `patient-search-identite.test.ts`
-  // (`expect(Object.keys(match).sort()).toEqual([...])` sur la reponse reelle, pas sur un type).
-  // Le `select` du depot (`PatientRepository.searchByIdentity`) et
-  // `patientIdentitySearchResponseSchema` ci-dessous y contribuent tous les deux, mais ni l'un
-  // ni l'autre ne tient seul, a l'epreuve : un `select` elargi d'une colonne passe le
-  // compilateur (Prisma retourne un objet plus riche que le type declare, et l'assignation n'est
-  // pas un litteral frais — TypeScript ne verifie pas les proprietes en trop dans ce cas), et
-  // Zod/fast-json-stringify le rattrapent silencieusement en serialisation ; a l'inverse, retirer
-  // le schema de reponse ne fuit rien tant que le `select` reste etroit. Seul le retrait des DEUX
-  // a la fois fait rougir un test. Ce n'est pas une faiblesse a corriger en testant chaque couche
-  // isolement : une defense en profondeur qu'on eprouve couche par couche ne prouve que sa
-  // propre redondance, pas la propriete qui compte — celle-ci est eprouvee au niveau ou elle
-  // s'observe, le corps de la reponse HTTP.
-  //
+  // Recherche d'identité avant création, déclarée avant /:patientID. Même permission que la lecture :
+  // la réponse ne porte aucun champ clinique. Le `select` du dépôt et le schéma de réponse se couvrent
+  // l'un l'autre ; patient-search-identite.test.ts éprouve le corps HTTP réel.
   fastify.get<{ Querystring: SearchPatientIdentityQuery }>(
     '/search',
     {

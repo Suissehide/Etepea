@@ -8,19 +8,8 @@ import {
   superAdminAccessLogsResponseSchema,
 } from '../../schemas/superAdminAccessLog.schema'
 
-// `GET /super-admin/access-log`. Ferme DEUX trous laisses par les routes
-// precedentes :
-//   - les lignes ecrites par le script d'amorcage (`UserDomain.bootstrapSuperAdmin`, sous
-//     `runAsSystem`, `establishmentId: null`) n'etaient lisibles par AUCUNE route -- ni la
-//     lecture d'etablissement (`establishment.repository.ts#activityLogFor`, qui exige un
-//     `establishmentId` precis), ni le tenant ordinaire (`activityLog.repository.ts#findMany`,
-//     qui n'existe que sous un tenant) ;
-//   - aucune route ne lisait le journal des CONSULTATIONS (`PatientAccessLog`) a l'echelle de la
-//     plateforme -- les deux routes voisines (`GET /e/:e/s/:s/patient/:patientID/acces`,
-//     `GET /e/:e/admin/patients/:patientID/acces`) desigent toutes deux UN patient precis.
-//
-// Herite de `assertRoutePermission`/`requireSuperAdmin` (super-admin.routes.ts), comme
-// `establishmentsRouter`/`usersRouter` : rien a repeter ici.
+// Seule route qui lit les lignes sans établissement (amorçage super-admin) et les consultations
+// à l'échelle de la plateforme. Les gardes sont héritées de super-admin.routes.ts.
 const accessLogRouter: FastifyPluginAsync = (fastify) => {
   const { activityLogDomain, patientAccessLogDomain } = fastify.iocContainer
 
@@ -36,11 +25,7 @@ const accessLogRouter: FastifyPluginAsync = (fastify) => {
     async (request): Promise<SuperAdminAccessLogPage> => {
       const { source, establishmentId, compte, action, page, pageSize } =
         request.query
-      // LA VALEUR RESERVEE EST TRADUITE ICI, UNE FOIS, et n'atteint jamais les depots sous sa
-      // forme textuelle : un depot qui comparerait
-      // lui-meme `establishmentId` a la chaine `'aucun'` serait un second endroit ou cette
-      // convention pourrait deriver. En sortie d'ici, « sans etablissement » est un booleen, et
-      // `establishmentId` ne porte plus jamais que de vrais identifiants.
+      // La valeur réservée est traduite ici, une fois : les dépôts ne voient qu'un booléen et de vrais identifiants.
       const sansEtablissement = establishmentId === SANS_ETABLISSEMENT
       const filters = {
         establishmentId: sansEtablissement ? undefined : establishmentId,
@@ -51,10 +36,7 @@ const accessLogRouter: FastifyPluginAsync = (fastify) => {
         pageSize,
       }
 
-      // `page`/`pageSize` SONT RECOPIES DEPUIS LA REQUETE, jamais renvoyes par un depot : ce sont
-      // les valeurs que Zod vient de valider (defauts compris), et une reponse qui les tiendrait
-      // d'ailleurs pourrait diverger de ce qui a reellement ete lu. `total`, lui, ne peut venir
-      // que du depot -- c'est le decompte du meme `where`, hors page.
+      // `page`/`pageSize` viennent de la requête validée, `total` du dépôt (même `where`, hors page).
       if (source === 'activite') {
         const { data, total } =
           await activityLogDomain.findAllPlatformWide(filters)
@@ -78,11 +60,7 @@ const accessLogRouter: FastifyPluginAsync = (fastify) => {
         return { data: entries, total, page, pageSize }
       }
 
-      // `source === 'acces'` : PatientAccessLog. Construction CHAMP PAR CHAMP (jamais `...row`) --
-      // voir le commentaire du schema de reponse pour pourquoi (`exportFilters` ne doit jamais
-      // atteindre ce DTO). `accesParOctroi` EST lue et rendue ici -- un booleen sur la provenance
-      // de l'acces, jamais un contenu clinique ni une identite (voir le commentaire du schema de
-      // reponse pour le raisonnement complet).
+      // Construction champ par champ, jamais `...row` : `exportFilters` ne doit pas atteindre ce DTO.
       const { data, total } =
         await patientAccessLogDomain.findAllPlatformWide(filters)
       const entries = data.map((row) => ({

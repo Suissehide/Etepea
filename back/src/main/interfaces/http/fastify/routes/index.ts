@@ -36,19 +36,10 @@ const routes: FastifyPluginAsyncZod = async (fastify) => {
   fastify.addHook('onRoute', assertTenantShapedRoute)
   // Même garde, pour le même défaut, côté préfixe super-admin — voir assertSuperAdminShapedRoute.
   fastify.addHook('onRoute', assertSuperAdminShapedRoute)
-  // Troisième de la famille : une route de LECTURE qui désigne un dossier patient et
-  // qui serait enregistrée hors du greffon de tenant échapperait au journal des consultations,
-  // sans que rien ne le signale. Elle est refusée au démarrage — voir
-  // assertPatientRouteUnderTenant. Sauf déclaration explicite dans EXEMPTED_ADMIN_PATIENT_ROUTES
-  // (utils/access-log-routes.ts), pour les routes de lecture qui ne lisent jamais le dossier
-  // lui-même — voir le commentaire du garde-fou.
+  // Une route de lecture de dossier hors du greffon de tenant échapperait au journal : refusée au démarrage,
+  // sauf exemption explicite (utils/access-log-routes.ts).
   fastify.addHook('onRoute', assertPatientRouteUnderTenant)
-  // Contrepartie du garde-fou ci-dessus, posée ICI (racine) plutôt que sous `tenantRoutes` :
-  // c'est ici qu'`assertPatientRouteUnderTenant` vit, et les routes d'administration
-  // (`establishmentAdminRoutes`, enregistrée plus bas) ne sont pas visibles depuis
-  // `tenantRoutes`. Le tableau est créé ICI, à chaque enregistrement du greffon racine — une
-  // seconde application dans le même processus (les tests en montent plusieurs) repart d'une
-  // collecte vierge, même principe que `seenTenantRoutes` (tenant.routes.ts).
+  // Collecte posée à la racine, où les routes d'administration sont visibles, et neuve à chaque application (les tests en montent plusieurs).
   const seenRoutes: { method: unknown; url: string }[] = []
   fastify.addHook('onRoute', (route) => {
     seenRoutes.push({ method: route.method, url: route.url })
@@ -64,12 +55,7 @@ const routes: FastifyPluginAsyncZod = async (fastify) => {
   // sauf les routes publiques et le préfixe /auth/*. Ainsi une route qui
   // oublierait `verifySessionCookie` reste protégée (fail-safe).
   fastify.addHook('onRequest', async (request, reply) => {
-    // Première instruction, avant même le test des routes publiques :
-    // `enterWith` teinte le contexte asynchrone sans refermer sa portée, une
-    // requête sans tenant pourrait donc hériter du tenant de la précédente
-    // sur un worker réutilisé. Refermer ici garantit que toute requête
-    // démarre sans tenant, et donc que « sans tenant, toute opération sur un
-    // modèle de tenant est refusée » reste vrai.
+    // `enterWith` ne referme pas sa portée : sans ce clear, une requête hériterait du tenant de la précédente.
     tenantContext.clear()
     const url = request.routeOptions.url ?? request.url
     if (PUBLIC_ROUTES.has(url) || url.startsWith('/auth/')) {

@@ -2,10 +2,7 @@ import { z } from 'zod/v4'
 
 import { cuid } from './id.schema'
 
-// `GET /super-admin/users?email=` (spec §3.4, §6.2) : « untel ne voit plus ses
-// patients » se diagnostique avec des rattachements et des dates, jamais un contenu de dossier.
-// Aucune donnée de patient ici — un test le vérifie par recherche de sous-chaîne sur le corps
-// brut, en plus des clés exactes.
+// Diagnostic de support : rattachements et dates, jamais de donnée patient (vérifié sur le corps brut).
 const establishmentRoleSchema = z.enum(['ADMIN', 'MEMBER'])
 
 export const accountMembershipSchema = z.object({
@@ -15,10 +12,7 @@ export const accountMembershipSchema = z.object({
   createdAt: z.coerce.date(),
 })
 
-// Nom visible (arbitrage de Léo) : le
-// journal d'activité rend déjà les noms de l'auteur, les cacher ici serait un théâtre — un nom de
-// collègue n'est pas une donnée de santé, et le diagnostic de support en a besoin. Voir le
-// commentaire sur `FirstAdmin` (establishment.repository.interface.ts).
+// Noms visibles : le journal d'activité les rend déjà, et un nom de collègue n'est pas une donnée de santé.
 export const accountSearchResponseSchema = z.object({
   id: z.string(),
   email: z.string(),
@@ -36,17 +30,8 @@ export const searchAccountQuerySchema = z.object({
   }),
 })
 
-// `POST /super-admin/users/:userId/access-link` :
-// LA SOUPAPE. La garde du jeton refuse à un administrateur d'établissement de réémettre un lien
-// pour un compte rattaché ailleurs ou pour un super-admin ; sans ce recours, une personne en
-// poste dans deux établissements qui perd son mot de passe n'en aurait aucun (il n'existe ni
-// route de mot de passe oublié, ni changement sans l'ancien). Le super-admin est l'autorité qui
-// traverse légitimement les établissements : cette route ne porte donc PAS la garde de comptage.
-//
-// `userId` est reçu du client — c'est licite ICI et nulle part ailleurs : cet appelant dispose
-// déjà de `GET /super-admin/users?email=` pour trouver le compte, et son périmètre est la
-// plateforme entière. Au niveau établissement, au contraire, l'identité visée est toujours
-// déduite d'une appartenance chargée par un repository filtré.
+// Seul recours pour un compte rattaché à plusieurs établissements ou super-admin, que la garde du jeton
+// refuse aux administrateurs. `userId` venant du client n'est licite qu'ici, au périmètre plateforme.
 export const superAdminUserParamsSchema = z.object({ userId: cuid() })
 
 export const reissueAccessLinkResponseSchema = z.object({

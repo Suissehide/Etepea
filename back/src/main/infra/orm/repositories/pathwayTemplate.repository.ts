@@ -14,27 +14,10 @@ import {
 } from '../includes/slot-template.include'
 import type { PostgresPrismaClient } from '../postgres-client'
 
-// `location` et `thematic` sont chacune référencées depuis SlotTemplate par
-// une clé étrangère scalaire simple (`locationID`, `thematicId`) : sûres
-// pour la même raison que documentée dans slot-template.include.ts (relation
-// à un seul enregistrement, id déjà porté par une ligne SlotTemplate
-// elle-même toujours lue via une requête filtrée par service). `template`
-// n'est volontairement pas incluse ici — inutile, on part déjà de la
-// PathwayTemplate propriétaire.
-//
-// `slotTemplates` (la liste elle-même) mérite une note à part : c'est une
-// relation *inverse* (PathwayTemplate → SlotTemplate) portée par le même FK
-// scalaire `templateID` (pas de clé composite avec serviceId). Elle est sûre
-// aujourd'hui parce que la seule voie déclarée pour rattacher un SlotTemplate
-// à une PathwayTemplate passe par `create`/`update` ci-dessous, qui
-// connectent par clé composite `id_serviceId` (donc un SlotTemplate d'un
-// autre service ne peut pas être rattaché par ce chemin). Mais
-// SlotTemplateRepository accepte aussi `templateID` en scalaire
-// brut sur `create`/`update`, sans vérification de service : si ce chemin
-// est utilisé pour écrire un `templateID` inter-service, cette liste
-// ramènerait un SlotTemplate d'un autre tenant. Cette sûreté-là dépend donc,
-// comme `template`/`location`/`thematic`, d'une validation des références à
-// l'écriture qui reste à poser.
+// `location`/`thematic` : clés étrangères simples, sûres comme dans slot-template.include.ts.
+// `slotTemplates` est une relation inverse sur `templateID` sans serviceId : sûre tant que le rattachement
+// passe par `create`/`update` ci-dessous (clé composite). SlotTemplateRepository accepte encore un
+// `templateID` brut sans vérification de service : validation des références à l'écriture encore à poser.
 const withSlotTemplates = {
   slotTemplates: {
     include: { ...soignantLinksInclude, location: true, thematic: true },
