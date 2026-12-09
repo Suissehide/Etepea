@@ -8,7 +8,7 @@ import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'
 import { useEstablishmentGrantsQuery } from '@/queries/useGrants.ts'
 import type { EstablishmentGrant } from '@/types/grant.ts'
-import { resolveEstablishmentContext } from '@/utils/tenant-context.ts'
+import { resolveEstablishmentContext } from '@/utils/tenantContext.ts'
 
 // `GET /e/:establishmentId/admin/grants` (back, `grants.ts`) : DÉLIBÉRÉMENT
 // asymétrique avec le super-admin (arbitrage transmis par

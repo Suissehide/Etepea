@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import type { Soignant } from '../types/soignant.ts'
-import { scopedStorage } from './scoped-storage.ts'
+import { scopedStorage } from './scopedStorage.ts'
 
 interface SoignantState {
   soignants: Soignant[]

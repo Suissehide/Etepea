@@ -13,7 +13,7 @@ import {
   tenantKey,
   useTenantQueryClient,
 } from '@/hooks/useTenantSwitch.ts'
-import { scopedStorageName } from '@/store/scoped-storage.ts'
+import { scopedStorageName } from '@/store/scopedStorage.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import { useDashboardFilterStore } from '@/store/useDashboardFilterStore.ts'
 import { useDiagnosticStore } from '@/store/useDiagnosticStore.ts'
@@ -103,7 +103,7 @@ describe('changement de contexte', () => {
     expect(usePathwayTemplateEditStore.getState().startDate).toBe('')
     expect(useSoignantStore.getState().soignants).toEqual([])
     // `selectedSoignantIDs` n'est PAS un de ces quatre : il est persiste, donc
-    // indexe par service (`scoped-storage.ts`), jamais reinitialise — le
+    // indexe par service (`scopedStorage.ts`), jamais reinitialise — le
     // reinitialiser en plus de l'indexer serait contradictoire. Ici, le
     // contexte ne change pas (`beforeEach` le laisse a `null`) : la
     // rehydratation relit le meme tiroir et retrouve la meme selection.
@@ -264,7 +264,7 @@ describe('useTenantQueryClient', () => {
 
 // A la difference des quatre stores non persistes, ceux-ci ne sont jamais
 // reinitialises par `resetOnTenantChange` : ils changent de tiroir avec le
-// service (`scoped-storage.ts`) et sont rehydrates depuis ce nouveau tiroir.
+// service (`scopedStorage.ts`) et sont rehydrates depuis ce nouveau tiroir.
 describe('stores persistes rehydrates au changement de service', () => {
   beforeEach(() => {
     useAuthStore.setState({ context: null })
@@ -359,7 +359,7 @@ describe('stores persistes rehydrates au changement de service', () => {
   // par un enfant deja rendu avec le nouveau contexte (le calendrier, qui
   // reecrit ses dates de vue a chaque montage, en est un exemple reel)
   // visait donc deja le tiroir du nouveau service, avec une valeur encore
-  // tiree de la memoire vive de l'ancien. `scoped-storage.ts` fige desormais
+  // tiree de la memoire vive de l'ancien. `scopedStorage.ts` fige desormais
   // le tiroir : il ne bouge que depuis `switchScopedStorageContext`, appelee
   // par `rehydratePersistedStores` — jamais tout seul au fil d'un acces.
   it('n ecrit jamais dans le tiroir du nouveau service avant que la rehydratation ne l active', () => {

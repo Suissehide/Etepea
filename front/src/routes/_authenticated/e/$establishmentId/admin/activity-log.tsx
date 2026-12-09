@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { JournalActivite } from '@/components/custom/journalActivite.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useServicesQuery } from '@/queries/useServices.ts'
-import { resolveEstablishmentContext } from '@/utils/tenant-context.ts'
+import { resolveEstablishmentContext } from '@/utils/tenantContext.ts'
 
 // Navigation par echelle (2026-09-28) : le journal d'activite est une prerogative de
 // l'administrateur d'etablissement (`activity-log:read`) et couvre tout l'etablissement

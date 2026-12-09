@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import {
   administeredEstablishments,
   defaultTenantContext,
-} from '@/utils/tenant-context.ts'
+} from '@/utils/tenantContext.ts'
 
 // Cette ancienne URL visait la gestion des membres, qui vit desormais sous
 // l'administration d'etablissement : pas de service, donc un autre modele

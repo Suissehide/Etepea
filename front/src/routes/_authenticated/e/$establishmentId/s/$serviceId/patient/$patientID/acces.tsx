@@ -16,7 +16,7 @@ import { queryState } from '@/libs/queryState.ts'
 import { usePatientAccessLogQuery } from '@/queries/useAccessLog.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { PatientAccessLogEntry } from '@/types/accessLog.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Le journal des accès à UN
 // dossier patient, à l'échelle du service courant (`GET /e/:establishmentId/s/:serviceId/patient/

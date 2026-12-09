@@ -24,11 +24,11 @@ import {
 } from '@/queries/useServices.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { Service } from '@/types/service.ts'
-import { resolveEstablishmentContext } from '@/utils/tenant-context.ts'
+import { resolveEstablishmentContext } from '@/utils/tenantContext.ts'
 
 // Même garde que `admin/members.tsx` : le layout `admin` (voir `admin.tsx`)
 // exige DÉJÀ le rôle ADMIN — via `resolveEstablishmentContext`
-// (`utils/tenant-context.ts`), qui renvoie `null` si `establishment.role !==
+// (`utils/tenantContext.ts`), qui renvoie `null` si `establishment.role !==
 // 'ADMIN'` et fait alors rediriger vers `/choose-context` AVANT que cette
 // feuille ne soit atteinte (un MEMBER n'y arrive jamais, voir `admin.test.ts`,
 // « refuse un membre sans role ADMIN sur cet etablissement »). Cet écran se

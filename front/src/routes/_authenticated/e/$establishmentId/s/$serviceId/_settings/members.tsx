@@ -16,7 +16,7 @@ import {
 import { useSoignantQueries } from '@/queries/useSoignant.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { ServiceMember } from '@/types/serviceMember.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Membres du service (2026-09-29), dans le menu Administration du service. Garde par
 // `service-members:manage` depuis MDS-17 : c'est devenu l'ecran ou l'equipe se gere (inviter,

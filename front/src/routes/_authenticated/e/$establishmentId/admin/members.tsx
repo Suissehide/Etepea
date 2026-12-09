@@ -13,13 +13,13 @@ import { useRolesByService } from '@/queries/useRoles.ts'
 import { useServicesQuery } from '@/queries/useServices.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { Member } from '@/types/member.ts'
-import { resolveEstablishmentContext } from '@/utils/tenant-context.ts'
+import { resolveEstablishmentContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/admin/members',
 )({
   // Le layout `admin` (voir `admin.tsx`) exige DÉJÀ le rôle ADMIN — via
-  // `resolveEstablishmentContext` (`utils/tenant-context.ts`), qui renvoie
+  // `resolveEstablishmentContext` (`utils/tenantContext.ts`), qui renvoie
   // `null` si `establishment.role !== 'ADMIN'` et fait alors rediriger vers
   // `/choose-context` AVANT que cette feuille ne soit atteinte (un MEMBER
   // n'y arrive jamais, voir `admin.test.ts`, « refuse un membre sans role

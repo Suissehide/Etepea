@@ -11,7 +11,7 @@ import {
   rememberContext,
   resolveEstablishmentContext,
   resolveTenantContext,
-} from '@/utils/tenant-context.ts'
+} from '@/utils/tenantContext.ts'
 
 const user: User = {
   id: 'u1',

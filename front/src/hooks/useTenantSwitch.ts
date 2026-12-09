@@ -2,7 +2,7 @@ import type { QueryKey } from '@tanstack/react-query'
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
-import { switchScopedStorageContext } from '@/store/scoped-storage.ts'
+import { switchScopedStorageContext } from '@/store/scopedStorage.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import { useDashboardFilterStore } from '@/store/useDashboardFilterStore.ts'
 import { useDiagnosticStore } from '@/store/useDiagnosticStore.ts'
@@ -123,7 +123,7 @@ export const resetTenantStores = (): void => {
   useSoignantStore.getState().reset()
 }
 
-// Les trois stores persistes indexes par service (`scoped-storage.ts`) :
+// Les trois stores persistes indexes par service (`scopedStorage.ts`) :
 // leur tiroir change de nom avec le contexte, mais `zustand/persist` ne relit
 // le disque qu'au chargement du module. Sans cet appel explicite, un store
 // continuerait d'ecrire dans le nouveau tiroir tout en gardant en memoire les
@@ -134,7 +134,7 @@ export const resetTenantStores = (): void => {
 // entre-temps (aucune ecriture programmee ailleurs, entre le rendu qui
 // bascule le contexte et cet appel) ne peut viser le tiroir du nouveau
 // service avec une valeur qui n'en vient pas — cf. le commentaire de
-// `scoped-storage.ts`.
+// `scopedStorage.ts`.
 //
 // Appelee au meme moment synchrone que `resetTenantStores`, pour la meme
 // raison : un miroir ou un filtre remis a jour apres une frontiere

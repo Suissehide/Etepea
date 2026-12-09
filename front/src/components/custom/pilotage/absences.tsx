@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { Barres, Carte } from '@/components/custom/pilotage/carte.tsx'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 import { JOURS } from '@/constants/activity.constant.ts'
 import { pourcent } from '@/libs/activityCsv.ts'
 import { cn } from '@/libs/utils.ts'

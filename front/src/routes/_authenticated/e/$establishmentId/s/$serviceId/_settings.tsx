@@ -3,7 +3,7 @@ import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { can } from '@/hooks/useCan.ts'
 import { NAVIGATION } from '@/navigation/navigation.ts'
 import type { Permission } from '@/utils/permissions.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Les ecrans de cette branche sont ceux du groupe Administration : on y entre avec la permission de
 // l'un d'eux, chaque ecran se garde ensuite par la sienne.

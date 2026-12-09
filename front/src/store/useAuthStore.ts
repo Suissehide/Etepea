@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { devtools, persist, subscribeWithSelector } from 'zustand/middleware'
 
 import type { TenantContext, User } from '../types/auth.ts'
-import { defaultTenantContext, forgetContext } from '../utils/tenant-context.ts'
+import { defaultTenantContext, forgetContext } from '../utils/tenantContext.ts'
 
 export interface AuthStoreState {
   isAuthenticated: boolean
@@ -29,7 +29,7 @@ export interface AuthStoreActions {
   setVoirEnTantQue: (voirEnTantQue: VoirEnTantQue | null) => void
 }
 
-// Délègue à `defaultTenantContext` (front/src/utils/tenant-context.ts), le
+// Délègue à `defaultTenantContext` (front/src/utils/tenantContext.ts), le
 // module pur qui fait foi : même résolution du premier couple
 // établissement/service, même repli sur le dernier contexte visité, même
 // garde contre un `user` de forme inattendue (état persisté d'une version

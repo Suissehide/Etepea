@@ -4,7 +4,7 @@ import { can } from '@/hooks/useCan.ts'
 import { NAVIGATION } from '@/navigation/navigation.ts'
 import type { AuthState } from '@/types/auth.ts'
 import type { ServicePermission } from '@/utils/permissions.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 type Params = { establishmentId: string; serviceId: string }
 

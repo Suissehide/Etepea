@@ -21,7 +21,7 @@ import {
   useIndicatorSetsQuery,
 } from '@/queries/useIndicatorSet.ts'
 import { usePilotagePeriodeStore } from '@/store/usePilotagePeriodeStore.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Ce module lit `dayjs.utc` des son chargement : il enregistre le greffon lui-meme, comme
 // `utils/weekCycle.ts` et `ui/weekPicker.tsx` — `main.tsx` n'est pas charge sous test.

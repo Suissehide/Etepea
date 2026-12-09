@@ -19,7 +19,7 @@ import {
 } from '@/queries/useSoignant.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
 import type { Soignant } from '@/types/soignant.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Soignants du SERVICE (2026-09-29) : un soignant est un metier qui intervient ici, pas une
 // personne unique de l'etablissement. Le coordinateur (`soignants:write`) les gere, leurs

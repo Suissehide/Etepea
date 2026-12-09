@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { JournalActivite } from '@/components/custom/journalActivite.tsx'
 import { can } from '@/hooks/useCan.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Journal d'activite du chef de service : son seul service, borne par le back.
 export const Route = createFileRoute(

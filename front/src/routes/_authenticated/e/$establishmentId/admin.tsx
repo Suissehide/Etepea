@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import { resolveEstablishmentContext } from '@/utils/tenant-context.ts'
+import { resolveEstablishmentContext } from '@/utils/tenantContext.ts'
 
 // Contexte sans service : c'est ce qui permet a un administrateur sans
 // affectation de service d'atteindre malgre tout l'administration. Ne jamais

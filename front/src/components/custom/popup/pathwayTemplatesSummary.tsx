@@ -36,7 +36,7 @@ import {
 } from '../../ui/popup.tsx'
 import { MultiSelect, Select } from '../../ui/select.tsx'
 import { Switch } from '../../ui/switch.tsx'
-import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/toggleGroup.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 
 type Patch = Partial<

@@ -1,6 +1,6 @@
 import { compter, type Filtre } from '@/components/custom/indicators/statut.ts'
 import { Carte } from '@/components/custom/pilotage/carte.tsx'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 import type { IndicatorResult } from '@/types/indicatorSet.ts'
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`

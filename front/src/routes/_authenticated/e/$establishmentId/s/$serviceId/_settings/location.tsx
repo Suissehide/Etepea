@@ -16,7 +16,7 @@ import {
   useLocationQueries,
 } from '@/queries/useLocation.ts'
 import type { Location } from '@/types/location.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/location',

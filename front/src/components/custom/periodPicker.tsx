@@ -2,7 +2,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 
 import { DatePicker } from '@/components/ui/datePicker.tsx'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 
 dayjs.extend(utc)
 

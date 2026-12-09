@@ -30,7 +30,7 @@ import type { ServiceFieldCategory } from '../../../../types/serviceField.ts'
 import { formCategories } from '../../../../utils/builtInFields.ts'
 import { Button } from '../../../ui/button.tsx'
 import { FixedBar } from '../../../ui/fixedbar.tsx'
-import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggleGroup.tsx'
 import { PatientBuiltInField } from './builtInFields.patient.tsx'
 import { CategoryFields, categoryIcon } from './categoryFields.patient.tsx'
 import {

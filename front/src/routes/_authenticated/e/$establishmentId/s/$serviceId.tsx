@@ -1,10 +1,7 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import {
-  rememberContext,
-  resolveTenantContext,
-} from '@/utils/tenant-context.ts'
+import { rememberContext, resolveTenantContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId',

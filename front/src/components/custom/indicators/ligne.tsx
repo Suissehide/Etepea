@@ -9,7 +9,7 @@ import {
 } from 'react'
 
 import { type Statut, statut } from '@/components/custom/indicators/statut.ts'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 import {
   TooltipContent,
   TooltipProvider,

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { redirectToDefaultService } from '@/utils/legacy-redirect.ts'
+import { redirectToDefaultService } from '@/utils/legacyRedirect.ts'
 
 export const Route = createFileRoute('/_authenticated/settings/location')({
   beforeLoad: ({ context }) =>

@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import {
   administeredEstablishments,
   defaultTenantContext,
-} from '@/utils/tenant-context.ts'
+} from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute('/_authenticated/')({
   beforeLoad: ({ context }) => {

@@ -12,7 +12,7 @@ import {
   useSetLegacyAppointmentReported,
 } from '@/queries/useLegacyAppointment.ts'
 import type { LegacyAppointment } from '@/types/legacyAppointment.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/rdv-ancienne-app',

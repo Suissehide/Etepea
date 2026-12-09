@@ -25,7 +25,7 @@ import {
   useThematicQueries,
 } from '@/queries/useThematic.ts'
 import type { Thematic } from '@/types/thematic.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/thematic',

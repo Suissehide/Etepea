@@ -47,7 +47,7 @@ import { useAgendaStore, type VueAgenda } from '@/store/useAgendaStore.ts'
 import { useDashboardFilterStore } from '@/store/useDashboardFilterStore.ts'
 import { useSoignantStore } from '@/store/useSoignantStore.ts'
 import type { Slot } from '@/types/slot.ts'
-import { dailyTabGuard } from '@/utils/tab-guard.ts'
+import { dailyTabGuard } from '@/utils/tabGuard.ts'
 import { libelleSemaineDu } from '@/utils/weekCycle.ts'
 
 export const Route = createFileRoute(

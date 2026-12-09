@@ -4,7 +4,7 @@ import { Lock } from 'lucide-react'
 import { Logo } from '@/components/custom/logo'
 import { Button } from '../components/ui/button.tsx'
 import { useLogout } from '../queries/useAuth.ts'
-import { defaultTenantContext } from '../utils/tenant-context.ts'
+import { defaultTenantContext } from '../utils/tenantContext.ts'
 
 export const Route = createFileRoute('/pending')({
   beforeLoad: ({ context, location }) => {

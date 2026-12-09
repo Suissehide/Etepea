@@ -1,5 +1,5 @@
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import { accessibleCouples } from '@/utils/tenant-context.ts'
+import { accessibleCouples } from '@/utils/tenantContext.ts'
 
 // Nom du service de l'adresse courante, parmi ceux auxquels l'utilisateur a accès.
 export const useServiceName = (establishmentId: string, serviceId: string) => {

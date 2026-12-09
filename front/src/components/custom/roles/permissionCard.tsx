@@ -12,7 +12,7 @@ import {
 } from '../../../constants/roleLayout.ts'
 import { cn } from '../../../libs/utils.ts'
 import { Switch } from '../../ui/switch.tsx'
-import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/toggleGroup.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 
 type Props = {

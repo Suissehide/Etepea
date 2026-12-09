@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useRenameEstablishment } from '@/queries/useServices.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import { resolveEstablishmentContext } from '@/utils/tenant-context.ts'
+import { resolveEstablishmentContext } from '@/utils/tenantContext.ts'
 
 // Réglages de l'établissement (maquette 30d) : le renommage, sorti du Résumé.
 export const Route = createFileRoute(

@@ -19,7 +19,7 @@ import {
   useServiceInfoQuery,
   useUpdateServiceInfoMutation,
 } from '@/queries/useServiceInfo.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Encart « Infos du service » du panneau (maquette 26b) : la même permission que l'équipe.
 export const Route = createFileRoute(

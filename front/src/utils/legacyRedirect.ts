@@ -4,7 +4,7 @@ import type { User } from '@/types/auth.ts'
 import {
   administeredEstablishments,
   defaultTenantContext,
-} from '@/utils/tenant-context.ts'
+} from '@/utils/tenantContext.ts'
 
 // Les anciennes URLs ne portent aucun service. On applique la regle du
 // contexte par defaut, jamais une devinette.

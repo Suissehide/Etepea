@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import { ctxRole, svcRole } from '@/test/roles.ts'
 import type { User } from '@/types/auth.ts'
-import { LAST_CONTEXT_KEY } from '@/utils/tenant-context.ts'
+import { LAST_CONTEXT_KEY } from '@/utils/tenantContext.ts'
 import { Route } from './$serviceId.tsx'
 
 const user: User = {

@@ -22,7 +22,7 @@ import { useCurrentScale } from '@/navigation/navigation.ts'
 import { useSuperAdminRevokeGrant } from '@/queries/useSuperAdmin.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import { useLastGrantStore } from '@/store/useLastGrantStore.ts'
-import { administeredEstablishments } from '@/utils/tenant-context.ts'
+import { administeredEstablishments } from '@/utils/tenantContext.ts'
 
 // Bandeau d'echelle (navigation multi-tenant, option 2a) : sous la barre, il dit qu'on n'est
 // pas dans le travail ordinaire d'un service — administration d'un etablissement, plateforme,

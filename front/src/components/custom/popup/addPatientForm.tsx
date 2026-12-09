@@ -36,7 +36,7 @@ import {
   PopupTitle,
   PopupTrigger,
 } from '../../ui/popup.tsx'
-import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/toggleGroup.tsx'
 import { PatientBuiltInField } from '../Patient/edit/builtInFields.patient.tsx'
 import {
   CategoryFields,

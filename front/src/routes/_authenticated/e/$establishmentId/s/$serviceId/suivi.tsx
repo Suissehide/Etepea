@@ -35,7 +35,7 @@ import {
 } from '@/libs/suiviDay.ts'
 import { usePresenceStatusMutation } from '@/queries/useAppointment.ts'
 import { usePathwayTrackingQuery } from '@/queries/usePathway.ts'
-import { dailyTabGuard } from '@/utils/tab-guard.ts'
+import { dailyTabGuard } from '@/utils/tabGuard.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/suivi',

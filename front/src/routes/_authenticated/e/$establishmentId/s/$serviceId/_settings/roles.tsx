@@ -19,7 +19,7 @@ import { cn } from '@/libs/utils.ts'
 import { useRoleMutations, useRolesQuery } from '@/queries/useRoles.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { Role } from '@/types/role.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/roles',

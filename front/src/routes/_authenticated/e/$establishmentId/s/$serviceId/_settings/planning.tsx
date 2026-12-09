@@ -84,7 +84,7 @@ import {
   PopoverContent,
   PopoverRoot,
 } from '@/components/ui/popover.tsx'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
 import { useToast } from '@/hooks/useToast.ts'
@@ -116,7 +116,7 @@ import { usePlanningStore } from '@/store/usePlanningStore.ts'
 import type { CreateSlotParams, Slot, SlotDateRange } from '@/types/slot.ts'
 import type { SlotTemplate } from '@/types/slotTemplate.ts'
 import { PLANNING_EDIT_KEYS } from '@/utils/permissions.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 import { cycleWeekNumber } from '@/utils/weekCycle.ts'
 
 export const Route = createFileRoute(

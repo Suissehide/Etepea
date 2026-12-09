@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 
 interface VueSupprimesToggleProps {
   showDeleted: boolean

@@ -1,6 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
 
-import type { Destination } from '@/utils/tenant-context.ts'
+import type { Destination } from '@/utils/tenantContext.ts'
 
 // Presentation commune des destinations d'un compte (`accessibleDestinations`), partagee par le
 // selecteur d'echelle et la page `/choose-context` : meme regroupement, memes intitules, memes

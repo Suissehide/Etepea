@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { User } from '@/types/auth.ts'
-import { dailyTabGuard } from './tab-guard.ts'
+import { dailyTabGuard } from './tabGuard.ts'
 
 const params = { establishmentId: 'e', serviceId: 's' }
 

@@ -14,7 +14,7 @@ import {
 } from '@/queries/useDiagnosticEducatif.ts'
 import { useDiagnosticTemplateStore } from '@/store/useDiagnosticTemplateStore.ts'
 import type { DiagnosticEducatifTemplate } from '@/types/diagnosticEducatif.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/diagnostic-template',

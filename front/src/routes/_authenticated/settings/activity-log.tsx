@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { redirectToDefaultAdmin } from '@/utils/legacy-redirect.ts'
+import { redirectToDefaultAdmin } from '@/utils/legacyRedirect.ts'
 
 // Ecran demenage a l'echelle de l'etablissement (navigation par echelle, 2026-09-28).
 export const Route = createFileRoute('/_authenticated/settings/activity-log')({

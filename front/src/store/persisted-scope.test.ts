@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { scopedStorageName } from '@/store/scoped-storage.ts'
+import { scopedStorageName } from '@/store/scopedStorage.ts'
 
 describe('nom de stockage indexe par service', () => {
   it('suffixe par le service courant', () => {

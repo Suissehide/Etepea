@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import { scopedStorage } from './scoped-storage.ts'
+import { scopedStorage } from './scopedStorage.ts'
 
 export type DashboardFilterMode = 'soignant' | 'pathway' | 'location'
 

@@ -20,7 +20,7 @@ import ReactTable from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import DropdownFilter from '@/components/ui/dropdownFilter.tsx'
 import { Input } from '@/components/ui/input.tsx'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 import { useCan } from '@/hooks/useCan.ts'
 import { cn, safeParse } from '@/libs/utils.ts'
 import { usePathwayTemplateQueries } from '@/queries/usePathwayTemplate.ts'
@@ -31,7 +31,7 @@ import {
 } from '@/queries/useServiceField.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { PatientWithTags } from '@/types/patient.ts'
-import { dailyTabGuard } from '@/utils/tab-guard.ts'
+import { dailyTabGuard } from '@/utils/tabGuard.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/patient/',

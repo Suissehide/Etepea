@@ -2,7 +2,7 @@ import { createFileRoute, Navigate, redirect } from '@tanstack/react-router'
 
 import { can } from '@/hooks/useCan.ts'
 import { useIndicatorSetsQuery } from '@/queries/useIndicatorSet.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Ancienne adresse de la grille ARS : le jeu « Grille ARS » du service, ou l'Activité s'il n'en a pas.
 export const Route = createFileRoute(

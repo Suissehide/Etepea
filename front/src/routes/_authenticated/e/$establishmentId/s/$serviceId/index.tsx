@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { redirectToFirstTab } from '@/utils/tab-guard.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { redirectToFirstTab } from '@/utils/tabGuard.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/',

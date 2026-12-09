@@ -10,8 +10,8 @@ import {
 import { Logo } from '@/components/custom/logo'
 import { useLogout } from '@/queries/useAuth.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import type { Destination } from '@/utils/tenant-context.ts'
-import { accessibleDestinations } from '@/utils/tenant-context.ts'
+import type { Destination } from '@/utils/tenantContext.ts'
+import { accessibleDestinations } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute('/_authenticated/choose-context')({
   // Sans aucun couple ni aucune administration accessible, cette page n'a

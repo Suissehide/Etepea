@@ -8,7 +8,7 @@ import { useToast } from '../../hooks/useToast.ts'
 import { cn } from '../../libs/utils.ts'
 import { useAuthStore } from '../../store/useAuthStore.ts'
 import type { User } from '../../types/auth.ts'
-import { defaultTenantContext } from '../../utils/tenant-context.ts'
+import { defaultTenantContext } from '../../utils/tenantContext.ts'
 import { SoignantDuServiceSelect } from './soignantDuServiceSelect.tsx'
 
 export type Affectation = {

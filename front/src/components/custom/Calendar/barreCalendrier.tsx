@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 
 import { cn } from '../../../libs/utils.ts'
 import { Button } from '../../ui/button.tsx'
-import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/toggleGroup.tsx'
 
 export type VueCalendrier = { type: string; libelle?: string }
 

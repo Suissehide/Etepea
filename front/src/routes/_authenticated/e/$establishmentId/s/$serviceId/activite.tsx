@@ -21,7 +21,7 @@ import { useActivityQuery } from '@/queries/useActivity.ts'
 import { usePathwayTemplateQueries } from '@/queries/usePathwayTemplate.ts'
 import { usePilotagePeriodeStore } from '@/store/usePilotagePeriodeStore.ts'
 import type { ActivityReport } from '@/types/activity.ts'
-import { resolveTenantContext } from '@/utils/tenant-context.ts'
+import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 // Tableau de bord d'activité du service, en chiffres agrégés (MDS-40).
 export const Route = createFileRoute(

@@ -12,7 +12,7 @@ import { cn } from '../../../libs/utils.ts'
 import { Button } from '../../ui/button.tsx'
 import { Input, TextArea } from '../../ui/input.tsx'
 import { Label } from '../../ui/label.tsx'
-import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group.tsx'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/toggleGroup.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 import { PastillePresence } from '../pastillePresence.tsx'
 

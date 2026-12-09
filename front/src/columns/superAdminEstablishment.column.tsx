@@ -11,7 +11,7 @@ import { Button } from '../components/ui/button.tsx'
 import { meQueryOptions } from '../queries/useMe.ts'
 import { useAuthStore } from '../store/useAuthStore.ts'
 import type { EstablishmentListItem } from '../types/superAdmin.ts'
-import { accessibleDestinations } from '../utils/tenant-context.ts'
+import { accessibleDestinations } from '../utils/tenantContext.ts'
 
 const columnHelper = createColumnHelper<Features, EstablishmentListItem>()
 

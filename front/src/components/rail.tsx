@@ -38,7 +38,7 @@ import {
   accessibleDestinations,
   administeredEstablishments,
   serviceDeRetour,
-} from '../utils/tenant-context.ts'
+} from '../utils/tenantContext.ts'
 import { grouperDestinations } from './custom/destinations.tsx'
 import { Inbox } from './custom/inbox/inbox.tsx'
 import {
