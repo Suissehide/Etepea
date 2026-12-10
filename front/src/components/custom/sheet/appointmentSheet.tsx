@@ -343,7 +343,7 @@ export default function AppointmentSheet({
                         options={subThematicOptions}
                         label="Sous-thématique"
                         wrap
-                        disabled={subThematicOptions.length === 0}
+                        disabled={!canWrite || subThematicOptions.length === 0}
                         placeholder={
                           subThematicOptions.length === 0
                             ? 'Aucune sous-thématique associée'
@@ -360,6 +360,7 @@ export default function AppointmentSheet({
                       <field.Select
                         options={APPOINTMENT_TYPE_OPTIONS}
                         label="Type"
+                        disabled={!canWrite}
                         placeholder="Non renseigné"
                       />
                     )}
@@ -370,6 +371,7 @@ export default function AppointmentSheet({
                       <field.Select
                         options={locationOptions}
                         label="Salle"
+                        disabled={!canWrite}
                         placeholder="Aucune salle associée"
                       />
                     )}

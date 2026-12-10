@@ -126,6 +126,12 @@ describe('fiche rendez-vous en lecture seule (Dashboard)', () => {
   it('reste fermée aux gestes d écriture malgré appointment:write', async () => {
     await monter('COORDINATEUR', true)
     expect(await screen.findByLabelText('Convocation envoyée')).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Type' })).toHaveAttribute(
+      'data-disabled',
+    )
+    expect(screen.getByRole('combobox', { name: 'Salle' })).toHaveAttribute(
+      'data-disabled',
+    )
     expect(screen.queryByRole('button', { name: 'Supprimer' })).toBeNull()
     expect(screen.queryByText('Ajouter des patients')).toBeNull()
   })
