@@ -82,6 +82,13 @@ export const useTasks = (services: InboxService[]) => {
   })
 }
 
+// Ordre total : à heure égale, une ligne cochée garde sa place au lieu de filer en fin de groupe.
+export const byAppointmentDate = (a: ConvocationToSend, b: ConvocationToSend) =>
+  a.appointment.startDate.localeCompare(b.appointment.startDate) ||
+  a.patient.lastName.localeCompare(b.patient.lastName) ||
+  a.patient.firstName.localeCompare(b.patient.firstName) ||
+  a.id.localeCompare(b.id)
+
 export const useConvocations = (services: InboxService[], enabled: boolean) => {
   const withConvocations = services.filter((s) => s.canConvocations)
   return useQueries({
@@ -99,9 +106,7 @@ export const useConvocations = (services: InboxService[], enabled: boolean) => {
             service: withConvocations[i] as InboxService,
           })),
         )
-        .sort((a, b) =>
-          a.appointment.startDate.localeCompare(b.appointment.startDate),
-        ),
+        .sort(byAppointmentDate),
   })
 }
 

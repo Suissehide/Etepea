@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useCurrentScale } from '@/navigation/navigation.ts'
 import {
+  byAppointmentDate,
   type InboxConvocation,
   type InboxService,
   type InboxTask,
@@ -116,9 +117,7 @@ export function TasksPanel({
     ...Object.values(kept),
   ]
     .filter((c) => serviceId === 'all' || c.service.serviceId === serviceId)
-    .sort((a, b) =>
-      a.appointment.startDate.localeCompare(b.appointment.startDate),
-    )
+    .sort(byAppointmentDate)
   const counts = Object.fromEntries(
     services.map((s) => [
       s.serviceId,

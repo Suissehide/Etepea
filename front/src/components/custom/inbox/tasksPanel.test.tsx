@@ -555,4 +555,52 @@ describe('TasksPanel', () => {
     ).toHaveLength(60)
     vi.unstubAllGlobals()
   })
+
+  it('Convocations : à heure égale, la ligne cochée garde sa place après le rechargement', async () => {
+    const u = userEvent.setup()
+    const at = (id: string, lastName: string) => ({
+      id,
+      patient: { id: `p${id}`, firstName: 'Lou', lastName, birthDate: null },
+      appointment: {
+        id: `a${id}`,
+        startDate: '2026-12-12T08:30:00.000Z',
+        type: null,
+        subThematic: null,
+        slot: { thematic: null },
+      },
+    })
+    vi.mocked(InboxApi.convocations).mockResolvedValue([
+      at('1', 'Alpha'),
+      at('2', 'Beta'),
+    ])
+    vi.mocked(InboxApi.setConvocationSent).mockImplementation(() => {
+      vi.mocked(InboxApi.convocations).mockResolvedValue([at('2', 'Beta')])
+      return Promise.resolve()
+    })
+    render(
+      <TasksPanel
+        services={[s1]}
+        tasks={[]}
+        focus={null}
+        onFocusDone={() => undefined}
+      />,
+      { wrapper },
+    )
+    await u.click(screen.getByRole('button', { name: 'Convocations' }))
+    const [first] = await screen.findAllByRole('checkbox', {
+      name: /Convocation envoyée à/,
+    })
+    await u.click(first as HTMLElement)
+    await vi.waitFor(() =>
+      expect(InboxApi.convocations).toHaveBeenCalledTimes(2),
+    )
+    const boxes = screen.getAllByRole('checkbox', {
+      name: /Convocation envoyée à/,
+    })
+    expect(boxes.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Convocation envoyée à ALPHA Lou',
+      'Convocation envoyée à BETA Lou',
+    ])
+    expect(boxes[0]).toBeChecked()
+  })
 })

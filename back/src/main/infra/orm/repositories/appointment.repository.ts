@@ -91,7 +91,11 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
           },
         },
       },
-      orderBy: { appointment: { startDate: 'asc' } },
+      orderBy: [
+        { appointment: { startDate: 'asc' } },
+        { patient: { lastName: 'asc' } },
+        { patient: { firstName: 'asc' } },
+      ],
     })
   }
 
