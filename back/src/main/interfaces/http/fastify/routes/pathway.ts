@@ -18,8 +18,10 @@ import {
   instantiatePathwayBody,
   pathwayResponseSchema,
   pathwaysResponseSchema,
+  type RegenerateFullBody,
   type RegeneratePathwaysBody,
   refreshAppearanceResponseSchema,
+  regenerateFullBody,
   regeneratePathwaysBody,
   regeneratePathwaysResponseSchema,
   type TrackingQuery,
@@ -293,11 +295,11 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
   )
 
   // Regenerate instantiated pathways from the current templates
-  fastify.post<{ Body: RegeneratePathwaysBody }>(
+  fastify.post<{ Body: RegenerateFullBody }>(
     '/regenerate',
     {
       schema: {
-        body: regeneratePathwaysBody,
+        body: regenerateFullBody,
         response: {
           200: regeneratePathwaysResponseSchema,
           404: z.object({ message: z.string() }),
@@ -306,10 +308,11 @@ const pathwayRouter: FastifyPluginAsync = (fastify) => {
       config: { permission: 'pathway-templates:write' },
     },
     async (request) => {
-      const { pathwayTemplateIDs, fromDate } = request.body
+      const { pathwayTemplateIDs, fromDate, weekdays, timeOfDay } = request.body
       const result = await pathwayDomain.regenerate(
         pathwayTemplateIDs,
         fromDate,
+        { weekdays, timeOfDay },
       )
       appEventBus.emit('planning.updated', {
         userID: request.user.userID,

@@ -13,6 +13,7 @@ import type {
 import type {
   PathwayRepositoryInterface,
   PathwayRestoreData,
+  RegenerateFilter,
 } from '../types/infra/orm/repositories/pathway.repository.interface'
 import type { PathwayTemplateRepositoryInterface } from '../types/infra/orm/repositories/pathwayTemplate.repository.interface'
 
@@ -85,8 +86,13 @@ class PathwayDomain implements PathwayDomainInterface {
   regenerate(
     pathwayTemplateIDs: string[],
     fromDate: Date,
+    filter?: RegenerateFilter,
   ): Promise<RegeneratePathwaysResultDomain> {
-    return this.pathwayRepository.regenerate(pathwayTemplateIDs, fromDate)
+    return this.pathwayRepository.regenerate(
+      pathwayTemplateIDs,
+      fromDate,
+      filter,
+    )
   }
 
   refreshAppearance(

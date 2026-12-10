@@ -14,6 +14,7 @@ import type {
   PathwayWithSlotsRepo,
   PathwayWithTemplateAndSlotsRepo,
   RefreshAppearanceResultRepo,
+  RegenerateFilter,
   RegeneratePathwaysResultRepo,
   TrackingPathwayRepo,
 } from '../../../types/infra/orm/repositories/pathway.repository.interface'
@@ -80,6 +81,21 @@ const flattenSlots = <T extends { slots: SlotRowWithAppointments[] }>({
   ...rest,
   slots: slots.map((slot) => flattenSlot(slot)),
 })
+
+// Heures de séance = heure de Paris écrite en UTC : jour et heure se lisent en UTC.
+const dansLeFiltre = (date: Date, filter: RegenerateFilter): boolean => {
+  if (filter.weekdays && !filter.weekdays.includes(date.getUTCDay())) {
+    return false
+  }
+  const apresMidi = date.getUTCHours() >= 13
+  if (filter.timeOfDay === 'MORNING') {
+    return !apresMidi
+  }
+  if (filter.timeOfDay === 'AFTERNOON') {
+    return apresMidi
+  }
+  return true
+}
 
 class PathwayRepository implements PathwayRepositoryInterface {
   private readonly prisma: PostgresPrismaClient
@@ -182,6 +198,7 @@ class PathwayRepository implements PathwayRepositoryInterface {
       occupiedSlots: Slot[]
       weekMapping: ReturnType<typeof buildWeekMapping>
       startOfDay: Date
+      filter: RegenerateFilter
     },
   ): Promise<number> {
     let crees = 0
@@ -202,7 +219,11 @@ class PathwayRepository implements PathwayRepositoryInterface {
           slot.stepID === slotTemplate.id ||
           slot.startDate.getTime() === start.getTime(),
       )
-      if (alreadyCovered || start < params.startOfDay) {
+      if (
+        alreadyCovered ||
+        start < params.startOfDay ||
+        !dansLeFiltre(start, params.filter)
+      ) {
         continue
       }
 
@@ -235,6 +256,7 @@ class PathwayRepository implements PathwayRepositoryInterface {
   async regenerate(
     pathwayTemplateIDs: string[],
     fromDate: Date,
+    filter: RegenerateFilter = {},
   ): Promise<RegeneratePathwaysResultRepo> {
     const templates = await this.prisma.pathwayTemplate.findMany({
       where: {
@@ -288,10 +310,12 @@ class PathwayRepository implements PathwayRepositoryInterface {
           pathwaysUpdated += pathways.length
 
           for (const pathway of pathways) {
-            // Avant la date choisie, rien ne bouge : ces créneaux sont conservés comme occupés.
+            // Avant la date choisie ou hors des jours choisis, rien ne bouge : conservés comme occupés.
             const occupiedSlots = pathway.slots.filter(
               (slot) =>
-                slot.appointments.length > 0 || slot.startDate < startOfDay,
+                slot.appointments.length > 0 ||
+                slot.startDate < startOfDay ||
+                !dansLeFiltre(slot.startDate, filter),
             )
             const emptySlots = pathway.slots.filter(
               (slot) => !occupiedSlots.includes(slot),
@@ -314,6 +338,7 @@ class PathwayRepository implements PathwayRepositoryInterface {
               occupiedSlots,
               weekMapping,
               startOfDay,
+              filter,
             })
           }
         }

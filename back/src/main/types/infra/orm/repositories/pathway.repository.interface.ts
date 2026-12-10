@@ -77,6 +77,12 @@ export type TrackingPathwayRepo = {
   patients: TrackingPatientRepo[]
 }
 
+// Jours de la semaine (1 = lundi … 5 = vendredi) et demi-journée à régénérer ; absent = tout.
+export type RegenerateFilter = {
+  weekdays?: number[]
+  timeOfDay?: 'ALL_DAY' | 'MORNING' | 'AFTERNOON'
+}
+
 export interface PathwayRepositoryInterface {
   findAll: () => Promise<PathwayWithTemplateAndSlotsRepo[]>
   findByID: (pathwayID: string) => Promise<PathwayEntityRepo>
@@ -102,6 +108,7 @@ export interface PathwayRepositoryInterface {
   regenerate: (
     pathwayTemplateIDs: string[],
     fromDate: Date,
+    filter?: RegenerateFilter,
   ) => Promise<RegeneratePathwaysResultRepo>
   refreshAppearance: (
     pathwayTemplateIDs: string[],

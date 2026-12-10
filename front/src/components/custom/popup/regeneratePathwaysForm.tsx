@@ -3,6 +3,7 @@ import { RefreshCw, X } from 'lucide-react'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import { usePathwayMutations } from '../../../queries/usePathway.ts'
 import type { PathwayTemplate } from '../../../types/pathwayTemplate.ts'
+import type { TimeOfDay } from '../../../types/patient.ts'
 import { Button } from '../../ui/button.tsx'
 import {
   Popup,
@@ -26,11 +27,25 @@ const MODES = [
   { value: 'complet', label: 'Tout régénérer' },
 ]
 
+const JOURS = [
+  { value: '1', label: 'Lundi' },
+  { value: '2', label: 'Mardi' },
+  { value: '3', label: 'Mercredi' },
+  { value: '4', label: 'Jeudi' },
+  { value: '5', label: 'Vendredi' },
+]
+
+const MOMENTS = [
+  { value: 'ALL_DAY', label: 'Journée complète' },
+  { value: 'MORNING', label: 'Matin' },
+  { value: 'AFTERNOON', label: 'Après-midi' },
+]
+
 const EXPLICATIONS: Record<Mode, string> = {
   apparence:
     "À partir de la date choisie, les créneaux déjà placés reprennent la thématique, la description et la couleur de leur étape dans le modèle. Rien n'est supprimé, déplacé, recréé ni déverrouillé. La thématique d'un créneau qui a déjà des rendez-vous ne change pas.",
   complet:
-    'À partir de la date choisie, les créneaux vides des parcours de ces modèles, y compris ceux déjà commencés, seront régénérés selon le modèle théorique actuel. Les créneaux supprimés ou déplacés reviennent à leur place et perdent leur verrou. Les créneaux ayant déjà des rendez-vous et ceux antérieurs à la date sont conservés.',
+    'À partir de la date choisie, les créneaux vides des parcours de ces modèles, y compris ceux déjà commencés, seront régénérés selon le modèle théorique actuel. Les créneaux supprimés ou déplacés reviennent à leur place et perdent leur verrou. Les créneaux ayant déjà des rendez-vous, ceux antérieurs à la date et ceux hors des jours choisis sont conservés.',
 }
 
 export function RegeneratePathwaysForm({
@@ -52,26 +67,35 @@ export function RegeneratePathwaysForm({
       templateIDs: [] as string[],
       fromDate: '',
       mode: 'apparence' as Mode,
+      jours: [] as string[],
+      moment: 'ALL_DAY' as TimeOfDay,
     },
     onSubmit: ({ value }) => {
       if (value.templateIDs.length === 0 || !value.fromDate) {
         return
       }
-      const mutation =
-        value.mode === 'complet'
-          ? regeneratePathways
-          : refreshPathwaysAppearance
-      mutation.mutate(
-        {
-          pathwayTemplateIDs: value.templateIDs,
-          fromDate: value.fromDate,
+      const params = {
+        pathwayTemplateIDs: value.templateIDs,
+        fromDate: value.fromDate,
+      }
+      const options = {
+        onSuccess: () => {
+          setOpen(false)
+          form.reset()
         },
+      }
+      if (value.mode === 'apparence') {
+        refreshPathwaysAppearance.mutate(params, options)
+        return
+      }
+      regeneratePathways.mutate(
         {
-          onSuccess: () => {
-            setOpen(false)
-            form.reset()
-          },
+          ...params,
+          weekdays:
+            value.jours.length > 0 ? value.jours.map(Number) : undefined,
+          timeOfDay: value.moment,
         },
+        options,
       )
     },
   })
@@ -121,6 +145,33 @@ export function RegeneratePathwaysForm({
             <form.AppField name="fromDate">
               {(field) => <field.DatePicker label="À partir du" />}
             </form.AppField>
+
+            <form.Subscribe selector={(state) => state.values.mode}>
+              {(mode) =>
+                mode === 'complet' && (
+                  <>
+                    <form.AppField name="jours">
+                      {(field) => (
+                        <field.MultiSelect
+                          label="Jours"
+                          options={JOURS}
+                          placeholder="Tous les jours"
+                        />
+                      )}
+                    </form.AppField>
+                    <form.AppField name="moment">
+                      {(field) => (
+                        <field.Select
+                          label="Moment"
+                          options={MOMENTS}
+                          clearable={false}
+                        />
+                      )}
+                    </form.AppField>
+                  </>
+                )
+              }
+            </form.Subscribe>
           </div>
         </PopupBody>
 

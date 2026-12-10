@@ -2,6 +2,7 @@ import { z } from 'zod/v4'
 
 import { cuid } from './id.schema'
 import { pathwaySchema, pathwayTemplateSchema, slotSchema } from './index'
+import { timeOfDaySchema } from './patient.schema'
 
 export const pathwayResponseSchema = pathwaySchema.extend({
   id: cuid(),
@@ -51,6 +52,12 @@ export const regeneratePathwaysBody = z.object({
   fromDate: z.coerce.date(),
 })
 
+// Régénération complète, restreinte à des jours (1 = lundi … 5 = vendredi) et une demi-journée.
+export const regenerateFullBody = regeneratePathwaysBody.extend({
+  weekdays: z.array(z.number().int().min(1).max(5)).min(1).optional(),
+  timeOfDay: timeOfDaySchema.optional(),
+})
+
 export const regeneratePathwaysResponseSchema = z.object({
   pathwaysUpdated: z.number().int(),
   slotsDeleted: z.number().int(),
@@ -75,6 +82,7 @@ export type DeletePathwayByIdParams = z.infer<
 export type InstantiatePathwayBody = z.infer<typeof instantiatePathwayBody>
 export type PathwayResponse = z.infer<typeof pathwayResponseSchema>
 export type RegeneratePathwaysBody = z.infer<typeof regeneratePathwaysBody>
+export type RegenerateFullBody = z.infer<typeof regenerateFullBody>
 export type RegeneratePathwaysResponse = z.infer<
   typeof regeneratePathwaysResponseSchema
 >

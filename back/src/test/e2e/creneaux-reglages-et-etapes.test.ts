@@ -276,6 +276,61 @@ describe('créneaux : réglages propres et lien vers l étape', () => {
     expect(gardé?.startDate).toEqual(new Date('2027-06-10T15:00:00.000Z'))
   })
 
+  it('la régénération limitée au vendredi matin ne touche que ces créneaux', async () => {
+    const templateID = await parcoursTheorique('Vendredi matin')
+    // Parcours démarré un lundi : lundi 9 h, vendredi 10 h et vendredi 14 h.
+    const lundi = await etape(templateID, 0, 9)
+    const vendrediMatin = await etape(templateID, 4, 10)
+    const vendrediAprem = await etape(templateID, 4, 14)
+    const { pathwayID, slots } = await instancier(
+      templateID,
+      '2027-06-07T00:00:00.000Z',
+    )
+    const avant = new Map(slots.map((s) => [s.stepID, s]))
+    // Lundi déplacé au mardi à la main ; le soignant passe le vendredi matin de 10 h à 9 h.
+    await testDb.slot.update({
+      where: { id: avant.get(lundi.id)?.id },
+      data: {
+        startDate: new Date('2027-06-08T09:00:00.000Z'),
+        endDate: new Date('2027-06-08T10:00:00.000Z'),
+      },
+    })
+    await testDb.slotTemplate.update({
+      where: { id: vendrediMatin.id },
+      data: {
+        startTime: new Date(Date.UTC(1970, 0, 1, 9)),
+        endTime: new Date(Date.UTC(1970, 0, 1, 10)),
+      },
+    })
+    const samedi = await etape(templateID, 5, 9)
+
+    const res = await inject('POST', '/pathway/regenerate', {
+      pathwayTemplateIDs: [templateID],
+      fromDate: '2027-01-01T00:00:00.000Z',
+      weekdays: [5],
+      timeOfDay: 'MORNING',
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ slotsDeleted: 1, slotsCreated: 1 })
+
+    const apres = new Map(
+      (await testDb.slot.findMany({ where: { pathwayID } })).map((s) => [
+        s.stepID,
+        s,
+      ]),
+    )
+    expect(apres.get(lundi.id)?.startDate).toEqual(
+      new Date('2027-06-08T09:00:00.000Z'),
+    )
+    expect(apres.get(vendrediAprem.id)?.id).toBe(
+      avant.get(vendrediAprem.id)?.id,
+    )
+    expect(apres.get(vendrediMatin.id)?.startDate).toEqual(
+      new Date('2027-06-11T09:00:00.000Z'),
+    )
+    expect(apres.has(samedi.id)).toBe(false)
+  })
+
   it('modifie thématique, capacité, salle et soignants d un créneau, et refuse une thématique ou une salle d un autre service', async () => {
     const thematique = await testDb.thematic.create({
       data: { name: 'Gym', ...scope() },

@@ -7,6 +7,7 @@ import type {
 import type {
   PathwayRestoreData,
   RefreshAppearanceResultRepo,
+  RegenerateFilter,
   RegeneratePathwaysResultRepo,
   TrackingPathwayRepo,
 } from '../infra/orm/repositories/pathway.repository.interface'
@@ -54,6 +55,7 @@ export interface PathwayDomainInterface {
   regenerate: (
     pathwayTemplateIDs: string[],
     fromDate: Date,
+    filter?: RegenerateFilter,
   ) => Promise<RegeneratePathwaysResultDomain>
   refreshAppearance: (
     pathwayTemplateIDs: string[],

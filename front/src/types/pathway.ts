@@ -1,3 +1,5 @@
+import type { TimeOfDay } from './patient.ts'
+
 export type Pathway = {
   id: string
   startDate: string
@@ -26,6 +28,8 @@ export type UpdatePathwayParams = Pick<Pathway, 'id' | 'startDate'>
 export type RegeneratePathwaysParams = {
   pathwayTemplateIDs: string[]
   fromDate: string
+  weekdays?: number[]
+  timeOfDay?: TimeOfDay
 }
 
 export type RegeneratePathwaysResult = {
