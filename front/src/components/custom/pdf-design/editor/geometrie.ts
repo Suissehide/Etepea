@@ -160,3 +160,31 @@ export const alignerSurPage = (
       return { y: auPoint(A4_HEIGHT - boite.h) }
   }
 }
+
+// Aligne les boites sur le cadre qui les englobe toutes, comme on aligne sur la page.
+export const alignerEntreEux = <T extends Boite & { id: string }>(
+  boites: T[],
+  alignement: Alignement,
+): Record<string, Pick<Boite, 'x'> | Pick<Boite, 'y'>> => {
+  const gauche = Math.min(...boites.map((b) => b.x))
+  const haut = Math.min(...boites.map((b) => b.y))
+  const droite = Math.max(...boites.map((b) => b.x + b.w))
+  const bas = Math.max(...boites.map((b) => b.y + b.h))
+  const position = (b: Boite): Pick<Boite, 'x'> | Pick<Boite, 'y'> => {
+    switch (alignement) {
+      case 'gauche':
+        return { x: gauche }
+      case 'centre':
+        return { x: auPoint((gauche + droite - b.w) / 2) }
+      case 'droite':
+        return { x: auPoint(droite - b.w) }
+      case 'haut':
+        return { y: haut }
+      case 'milieu':
+        return { y: auPoint((haut + bas - b.h) / 2) }
+      case 'bas':
+        return { y: auPoint(bas - b.h) }
+    }
+  }
+  return Object.fromEntries(boites.map((b) => [b.id, position(b)]))
+}

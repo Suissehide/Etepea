@@ -27,7 +27,19 @@ export function useEdition(contenuInitial: PdfDesignContent) {
   const [contenu, setContenu] = useState(contenuInitial)
   const [enregistre, setEnregistre] = useState(contenuInitial)
   const [pageId, setPageId] = useState<string | null>(null)
-  const [selection, setSelection] = useState<string | null>(null)
+  // L'element principal est le DERNIER du groupe : l'inspecteur et les poignees le suivent.
+  const [groupe, setGroupe] = useState<string[]>([])
+  const selection = groupe.at(-1) ?? null
+  const setSelection = useCallback(
+    (id: string | null) => setGroupe(id ? [id] : []),
+    [],
+  )
+  // Maj+clic : ajoute l'element au groupe, ou l'en retire.
+  const basculerElement = useCallback((id: string) => {
+    setGroupe((avant) =>
+      avant.includes(id) ? avant.filter((e) => e !== id) : [...avant, id],
+    )
+  }, [])
 
   const modifie = contenu !== enregistre
 
@@ -57,12 +69,15 @@ export function useEdition(contenuInitial: PdfDesignContent) {
     pages[0] ??
     null
 
-  const choisirPage = useCallback((id: string) => {
-    setPageId(id)
-    // Une selection qui survit au changement de page ferait pointer l'inspecteur sur un
-    // element absent de la toile affichee.
-    setSelection(null)
-  }, [])
+  const choisirPage = useCallback(
+    (id: string) => {
+      setPageId(id)
+      // Une selection qui survit au changement de page ferait pointer l'inspecteur sur un
+      // element absent de la toile affichee.
+      setSelection(null)
+    },
+    [setSelection],
+  )
 
   const peutAjouterCalendrier = !aUnCalendrier(pages)
 
@@ -95,22 +110,34 @@ export function useEdition(contenuInitial: PdfDesignContent) {
     [majElements],
   )
 
+  // Un seul passage par `majElements` : le geste groupe fait un seul pas d'historique.
+  const modifierElements = useCallback(
+    (champs: Record<string, Partial<PdfElement>>) => {
+      majElements((elements) =>
+        elements.map((e) =>
+          champs[e.id] ? ({ ...e, ...champs[e.id] } as PdfElement) : e,
+        ),
+      )
+    },
+    [majElements],
+  )
+
   const ajouterElement = useCallback(
     (kind: KindElement) => {
       const element = nouvelElement(kind)
       majElements((elements) => [...elements, element])
       setSelection(element.id)
     },
-    [majElements],
+    [majElements, setSelection],
   )
 
   const supprimerSelection = useCallback(() => {
-    if (!selection) {
+    if (groupe.length === 0) {
       return
     }
-    majElements((elements) => elements.filter((e) => e.id !== selection))
+    majElements((elements) => elements.filter((e) => !groupe.includes(e.id)))
     setSelection(null)
-  }, [majElements, selection])
+  }, [majElements, groupe, setSelection])
 
   // Meme discipline que `majElements` : un seul endroit modifie la liste des pages, et
   // l'historique de l'etape 2 continue de s'y brancher sans rien savoir de plus.
@@ -126,7 +153,7 @@ export function useEdition(contenuInitial: PdfDesignContent) {
     majPages((avant) => ajouterPage(avant, page))
     setPageId(page.id)
     setSelection(null)
-  }, [majPages])
+  }, [majPages, setSelection])
 
   const ajouterCalendrier = useCallback(() => {
     if (!peutAjouterCalendrier) {
@@ -136,7 +163,7 @@ export function useEdition(contenuInitial: PdfDesignContent) {
     majPages((avant) => ajouterPage(avant, page))
     setPageId(page.id)
     setSelection(null)
-  }, [majPages, peutAjouterCalendrier])
+  }, [majPages, peutAjouterCalendrier, setSelection])
 
   // On compare a `idCourant`, PAS a `pageId` : tant qu'on n'a pas clique dans la bande,
   // `pageId` est nul et la page affichee est implicite. Supprimer celle-la laissait sinon
@@ -152,7 +179,7 @@ export function useEdition(contenuInitial: PdfDesignContent) {
         setSelection(null)
       }
     },
-    [majPages, idCourant, pages.length],
+    [majPages, idCourant, pages.length, setSelection],
   )
 
   // La page affichee est EPINGLEE avant de toucher a l'ordre : sans cela, une autre toile
@@ -191,7 +218,7 @@ export function useEdition(contenuInitial: PdfDesignContent) {
     majPages((avant) => insererApres(avant, pageCourante.id, copie))
     setPageId(copie.id)
     setSelection(null)
-  }, [majPages, pageCourante])
+  }, [majPages, pageCourante, setSelection])
 
   // La copie se fabrique AVANT la mise a jour, jamais dans l'updater : React y appelle la
   // fonction au rendu suivant, donc un identifiant pris la-dedans arriverait trop tard pour
@@ -208,7 +235,7 @@ export function useEdition(contenuInitial: PdfDesignContent) {
     const copie = dupliquerElement(original)
     majElements((elements) => [...elements, copie])
     setSelection(copie.id)
-  }, [majElements, pageCourante, selection])
+  }, [majElements, pageCourante, selection, setSelection])
 
   // L'ordre du tableau EST l'ordre de peinture : le premier plan est la FIN du tableau.
   const changerOrdre = useCallback(
@@ -254,8 +281,11 @@ export function useEdition(contenuInitial: PdfDesignContent) {
     deposerPage,
     dupliquerPage: dupliquerPageCourante,
     selection,
+    groupe,
     choisirElement: setSelection,
+    basculerElement,
     modifierElement,
+    modifierElements,
     ajouterElement,
     supprimerSelection,
     dupliquerSelection,

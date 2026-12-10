@@ -13,6 +13,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -33,6 +34,7 @@ import { assetIdsDe } from '../assets.ts'
 import { SAMPLE_FIELD_CONTEXT } from '../fields.ts'
 import { pagesOf } from '../render-pdf.tsx'
 import ColonnePages from './colonne-pages.tsx'
+import { alignerEntreEux } from './geometrie.ts'
 import Inspecteur from './inspecteur.tsx'
 import { nomsDePages } from './pages.ts'
 import {
@@ -100,10 +102,9 @@ const executer = (
     annuler: () => void
     retablir: () => void
     choisirElement: (id: string | null) => void
-    selection: string | null
-    elementSelectionne: PdfElement | null
+    elementsDuGroupe: PdfElement[]
     supprimerSelection: () => void
-    modifierElement: (id: string, champs: Partial<PdfElement>) => void
+    modifierElements: (champs: Record<string, Partial<PdfElement>>) => void
   },
 ) => {
   if (action.type === 'annuler') {
@@ -118,18 +119,22 @@ const executer = (
     gestes.choisirElement(null)
     return
   }
-  const { selection, elementSelectionne } = gestes
-  if (!selection || !elementSelectionne) {
+  const { elementsDuGroupe } = gestes
+  if (elementsDuGroupe.length === 0) {
     return
   }
   if (action.type === 'supprimer') {
     gestes.supprimerSelection()
     return
   }
-  gestes.modifierElement(selection, {
-    x: elementSelectionne.x + action.dx,
-    y: elementSelectionne.y + action.dy,
-  })
+  gestes.modifierElements(
+    Object.fromEntries(
+      elementsDuGroupe.map((e) => [
+        e.id,
+        { x: e.x + action.dx, y: e.y + action.dy },
+      ]),
+    ),
+  )
 }
 
 // La bascule entre la toile et le vrai document. Un composant a elle : les deux etats ne se
@@ -265,8 +270,11 @@ export default function EditeurDeDesign({
     deposerPage,
     dupliquerPage,
     selection,
+    groupe,
     choisirElement,
+    basculerElement,
     modifierElement,
+    modifierElements,
     ajouterElement,
     supprimerSelection,
     dupliquerSelection,
@@ -303,6 +311,10 @@ export default function EditeurDeDesign({
   const toileCourante = pageCourante?.kind === 'canvas' ? pageCourante : null
   const elementSelectionne =
     toileCourante?.elements.find((e) => e.id === selection) ?? null
+  const elementsDuGroupe = useMemo(
+    () => toileCourante?.elements.filter((e) => groupe.includes(e.id)) ?? [],
+    [toileCourante, groupe],
+  )
   const nomPage =
     nomsDePages(pages)[
       pages.findIndex((page) => page.id === pageCourante?.id)
@@ -333,19 +345,17 @@ export default function EditeurDeDesign({
         annuler,
         retablir,
         choisirElement,
-        selection,
-        elementSelectionne,
+        elementsDuGroupe,
         supprimerSelection,
-        modifierElement,
+        modifierElements,
       }),
     [
       annuler,
       retablir,
       choisirElement,
-      selection,
-      elementSelectionne,
+      elementsDuGroupe,
       supprimerSelection,
-      modifierElement,
+      modifierElements,
     ],
   )
 
@@ -544,8 +554,11 @@ export default function EditeurDeDesign({
               echelle={echelle}
               cadre={cadre}
               selection={selection}
+              groupe={groupe}
               onSelect={choisirElement}
+              onBasculer={basculerElement}
               onModifier={modifierElement}
+              onModifierPlusieurs={modifierElements}
               onAjouter={ajouterElement}
               donneesExemple={donneesExemple}
               onDonneesExemple={setDonneesExemple}
@@ -565,6 +578,12 @@ export default function EditeurDeDesign({
                 page={pageInspectee}
                 nomPage={nomPage}
                 element={elementSelectionne}
+                groupe={elementsDuGroupe}
+                onAligner={(alignement) =>
+                  modifierElements(
+                    alignerEntreEux(elementsDuGroupe, alignement),
+                  )
+                }
                 onChoisirElement={choisirElement}
                 assets={assets}
                 onDeposer={onDeposer}

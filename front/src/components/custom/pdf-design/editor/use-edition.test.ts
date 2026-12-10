@@ -422,3 +422,47 @@ describe('useEdition, glisser-deposer et duplication de page', () => {
     expect(result.current.pages).toHaveLength(3)
   })
 })
+
+describe('useEdition, selection multiple', () => {
+  const avecDeux: PdfDesignContent = {
+    ...CONTENU,
+    pages: CONTENU.pages.map((page) =>
+      page.kind === 'canvas' && page.id === 'cover'
+        ? {
+            ...page,
+            elements: [
+              ...page.elements,
+              { ...page.elements[0], id: 'second', x: 200 },
+            ],
+          }
+        : page,
+    ),
+  }
+  const elements = (contenu: PdfDesignContent) => {
+    const page = contenu.pages[0]
+    return page.kind === 'canvas' ? page.elements : []
+  }
+
+  it('Maj+clic ajoute puis retire, le dernier ajoute reste le principal', () => {
+    const { result } = renderHook(() => useEdition(avecDeux))
+    act(() => result.current.choisirElement('titre'))
+    act(() => result.current.basculerElement('second'))
+    expect(result.current.groupe).toEqual(['titre', 'second'])
+    expect(result.current.selection).toBe('second')
+    act(() => result.current.basculerElement('second'))
+    expect(result.current.groupe).toEqual(['titre'])
+  })
+
+  it('deplace et supprime tout le groupe', () => {
+    const { result } = renderHook(() => useEdition(avecDeux))
+    act(() => result.current.choisirElement('titre'))
+    act(() => result.current.basculerElement('second'))
+    act(() =>
+      result.current.modifierElements({ titre: { x: 0 }, second: { x: 5 } }),
+    )
+    expect(elements(result.current.contenu).map((e) => e.x)).toEqual([0, 5])
+    act(() => result.current.supprimerSelection())
+    expect(elements(result.current.contenu)).toEqual([])
+    expect(result.current.groupe).toEqual([])
+  })
+})

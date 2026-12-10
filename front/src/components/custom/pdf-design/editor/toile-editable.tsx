@@ -35,16 +35,22 @@ type Geste = {
   elementId: string
   poignee: Poignee | null
   depart: Boite
+  // Les autres membres du groupe, deplaces du meme ecart que l'element saisi.
+  compagnons: (Boite & { id: string })[]
   xEcran: number
   yEcran: number
+  bouge: boolean
 }
 
 type ToileEditableProps = {
   page: PdfCanvasPage
   echelle: number
   selection: string | null
+  groupe: string[]
   onSelect: (id: string | null) => void
+  onBasculer: (id: string) => void
   onModifier: (elementId: string, champs: Partial<PdfElement>) => void
+  onModifierPlusieurs: (champs: Record<string, Partial<PdfElement>>) => void
   sources?: SourcesImages
   donneesExemple?: boolean
 }
@@ -53,8 +59,11 @@ export default function ToileEditable({
   page,
   echelle,
   selection,
+  groupe,
   onSelect,
+  onBasculer,
   onModifier,
+  onModifierPlusieurs,
   sources,
   donneesExemple,
 }: ToileEditableProps) {
@@ -62,7 +71,11 @@ export default function ToileEditable({
   // react-rnd se bat avec le facteur d'echelle — qui doit de toute facon diviser chaque delta.
   const [geste, setGeste] = useState<Geste | null>(null)
   const [guides, setGuides] = useState<Guides>({ x: null, y: null })
-  const elementSelectionne = page.elements.find((e) => e.id === selection)
+  const multiple = groupe.length > 1
+  // Pas de poignees sur un groupe : on le deplace, on ne le redimensionne pas.
+  const elementSelectionne = multiple
+    ? undefined
+    : page.elements.find((e) => e.id === selection)
 
   const commencer = (
     evenement: PointerEvent,
@@ -73,14 +86,27 @@ export default function ToileEditable({
     evenement.stopPropagation()
     // Sans capture, un glissement rapide « lache » l'element des que le curseur sort de sa
     // boite.
+    if (!poignee && (evenement.shiftKey || evenement.metaKey)) {
+      onBasculer(element.id)
+      return
+    }
     evenement.currentTarget.setPointerCapture(evenement.pointerId)
-    onSelect(element.id)
+    const dansLeGroupe = !poignee && multiple && groupe.includes(element.id)
+    if (!dansLeGroupe) {
+      onSelect(element.id)
+    }
     setGeste({
       elementId: element.id,
       poignee,
       depart: { x: element.x, y: element.y, w: element.w, h: element.h },
+      compagnons: dansLeGroupe
+        ? page.elements
+            .filter((e) => e.id !== element.id && groupe.includes(e.id))
+            .map(({ id, x, y, w, h }) => ({ id, x, y, w, h }))
+        : [],
       xEcran: evenement.clientX,
       yEcran: evenement.clientY,
+      bouge: false,
     })
   }
 
@@ -95,17 +121,39 @@ export default function ToileEditable({
       : deplacer(geste.depart, dx, dy, echelle)
     // On n'aimante que le deplacement : aimanter pendant un redimensionnement rendrait le
     // geste illisible, la boite sauterait pendant qu'on tire une poignee.
+    const deplaces = new Set([
+      geste.elementId,
+      ...geste.compagnons.map((c) => c.id),
+    ])
     const voisins = page.elements
-      .filter((e) => e.id !== geste.elementId)
+      .filter((e) => !deplaces.has(e.id))
       .map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h }))
     const aimante = geste.poignee
       ? { boite: brut, guides: { x: null, y: null } }
       : aimanterAvecGuides(brut, voisins)
     setGuides(aimante.guides)
-    onModifier(geste.elementId, aimante.boite)
+    if (!geste.bouge && (dx !== 0 || dy !== 0)) {
+      setGeste({ ...geste, bouge: true })
+    }
+    if (geste.compagnons.length === 0) {
+      onModifier(geste.elementId, aimante.boite)
+      return
+    }
+    const ex = aimante.boite.x - geste.depart.x
+    const ey = aimante.boite.y - geste.depart.y
+    onModifierPlusieurs({
+      [geste.elementId]: aimante.boite,
+      ...Object.fromEntries(
+        geste.compagnons.map((c) => [c.id, { x: c.x + ex, y: c.y + ey }]),
+      ),
+    })
   }
 
   const finir = () => {
+    // Un clic sans glissement sur un membre du groupe ne garde que lui.
+    if (geste && !geste.bouge && geste.compagnons.length > 0) {
+      onSelect(geste.elementId)
+    }
     setGeste(null)
     setGuides({ x: null, y: null })
   }
@@ -145,7 +193,8 @@ export default function ToileEditable({
           aria-label={`Deplacer l element ${element.id}`}
           data-testid={`poignee-deplacement-${element.id}`}
           onPointerDown={(e) => commencer(e, element, null)}
-          onClick={() => onSelect(element.id)}
+          // `detail === 0` : activation au clavier ; un clic souris passe par pointerdown.
+          onClick={(e) => e.detail === 0 && onSelect(element.id)}
           style={{
             ...cadre(element),
             cursor: 'move',
@@ -155,6 +204,18 @@ export default function ToileEditable({
           }}
         />
       ))}
+
+      {multiple &&
+        page.elements
+          .filter((element) => groupe.includes(element.id))
+          .map((element) => (
+            <div
+              key={`groupe-${element.id}`}
+              data-testid={`cadre-groupe-${element.id}`}
+              className="pointer-events-none outline-[1.5px] outline-primary"
+              style={cadre(element)}
+            />
+          ))}
 
       {elementSelectionne &&
         POIGNEES.map(({ nom, curseur }) => {

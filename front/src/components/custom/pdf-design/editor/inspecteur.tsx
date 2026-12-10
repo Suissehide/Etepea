@@ -51,7 +51,7 @@ import { Input, TextArea } from '../../../ui/input.tsx'
 import { Label } from '../../../ui/label.tsx'
 import { MultiSelect, Select } from '../../../ui/select.tsx'
 import { LIBELLES_DONNEES } from '../fields.ts'
-import { alignerSurPage } from './geometrie.ts'
+import { type Alignement, alignerSurPage } from './geometrie.ts'
 import { balise, versRuns, versTexte } from './texte-balise.ts'
 
 const COULEUR_PARCOURS = 'pathway.color'
@@ -722,9 +722,92 @@ type InspecteurProps = {
   onDeposer?: (fichier: File) => Promise<PdfAssetSummary>
   // Thematiques du service pour l'encart rendez-vous ; absentes pour un modele livre.
   thematiques?: ThematiqueChoix[]
+  // Plusieurs elements choisis (Maj+clic) : le panneau les aligne entre eux.
+  groupe?: PdfElement[]
+  onAligner?: (alignement: Alignement) => void
 }
 
-export default function Inspecteur({
+const ALIGNEMENTS = [
+  ['gauche', 'Aligner les bords gauches', AlignStartVertical],
+  ['centre', 'Centrer horizontalement entre eux', AlignCenterVertical],
+  ['droite', 'Aligner les bords droits', AlignEndVertical],
+  ['haut', 'Aligner les bords hauts', AlignStartHorizontal],
+  ['milieu', 'Centrer verticalement entre eux', AlignCenterHorizontal],
+  ['bas', 'Aligner les bords bas', AlignEndHorizontal],
+] as const
+
+const Groupe = ({
+  nombre,
+  onAligner,
+  onSupprimer,
+  onChoisirElement,
+}: {
+  nombre: number
+  onAligner?: (alignement: Alignement) => void
+  onSupprimer: () => void
+  onChoisirElement: (id: string | null) => void
+}) => (
+  <div className="flex flex-col">
+    <div className="px-5 pt-4 pb-3 flex justify-between items-center border-b border-muted">
+      <span className="text-[15px] font-semibold">{nombre} éléments</span>
+      <Button
+        variant="transparent"
+        size="icon-md"
+        aria-label="Désélectionner"
+        onClick={() => onChoisirElement(null)}
+      >
+        <X className="w-4 h-4 text-text-light" />
+      </Button>
+    </div>
+    <Section titre="Aligner entre eux">
+      <div className="flex border border-border rounded-[7px] overflow-hidden w-fit">
+        {ALIGNEMENTS.map(([alignement, libelle, Icone]) => (
+          <button
+            key={alignement}
+            type="button"
+            aria-label={libelle}
+            title={libelle}
+            onClick={() => onAligner?.(alignement)}
+            className="w-[34px] h-8 flex items-center justify-center cursor-pointer text-text-dark border-border [&:not(:first-child)]:border-l hover:bg-blue-50"
+          >
+            <Icone className="w-4 h-4" />
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-text-light leading-snug">
+        Maj+clic ajoute ou retire un élément. Glisser ou les flèches déplacent
+        tout le groupe.
+      </p>
+    </Section>
+    <div className="px-5 py-3.5">
+      <Button
+        variant="outline"
+        onClick={onSupprimer}
+        className="w-full h-[34px] border-red-200 text-red-700 hover:bg-red-50"
+      >
+        <Trash2 className="w-4 h-4" />
+        Supprimer les {nombre} éléments
+      </Button>
+    </div>
+  </div>
+)
+
+export default function Inspecteur(props: InspecteurProps) {
+  const { page, groupe } = props
+  if (page?.kind === 'canvas' && groupe && groupe.length > 1) {
+    return (
+      <Groupe
+        nombre={groupe.length}
+        onAligner={props.onAligner}
+        onSupprimer={props.onSupprimer}
+        onChoisirElement={props.onChoisirElement}
+      />
+    )
+  }
+  return <InspecteurUnique {...props} />
+}
+
+function InspecteurUnique({
   page,
   nomPage,
   element,

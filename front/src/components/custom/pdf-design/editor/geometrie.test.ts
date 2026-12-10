@@ -4,6 +4,7 @@ import { A4_HEIGHT, A4_WIDTH } from '../../../../types/pdfDesign.ts'
 import {
   aimanter,
   aimanterAvecGuides,
+  alignerEntreEux,
   alignerSurPage,
   type Boite,
   deplacer,
@@ -157,5 +158,26 @@ describe('alignerSurPage', () => {
     })
     expect(alignerSurPage(b, 'bas')).toEqual({ y: Math.round(A4_HEIGHT - 40) })
     expect(alignerSurPage(b, 'gauche')).toEqual({ x: 0 })
+  })
+})
+
+describe('alignerEntreEux', () => {
+  const boites = [
+    { id: 'a', x: 10, y: 10, w: 20, h: 10 },
+    { id: 'b', x: 50, y: 40, w: 40, h: 20 },
+  ]
+  it('aligne sur le cadre commun, pas sur la page', () => {
+    expect(alignerEntreEux(boites, 'gauche')).toEqual({
+      a: { x: 10 },
+      b: { x: 10 },
+    })
+    expect(alignerEntreEux(boites, 'droite')).toEqual({
+      a: { x: 70 },
+      b: { x: 50 },
+    })
+    expect(alignerEntreEux(boites, 'milieu')).toEqual({
+      a: { y: 30 },
+      b: { y: 25 },
+    })
   })
 })

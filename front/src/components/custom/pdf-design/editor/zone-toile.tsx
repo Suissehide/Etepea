@@ -24,8 +24,11 @@ type ZoneToileProps = {
   // Le cadre MESURE : c'est lui que l'editeur observe pour faire entrer la page entiere.
   cadre: RefObject<HTMLDivElement | null>
   selection: string | null
+  groupe: string[]
   onSelect: (id: string | null) => void
+  onBasculer: (id: string) => void
   onModifier: (elementId: string, champs: Partial<PdfElement>) => void
+  onModifierPlusieurs: (champs: Record<string, Partial<PdfElement>>) => void
   onAjouter: (kind: KindElement) => void
   donneesExemple: boolean
   onDonneesExemple: (valeur: boolean) => void
@@ -44,8 +47,11 @@ export default function ZoneToile({
   echelle,
   cadre,
   selection,
+  groupe,
   onSelect,
+  onBasculer,
   onModifier,
+  onModifierPlusieurs,
   onAjouter,
   donneesExemple,
   onDonneesExemple,
@@ -91,8 +97,11 @@ export default function ZoneToile({
               page={toile}
               echelle={echelle}
               selection={selection}
+              groupe={groupe}
               onSelect={onSelect}
+              onBasculer={onBasculer}
               onModifier={onModifier}
+              onModifierPlusieurs={onModifierPlusieurs}
               sources={sources}
               donneesExemple={donneesExemple}
             />
