@@ -460,6 +460,23 @@ export const groupDaySlotRowsBySoignant = (
   return result
 }
 
+// Planning : sans sélection tout passe ; un soignant hors de `visibles` (inactif, masqué) compte comme absent.
+export const slotDesSoignants = (
+  slot: Pick<Slot, 'soignants'>,
+  selection: string[],
+  visibles: Set<string>,
+) => {
+  if (selection.length === 0) {
+    return true
+  }
+  const ids = (slot.soignants ?? [])
+    .map((s) => s.id)
+    .filter((id) => visibles.has(id))
+  return ids.length > 0
+    ? ids.some((id) => selection.includes(id))
+    : selection.includes(NO_SOIGNANT_KEY)
+}
+
 export function filterSlotsByPathwayTemplates(
   slots: Slot[],
   templateIDs: string[],

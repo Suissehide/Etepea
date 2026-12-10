@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest'
 
 import { NO_SOIGNANT_KEY } from '../constants/soignant.constant.ts'
 import type { Slot } from '../types/slot.ts'
-import { buildDaySlotRows, groupDaySlotRowsBySoignant } from './utils.ts'
+import {
+  buildDaySlotRows,
+  groupDaySlotRowsBySoignant,
+  slotDesSoignants,
+} from './utils.ts'
 
 dayjs.extend(utc)
 
@@ -296,5 +300,24 @@ describe('groupDaySlotRowsBySoignant', () => {
       ['kine', ['kine', 'partage']],
       [null, ['personne']],
     ])
+  })
+})
+
+describe('slotDesSoignants', () => {
+  const avec = (...ids: string[]) => ({
+    soignants: ids.map((id) => ({ id })) as Slot['soignants'],
+  })
+  const visibles = new Set(['a', 'b'])
+
+  it('garde tout sans sélection, filtre sinon', () => {
+    expect(slotDesSoignants(avec('a'), [], visibles)).toBe(true)
+    expect(slotDesSoignants(avec('a'), ['a'], visibles)).toBe(true)
+    expect(slotDesSoignants(avec('b'), ['a'], visibles)).toBe(false)
+  })
+
+  it('range un soignant masqué avec « Sans soignant »', () => {
+    expect(slotDesSoignants(avec('x'), ['a'], visibles)).toBe(false)
+    expect(slotDesSoignants(avec('x'), [NO_SOIGNANT_KEY], visibles)).toBe(true)
+    expect(slotDesSoignants(avec(), [NO_SOIGNANT_KEY], visibles)).toBe(true)
   })
 })

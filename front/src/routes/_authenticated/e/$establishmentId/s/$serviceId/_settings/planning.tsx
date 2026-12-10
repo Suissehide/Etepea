@@ -94,6 +94,7 @@ import {
   buildCalendarEventsFromSlots,
   buildCalendarEventsFromSlotTemplates,
   buildPathwayEvents,
+  slotDesSoignants,
 } from '@/libs/utils.ts'
 import {
   useForbiddenWeekMutations,
@@ -114,6 +115,7 @@ import {
 import { useSlotTemplateMutations } from '@/queries/useSlotTemplate.ts'
 import { usePathwayTemplateEditStore } from '@/store/usePathwayTemplateEditStore.ts'
 import { usePlanningStore } from '@/store/usePlanningStore.ts'
+import { useSoignantStore } from '@/store/useSoignantStore.ts'
 import type { CreateSlotParams, Slot, SlotDateRange } from '@/types/slot.ts'
 import type { SlotTemplate } from '@/types/slotTemplate.ts'
 import { PLANNING_EDIT_KEYS } from '@/utils/permissions.ts'
@@ -399,6 +401,15 @@ function Planning() {
   const afficherVerrouilles = useAfficherVerrouillesPlanning(
     (state) => state.afficher,
   )
+  // Même sélection que l'Agenda, cochée dans le panneau.
+  const selectionSoignants = useSoignantStore(
+    (state) => state.selectedSoignantIDs,
+  )
+  const soignantsStore = useSoignantStore((state) => state.soignants)
+  const soignantsVisibles = useMemo(
+    () => new Set(soignantsStore.filter((s) => !s.hidden).map((s) => s.id)),
+    [soignantsStore],
+  )
   const visibleSlots = useMemo(() => {
     if (!slots) {
       return []
@@ -407,12 +418,20 @@ function Planning() {
       (slot) =>
         !slot.archivedAt &&
         (afficherVerrouilles || !slot.locked) &&
+        slotDesSoignants(slot, selectionSoignants, soignantsVisibles) &&
         !hiddenPathwayIds.has(slot.pathway?.template?.id ?? NO_PATHWAY_KEY) &&
         !hiddenLocationIds.has(
           slot.location?.id ?? slot.locationID ?? NO_LOCATION_KEY,
         ),
     )
-  }, [slots, afficherVerrouilles, hiddenPathwayIds, hiddenLocationIds])
+  }, [
+    slots,
+    afficherVerrouilles,
+    selectionSoignants,
+    soignantsVisibles,
+    hiddenPathwayIds,
+    hiddenLocationIds,
+  ])
 
   useEffect(() => {
     setEvents(
