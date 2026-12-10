@@ -364,8 +364,13 @@ describe('soignants et salles a l echelle du service', () => {
 
     // Encore rattache : la suppression definitive du second soignant est refusee.
     expect(
-      (await call(coordA, 'DELETE', tenantUrl(E, A, `/soignant/${psychologie}`)))
-        .statusCode,
+      (
+        await call(
+          coordA,
+          'DELETE',
+          tenantUrl(E, A, `/soignant/${psychologie}`),
+        )
+      ).statusCode,
     ).toBe(204)
     const refus = await call(
       coordA,
