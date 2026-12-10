@@ -88,6 +88,7 @@ function ThematicSettings() {
     () =>
       getThematicColumns({
         onArchive: (id) => setArchiveTargetId(id),
+        onEdit: (thematic) => setEditing({ thematic, key: Date.now() }),
         onRestore: (id) => restoreThematic.mutate(id),
         onDeleteForever: (id) => setPurgeTargetId(id),
         archived: showArchived,

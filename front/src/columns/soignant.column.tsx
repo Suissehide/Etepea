@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import { Trash, Trash2, Undo2 } from 'lucide-react'
+import { Pencil, Trash, Trash2, Undo2 } from 'lucide-react'
 
 import ArchiveSoignantForm from '../components/custom/popup/archiveSoignantForm.tsx'
 import { nomDuCompte } from '../components/custom/sheet/soignantSheet.tsx'
@@ -16,6 +16,7 @@ import type { Thematic } from '../types/thematic.ts'
 const columnHelper = createColumnHelper<Features, Soignant>()
 
 type SoignantColumnOptions = {
+  onEdit: (soignant: Soignant) => void
   onRestore: (id: string) => void
   onDeleteForever: (id: string) => void
   onToggleActive: (id: string, inactive: boolean) => void
@@ -45,6 +46,7 @@ export const getSoignantColumns = ({
   canManage,
   roles,
   onChangeDefaultRole,
+  onEdit,
 }: SoignantColumnOptions) => {
   const columns = [
     columnHelper.accessor('name', {
@@ -177,6 +179,14 @@ export const getSoignantColumns = ({
         }
         return (
           <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              title="Modifier le soignant"
+              onClick={() => onEdit(soignant)}
+            >
+              <Pencil className="w-4 h-4" />
+            </Button>
             <ArchiveSoignantForm
               soignant={soignant}
               trigger={

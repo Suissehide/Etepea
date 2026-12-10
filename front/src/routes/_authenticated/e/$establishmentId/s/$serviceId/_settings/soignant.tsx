@@ -77,6 +77,7 @@ function SoignantSettings() {
     () =>
       getSoignantColumns({
         onRestore: (id) => restoreSoignant.mutate(id),
+        onEdit: (soignant) => setEditing({ soignant, key: Date.now() }),
         onDeleteForever: (id) => setPurgeTargetId(id),
         onToggleActive: (id, inactive) =>
           updateSoignant.mutate({ id, inactive }),

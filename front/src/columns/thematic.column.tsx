@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import { Trash, Trash2, Undo2 } from 'lucide-react'
+import { Pencil, Trash, Trash2, Undo2 } from 'lucide-react'
 
 import { EtiquettesTronquees } from '../components/table/etiquette.tsx'
 import type { Features } from '../components/table/features.ts'
@@ -10,6 +10,7 @@ import type { Thematic } from '../types/thematic.ts'
 const columnHelper = createColumnHelper<Features, Thematic>()
 
 type ThematicActions = {
+  onEdit: (thematic: Thematic) => void
   onArchive: (id: string) => void
   onRestore: (id: string) => void
   onDeleteForever: (id: string) => void
@@ -30,6 +31,7 @@ export const getThematicColumns = ({
   archived,
   subThematicsByThematic,
   canManage,
+  onEdit,
 }: ThematicActions) => {
   const columns = [
     columnHelper.accessor('name', {
@@ -136,6 +138,14 @@ export const getThematicColumns = ({
         }
         return (
           <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              title="Modifier la thématique"
+              onClick={() => onEdit(thematic)}
+            >
+              <Pencil className="w-4 h-4" />
+            </Button>
             <Button
               variant="outline"
               size="icon"

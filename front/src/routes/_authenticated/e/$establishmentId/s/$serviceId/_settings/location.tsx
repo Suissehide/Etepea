@@ -59,6 +59,7 @@ function LocationSettings() {
     () =>
       getLocationColumns({
         onArchive: (id) => setArchiveTargetId(id),
+        onEdit: (location) => setEditing({ location, key: Date.now() }),
         onRestore: (id) => restoreLocation.mutate(id),
         onDeleteForever: (id) => setPurgeTargetId(id),
         archived: showArchived,

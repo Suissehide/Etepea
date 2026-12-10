@@ -10,6 +10,7 @@ const baseProps = {
   onArchive: vi.fn(),
   onRestore: vi.fn(),
   onDeleteForever: vi.fn(),
+  onEdit: vi.fn(),
   archived: false,
   soignantOptions: [],
   subThematicsByThematic: new Map(),

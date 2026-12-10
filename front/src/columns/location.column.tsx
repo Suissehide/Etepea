@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import { Trash, Trash2, Undo2 } from 'lucide-react'
+import { Pencil, Trash, Trash2, Undo2 } from 'lucide-react'
 
 import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
@@ -8,6 +8,7 @@ import type { Location } from '../types/location.ts'
 const columnHelper = createColumnHelper<Features, Location>()
 
 type LocationActions = {
+  onEdit: (location: Location) => void
   onArchive: (id: string) => void
   onRestore: (id: string) => void
   onDeleteForever: (id: string) => void
@@ -26,6 +27,7 @@ export const getLocationColumns = ({
   onDeleteForever,
   archived,
   canManage,
+  onEdit,
 }: LocationActions) => {
   const columns = [
     columnHelper.accessor('name', {
@@ -70,6 +72,14 @@ export const getLocationColumns = ({
         }
         return (
           <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              title="Modifier la salle"
+              onClick={() => onEdit(location)}
+            >
+              <Pencil className="w-4 h-4" />
+            </Button>
             <Button
               variant="outline"
               size="icon"
