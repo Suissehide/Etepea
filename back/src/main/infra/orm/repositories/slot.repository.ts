@@ -10,6 +10,7 @@ import type {
 } from '../../../types/infra/orm/repositories/slot.repository.interface'
 import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
+import { appointmentPatientsInclude } from '../includes/appointment-patient.include'
 import {
   flattenSlot,
   slotSettingsInclude,
@@ -24,7 +25,7 @@ const slotInclude = {
   appointments: {
     include: {
       subThematic: true,
-      appointmentPatients: { include: { patient: true } },
+      appointmentPatients: appointmentPatientsInclude,
     },
   },
 } as const

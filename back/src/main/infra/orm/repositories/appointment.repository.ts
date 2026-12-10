@@ -12,6 +12,7 @@ import type {
 } from '../../../types/infra/orm/repositories/appointmentPatient.repository.interface'
 import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
+import { appointmentPatientsInclude } from '../includes/appointment-patient.include'
 import {
   flattenSlot,
   soignantLinksInclude,
@@ -22,7 +23,7 @@ import type { PostgresPrismaClient } from '../postgres-client'
 // `(patientId, establishmentId)` posé par ce dépôt.
 const appointmentInclude = {
   subThematic: true,
-  appointmentPatients: { include: { patient: true } },
+  appointmentPatients: appointmentPatientsInclude,
 } as const
 // Mêmes raisons ; voir slot-template.include.ts.
 const appointmentWithSlotInclude = {
