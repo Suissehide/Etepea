@@ -60,7 +60,8 @@ export type PdfAppointmentsElement = Geometry & {
   thematicIds: string[]
   title: string
   format: (typeof FORMATS_ENCART)[number]
-  fill: PdfFill
+  // `null` : sans fond.
+  fill: PdfFill | null
   color: PdfFill
   maxRows: number
 }

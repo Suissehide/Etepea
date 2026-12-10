@@ -271,6 +271,7 @@ describe('encart rendez-vous', () => {
       format: 'heure',
       maxRows: 5,
       title: '',
+      fill: null,
     })
   })
 })

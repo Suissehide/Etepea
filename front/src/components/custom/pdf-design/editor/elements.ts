@@ -80,7 +80,7 @@ export const nouvelElement = (kind: KindElement): PdfElement => {
         thematicIds: [],
         title: 'Rendez-vous',
         format: 'lieu',
-        fill: '#f3f4f6',
+        fill: null,
         color: '#04182b',
         maxRows: 3,
       }

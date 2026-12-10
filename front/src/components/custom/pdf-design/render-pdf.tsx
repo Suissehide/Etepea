@@ -149,7 +149,9 @@ const renderEncart = (
       key={element.id}
       style={{
         ...box(element, { grow: true }),
-        backgroundColor: resolveFill(element.fill, ctx),
+        ...(element.fill
+          ? { backgroundColor: resolveFill(element.fill, ctx) }
+          : {}),
         padding: ENCART_MARGE,
       }}
     >

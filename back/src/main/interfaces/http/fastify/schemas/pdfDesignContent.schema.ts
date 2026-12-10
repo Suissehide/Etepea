@@ -89,7 +89,7 @@ const appointmentsElement = z.object({
   thematicIds: z.array(z.string().min(1)).default([]),
   title: z.string().default(''),
   format: z.enum(['date', 'heure', 'lieu']).default('heure'),
-  fill: fill.default('#f3f4f6'),
+  fill: fill.nullable().default(null),
   color: fill.default('#04182b'),
   maxRows: z.number().int().min(1).max(30).default(5),
 })

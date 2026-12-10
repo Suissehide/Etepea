@@ -320,6 +320,8 @@ const titreAuto = (ids: string[], thematiques: ThematiqueChoix[]) =>
     .map((thematique) => thematique.name)
     .join(' · ') || 'Rendez-vous'
 
+const FOND_ENCART = '#f3f4f6'
+
 const Encart = ({
   element,
   thematiques,
@@ -393,11 +395,25 @@ const Encart = ({
       </p>
     </Section>
     <Section titre="Fond">
-      <Remplissage
-        label="Fond"
-        fill={element.fill}
-        onChange={(fill) => onModifier({ fill })}
+      <Segmente
+        label="Fond de l'encart"
+        pleineLargeur
+        valeur={element.fill ? 'couleur' : 'aucun'}
+        options={[
+          { valeur: 'aucun', libelle: 'Aucun' },
+          { valeur: 'couleur', libelle: 'Couleur' },
+        ]}
+        onChange={(choix) =>
+          onModifier({ fill: choix === 'aucun' ? null : FOND_ENCART })
+        }
       />
+      {element.fill && (
+        <Remplissage
+          label="Fond"
+          fill={element.fill}
+          onChange={(fill) => onModifier({ fill })}
+        />
+      )}
     </Section>
     <Section titre="Texte">
       <Remplissage

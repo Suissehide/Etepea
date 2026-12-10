@@ -105,7 +105,9 @@ export function elementStyle(
         ...base,
         minHeight: element.h * echelle,
         padding: ENCART_MARGE * echelle,
-        backgroundColor: remplissage(element.fill),
+        backgroundColor: element.fill
+          ? remplissage(element.fill)
+          : 'transparent',
         color: remplissage(element.color),
         fontFamily: 'Helvetica, Arial, sans-serif',
         textAlign: 'left',

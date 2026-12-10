@@ -419,7 +419,7 @@ describe('encart rendez-vous, vrai moteur', () => {
     thematicIds: ['bilan'],
     title: 'Bilan de sortie',
     format: 'lieu',
-    fill: { token: 'pathway.color', fallback: '#eeeeee' },
+    fill: null,
     color: '#000000',
     maxRows: 2,
   }
