@@ -26,6 +26,16 @@ const fold = (s: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
+// En modification : outils en haut, Enregistrer en bas, pour laisser la largeur au texte.
+const LAYOUTS = {
+  edit: {
+    row: 'items-stretch',
+    actions: 'flex flex-col items-end justify-between gap-1',
+    submit: 'Enregistrer',
+  },
+  create: { row: 'items-center', actions: 'contents', submit: 'Ajouter' },
+}
+
 const initial = (task?: InboxTask) => ({
   draft: task?.text ?? '',
   tags: task?.assigneeIds ?? [],
@@ -69,6 +79,7 @@ export function TaskComposer({
   )
   const textRef = useRef<HTMLTextAreaElement>(null)
   const editing = task !== undefined
+  const layout = editing ? LAYOUTS.edit : LAYOUTS.create
   useEffect(() => {
     const el = textRef.current
     if (editing && el) {
@@ -243,7 +254,7 @@ export function TaskComposer({
         </div>
       )}
       <div
-        className={`flex gap-1.5 border-[1.5px] border-border rounded-[10px] pl-3 pr-1.5 py-1 focus-within:border-primary ${editing ? 'items-end' : 'items-center'}`}
+        className={`flex gap-1.5 border-[1.5px] border-border rounded-[10px] pl-3 pr-1.5 py-1 focus-within:border-primary ${layout.row}`}
       >
         {editing ? (
           <textarea
@@ -260,43 +271,49 @@ export function TaskComposer({
             className="flex-1 min-w-0 h-8 text-sm outline-none"
           />
         )}
-        <button
-          type="button"
-          aria-label="Échéance"
-          title="Échéance"
-          onClick={toggleDate}
-          className="cursor-pointer w-8 h-8 rounded-md flex items-center justify-center text-text-light hover:bg-muted"
-        >
-          <Calendar className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="Patient"
-          title="Patient"
-          onClick={togglePatient}
-          className="cursor-pointer w-8 h-8 rounded-md flex items-center justify-center text-text-light hover:bg-muted"
-        >
-          <User className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          disabled={!text}
-          onClick={submit}
-          className="cursor-pointer h-8 px-3 rounded-lg bg-primary text-white text-[13px] font-semibold disabled:opacity-40 disabled:cursor-default"
-        >
-          {task ? 'Enregistrer' : 'Ajouter'}
-        </button>
-        {onCancel && (
-          <button
-            type="button"
-            aria-label="Annuler la modification"
-            title="Annuler"
-            onClick={onCancel}
-            className="cursor-pointer w-8 h-8 rounded-md flex items-center justify-center text-text-light hover:bg-muted"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
+        <div className={layout.actions}>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              aria-label="Échéance"
+              title="Échéance"
+              onClick={toggleDate}
+              className="cursor-pointer w-8 h-8 rounded-md flex items-center justify-center text-text-light hover:bg-muted"
+            >
+              <Calendar className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Patient"
+              title="Patient"
+              onClick={togglePatient}
+              className="cursor-pointer w-8 h-8 rounded-md flex items-center justify-center text-text-light hover:bg-muted"
+            >
+              <User className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              disabled={!text}
+              onClick={submit}
+              className="cursor-pointer h-8 px-3 rounded-lg bg-primary text-white text-[13px] font-semibold disabled:opacity-40 disabled:cursor-default"
+            >
+              {layout.submit}
+            </button>
+            {onCancel && (
+              <button
+                type="button"
+                aria-label="Annuler la modification"
+                title="Annuler"
+                onClick={onCancel}
+                className="cursor-pointer w-8 h-8 rounded-md flex items-center justify-center text-text-light hover:bg-muted"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
       {mentionOpen && (
         <div
