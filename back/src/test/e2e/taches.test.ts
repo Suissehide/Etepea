@@ -33,7 +33,7 @@ describe('taches partagees et mentions', () => {
 
   const call = (
     c: Cookies,
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT',
     url: string,
     payload?: object,
   ) =>
@@ -568,5 +568,44 @@ describe('taches partagees et mentions', () => {
       .json()
       .map((n: { id: string }) => n.id)
     expect(ids).not.toContain(vieille.id)
+  })
+
+  it('PUT modifie la tache ; seule une nouvelle mention notifie', async () => {
+    const creee = await call(leoC, 'POST', tenantUrl(E, A, '/taches'), {
+      text: 'Brouillon',
+    })
+    const id = creee.json().id as string
+    const url = tenantUrl(E, A, `/taches/${id}`)
+    const notifsDeClaire = async () =>
+      (await call(claireC, 'GET', tenantUrl(E, A, '/notifications')))
+        .json()
+        .filter((n: { payload: { taskId: string } }) => n.payload.taskId === id)
+
+    const modifiee = await call(leoC, 'PUT', url, {
+      text: 'Rappeler la famille',
+      assigneeIds: [claire],
+      dueDate: '2026-12-24',
+    })
+    expect(modifiee.statusCode).toBe(200)
+    expect(modifiee.json()).toMatchObject({
+      text: 'Rappeler la famille',
+      assigneeIds: [claire],
+      dueDate: '2026-12-24',
+      authorId: leo,
+    })
+    expect(await notifsDeClaire()).toHaveLength(1)
+
+    const encore = await call(leoC, 'PUT', url, {
+      text: 'Rappeler la famille demain',
+      assigneeIds: [claire],
+    })
+    expect(encore.json()).toMatchObject({
+      dueDate: null,
+      assigneeIds: [claire],
+    })
+    expect(await notifsDeClaire()).toHaveLength(1)
+
+    const sansMention = await call(leoC, 'PUT', url, { text: 'Seul' })
+    expect(sansMention.json().assigneeIds).toEqual([leo])
   })
 })

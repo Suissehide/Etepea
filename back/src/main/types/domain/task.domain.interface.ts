@@ -20,5 +20,6 @@ export type TaskCreateDomain = {
 export type TaskDomainInterface = {
   findAll: () => Promise<TaskDTO[]>
   create: (input: TaskCreateDomain) => Promise<TaskDTO>
+  update: (taskId: string, input: TaskCreateDomain) => Promise<TaskDTO>
   setDone: (taskId: string, done: boolean) => Promise<TaskDTO>
 }

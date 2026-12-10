@@ -56,6 +56,7 @@ export function TasksPanel({
     : 'all'
   const [showDone, setShowDone] = useState(false)
   const [highlight, setHighlight] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
   const [pending, setPending] = useState<Record<string, boolean>>({})
   // Lignes touchées depuis l'ouverture : une convocation cochée reste affichée jusqu'à la fermeture.
   const [kept, setKept] = useState<Record<string, InboxConvocation>>({})
@@ -155,16 +156,31 @@ export function TasksPanel({
       { onSettled: () => setPending(({ [t.id]: _, ...rest }) => rest) },
     )
   }
-  const row = (t: InboxTask) => (
-    <TaskRow
-      key={t.id}
-      task={t}
-      done={isDone(t)}
-      highlighted={highlight === t.id}
-      showService={serviceId === 'all'}
-      onToggle={t.service.canWriteTasks ? () => toggle(t) : undefined}
-    />
-  )
+  const row = (t: InboxTask) =>
+    editing === t.id ? (
+      <TaskComposer
+        key={t.id}
+        service={t.service}
+        task={t}
+        onCreated={setHighlight}
+        onCancel={() => setEditing(null)}
+        onSubPopupOpenChange={onSubPopupOpenChange}
+      />
+    ) : (
+      <TaskRow
+        key={t.id}
+        task={t}
+        done={isDone(t)}
+        highlighted={highlight === t.id}
+        showService={serviceId === 'all'}
+        onToggle={t.service.canWriteTasks ? () => toggle(t) : undefined}
+        onEdit={
+          t.service.canWriteTasks && !isDone(t)
+            ? () => setEditing(t.id)
+            : undefined
+        }
+      />
+    )
 
   return (
     <>

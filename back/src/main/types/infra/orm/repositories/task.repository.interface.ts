@@ -19,6 +19,11 @@ export type PatientName = { id: string; firstName: string; lastName: string }
 export interface TaskRepositoryInterface {
   findAll: (doneSince: Date) => Promise<TaskEntityRepo[]>
   createWithMentions: (input: TaskCreateEntityRepo) => Promise<TaskEntityRepo>
+  findByID: (taskId: string) => Promise<TaskEntityRepo>
+  updateWithMentions: (
+    taskId: string,
+    input: TaskCreateEntityRepo,
+  ) => Promise<TaskEntityRepo>
   setDone: (taskId: string, doneAt: Date | null) => Promise<TaskEntityRepo>
   isPatientInService: (patientId: string) => Promise<boolean>
   findPatientNames: (patientIds: string[]) => Promise<PatientName[]>

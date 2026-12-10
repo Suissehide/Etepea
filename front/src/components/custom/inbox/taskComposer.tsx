@@ -1,11 +1,12 @@
 import { DateCalendar } from '@mui/x-date-pickers'
 import dayjs from 'dayjs'
 import { Calendar, User, Users, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ClearButton } from '@/components/ui/clearButton.tsx'
 import {
   type InboxService,
+  type InboxTask,
   useInboxMutations,
   useServiceMembers,
   useServicePatients,
@@ -25,28 +26,54 @@ const fold = (s: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
+const initial = (task?: InboxTask) => ({
+  draft: task?.text ?? '',
+  tags: task?.assigneeIds ?? [],
+  soignantTags: task?.soignantIds ?? [],
+  dueDate: task?.dueDate ?? '',
+  patient: task?.patient
+    ? {
+        id: task.patient.id,
+        label: `${task.patient.lastName.toUpperCase()} ${task.patient.firstName}`,
+      }
+    : null,
+})
+
 export function TaskComposer({
   service,
+  task,
   onCreated,
+  onCancel,
   onSubPopupOpenChange,
 }: {
   service: InboxService
+  // Présente : le composeur modifie cette tâche au lieu d'en créer une.
+  task?: InboxTask
   onCreated: (taskId: string) => void
+  onCancel?: () => void
   // Mention ouverte OU ligne Échéance ouverte : dans les deux cas Echap ne doit fermer que ce
   // sous-popup, pas tout le panneau Taches (voir inbox.tsx).
   onSubPopupOpenChange?: (open: boolean) => void
 }) {
   const members = useServiceMembers(service)
   const soignants = useServiceSoignants(service)
-  const { createTask } = useInboxMutations()
-  const [draft, setDraft] = useState('')
-  const [tags, setTags] = useState<string[]>([])
-  const [soignantTags, setSoignantTags] = useState<string[]>([])
-  const [dueDate, setDueDate] = useState('')
+  const { createTask, updateTask } = useInboxMutations()
+  const [init] = useState(() => initial(task))
+  const [draft, setDraft] = useState(init.draft)
+  const [tags, setTags] = useState<string[]>(init.tags)
+  const [soignantTags, setSoignantTags] = useState<string[]>(init.soignantTags)
+  const [dueDate, setDueDate] = useState(init.dueDate)
   const [dateOpen, setDateOpen] = useState(false)
   const [patient, setPatient] = useState<{ id: string; label: string } | null>(
-    null,
+    init.patient,
   )
+  const inputRef = useRef<HTMLInputElement>(null)
+  const editing = task !== undefined
+  useEffect(() => {
+    if (editing) {
+      inputRef.current?.focus()
+    }
+  }, [editing])
   const [patientSearch, setPatientSearch] = useState<string | null>(null)
   const [active, setActive] = useState(0)
   const patients = useServicePatients(service, patientSearch !== null)
@@ -57,7 +84,8 @@ export function TaskComposer({
       ? []
       : mentionCandidates(members, soignants, query, tags, soignantTags)
   const mentionOpen = candidates.length > 0
-  const subPopupOpen = mentionOpen || dateOpen
+  // En modification, Echap annule la modification au lieu de fermer le panneau.
+  const subPopupOpen = mentionOpen || dateOpen || editing
   // Remonte l'ouverture au Popover des Taches, pour qu'Echap ne ferme QUE la liste/la ligne Échéance.
   useEffect(() => {
     onSubPopupOpenChange?.(subPopupOpen)
@@ -78,17 +106,19 @@ export function TaskComposer({
     if (!text) {
       return
     }
+    const input = {
+      text,
+      assigneeIds: tags,
+      soignantIds: soignantTags,
+      ...(patient ? { patientId: patient.id } : {}),
+      ...(dueDate ? { dueDate } : {}),
+    }
+    if (task) {
+      updateTask.mutate({ task, input }, { onSuccess: () => onCancel?.() })
+      return
+    }
     createTask.mutate(
-      {
-        service,
-        input: {
-          text,
-          assigneeIds: tags,
-          soignantIds: soignantTags,
-          ...(patient ? { patientId: patient.id } : {}),
-          ...(dueDate ? { dueDate } : {}),
-        },
-      },
+      { service, input },
       {
         onSuccess: (task) => {
           setDraft('')
@@ -138,6 +168,11 @@ export function TaskComposer({
     if (e.key === 'Enter') {
       e.preventDefault()
       submit()
+    }
+    if (e.key === 'Escape' && onCancel) {
+      e.preventDefault()
+      e.stopPropagation()
+      onCancel()
     }
   }
   const chip = (key: string, label: string, onRemove: () => void) => (
@@ -202,7 +237,8 @@ export function TaskComposer({
           }}
           onKeyDown={onKeyDown}
           placeholder="Nouvelle tâche… tapez @ pour mentionner"
-          aria-label="Nouvelle tâche"
+          aria-label={task ? 'Modifier la tâche' : 'Nouvelle tâche'}
+          ref={inputRef}
           className="flex-1 min-w-0 h-8 text-sm outline-none"
         />
         <button
@@ -229,8 +265,19 @@ export function TaskComposer({
           onClick={submit}
           className="cursor-pointer h-8 px-3 rounded-lg bg-primary text-white text-[13px] font-semibold disabled:opacity-40 disabled:cursor-default"
         >
-          Ajouter
+          {task ? 'Enregistrer' : 'Ajouter'}
         </button>
+        {onCancel && (
+          <button
+            type="button"
+            aria-label="Annuler la modification"
+            title="Annuler"
+            onClick={onCancel}
+            className="cursor-pointer w-8 h-8 rounded-md flex items-center justify-center text-text-light hover:bg-muted"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
       {mentionOpen && (
         <div

@@ -36,6 +36,19 @@ const taskRouter: FastifyPluginAsync = (fastify) => {
     },
   )
 
+  fastify.put<{ Params: TaskParams; Body: CreateTaskBody }>(
+    '/:taskId',
+    {
+      schema: {
+        params: taskParamsSchema,
+        body: createTaskSchema,
+        response: { 200: taskResponseSchema },
+      },
+      config: { permission: 'tasks:write' },
+    },
+    (request) => taskDomain.update(request.params.taskId, request.body),
+  )
+
   fastify.patch<{ Params: TaskParams; Body: SetTaskDoneBody }>(
     '/:taskId',
     {

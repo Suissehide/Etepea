@@ -171,6 +171,16 @@ export const useInboxMutations = () => {
       }) => InboxApi.createTask(service, input),
       onSuccess: (_task, { service }) => refreshTasks(service),
     }),
+    updateTask: useMutation({
+      mutationFn: ({
+        task,
+        input,
+      }: {
+        task: InboxTask
+        input: CreateTaskInput
+      }) => InboxApi.updateTask(task.service, task.id, input),
+      onSuccess: (_task, { task }) => refreshTasks(task.service),
+    }),
     setTaskDone: useMutation({
       mutationFn: ({ task, done }: { task: InboxTask; done: boolean }) =>
         InboxApi.setTaskDone(task.service, task.id, done),

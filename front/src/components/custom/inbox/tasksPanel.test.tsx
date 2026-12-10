@@ -30,6 +30,7 @@ vi.mock('@/api/inbox.api.ts', () => ({
     markAllRead: vi.fn(),
     createTask: vi.fn(),
     setTaskDone: vi.fn(),
+    updateTask: vi.fn(),
     convocations: vi.fn(),
     setConvocationSent: vi.fn(),
   },
@@ -602,5 +603,33 @@ describe('TasksPanel', () => {
       'Convocation envoyée à BETA Lou',
     ])
     expect(boxes[0]).toBeChecked()
+  })
+
+  it('cliquer sur une tache la modifie ; Enregistrer envoie le texte et garde les mentions', async () => {
+    const u = userEvent.setup()
+    vi.mocked(InboxApi.updateTask).mockResolvedValue(task('t1', ['u1']))
+    render(
+      <TasksPanel
+        services={[s1]}
+        tasks={[{ ...task('t1', ['u1']), service: s1 }]}
+        focus={null}
+        onFocusDone={() => undefined}
+      />,
+      { wrapper },
+    )
+    await u.click(screen.getByRole('button', { name: 'Tache t1' }))
+    const input = screen.getByRole('textbox', { name: 'Modifier la tâche' })
+    expect(input).toHaveValue('Tache t1')
+    await u.clear(input)
+    await u.type(input, 'Tache corrigée')
+    await u.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(InboxApi.updateTask).toHaveBeenCalledWith(s1, 't1', {
+      text: 'Tache corrigée',
+      assigneeIds: ['u1'],
+      soignantIds: [],
+    })
+    expect(
+      await screen.findByRole('button', { name: 'Tache t1' }),
+    ).toBeInTheDocument()
   })
 })

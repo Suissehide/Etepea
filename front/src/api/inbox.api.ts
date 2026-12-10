@@ -51,6 +51,19 @@ export const InboxApi = {
         'Impossible de créer la tâche',
       )
     ).json(),
+  updateTask: async (
+    s: ServiceRef,
+    taskId: string,
+    input: CreateTaskInput,
+  ): Promise<Task> =>
+    (
+      await send(
+        s,
+        `/taches/${taskId}`,
+        { method: 'PUT', headers: json, body: JSON.stringify(input) },
+        'Impossible de modifier la tâche',
+      )
+    ).json(),
   setTaskDone: async (
     s: ServiceRef,
     taskId: string,

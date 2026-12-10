@@ -47,29 +47,78 @@ class TaskDomain implements TaskDomainInterface {
 
   async create(input: TaskCreateDomain): Promise<TaskDTO> {
     const { userId } = this.tenantContext.current()
-    const requestedAssignees = [...new Set(input.assigneeIds)]
-    const requestedSoignants = [...new Set(input.soignantIds)]
-    const members =
-      requestedAssignees.length > 0 || requestedSoignants.length > 0
-        ? await this.membershipRepository.findTaskMembers()
-        : []
-    if (requestedAssignees.length > 0) {
+    const r = await this.resolve(input)
+    const task = await this.taskRepository.createWithMentions({
+      text: input.text,
+      authorId: userId,
+      assigneeIds:
+        r.assigneeIds.length > 0 || r.soignantIds.length > 0
+          ? r.assigneeIds
+          : [userId],
+      soignantIds: r.soignantIds,
+      notifyUserIds: await this.notifiable(
+        r.recipients(r.assigneeIds, r.soignantIds),
+      ),
+      patientId: input.patientId ?? null,
+      dueDate: input.dueDate ? new Date(`${input.dueDate}T00:00:00Z`) : null,
+    })
+    return (await this.toDTOs([task]))[0] as TaskDTO
+  }
+
+  // Modification : seules les personnes nouvellement mentionnées sont notifiées.
+  async update(taskId: string, input: TaskCreateDomain): Promise<TaskDTO> {
+    const { userId } = this.tenantContext.current()
+    const before = await this.taskRepository.findByID(taskId)
+    const r = await this.resolve(input)
+    const already = new Set(
+      r.recipients(
+        before.assignees.map((a) => a.userId),
+        before.soignants.map((x) => x.soignantId),
+      ),
+    )
+    const task = await this.taskRepository.updateWithMentions(taskId, {
+      text: input.text,
+      authorId: userId,
+      assigneeIds:
+        r.assigneeIds.length > 0 || r.soignantIds.length > 0
+          ? r.assigneeIds
+          : [before.authorId ?? userId],
+      soignantIds: r.soignantIds,
+      notifyUserIds: await this.notifiable(
+        r
+          .recipients(r.assigneeIds, r.soignantIds)
+          .filter((id) => !already.has(id)),
+      ),
+      patientId: input.patientId ?? null,
+      dueDate: input.dueDate ? new Date(`${input.dueDate}T00:00:00Z`) : null,
+    })
+    return (await this.toDTOs([task]))[0] as TaskDTO
+  }
+
+  // Vérifie les mentions et le patient ; `recipients` donne les comptes à notifier pour des mentions.
+  private async resolve(input: TaskCreateDomain) {
+    const { userId } = this.tenantContext.current()
+    const assigneeIds = [...new Set(input.assigneeIds)]
+    const soignantIds = [...new Set(input.soignantIds)]
+    const members = await this.membershipRepository.findTaskMembers()
+    const active = members.filter(
+      (m) => m.establishmentMembership.user.deactivatedAt === null,
+    )
+    if (assigneeIds.length > 0) {
       const eligible = new Set(
-        members
-          .filter((m) => m.establishmentMembership.user.deactivatedAt === null)
-          .map((m) => m.establishmentMembership.user.id),
+        active.map((m) => m.establishmentMembership.user.id),
       )
-      if (requestedAssignees.some((id) => !eligible.has(id))) {
+      if (assigneeIds.some((id) => !eligible.has(id))) {
         throw Boom.badRequest(
           'Assignee is not an active member of this service',
         )
       }
     }
-    if (requestedSoignants.length > 0) {
+    if (soignantIds.length > 0) {
       const actifs = new Set(
         (await this.soignantRepository.findAll(false)).map((s) => s.id),
       )
-      if (requestedSoignants.some((id) => !actifs.has(id))) {
+      if (soignantIds.some((id) => !actifs.has(id))) {
         throw Boom.badRequest(
           'Soignant is not an active soignant of this service',
         )
@@ -81,39 +130,28 @@ class TaskDomain implements TaskDomainInterface {
     ) {
       throw Boom.badRequest('Patient is not followed in this service')
     }
-    // Destinataires MENTION : les personnes taguees, plus les membres actifs (rôle avec `tasks:read`) qui
-    // incarnent un des metiers tagues — deduplique, l'auteur jamais notifie de sa propre tache.
-    const soignantRecipientIds = members
-      .filter(
-        (m) =>
-          m.establishmentMembership.user.deactivatedAt === null &&
-          m.soignantIds.some((id) => requestedSoignants.includes(id)),
-      )
-      .map((m) => m.establishmentMembership.user.id)
-    const candidateIds = [
-      ...new Set([...requestedAssignees, ...soignantRecipientIds]),
-    ].filter((id) => id !== userId)
-    // MENTION obeit aussi a la preference `mention`.
+    // Les personnes taguées, plus les membres actifs qui incarnent un des métiers tagués ; jamais soi-même.
+    const recipients = (users: string[], metiers: string[]) =>
+      [
+        ...new Set([
+          ...users,
+          ...active
+            .filter((m) => m.soignantIds.some((id) => metiers.includes(id)))
+            .map((m) => m.establishmentMembership.user.id),
+        ]),
+      ].filter((id) => id !== userId)
+    return { assigneeIds, soignantIds, recipients }
+  }
+
+  // MENTION obéit aussi à la préférence `mention`.
+  private async notifiable(candidateIds: string[]) {
     const { serviceId } = this.tenantContext.scope()
     const prefs =
       await this.userRepository.findNotificationPrefsMany(candidateIds)
-    const notifyUserIds = candidateIds.filter((id) => {
+    return candidateIds.filter((id) => {
       const p = prefs.get(id)
       return p ? allows(p, 'MENTION', serviceId) : true
     })
-    const task = await this.taskRepository.createWithMentions({
-      text: input.text,
-      authorId: userId,
-      assigneeIds:
-        requestedAssignees.length > 0 || requestedSoignants.length > 0
-          ? requestedAssignees
-          : [userId],
-      soignantIds: requestedSoignants,
-      notifyUserIds,
-      patientId: input.patientId ?? null,
-      dueDate: input.dueDate ? new Date(`${input.dueDate}T00:00:00Z`) : null,
-    })
-    return (await this.toDTOs([task]))[0] as TaskDTO
   }
 
   async setDone(taskId: string, done: boolean): Promise<TaskDTO> {

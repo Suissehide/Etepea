@@ -17,12 +17,40 @@ const dueLabel = (d: string) =>
     month: '2-digit',
   })
 
+function TaskText({
+  text,
+  done,
+  onEdit,
+}: {
+  text: string
+  done: boolean
+  onEdit?: () => void
+}) {
+  return onEdit ? (
+    <button
+      type="button"
+      onClick={onEdit}
+      title="Modifier la tâche"
+      className="cursor-pointer block w-full text-left text-sm whitespace-pre-line text-foreground hover:text-primary"
+    >
+      {text}
+    </button>
+  ) : (
+    <p
+      className={`text-sm whitespace-pre-line ${done ? 'line-through text-[#94a3b8]' : 'text-foreground'}`}
+    >
+      {text}
+    </p>
+  )
+}
+
 export function TaskRow({
   task,
   highlighted,
   showService,
   done,
   onToggle,
+  onEdit,
 }: {
   task: InboxTask
   highlighted: boolean
@@ -30,6 +58,7 @@ export function TaskRow({
   done: boolean
   // Absent sans tasks:write : la case reste visible, figée.
   onToggle?: () => void
+  onEdit?: () => void
 }) {
   const me = useAuthStore((state) => state.user?.id)
   const members = useServiceMembers(task.service)
@@ -61,11 +90,7 @@ export function TaskRow({
         )}
       </label>
       <div className="flex-1 min-w-0">
-        <p
-          className={`text-sm whitespace-pre-line ${done ? 'line-through text-[#94a3b8]' : 'text-foreground'}`}
-        >
-          {task.text}
-        </p>
+        <TaskText text={task.text} done={done} onEdit={onEdit} />
         {!done && (
           <div className="flex flex-wrap gap-1.5 mt-1.5">
             {task.assigneeIds.map((id) => (

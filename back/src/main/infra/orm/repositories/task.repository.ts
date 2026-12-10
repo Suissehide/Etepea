@@ -87,6 +87,68 @@ class TaskRepository implements TaskRepositoryInterface {
     })
   }
 
+  async findByID(taskId: string): Promise<TaskEntityRepo> {
+    try {
+      return await this.prisma.task.findUniqueOrThrow({
+        where: {
+          id_serviceId: { id: taskId, serviceId: this.scope.serviceId },
+        },
+        include,
+      })
+    } catch (err) {
+      throw this.errorHandler.boomErrorFromPrismaError({
+        entityName: 'Task',
+        error: err,
+      })
+    }
+  }
+
+  // Mentions remplacées en bloc ; notifications des nouvelles mentions dans la même transaction.
+  updateWithMentions(
+    taskId: string,
+    input: TaskCreateEntityRepo,
+  ): Promise<TaskEntityRepo> {
+    const scope = this.scope
+    return this.postgresOrm.executeWithTransactionClient(async (tx) => {
+      await tx.taskAssignee.deleteMany({
+        where: { serviceId: scope.serviceId, taskId },
+      })
+      await tx.taskSoignant.deleteMany({
+        where: { serviceId: scope.serviceId, taskId },
+      })
+      await tx.taskAssignee.createMany({
+        data: input.assigneeIds.map((userId) => ({ ...scope, taskId, userId })),
+      })
+      await tx.taskSoignant.createMany({
+        data: input.soignantIds.map((soignantId) => ({
+          ...scope,
+          taskId,
+          soignantId,
+        })),
+      })
+      const task = await tx.task.update({
+        where: { id_serviceId: { id: taskId, serviceId: scope.serviceId } },
+        data: {
+          text: input.text,
+          patientId: input.patientId,
+          dueDate: input.dueDate,
+        },
+        include,
+      })
+      if (input.notifyUserIds.length > 0) {
+        await tx.notification.createMany({
+          data: input.notifyUserIds.map((userId) => ({
+            ...scope,
+            userId,
+            type: 'MENTION' as const,
+            payload: { taskId, authorId: input.authorId, text: input.text },
+          })),
+        })
+      }
+      return task
+    })
+  }
+
   async setDone(taskId: string, doneAt: Date | null): Promise<TaskEntityRepo> {
     try {
       return await this.prisma.task.update({
