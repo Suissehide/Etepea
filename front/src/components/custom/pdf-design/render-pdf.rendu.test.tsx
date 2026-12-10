@@ -442,3 +442,26 @@ describe('encart rendez-vous, vrai moteur', () => {
     expect(await rendre([encart])).toEqual([])
   }, 30000)
 })
+
+describe('formes transparentes, vrai moteur', () => {
+  it('un rectangle et une ellipse sans remplissage ne cassent pas le document', async () => {
+    const forme = { x: 10, y: 10, w: 50, h: 50, rotation: 0, fill: null }
+    const lignes = await rendre([
+      { ...forme, id: 'r', kind: 'rect', radius: 4 },
+      { ...forme, id: 'e', kind: 'ellipse' },
+      {
+        ...forme,
+        id: 't',
+        kind: 'text',
+        runs: [{ id: 'x', text: 'Visible', bold: false, italic: false }],
+        fontSize: 12,
+        bold: false,
+        italic: false,
+        color: '#000000',
+        align: 'left',
+        vAlign: 'top',
+      },
+    ])
+    expect(lignes).toEqual(['Visible'])
+  }, 30000)
+})

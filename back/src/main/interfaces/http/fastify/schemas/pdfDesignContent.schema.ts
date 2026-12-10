@@ -62,14 +62,14 @@ const textElement = z.object({
 const rectElement = z.object({
   ...geometry,
   kind: z.literal('rect'),
-  fill,
+  fill: fill.nullable(),
   radius: z.number().min(0).default(0),
 })
 
 const ellipseElement = z.object({
   ...geometry,
   kind: z.literal('ellipse'),
-  fill,
+  fill: fill.nullable(),
 })
 
 const imageElement = z.object({

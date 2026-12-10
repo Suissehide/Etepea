@@ -31,7 +31,10 @@ const RENDUS = ['text', 'rect', 'ellipse', 'image', 'appointments']
 
 // Dans l'editeur, la couleur du parcours n'a pas de patient : on montre le repli, qui est
 // ce que verra un patient sans parcours.
-const remplissage = (fill: PdfFill): string => {
+const remplissage = (fill: PdfFill | null): string => {
+  if (!fill) {
+    return 'transparent'
+  }
   if (typeof fill === 'string') {
     return fill
   }
@@ -99,9 +102,7 @@ export function elementStyle(
       return {
         ...base,
         minHeight: element.h * echelle,
-        backgroundColor: element.fill
-          ? remplissage(element.fill)
-          : 'transparent',
+        backgroundColor: remplissage(element.fill),
         color: remplissage(element.color),
         fontFamily: 'Helvetica, Arial, sans-serif',
         textAlign: 'left',
@@ -202,6 +203,22 @@ const contenu = (
   }
 }
 
+// Une forme transparente reste reperable a l'ecran par un pointille ; le PDF n'en montre rien.
+const contour = (
+  element: PdfElement,
+  selectionne: boolean,
+  interactif: boolean,
+): string | undefined => {
+  if (selectionne) {
+    return '1.5px solid var(--color-primary)'
+  }
+  const transparente =
+    (element.kind === 'rect' || element.kind === 'ellipse') && !element.fill
+  return interactif && transparente
+    ? '1px dashed var(--color-border-dark)'
+    : undefined
+}
+
 type CanvasPageProps = {
   page: PdfCanvasPage
   echelle: number
@@ -250,7 +267,7 @@ export default function CanvasPage({
           ...elementStyle(element, echelle),
           // 1,5 px comme le cadre que la toile editable dessine par-dessus : les deux bords
           // se superposent au lieu de faire un double trait d'epaisseurs differentes.
-          outline: selectionne ? '1.5px solid var(--color-primary)' : undefined,
+          outline: contour(element, selectionne, interactif),
           border: 'none',
           // Les formes gardent leur remplissage : seuls le texte et l'image laissent
           // voir la page a travers.

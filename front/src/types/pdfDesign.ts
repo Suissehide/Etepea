@@ -39,13 +39,17 @@ export type PdfTextElement = Geometry & {
   lineHeight?: number
 }
 
+// `fill: null` : forme sans remplissage, transparente.
 export type PdfRectElement = Geometry & {
   kind: 'rect'
-  fill: PdfFill
+  fill: PdfFill | null
   radius: number
 }
 
-export type PdfEllipseElement = Geometry & { kind: 'ellipse'; fill: PdfFill }
+export type PdfEllipseElement = Geometry & {
+  kind: 'ellipse'
+  fill: PdfFill | null
+}
 
 export type PdfImageElement = Geometry & {
   kind: 'image'

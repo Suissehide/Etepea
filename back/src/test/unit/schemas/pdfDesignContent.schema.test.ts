@@ -275,3 +275,24 @@ describe('encart rendez-vous', () => {
     })
   })
 })
+
+describe('formes transparentes', () => {
+  it('accepte un rectangle et une ellipse sans remplissage', () => {
+    const forme = { id: 'f', x: 0, y: 0, w: 10, h: 10, fill: null }
+    expect(() =>
+      pdfDesignContentSchema.parse({
+        version: 1,
+        pages: [
+          {
+            kind: 'canvas',
+            id: 'p',
+            elements: [
+              { ...forme, kind: 'rect' },
+              { ...forme, id: 'g', kind: 'ellipse' },
+            ],
+          },
+        ],
+      }),
+    ).not.toThrow()
+  })
+})

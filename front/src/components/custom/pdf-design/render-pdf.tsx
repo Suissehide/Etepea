@@ -240,7 +240,9 @@ export function renderElement(
           key={element.id}
           style={{
             ...box(element),
-            backgroundColor: resolveFill(element.fill, ctx),
+            ...(element.fill
+              ? { backgroundColor: resolveFill(element.fill, ctx) }
+              : {}),
             ...(element.radius ? { borderRadius: element.radius } : {}),
           }}
         />
@@ -248,7 +250,11 @@ export function renderElement(
 
     // Svg plutot qu'un borderRadius en pourcentage : une ellipse non circulaire doit rester
     // exacte. react-pdf 4.3.2 exporte Svg et Ellipse.
+    // Sans remplissage, l'ellipse n'a rien a dessiner.
     case 'ellipse':
+      if (!element.fill) {
+        return null
+      }
       return (
         <View key={element.id} style={box(element)}>
           <Svg width={element.w} height={element.h}>

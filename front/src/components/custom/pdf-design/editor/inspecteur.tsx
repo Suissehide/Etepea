@@ -103,6 +103,9 @@ const libelleDeCalque = (element: PdfElement): string => {
     case 'appointments':
       return element.title.trim() || NOMS.appointments
     default:
+      if (!element.fill) {
+        return `${NOMS[element.kind]} · transparent`
+      }
       return typeof element.fill === 'string'
         ? NOMS[element.kind]
         : `${NOMS[element.kind]} · couleur du parcours`
@@ -321,6 +324,34 @@ const titreAuto = (ids: string[], thematiques: ThematiqueChoix[]) =>
     .join(' · ') || 'Rendez-vous'
 
 const FOND_ENCART = '#f3f4f6'
+const COULEUR_DE_FORME = { rect: '#e05a5a', ellipse: '#e6aff6' }
+
+// Aucun (transparent) ou une couleur, reglee comme les autres remplissages.
+const RemplissageOptionnel = ({
+  label,
+  fill,
+  defaut,
+  onChange,
+}: {
+  label: string
+  fill: PdfFill | null
+  defaut: PdfFill
+  onChange: (fill: PdfFill | null) => void
+}) => (
+  <>
+    <Segmente
+      label={`${label} : aucun ou couleur`}
+      pleineLargeur
+      valeur={fill ? 'couleur' : 'aucun'}
+      options={[
+        { valeur: 'aucun', libelle: 'Aucun' },
+        { valeur: 'couleur', libelle: 'Couleur' },
+      ]}
+      onChange={(choix) => onChange(choix === 'aucun' ? null : defaut)}
+    />
+    {fill && <Remplissage label={label} fill={fill} onChange={onChange} />}
+  </>
+)
 
 const Encart = ({
   element,
@@ -395,25 +426,12 @@ const Encart = ({
       </p>
     </Section>
     <Section titre="Fond">
-      <Segmente
-        label="Fond de l'encart"
-        pleineLargeur
-        valeur={element.fill ? 'couleur' : 'aucun'}
-        options={[
-          { valeur: 'aucun', libelle: 'Aucun' },
-          { valeur: 'couleur', libelle: 'Couleur' },
-        ]}
-        onChange={(choix) =>
-          onModifier({ fill: choix === 'aucun' ? null : FOND_ENCART })
-        }
+      <RemplissageOptionnel
+        label="Fond"
+        fill={element.fill}
+        defaut={FOND_ENCART}
+        onChange={(fill) => onModifier({ fill })}
       />
-      {element.fill && (
-        <Remplissage
-          label="Fond"
-          fill={element.fill}
-          onChange={(fill) => onModifier({ fill })}
-        />
-      )}
     </Section>
     <Section titre="Texte">
       <Remplissage
@@ -892,8 +910,10 @@ function InspecteurUnique({
 
       {(element.kind === 'rect' || element.kind === 'ellipse') && (
         <Section titre="Remplissage">
-          <Remplissage
+          <RemplissageOptionnel
+            label="Remplissage"
             fill={element.fill}
+            defaut={COULEUR_DE_FORME[element.kind]}
             onChange={(fill) => onModifier({ fill })}
           />
           {element.kind === 'rect' && (
