@@ -471,7 +471,7 @@ const Encart = ({
       />
     </Section>
     <Section titre="Texte">
-      <div className="flex gap-2 items-end">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <Nombre
           label="Taille du titre"
           glyphe="Titre"
@@ -492,7 +492,7 @@ const Encart = ({
           }
         />
       </div>
-      <div className="flex gap-2 items-end">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <Nombre
           label="Taille des lignes"
           glyphe="Lignes"
