@@ -1,14 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { MessageSquareTextIcon, Plus } from 'lucide-react'
+import { Mail, MessageSquareTextIcon, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { useCan } from '../../../hooks/useCan.ts'
-import type { DaySlotRow } from '../../../libs/utils.ts'
+import { cn, type DaySlotRow } from '../../../libs/utils.ts'
 import { useConvocationSentMutation } from '../../../queries/useAppointment.ts'
 import { useAuthStore } from '../../../store/useAuthStore.ts'
 import { Etiquette, type TonEtiquette } from '../../table/etiquette.tsx'
 import { Button } from '../../ui/button.tsx'
-import { Checkbox } from '../../ui/input.tsx'
 import {
   TooltipContent,
   TooltipProvider,
@@ -18,7 +17,7 @@ import {
 import { ClosedBadge } from '../closedBadge.tsx'
 import { Tronque } from './tronque.tsx'
 
-function ConvocationCheckbox({
+function ConvocationToggle({
   appointmentID,
   appointmentPatientID,
   convocationSent,
@@ -31,23 +30,35 @@ function ConvocationCheckbox({
 }) {
   const { mutate, isPending, variables } = useConvocationSentMutation()
   const canWrite = useCan('appointment:write')
-  // Valeur envoyée affichée pendant l'enregistrement, pour que la case réagisse tout de suite.
-  const checked = isPending ? !!variables?.convocationSent : convocationSent
+  // Valeur envoyée affichée pendant l'enregistrement, pour que le bouton réagisse tout de suite.
+  const sent = isPending ? !!variables?.convocationSent : convocationSent
 
   return (
-    <Checkbox
+    <Button
+      type="button"
+      variant="icon"
+      size="icon-sm"
       aria-label={`Convocation envoyée à ${patientName}`}
-      title="Convocation envoyée"
-      checked={checked}
+      aria-pressed={sent}
+      title={sent ? 'Convocation envoyée' : 'Convocation non envoyée'}
       disabled={isPending || !canWrite}
-      onChange={(e) =>
+      onClick={() =>
         mutate({
           appointmentID,
           appointmentPatientID,
-          convocationSent: e.target.checked,
+          convocationSent: !sent,
         })
       }
-    />
+      // Lecture seule : l'état reste lisible, pas grisé.
+      className={cn(
+        'shrink-0 h-5 w-5 p-0.5 disabled:opacity-100 disabled:cursor-default',
+        sent && 'bg-primary hover:bg-primary/90 disabled:hover:bg-primary',
+      )}
+    >
+      <Mail
+        className={cn('w-3.5 h-3.5', sent ? 'text-white' : 'text-border-dark')}
+      />
+    </Button>
   )
 }
 
@@ -135,7 +146,7 @@ export default function PatientCell({ row, onAddPatient }: PatientCellProps) {
             texte={`${appointmentPatient.patient.lastName} ${appointmentPatient.patient.firstName}`}
           >
             {appointmentPatient.id && (
-              <ConvocationCheckbox
+              <ConvocationToggle
                 appointmentID={appointmentPatient.appointmentId}
                 appointmentPatientID={appointmentPatient.id}
                 convocationSent={!!appointmentPatient.convocationSent}
