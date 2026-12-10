@@ -309,15 +309,18 @@ describe('slotDesSoignants', () => {
   })
   const visibles = new Set(['a', 'b'])
 
-  it('garde tout sans sélection, filtre sinon', () => {
-    expect(slotDesSoignants(avec('a'), [], visibles)).toBe(true)
-    expect(slotDesSoignants(avec('a'), ['a'], visibles)).toBe(true)
-    expect(slotDesSoignants(avec('b'), ['a'], visibles)).toBe(false)
+  it('masque un créneau dont tous les soignants sont décochés', () => {
+    expect(slotDesSoignants(avec('a'), new Set(), visibles)).toBe(true)
+    expect(slotDesSoignants(avec('a'), new Set(['a']), visibles)).toBe(false)
+    expect(slotDesSoignants(avec('a', 'b'), new Set(['a']), visibles)).toBe(
+      true,
+    )
   })
 
   it('range un soignant masqué avec « Sans soignant »', () => {
-    expect(slotDesSoignants(avec('x'), ['a'], visibles)).toBe(false)
-    expect(slotDesSoignants(avec('x'), [NO_SOIGNANT_KEY], visibles)).toBe(true)
-    expect(slotDesSoignants(avec(), [NO_SOIGNANT_KEY], visibles)).toBe(true)
+    const sansSoignant = new Set([NO_SOIGNANT_KEY])
+    expect(slotDesSoignants(avec('x'), new Set(), visibles)).toBe(true)
+    expect(slotDesSoignants(avec('x'), sansSoignant, visibles)).toBe(false)
+    expect(slotDesSoignants(avec(), sansSoignant, visibles)).toBe(false)
   })
 })

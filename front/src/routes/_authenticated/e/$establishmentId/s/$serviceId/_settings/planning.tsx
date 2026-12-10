@@ -60,6 +60,7 @@ import PathwayFilter, {
   NO_PATHWAY_KEY,
 } from '@/components/custom/planning/pathwayFilter.tsx'
 import PlanningExportModal from '@/components/custom/planning/pdf/planning-export-modal.tsx'
+import SoignantFilter from '@/components/custom/planning/soignantFilter.tsx'
 import AddSlotForm from '@/components/custom/popup/addSlotForm.tsx'
 import {
   BulkThematicForm,
@@ -86,6 +87,7 @@ import {
   PopoverRoot,
 } from '@/components/ui/popover.tsx'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
+import { NO_SOIGNANT_KEY } from '@/constants/soignant.constant.ts'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
 import { useToast } from '@/hooks/useToast.ts'
@@ -113,9 +115,9 @@ import {
   useSlotsInRangeQuery,
 } from '@/queries/useSlot.ts'
 import { useSlotTemplateMutations } from '@/queries/useSlotTemplate.ts'
+import { useSoignantQueries } from '@/queries/useSoignant.ts'
 import { usePathwayTemplateEditStore } from '@/store/usePathwayTemplateEditStore.ts'
 import { usePlanningStore } from '@/store/usePlanningStore.ts'
-import { useSoignantStore } from '@/store/useSoignantStore.ts'
 import type { CreateSlotParams, Slot, SlotDateRange } from '@/types/slot.ts'
 import type { SlotTemplate } from '@/types/slotTemplate.ts'
 import { PLANNING_EDIT_KEYS } from '@/utils/permissions.ts'
@@ -354,6 +356,41 @@ function Planning() {
       ]),
     )
   }, [locations])
+  const { soignants } = useSoignantQueries()
+  const soignantsAffiches = useMemo(
+    () => (soignants ?? []).filter((s) => !s.hidden),
+    [soignants],
+  )
+  const soignantsVisibles = useMemo(
+    () => new Set(soignantsAffiches.map((s) => s.id)),
+    [soignantsAffiches],
+  )
+  const [hiddenSoignantIds, setHiddenSoignantIds] = useState<Set<string>>(
+    new Set(),
+  )
+
+  const handleToggleSoignantFilter = useCallback(
+    (id: string, checked: boolean) => {
+      setHiddenSoignantIds((prev) => {
+        const next = new Set(prev)
+        if (checked) {
+          next.delete(id)
+        } else {
+          next.add(id)
+        }
+        return next
+      })
+    },
+    [],
+  )
+
+  const handleResetSoignantFilter = useCallback(() => {
+    setHiddenSoignantIds(new Set())
+  }, [])
+
+  const handleHideAllSoignants = useCallback(() => {
+    setHiddenSoignantIds(new Set([NO_SOIGNANT_KEY, ...soignantsVisibles]))
+  }, [soignantsVisibles])
   // Semaine source figée à l'ouverture : la popup en déduit sa cible par défaut.
   const [weekAction, setWeekAction] = useState<{
     open: boolean
@@ -401,15 +438,6 @@ function Planning() {
   const afficherVerrouilles = useAfficherVerrouillesPlanning(
     (state) => state.afficher,
   )
-  // Même sélection que l'Agenda, cochée dans le panneau.
-  const selectionSoignants = useSoignantStore(
-    (state) => state.selectedSoignantIDs,
-  )
-  const soignantsStore = useSoignantStore((state) => state.soignants)
-  const soignantsVisibles = useMemo(
-    () => new Set(soignantsStore.filter((s) => !s.hidden).map((s) => s.id)),
-    [soignantsStore],
-  )
   const visibleSlots = useMemo(() => {
     if (!slots) {
       return []
@@ -418,7 +446,7 @@ function Planning() {
       (slot) =>
         !slot.archivedAt &&
         (afficherVerrouilles || !slot.locked) &&
-        slotDesSoignants(slot, selectionSoignants, soignantsVisibles) &&
+        slotDesSoignants(slot, hiddenSoignantIds, soignantsVisibles) &&
         !hiddenPathwayIds.has(slot.pathway?.template?.id ?? NO_PATHWAY_KEY) &&
         !hiddenLocationIds.has(
           slot.location?.id ?? slot.locationID ?? NO_LOCATION_KEY,
@@ -427,7 +455,7 @@ function Planning() {
   }, [
     slots,
     afficherVerrouilles,
-    selectionSoignants,
+    hiddenSoignantIds,
     soignantsVisibles,
     hiddenPathwayIds,
     hiddenLocationIds,
@@ -950,6 +978,13 @@ function Planning() {
               onToggle={handleToggleLocationFilter}
               onReset={handleResetLocationFilter}
               onHideAll={handleHideAllLocations}
+            />
+            <SoignantFilter
+              soignants={soignantsAffiches}
+              hiddenIds={hiddenSoignantIds}
+              onToggle={handleToggleSoignantFilter}
+              onReset={handleResetSoignantFilter}
+              onHideAll={handleHideAllSoignants}
             />
           </>
         ),

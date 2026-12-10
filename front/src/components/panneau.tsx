@@ -14,7 +14,6 @@ import SidebarDashboardFilter from './custom/sidebar/dashboardFilter.sidebar.tsx
 import SidebarDiagnostic from './custom/sidebar/diagnostic.sidebar.tsx'
 import SidebarDiagnosticTemplate from './custom/sidebar/diagnosticTemplate.sidebar.tsx'
 import SidebarPathway from './custom/sidebar/pathway.sidebar.tsx'
-import SoignantFilterSection from './custom/sidebar/soignantFilter.section.tsx'
 import { cle, useNavigation } from './rail.tsx'
 import { Button } from './ui/button.tsx'
 
@@ -23,11 +22,6 @@ const CONTENUS: Record<string, () => JSX.Element> = {
   semaine: () => <PanneauAgenda page="semaine" />,
   dashboardFilter: () => <SidebarDashboardFilter />,
   pathway: () => <SidebarPathway />,
-  planning: () => (
-    <div className="flex flex-col flex-1 min-h-0 not-first:mt-2 not-first:pt-3 not-first:border-t not-first:border-border">
-      <SoignantFilterSection title="Soignants" />
-    </div>
-  ),
   diagnostic: () => <SidebarDiagnostic />,
   diagnosticTemplate: () => <SidebarDiagnosticTemplate />,
 }
