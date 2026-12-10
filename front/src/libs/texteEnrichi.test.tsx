@@ -22,17 +22,17 @@ describe('texte enrichi des infos du service', () => {
     expect(container.querySelector('a')).toBeNull()
   })
 
-  it('colore le texte d une couleur de la palette, balisage compris', () => {
+  it('colore le texte d une couleur hexadécimale, balisage compris', () => {
     const { container } = render(
-      <TexteEnrichi texte="{rouge:**urgent**} {jaune:non}" />,
+      <TexteEnrichi texte="{#dc2626:**urgent**} {red:non}" />,
     )
     expect(container.innerHTML).toBe(
-      '<span class="text-red-600"><b>urgent</b></span> {jaune:non}',
+      '<span style="color: rgb(220, 38, 38);"><b>urgent</b></span> {red:non}',
     )
   })
 
   it('compte le texte visible, sans balisage ni adresse', () => {
-    expect(texteVisible('**ab** *c* [de](https://x.fr) {vert:f}')).toBe(
+    expect(texteVisible('**ab** *c* [de](https://x.fr) {#059669:f}')).toBe(
       'ab c de f',
     )
   })

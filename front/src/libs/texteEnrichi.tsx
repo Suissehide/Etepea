@@ -1,36 +1,27 @@
 import type { ReactNode } from 'react'
 
-// Balisage des « Infos du service » : **gras**, *italique*, [texte](adresse), {rouge:texte}, sauts de ligne.
+// Balisage des « Infos du service » : **gras**, *italique*, [texte](adresse), {#dc2626:texte}, sauts de ligne.
 // Rendu en éléments React, jamais en HTML : rien de ce qui est saisi ne s'exécute.
 
 export const INFO_MAX_CARACTERES = 300
 
-// Palette fermée : la couleur saisie n'est qu'un nom, jamais une valeur CSS.
-export const COULEURS = {
-  rouge: 'text-red-600',
-  orange: 'text-orange-600',
-  vert: 'text-emerald-600',
-  bleu: 'text-blue-600',
-  violet: 'text-violet-600',
-} as const
-export type Couleur = keyof typeof COULEURS
-
+// Une couleur n'est acceptée qu'en hexadécimal à six chiffres : jamais une valeur CSS libre.
 // Même calcul que le back (`serviceInfo.schema.ts`) : le texte lu, sans balisage ni adresses.
 export const texteVisible = (texte: string) =>
   texte
-    .replace(/\{(?:rouge|orange|vert|bleu|violet):([^}]*)\}/g, '$1')
+    .replace(/\{#[0-9a-fA-F]{6}:([^}]*)\}/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\*/g, '')
 
 const JETON =
-  /\{(rouge|orange|vert|bleu|violet):([^}]+)\}|\*\*(.+?)\*\*|\*(.+?)\*|\[([^\]]+)\]\(([^)\s]+)\)|\n/g
+  /\{(#[0-9a-fA-F]{6}):([^}]+)\}|\*\*(.+?)\*\*|\*(.+?)\*|\[([^\]]+)\]\(([^)\s]+)\)|\n/g
 const ADRESSE_SURE = /^(https?:\/\/|mailto:|tel:)/i
 
 function jeton(m: RegExpMatchArray, cle: number): ReactNode {
   const [, couleur, colore, gras, italique, libelle, adresse] = m
   if (couleur !== undefined && colore !== undefined) {
     return (
-      <span key={cle} className={COULEURS[couleur as Couleur]}>
+      <span key={cle} style={{ color: couleur }}>
         <TexteEnrichi texte={colore} />
       </span>
     )

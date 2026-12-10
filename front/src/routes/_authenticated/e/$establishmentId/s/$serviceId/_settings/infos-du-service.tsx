@@ -9,17 +9,13 @@ import {
 } from '@/components/custom/infosDuService.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { ColorPicker } from '@/components/ui/colorPicker.tsx'
 import { Input, TextArea } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
 import { Switch } from '@/components/ui/switch.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useServiceName } from '@/hooks/useServiceName.ts'
-import {
-  COULEURS,
-  type Couleur,
-  INFO_MAX_CARACTERES,
-  texteVisible,
-} from '@/libs/texteEnrichi.tsx'
+import { INFO_MAX_CARACTERES, texteVisible } from '@/libs/texteEnrichi.tsx'
 import {
   useServiceInfoQuery,
   useUpdateServiceInfoMutation,
@@ -64,6 +60,7 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
     initial.infoTitle ?? TITRE_INFOS_PAR_DEFAUT,
   )
   const [texte, setTexte] = useState(initial.infoText ?? '')
+  const [couleur, setCouleur] = useState('#dc2626')
   const zone = useRef<HTMLTextAreaElement>(null)
   const longueur = texteVisible(texte).length
   const tropLong = longueur > INFO_MAX_CARACTERES
@@ -131,8 +128,8 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="infos-texte">Texte</Label>
-            <div className="rounded-lg border border-border overflow-hidden">
-              <div className="flex gap-1 px-2 py-1 bg-surface-douce border-b border-border">
+            <div className="rounded-lg border border-border">
+              <div className="flex gap-1 px-2 py-1 rounded-t-lg bg-surface-douce border-b border-border">
                 <button
                   type="button"
                   className={OUTIL}
@@ -158,20 +155,17 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
                   <Link2 className="w-4 h-4" />
                 </button>
                 <span className="w-px my-1.5 mx-1 bg-border" />
-                {(Object.keys(COULEURS) as Couleur[]).map((couleur) => (
-                  <button
-                    key={couleur}
-                    type="button"
-                    className={OUTIL}
-                    aria-label={`Texte en ${couleur}`}
-                    title={`Texte en ${couleur}`}
-                    onClick={() => baliser(`{${couleur}:`, '}')}
-                  >
-                    <span
-                      className={`w-3.5 h-3.5 rounded-full bg-current ${COULEURS[couleur]}`}
-                    />
-                  </button>
-                ))}
+                <div className="flex items-center px-1">
+                  <ColorPicker
+                    swatchOnly
+                    value={couleur}
+                    aria-label="Couleur du texte"
+                    onChange={(c) => {
+                      setCouleur(c)
+                      baliser(`{${c}:`, '}')
+                    }}
+                  />
+                </div>
               </div>
               <TextArea
                 id="infos-texte"
@@ -181,14 +175,14 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
                 onChange={(e) => setTexte(e.target.value)}
                 aria-invalid={tropLong}
                 aria-describedby="infos-aide"
-                className="border-0 rounded-none focus-visible:ring-0"
+                className="border-0 rounded-none rounded-b-lg focus-visible:ring-0"
               />
             </div>
             <p
               id="infos-aide"
               className={`text-xs ${tropLong ? 'text-destructive' : 'text-text-light'}`}
             >
-              **gras**, *italique*, [lien](adresse), {'{rouge:texte}'}.{' '}
+              **gras**, *italique*, [lien](adresse), {'{#dc2626:texte}'}.{' '}
               {longueur} / {INFO_MAX_CARACTERES} caractères, pour rester un
               petit encart.
             </p>
