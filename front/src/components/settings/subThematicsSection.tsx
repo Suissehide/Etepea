@@ -16,6 +16,7 @@ import {
 } from '@/queries/useSubThematic.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
 import type { SubThematic } from '@/types/thematic.ts'
+import { EditSheet } from '../custom/sheet/editSheet.tsx'
 import { ThematicRoleHelp } from '../custom/thematicRoleHelp.tsx'
 import { EtiquettesTronquees } from '../table/etiquette.tsx'
 import type { Features } from '../table/features.ts'
@@ -143,9 +144,13 @@ export function SubThematicsSection({ canManage }: { canManage: boolean }) {
         filterId="sub-thematic"
         isLoading={isPending}
         virtualize={false}
+        onRowClick={
+          canManage && !showArchived ? (row) => setEditing(row) : undefined
+        }
       />
       {editing && (
         <SubThematicForm
+          key={editing.id ?? 'new'}
           subThematic={editing}
           onClose={() => setEditing(null)}
         />
@@ -194,57 +199,72 @@ function SubThematicForm({
       ),
   })
 
+  const fields = (
+    <div className="space-y-4">
+      <form.AppField
+        name="name"
+        validators={{
+          onSubmit: ({ value }) =>
+            value.trim() ? undefined : 'Le nom est nécessaire',
+        }}
+      >
+        {(field) => <field.Input label="Nom" />}
+      </form.AppField>
+      <form.AppField name="duration">
+        {(field) => (
+          <field.Select
+            options={SLOT_DURATION_OPTIONS}
+            label="Durée d'un rendez-vous"
+            clearable={false}
+          />
+        )}
+      </form.AppField>
+      <form.AppField name="thematicIDs">
+        {(field) => (
+          <field.MultiSelect
+            label="Thématiques"
+            options={thematicOptions}
+            placeholder="Sélectionner des thématiques"
+          />
+        )}
+      </form.AppField>
+      <form.AppField name="role">
+        {(field) => (
+          <field.Select
+            options={THEMATIC_ROLE_OPTIONS}
+            label="Rôle dans les indicateurs"
+            hint={<ThematicRoleHelp />}
+            clearable={false}
+          />
+        )}
+      </form.AppField>
+    </div>
+  )
+
+  // Modification en panneau latéral, création en popup, comme les autres référentiels.
+  if (subThematic.id) {
+    return (
+      <EditSheet
+        open={true}
+        onOpenChange={(open) => !open && onClose()}
+        title="Modifier la sous-thématique"
+        onSave={() => form.handleSubmit()}
+        saving={save.isPending}
+      >
+        {fields}
+      </EditSheet>
+    )
+  }
+
   return (
     <Popup modal={true} open={true} onOpenChange={(open) => !open && onClose()}>
       <PopupContent>
         <PopupHeader>
           <PopupTitle className="font-bold text-xl">
-            {subThematic.id
-              ? 'Modifier la sous-thématique'
-              : 'Nouvelle sous-thématique'}
+            Nouvelle sous-thématique
           </PopupTitle>
         </PopupHeader>
-        <PopupBody>
-          <div className="space-y-4">
-            <form.AppField
-              name="name"
-              validators={{
-                onSubmit: ({ value }) =>
-                  value.trim() ? undefined : 'Le nom est nécessaire',
-              }}
-            >
-              {(field) => <field.Input label="Nom" />}
-            </form.AppField>
-            <form.AppField name="duration">
-              {(field) => (
-                <field.Select
-                  options={SLOT_DURATION_OPTIONS}
-                  label="Durée d'un rendez-vous"
-                  clearable={false}
-                />
-              )}
-            </form.AppField>
-            <form.AppField name="thematicIDs">
-              {(field) => (
-                <field.MultiSelect
-                  label="Thématiques"
-                  options={thematicOptions}
-                  placeholder="Sélectionner des thématiques"
-                />
-              )}
-            </form.AppField>
-            <form.AppField name="role">
-              {(field) => (
-                <field.Select
-                  options={THEMATIC_ROLE_OPTIONS}
-                  label="Rôle dans les indicateurs"
-                  hint={<ThematicRoleHelp />}
-                  clearable={false}
-                />
-              )}
-            </form.AppField>
-          </div>
-        </PopupBody>
+        <PopupBody>{fields}</PopupBody>
         <PopupFooter>
           <Button variant="outline" onClick={onClose}>
             <X className="w-4 h-4" />
