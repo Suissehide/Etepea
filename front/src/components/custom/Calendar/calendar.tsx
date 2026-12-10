@@ -52,7 +52,14 @@ const EMPTY_SLOT_LAYOUT: SlotLayout = new Map()
  */
 function computeSlotLayout(events: CalendarEvent[]): SlotLayout {
   const slots = events
-    .filter((e) => e.extendedProps?.type === 'slot' && e.start && e.end)
+    // Les rendez-vous posés par-dessus les créneaux en fond (fiche patient) prennent aussi une colonne.
+    .filter(
+      (e) =>
+        (e.extendedProps?.type === 'slot' ||
+          e.extendedProps?.type === 'appointment') &&
+        e.start &&
+        e.end,
+    )
     .map((e) => ({
       id: e.id,
       start: dayjs(e.start).valueOf(),
@@ -690,6 +697,15 @@ function Calendar({
         highlightClass="hidden"
         eventDidMount={(info) => {
           if (!info.isMirror) {
+            // ponytail: deux rendez-vous qui se chevauchent entre eux cumulent la colonne de FullCalendar et la nôtre.
+            // Marqué même sans colonne : les créneaux peuvent arriver après le rendez-vous.
+            if (
+              info.view.type.startsWith('timeGrid') &&
+              info.event.extendedProps.type === 'appointment'
+            ) {
+              info.el.setAttribute('data-slot-id', info.event.id)
+              applySlotLayout()
+            }
             return
           }
           // Le créneau sous la souris : ses voisins de colonne peuvent aussi contenir la plage.
