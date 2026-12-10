@@ -193,16 +193,12 @@ export function Panneau({
     <section
       inert={!ouvert}
       aria-label="Panneau"
-      className={`z-40 md:z-10 fixed inset-y-0 left-0 md:relative shrink-0 text-sm text-text-dark transition-transform duration-300 ease-out motion-reduce:transition-none md:transition-none md:translate-x-0 ${
+      className={`z-40 md:z-auto fixed inset-y-0 left-0 md:static shrink-0 overflow-hidden bg-surface-douce border-r border-border text-sm text-text-dark transition-[transform,width] duration-300 ease-out motion-reduce:transition-none md:translate-x-0 ${
         ouvert ? 'translate-x-0' : '-translate-x-full'
-      } ${replie ? 'md:w-0' : 'md:w-panneau'}`}
+      } ${replie ? 'md:w-0 md:border-r-0' : 'md:w-panneau'}`}
     >
-      {/* La largeur bascule d'un coup (une seule recomposition de la page) ; seul le contenu glisse, par-dessus. */}
-      <div
-        className={`h-full w-[min(18rem,85vw)] md:w-panneau md:absolute md:inset-y-0 md:left-0 flex flex-col gap-3 px-3 py-4 overflow-hidden bg-surface-douce border-r border-border md:transition-transform md:duration-300 md:ease-out motion-reduce:transition-none ${
-          replie ? 'md:-translate-x-full' : ''
-        }`}
-      >
+      {/* Largeur fixe : le contenu glisse sans se recomposer pendant le repli. */}
+      <div className="h-full w-[min(18rem,85vw)] md:w-panneau flex flex-col gap-3 px-3 py-4">
         <div className="min-w-0 pl-1">
           {/* Pas un titre : la page porte le sien, souvent le meme mot. */}
           <p className="text-lg font-bold text-foreground leading-tight">
