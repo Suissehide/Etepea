@@ -66,21 +66,25 @@ export function SelectAllButton({
   onSelectAll: (ids: string[]) => void
   onClear: () => void
 }) {
-  if (hidden || events.length === 0) {
+  if (hidden) {
     return null
   }
-  const allSelected = events.every((event) => selectedIds.has(event.id))
+  // Sans créneau, le bouton reste à sa place, grisé.
+  const vide = events.length === 0
+  const allSelected =
+    !vide && events.every((event) => selectedIds.has(event.id))
   return (
     <>
       <SelectAllShortcut
         events={events}
-        disabled={false}
+        disabled={vide}
         onSelectAll={onSelectAll}
       />
       <Button
         variant="outline"
         className="font-normal rounded-lg"
         title="Cmd+A"
+        disabled={vide}
         onClick={
           allSelected ? onClear : () => onSelectAll(events.map((e) => e.id))
         }
