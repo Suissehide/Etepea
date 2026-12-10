@@ -594,7 +594,7 @@ export function MenuDuCompte() {
           icon={<Settings className="w-4 h-4" />}
           onClick={() => router.navigate({ to: '/user/settings' })}
         >
-          Mon compte
+          Paramètres
         </PopoverMenuItem>
         <PopoverMenuItem
           icon={<Bell className="w-4 h-4" />}

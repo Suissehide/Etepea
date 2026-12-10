@@ -63,6 +63,27 @@ function ActionsRapides() {
   )
 }
 
+const LIEN_DU_SOMMAIRE =
+  'group flex flex-col rounded-lg px-3 py-1.5 text-text-dark outline-none hover:bg-muted focus-visible:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary'
+
+const LIENS_DU_COMPTE = [
+  { to: '/user/settings', label: 'Paramètres' },
+  { to: '/user/notifications', label: 'Notifications' },
+] as const
+
+// Sommaire de « Mon compte », hors de toute echelle donc hors de `NAVIGATION`.
+function SommaireDuCompte() {
+  return (
+    <nav aria-label="Mon compte" className="flex flex-col">
+      {LIENS_DU_COMPTE.map((lien) => (
+        <Link key={lien.to} to={lien.to} className={LIEN_DU_SOMMAIRE}>
+          <span className="text-sm font-medium">{lien.label}</span>
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
 function Sommaire({ section, params }: { section: Section; params: object }) {
   const { familles } = famillesDe(section)
   return (
@@ -75,7 +96,7 @@ function Sommaire({ section, params }: { section: Section; params: object }) {
               key={cle(item)}
               to={item.to}
               params={{ ...params, ...item.params }}
-              className="group flex flex-col rounded-lg px-3 py-1.5 text-text-dark outline-none hover:bg-muted focus-visible:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+              className={LIEN_DU_SOMMAIRE}
             >
               <span className="text-sm font-medium">{item.label}</span>
               {item.description && (
@@ -215,13 +236,17 @@ export function Panneau({
 
         {/* Chaque contenu fait défiler sa propre liste ; le sommaire défile en entier. */}
         <div className="flex flex-col flex-1 min-h-0 -mx-1">
-          {contenus.length > 0
-            ? contenus
-            : sectionActive?.groupe && (
-                <div className="flex-1 min-h-0 overflow-y-auto">
-                  <Sommaire section={sectionActive} params={params} />
-                </div>
-              )}
+          {contenus.length > 0 ? (
+            contenus
+          ) : courant ? (
+            sectionActive?.groupe && (
+              <div className="flex-1 min-h-0 overflow-y-auto">
+                <Sommaire section={sectionActive} params={params} />
+              </div>
+            )
+          ) : (
+            <SommaireDuCompte />
+          )}
         </div>
 
         {options.length > 0 && <OptionsAffichage options={options} />}
