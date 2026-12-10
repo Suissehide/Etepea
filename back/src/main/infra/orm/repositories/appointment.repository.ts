@@ -84,7 +84,8 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
     appointmentCreateParams: AppointmentCreateEntityRepo,
   ): Promise<AppointmentEntityRepo> {
     try {
-      const { patientIDs, transmissionNotes, ...rest } = appointmentCreateParams
+      const { patientIDs, transmissionNotes, convocationSent, ...rest } =
+        appointmentCreateParams
       const { serviceId } = this.scope
 
       // Pas de création imbriquée : Prisma refuse `serviceId` dans l'enfant (déduit de la clé composite) et
@@ -101,6 +102,7 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
               patientId,
               ...this.scope,
               transmissionNotes: transmissionNotes ?? undefined,
+              convocationSent,
             })),
           })
         }
@@ -217,6 +219,7 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
         status,
         rejectionReason,
         transmissionNotes,
+        convocationSent,
       } = appointmentPatientUpdateParams
       return await this.prisma.appointmentPatient.create({
         data: {
@@ -227,6 +230,7 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
           status,
           rejectionReason,
           transmissionNotes,
+          convocationSent,
         },
       })
     } catch (err) {

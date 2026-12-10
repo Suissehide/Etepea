@@ -20,7 +20,12 @@ export type Appointment = {
 export type CreateAppointmentParams = Pick<
   Appointment,
   'startDate' | 'endDate' | 'subThematicId' | 'type'
-> & { slotID: string; patientIDs: string[]; transmissionNotes?: string }
+> & {
+  slotID: string
+  patientIDs: string[]
+  transmissionNotes?: string
+  convocationSent?: boolean
+}
 
 export type UpdateAppointmentParams = Pick<
   Appointment,

@@ -121,6 +121,7 @@ export type PathwayEnrollment = {
   subThematicID?: string
   type?: string
   transmissionNotes?: string
+  convocationSent?: boolean
   duration?: number
   // Absente : date automatique (aujourd'hui, ou début du principal pour un optionnel).
   startDate?: string

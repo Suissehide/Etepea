@@ -1313,6 +1313,7 @@ class PatientDomain implements PatientDomainInterface {
     options: {
       type?: AppointmentType
       transmissionNotes?: string
+      convocationSent?: boolean
       appointmentDuration: SlotDuration
       firstAppointmentOnly: boolean
       subThematic?: SubThematicEntityRepo
@@ -1321,6 +1322,7 @@ class PatientDomain implements PatientDomainInterface {
     const {
       type,
       transmissionNotes,
+      convocationSent,
       appointmentDuration,
       firstAppointmentOnly,
       subThematic,
@@ -1357,6 +1359,7 @@ class PatientDomain implements PatientDomainInterface {
         slotID: slot.id,
         patientIDs: [patient.id],
         transmissionNotes,
+        convocationSent,
       })
       return [
         {
@@ -1381,6 +1384,7 @@ class PatientDomain implements PatientDomainInterface {
         appointmentID: existingAppointment.id,
         patientID: patient.id,
         transmissionNotes,
+        convocationSent,
       })
       return [
         {
@@ -1400,6 +1404,7 @@ class PatientDomain implements PatientDomainInterface {
       slotID: slot.id,
       patientIDs: [patient.id],
       transmissionNotes,
+      convocationSent,
     })
     return [
       {
@@ -1419,8 +1424,13 @@ class PatientDomain implements PatientDomainInterface {
     firstAppointmentOnly = false,
     enrollmentDate?: Date,
   ): Promise<EnrollmentAppointment[]> {
-    const { type, transmissionNotes, timeOfDay, subThematicID } =
-      pathwayTemplate
+    const {
+      type,
+      transmissionNotes,
+      convocationSent,
+      timeOfDay,
+      subThematicID,
+    } = pathwayTemplate
     const subThematic = subThematicID
       ? await this.subThematicRepository.findByID(subThematicID)
       : undefined
@@ -1456,6 +1466,7 @@ class PatientDomain implements PatientDomainInterface {
         const slotAppointments = await this.enrollInSlot(slot, patient, {
           type,
           transmissionNotes,
+          convocationSent,
           appointmentDuration,
           firstAppointmentOnly,
           subThematic,

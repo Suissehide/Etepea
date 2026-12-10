@@ -44,7 +44,7 @@ import type { SubThematic } from '../../../types/thematic.ts'
 import { Button } from '../../ui/button.tsx'
 import { DatePicker } from '../../ui/datePicker.tsx'
 import { FormField } from '../../ui/formField.tsx'
-import { TextArea } from '../../ui/input.tsx'
+import { Checkbox, TextArea } from '../../ui/input.tsx'
 import { Label } from '../../ui/label.tsx'
 import {
   Popup,
@@ -711,11 +711,12 @@ const buildJoinPayload = (
   target: Appointment,
   patientID: string,
   transmissionNotes?: string,
+  convocationSent?: boolean,
 ) => ({
   id: target.id,
   appointmentPatients: [
     ...buildExistingAppointmentPatients(target),
-    { patientID, transmissionNotes },
+    { patientID, transmissionNotes, convocationSent },
   ],
 })
 
@@ -1095,6 +1096,7 @@ function AddPatientToSlotContent({
     duration: '',
     type: '',
     note: '',
+    convocationSent: false,
   }))
 
   const form = useAppForm({
@@ -1288,6 +1290,7 @@ function AddPatientToSlotContent({
     duration: string
     type: string
     note: string
+    convocationSent: boolean
   }) {
     if (!selected || !value.patientID || isBlocked) {
       return
@@ -1322,7 +1325,12 @@ function AddPatientToSlotContent({
       }
 
       updateAppointment.mutate(
-        buildJoinPayload(target, value.patientID, transmissionNotes),
+        buildJoinPayload(
+          target,
+          value.patientID,
+          transmissionNotes,
+          value.convocationSent,
+        ),
         {
           onSuccess: () => booked(target.id),
         },
@@ -1346,6 +1354,7 @@ function AddPatientToSlotContent({
         type: value.type || null,
         patientIDs: [value.patientID],
         transmissionNotes,
+        convocationSent: value.convocationSent,
       },
       { onSuccess: (appointment) => booked(appointment.id) },
     )
@@ -1559,6 +1568,21 @@ function AddPatientToSlotContent({
               )}
             </form.Field>
           )}
+
+          <form.Field name="convocationSent">
+            {(field) => (
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="appointment-convocation"
+                  checked={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.checked)}
+                />
+                <Label htmlFor="appointment-convocation" className="mb-0">
+                  Convocation envoyée
+                </Label>
+              </div>
+            )}
+          </form.Field>
         </PopupBody>
       )}
 

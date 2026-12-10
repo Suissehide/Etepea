@@ -5,6 +5,8 @@ import { cn } from '../../../libs/utils.ts'
 import { usePatientMutations } from '../../../queries/usePatient.tsx'
 import type { Patient } from '../../../types/patient.ts'
 import { Button } from '../../ui/button.tsx'
+import { Checkbox } from '../../ui/input.tsx'
+import { Label } from '../../ui/label.tsx'
 import {
   Popup,
   PopupBody,
@@ -24,6 +26,7 @@ export function AddPatientToPathwayForm({
   patient,
 }: AddPatientToPathwayFormProps) {
   const [open, setOpen] = useState(false)
+  const [convocationSent, setConvocationSent] = useState(true)
   const pathwayState = usePathwaySelector(patient.id)
   const { enrollExistingPatient } = usePatientMutations()
 
@@ -31,7 +34,10 @@ export function AddPatientToPathwayForm({
     enrollExistingPatient.mutate(
       {
         patientID: patient.id,
-        pathways: pathwayState.plannableEnrollments,
+        pathways: pathwayState.plannableEnrollments.map((enrollment) => ({
+          ...enrollment,
+          convocationSent,
+        })),
         optionalsWithinPrincipal: pathwayState.withinPrincipal,
         optionalsAllowGaps: pathwayState.allowGaps,
       },
@@ -51,6 +57,7 @@ export function AddPatientToPathwayForm({
     setOpen(next)
     if (next) {
       pathwayState.reset()
+      setConvocationSent(true)
     }
   }
 
@@ -79,6 +86,16 @@ export function AddPatientToPathwayForm({
 
         <PopupBody className="flex flex-col gap-4 py-5">
           <PathwaySelector state={pathwayState} />
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="enrollment-convocation"
+              checked={convocationSent}
+              onChange={(e) => setConvocationSent(e.target.checked)}
+            />
+            <Label htmlFor="enrollment-convocation" className="mb-0">
+              Convocation envoyée sur chaque rendez-vous
+            </Label>
+          </div>
         </PopupBody>
 
         <PopupFooter className="justify-between items-center">

@@ -29,6 +29,7 @@ export type AppointmentCreateEntityRepo = Omit<
   slotID: string
   patientIDs: string[]
   transmissionNotes?: string
+  convocationSent?: boolean
 }
 export type AppointmentUpdateEntityRepo = Omit<
   Prisma.AppointmentUncheckedUpdateInput,

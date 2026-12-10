@@ -146,6 +146,7 @@ export const pathwayEnrollmentSchema = z.object({
     z.enum(['ambulatory', 'hospital', 'telephonic']).optional(),
   ),
   transmissionNotes: z.string().optional(),
+  convocationSent: z.boolean().optional(),
   duration: z.number().positive().optional(),
   // Date de début propre au parcours ; à défaut, celle de la requête.
   startDate: z.coerce.date().optional(),

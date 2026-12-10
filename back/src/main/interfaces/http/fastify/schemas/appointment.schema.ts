@@ -43,6 +43,7 @@ export const createAppointmentSchema = appointmentSchema
     patientIDs: z.array(cuid()),
     subThematicId: thematicIdInputSchema,
     transmissionNotes: z.string().optional(),
+    convocationSent: z.boolean().optional(),
   })
 
 export const deleteAppointmentByIdParamsSchema = getAppointmentByIdParamsSchema

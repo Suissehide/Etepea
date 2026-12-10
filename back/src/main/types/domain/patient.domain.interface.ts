@@ -51,6 +51,7 @@ export type PathwayEnrollmentInput = {
   subThematicID?: string
   type?: AppointmentType
   transmissionNotes?: string
+  convocationSent?: boolean
   duration?: number
   startDate?: Date
 }
