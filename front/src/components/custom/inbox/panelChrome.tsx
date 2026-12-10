@@ -79,18 +79,21 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void
 }) {
   return (
-    <div className="ml-auto shrink-0 flex rounded-lg border border-border p-0.5">
-      {options.map(([k, label]) => (
-        <button
-          key={k}
-          type="button"
-          aria-pressed={value === k}
-          onClick={() => onChange(k)}
-          className={`cursor-pointer h-[26px] px-2.5 rounded-md text-[13px] ${value === k ? 'bg-muted font-semibold' : 'font-medium'}`}
-        >
-          {label}
-        </button>
-      ))}
+    <div className="ml-auto shrink-0 flex items-center gap-[5px]">
+      <span aria-hidden className="w-px h-5 bg-border" />
+      <div className="flex rounded-lg border border-border p-0.5">
+        {options.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={value === k}
+            onClick={() => onChange(k)}
+            className={`cursor-pointer h-[26px] px-2.5 rounded-md text-[13px] ${value === k ? 'bg-muted font-semibold' : 'font-medium'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

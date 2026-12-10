@@ -259,8 +259,19 @@ describe('rendez-vous avec un patient', () => {
       expect(res.statusCode).toBe(201)
       return res.json().id as string
     }
+    // Heure murale de Paris ecrite en UTC, decalee de `minutes`.
+    const murale = (minutes: number) => {
+      const now = new Date()
+        .toLocaleString('sv-SE', { timeZone: 'Europe/Paris' })
+        .replace(' ', 'T')
+      return new Date(
+        new Date(`${now}Z`).getTime() + minutes * 60_000,
+      ).toISOString()
+    }
     const loin = await rdv(futur(10), false)
     const proche = await rdv(futur(2), false)
+    const tresProche = await rdv(murale(30), false)
+    await rdv(murale(-30), false)
     await rdv(futur(5), true)
     await rdv(futur(-3), false)
 
@@ -286,22 +297,29 @@ describe('rendez-vous avec un patient', () => {
       }[]
     }
     const avant = await list()
-    expect(avant.map((c) => c.appointment.id)).toEqual([proche, loin])
-    expect(avant[0]?.patient.lastName).toBe('Convoc')
-    expect(avant[0]?.appointment.slot.thematic.name).toBe('Nutrition')
+    expect(avant.map((c) => c.appointment.id)).toEqual([
+      tresProche,
+      proche,
+      loin,
+    ])
+    expect(avant[1]?.patient.lastName).toBe('Convoc')
+    expect(avant[1]?.appointment.slot.thematic.name).toBe('Nutrition')
 
     const coche = await testApp.app.inject({
       method: 'PATCH',
       url: tenantUrl(
         establishmentId,
         serviceId,
-        `/appointment/${proche}/patients/${avant[0]?.id}/convocation`,
+        `/appointment/${proche}/patients/${avant[1]?.id}/convocation`,
       ),
       cookies,
       payload: { convocationSent: true },
     })
     expect(coche.statusCode).toBe(204)
-    expect((await list()).map((c) => c.appointment.id)).toEqual([loin])
+    expect((await list()).map((c) => c.appointment.id)).toEqual([
+      tresProche,
+      loin,
+    ])
 
     await testDb.patient.delete({ where: { id: patientId } })
   })

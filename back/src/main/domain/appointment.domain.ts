@@ -42,13 +42,13 @@ class AppointmentDomain implements AppointmentDomainInterface {
     return this.appointmentRepository.findAll()
   }
 
-  // Heures stockées en heure de Paris écrite en UTC : minuit du jour de Paris.
+  // Heures stockées en heure de Paris écrite en UTC : l'heure murale de Paris, maintenant.
   findConvocationsToSend() {
-    const today = new Date().toLocaleDateString('sv-SE', {
-      timeZone: 'Europe/Paris',
-    })
+    const now = new Date()
+      .toLocaleString('sv-SE', { timeZone: 'Europe/Paris' })
+      .replace(' ', 'T')
     return this.appointmentRepository.findConvocationsToSend(
-      new Date(`${today}T00:00:00Z`),
+      new Date(`${now}Z`),
     )
   }
 

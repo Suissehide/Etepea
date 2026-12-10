@@ -63,7 +63,7 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
     })
   }
 
-  // Convocations non envoyées des rendez-vous d'aujourd'hui et à venir, le plus proche d'abord.
+  // Convocations non envoyées des rendez-vous à venir, le plus proche d'abord.
   findConvocationsToSend(from: Date) {
     return this.prisma.appointmentPatient.findMany({
       where: {
