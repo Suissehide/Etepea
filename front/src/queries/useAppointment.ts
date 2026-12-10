@@ -221,7 +221,10 @@ export const useConvocationSentMutation = () => {
       })
     },
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: [SLOT.GET_ALL] }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: [SLOT.GET_ALL] }),
+        queryClient.invalidateQueries({ queryKey: ['convocations'] }),
+      ]),
   })
 }
 

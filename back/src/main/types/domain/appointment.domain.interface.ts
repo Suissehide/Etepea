@@ -2,6 +2,7 @@ import type { Appointment } from '../../../generated/client'
 import type {
   AppointmentCreateEntityRepo,
   AppointmentUpdateEntityRepo,
+  ConvocationToSendRepo,
 } from '../infra/orm/repositories/appointment.repository.interface'
 import type {
   AppointmentPatientEntityDomain,
@@ -36,6 +37,7 @@ export type AppointmentUpdateEntityDomain = Pick<
 
 export interface AppointmentDomainInterface {
   findAll: () => Promise<AppointmentEntityDomain[]>
+  findConvocationsToSend: () => Promise<ConvocationToSendRepo[]>
   findByID: (appointmentID: string) => Promise<AppointmentEntityDomain>
   create: (
     appointmentCreateParams: AppointmentCreateEntityDomain,

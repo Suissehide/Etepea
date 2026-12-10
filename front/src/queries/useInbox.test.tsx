@@ -68,6 +68,8 @@ describe('useInbox', () => {
         name: 'Cardio',
         canTasks: true,
         canWriteTasks: true,
+        canConvocations: true,
+        canWriteConvocations: true,
         soignantIds: ['soi1'],
       },
       {
@@ -76,6 +78,8 @@ describe('useInbox', () => {
         name: 'Diabeto',
         canTasks: false,
         canWriteTasks: false,
+        canConvocations: false,
+        canWriteConvocations: false,
         soignantIds: [],
       },
     ])

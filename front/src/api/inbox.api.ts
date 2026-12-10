@@ -3,7 +3,12 @@ import { handleHttpError } from '@/libs/httpErrorHandler.ts'
 import type { Patient } from '@/types/patient.ts'
 import type { ServiceMember } from '@/types/serviceMember.ts'
 import type { Soignant } from '@/types/soignant.ts'
-import type { CreateTaskInput, Notification, Task } from '@/types/task.ts'
+import type {
+  ConvocationToSend,
+  CreateTaskInput,
+  Notification,
+  Task,
+} from '@/types/task.ts'
 import { fetchWithAuth } from './fetchWithAuth.ts'
 
 // Les panneaux de la topbar lisent TOUS les services du compte : le service est une donnee de la requete.
@@ -59,6 +64,30 @@ export const InboxApi = {
         'Impossible de modifier la tâche',
       )
     ).json(),
+  convocations: async (s: ServiceRef): Promise<ConvocationToSend[]> =>
+    (
+      await send(
+        s,
+        '/appointment/convocations-a-envoyer',
+        { method: 'GET' },
+        'Impossible de charger les convocations à envoyer',
+      )
+    ).json(),
+  setConvocationSent: async (
+    s: ServiceRef,
+    c: ConvocationToSend,
+  ): Promise<void> => {
+    await send(
+      s,
+      `/appointment/${c.appointment.id}/patients/${c.id}/convocation`,
+      {
+        method: 'PATCH',
+        headers: json,
+        body: JSON.stringify({ convocationSent: true }),
+      },
+      'Impossible de marquer la convocation comme envoyée',
+    )
+  },
   notifications: async (s: ServiceRef): Promise<Notification[]> =>
     (
       await send(

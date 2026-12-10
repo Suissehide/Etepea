@@ -63,6 +63,38 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
     })
   }
 
+  // Convocations non envoyées des rendez-vous d'aujourd'hui et à venir, le plus proche d'abord.
+  findConvocationsToSend(from: Date) {
+    return this.prisma.appointmentPatient.findMany({
+      where: {
+        ...this.scope,
+        convocationSent: false,
+        appointment: { startDate: { gte: from } },
+      },
+      select: {
+        id: true,
+        patient: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            birthDate: true,
+          },
+        },
+        appointment: {
+          select: {
+            id: true,
+            startDate: true,
+            type: true,
+            subThematic: { select: { name: true } },
+            slot: { select: { thematic: { select: { name: true } } } },
+          },
+        },
+      },
+      orderBy: { appointment: { startDate: 'asc' } },
+    })
+  }
+
   async findByID(appointmentID: string) {
     try {
       const row = await this.prisma.appointment.findUniqueOrThrow({

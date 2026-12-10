@@ -7,17 +7,26 @@ import {
 import { useMemo } from 'react'
 
 import { InboxApi, type ServiceRef } from '@/api/inbox.api.ts'
+import { SLOT } from '@/constants/process.constant.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import type { CreateTaskInput, Notification, Task } from '@/types/task.ts'
+import type {
+  ConvocationToSend,
+  CreateTaskInput,
+  Notification,
+  Task,
+} from '@/types/task.ts'
 
 export type InboxService = ServiceRef & {
   name: string
   canTasks: boolean
   canWriteTasks: boolean
+  canConvocations: boolean
+  canWriteConvocations: boolean
   // Les metiers (Soignant) que j'incarne dans ce service, pour « pour moi » et la pastille.
   soignantIds: string[]
 }
 export type InboxTask = Task & { service: InboxService }
+export type InboxConvocation = ConvocationToSend & { service: InboxService }
 export type InboxNotification = Notification & { service: InboxService }
 
 const live = { refetchInterval: 60_000, refetchOnWindowFocus: true } as const
@@ -25,6 +34,7 @@ const live = { refetchInterval: 60_000, refetchOnWindowFocus: true } as const
 const keys = {
   tasks: (s: ServiceRef) => ['taches', s.serviceId],
   notifications: (s: ServiceRef) => ['notifications', s.serviceId],
+  convocations: (s: ServiceRef) => ['convocations', s.serviceId],
 }
 
 // Vraies affectations seulement : ni coordinateur implicite, ni octroi temporaire.
@@ -41,6 +51,10 @@ export const useInboxServices = (): InboxService[] => {
             name: s.name,
             canTasks: s.permissions.includes('tasks:read'),
             canWriteTasks: s.permissions.includes('tasks:write'),
+            canConvocations:
+              s.permissions.includes('tasks:read') &&
+              s.permissions.includes('patient:read'),
+            canWriteConvocations: s.permissions.includes('appointment:write'),
             soignantIds: s.soignantIds ?? [],
           })),
       ),
@@ -65,6 +79,29 @@ export const useTasks = (services: InboxService[]) => {
       ),
       isLoading: results.some((r) => r.isLoading),
     }),
+  })
+}
+
+export const useConvocations = (services: InboxService[], enabled: boolean) => {
+  const withConvocations = services.filter((s) => s.canConvocations)
+  return useQueries({
+    queries: withConvocations.map((s) => ({
+      queryKey: keys.convocations(s),
+      queryFn: () => InboxApi.convocations(s),
+      enabled,
+      ...live,
+    })),
+    combine: (results) =>
+      results
+        .flatMap((r, i) =>
+          (r.data ?? []).map((c) => ({
+            ...c,
+            service: withConvocations[i] as InboxService,
+          })),
+        )
+        .sort((a, b) =>
+          a.appointment.startDate.localeCompare(b.appointment.startDate),
+        ),
   })
 }
 
@@ -133,6 +170,15 @@ export const useInboxMutations = () => {
       mutationFn: ({ task, done }: { task: InboxTask; done: boolean }) =>
         InboxApi.setTaskDone(task.service, task.id, done),
       onSettled: (_r, _e, { task }) => refreshTasks(task.service),
+    }),
+    setConvocationSent: useMutation({
+      mutationFn: (c: InboxConvocation) =>
+        InboxApi.setConvocationSent(c.service, c),
+      onSettled: (_r, _e, c) =>
+        Promise.all([
+          client.invalidateQueries({ queryKey: keys.convocations(c.service) }),
+          client.invalidateQueries({ queryKey: [SLOT.GET_ALL] }),
+        ]),
     }),
     markRead: useMutation({
       mutationFn: (n: InboxNotification) => InboxApi.markRead(n.service, n.id),

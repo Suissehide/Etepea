@@ -42,6 +42,16 @@ class AppointmentDomain implements AppointmentDomainInterface {
     return this.appointmentRepository.findAll()
   }
 
+  // Heures stockées en heure de Paris écrite en UTC : minuit du jour de Paris.
+  findConvocationsToSend() {
+    const today = new Date().toLocaleDateString('sv-SE', {
+      timeZone: 'Europe/Paris',
+    })
+    return this.appointmentRepository.findConvocationsToSend(
+      new Date(`${today}T00:00:00Z`),
+    )
+  }
+
   findByID(appointmentID: string): Promise<AppointmentEntityDomain> {
     return this.appointmentRepository.findByID(appointmentID)
   }
