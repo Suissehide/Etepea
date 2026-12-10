@@ -84,6 +84,7 @@ export const nouvelElement = (kind: KindElement): PdfElement => {
         rowBold: false,
         rowItalic: false,
         titleFontSize: 12,
+        titleGap: 4,
         fontSize: 10.5,
         format: 'lieu',
         fill: null,

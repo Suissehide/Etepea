@@ -21,6 +21,7 @@ const encart = (
   rowBold: false,
   rowItalic: true,
   titleFontSize: 12,
+  titleGap: 4,
   fontSize: 10.5,
   format: 'lieu',
   fill: '#ffffff',

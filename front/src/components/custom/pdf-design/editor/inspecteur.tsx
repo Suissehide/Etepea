@@ -513,6 +513,14 @@ const Encart = ({
           }
         />
       </div>
+      <Nombre
+        label="Espace sous le titre"
+        value={element.titleGap}
+        min={0}
+        max={200}
+        step={0.5}
+        onChange={(titleGap) => onModifier({ titleGap })}
+      />
       <Remplissage
         label="Couleur du texte"
         fill={element.color}

@@ -152,7 +152,7 @@ const renderEncart = (
         <Text
           style={{
             fontSize: element.titleFontSize,
-            marginBottom: 4,
+            marginBottom: element.titleGap,
             fontFamily: fontOf(element.titleBold),
             ...(element.titleItalic ? { fontStyle: 'italic' } : {}),
             color,

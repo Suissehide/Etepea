@@ -166,7 +166,7 @@ const contenu = (
                 fontWeight: element.titleBold ? 700 : 400,
                 fontStyle: element.titleItalic ? 'italic' : 'normal',
                 fontSize: element.titleFontSize * echelle,
-                marginBottom: 4 * echelle,
+                marginBottom: element.titleGap * echelle,
               }}
             >
               {element.title}
