@@ -138,14 +138,23 @@ describe('fiche rendez-vous en lecture seule (Dashboard)', () => {
 })
 
 describe('fiche rendez-vous avec appointment:write', () => {
-  it('le nom du patient mène à sa fiche', async () => {
+  it('le nom du patient déplie la ligne sans quitter le rendez-vous', async () => {
     const router = await monter()
     await userEvent.click(
       await screen.findByRole('button', { name: /Bernadet Sabrina/ }),
     )
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/patient/p1'),
+    expect(await screen.findByLabelText('Notes de transmission')).toHaveValue(
+      'Bonne séance',
     )
+    expect(router.state.location.pathname).not.toBe('/patient/p1')
+  })
+
+  it('la note de transmission se lit au survol de son icône', async () => {
+    await monter()
+    await userEvent.hover(
+      await screen.findByRole('button', { name: 'Note de transmission' }),
+    )
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Bonne séance')
   })
 
   it('présence en trois états, raison de refus, et enregistrement', async () => {
