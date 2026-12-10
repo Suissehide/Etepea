@@ -46,6 +46,8 @@ export const getSlotsQuerySchema = z.object({
   to: z.coerce.date().optional(),
   // Seulement les créneaux où ce patient a un rendez-vous.
   patientID: cuid().optional(),
+  // Tous les créneaux des parcours où ce patient a un rendez-vous, internes compris.
+  pathwaysOfPatientID: cuid().optional(),
 })
 
 // Réglages saisis sur un créneau ; `soignantIDs` remplace la liste entière.

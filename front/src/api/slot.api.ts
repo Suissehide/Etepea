@@ -22,6 +22,9 @@ export const SlotApi = {
     if (query?.patientID) {
       params.set('patientID', query.patientID)
     }
+    if (query?.pathwaysOfPatientID) {
+      params.set('pathwaysOfPatientID', query.pathwaysOfPatientID)
+    }
     const response = await fetchWithAuth(`${tenantApiUrl()}/slot?${params}`, {
       method: 'GET',
     })

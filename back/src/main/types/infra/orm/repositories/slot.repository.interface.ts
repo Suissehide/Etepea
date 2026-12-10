@@ -64,6 +64,7 @@ export type SlotDateRangeRepo = {
   from?: Date
   to?: Date
   patientID?: string
+  pathwaysOfPatientID?: string
 }
 
 export interface SlotRepositoryInterface {

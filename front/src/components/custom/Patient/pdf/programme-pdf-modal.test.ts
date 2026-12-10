@@ -5,6 +5,7 @@ import type { PdfDesignSummary } from '../../../../types/pdfDesignList.ts'
 import type { Slot } from '../../../../types/slot.ts'
 import {
   chooseDesign,
+  creneauxDeLEncart,
   creneauxDuProgramme,
   designsProposables,
 } from './programme-pdf-modal.tsx'
@@ -115,5 +116,29 @@ describe('creneauxDuProgramme', () => {
     expect(
       creneauxDuProgramme(slots, 'p1', 'tous', now).map((s) => s.id),
     ).toEqual(['passe', 'futur'])
+  })
+})
+
+describe("creneaux de l'encart rendez-vous", () => {
+  const now = dayjs('2026-06-01T00:00:00.000Z')
+  const creneau = (id: string, startDate: string, extra = {}) =>
+    ({ id, startDate, ...extra }) as Slot
+
+  it('ajoute les creneaux internes des parcours, sans doublon, ni supprime, ni passe', () => {
+    const programme = [creneau('a', '2026-06-02T08:00:00.000Z')]
+    const parcours = [
+      creneau('a', '2026-06-02T08:00:00.000Z'),
+      creneau('bilan', '2026-06-20T08:00:00.000Z'),
+      creneau('supprime', '2026-06-21T08:00:00.000Z', {
+        archivedAt: '2026-05-01T00:00:00.000Z',
+      }),
+      creneau('passe', '2026-05-20T08:00:00.000Z'),
+    ]
+    expect(
+      creneauxDeLEncart(programme, parcours, 'a-venir', now).map((s) => s.id),
+    ).toEqual(['a', 'bilan'])
+    expect(
+      creneauxDeLEncart(programme, parcours, 'tous', now).map((s) => s.id),
+    ).toEqual(['a', 'bilan', 'passe'])
   })
 })

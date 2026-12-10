@@ -77,6 +77,23 @@ class SlotRepository implements SlotRepositoryInterface {
               },
             }
           : {}),
+        ...(dateRange?.pathwaysOfPatientID
+          ? {
+              pathway: {
+                slots: {
+                  some: {
+                    appointments: {
+                      some: {
+                        appointmentPatients: {
+                          some: { patientId: dateRange.pathwaysOfPatientID },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            }
+          : {}),
       },
       include: slotInclude,
     })

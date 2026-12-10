@@ -61,7 +61,7 @@ function PdfDesignEditor() {
       }
       assets={assets}
       onDeposer={(fichier) => deposerImage.mutateAsync(fichier)}
-      thematiques={(thematics ?? []).filter((thematic) => !thematic.internal)}
+      thematiques={thematics ?? []}
       messageAbsent="Ce design n'existe plus, ou appartient à un autre service."
     />
   )

@@ -9,6 +9,7 @@ import { pagesOf } from '../../pdf-design/render-pdf.tsx'
 interface ProgrammePDFProps {
   patient: Patient
   upcomingSlots: Slot[]
+  encartSlots?: Slot[]
   pathways: PatientPathway[]
   design: PdfDesignContent
   serviceName: string
@@ -22,6 +23,7 @@ interface ProgrammePDFProps {
 export default function ProgrammePDF({
   patient,
   upcomingSlots,
+  encartSlots,
   pathways,
   design,
   serviceName,
@@ -33,7 +35,7 @@ export default function ProgrammePDF({
     <Document>
       {pagesOf(
         design,
-        { patient, pathways, upcomingSlots, serviceName },
+        { patient, pathways, upcomingSlots, encartSlots, serviceName },
         {
           upcomingSlots,
           patientId: patient.id,

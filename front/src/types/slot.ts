@@ -53,7 +53,10 @@ export type SlotDateRange = {
   to: string
 }
 
-export type SlotQuery = Partial<SlotDateRange> & { patientID?: string }
+export type SlotQuery = Partial<SlotDateRange> & {
+  patientID?: string
+  pathwaysOfPatientID?: string
+}
 
 // Réglages saisis : `soignantIDs` remplace la liste entière des soignants.
 export type SlotSettingsInput = Omit<

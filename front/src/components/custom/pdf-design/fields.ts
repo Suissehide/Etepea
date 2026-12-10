@@ -7,6 +7,8 @@ export type PdfFieldContext = {
   patient: Patient
   pathways: PatientPathway[]
   upcomingSlots: Slot[]
+  // Creneaux de l'encart rendez-vous : ceux du programme plus les internes des parcours.
+  encartSlots?: Slot[]
   serviceName: string
   // Editeur : l'encart rendez-vous montre des dates fictives.
   exemple?: boolean

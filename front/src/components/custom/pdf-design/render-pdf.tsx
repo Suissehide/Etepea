@@ -25,7 +25,6 @@ import {
 import CalendarPages from '../Patient/pdf/pages/calendar-pages.pdf.tsx'
 import {
   ENCART_LIGNE,
-  ENCART_MARGE,
   ENCART_TITRE,
   lignesEncart,
   lignesExemple,
@@ -139,7 +138,7 @@ const renderEncart = (
 ): ReactElement | null => {
   const lignes = ctx.exemple
     ? lignesExemple(element)
-    : lignesEncart(element, ctx.upcomingSlots)
+    : lignesEncart(element, ctx.encartSlots ?? ctx.upcomingSlots)
   if (lignes.length === 0) {
     return null
   }
@@ -152,7 +151,6 @@ const renderEncart = (
         ...(element.fill
           ? { backgroundColor: resolveFill(element.fill, ctx) }
           : {}),
-        padding: ENCART_MARGE,
       }}
     >
       {element.title ? (

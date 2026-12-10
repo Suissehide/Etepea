@@ -8,7 +8,6 @@ import type { Slot } from '../../../types/slot.ts'
 dayjs.extend(utc)
 
 // Partages par les deux moteurs, en points.
-export const ENCART_MARGE = 10
 export const ENCART_TITRE = 12
 export const ENCART_LIGNE = 10.5
 

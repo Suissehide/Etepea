@@ -50,6 +50,17 @@ export const usePatientSlotsQuery = (patientID?: string) => {
   return { slots, isPending, isError, error }
 }
 
+// Tous les créneaux des parcours du patient, internes compris : l'encart rendez-vous du PDF.
+export const usePatientPathwaySlotsQuery = (patientID?: string) => {
+  const { data: slots } = useQuery({
+    queryKey: [SLOT.GET_ALL, 'patient-pathways', patientID],
+    queryFn: () => SlotApi.getAll({ pathwaysOfPatientID: patientID }),
+    enabled: !!patientID,
+    retry: 0,
+  })
+  return { slots }
+}
+
 /**
  * La fenêtre fait partie de la clé de cache, et `keepPreviousData` garde la
  * semaine courante à l'écran pendant le chargement de la suivante.

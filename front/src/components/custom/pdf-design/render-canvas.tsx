@@ -13,12 +13,7 @@ import {
   type PdfFill,
   type PdfTextElement,
 } from '../../../types/pdfDesign.ts'
-import {
-  ENCART_LIGNE,
-  ENCART_MARGE,
-  ENCART_TITRE,
-  lignesExemple,
-} from './encart-rdv.ts'
+import { ENCART_LIGNE, ENCART_TITRE, lignesExemple } from './encart-rdv.ts'
 import { contrasteDe, LIBELLES_DONNEES, SAMPLE_FIELD_VALUES } from './fields.ts'
 
 // Ce moteur est une APPROXIMATION du rendu PDF, et c'est assume : les metriques d'Helvetica
@@ -104,7 +99,6 @@ export function elementStyle(
       return {
         ...base,
         minHeight: element.h * echelle,
-        padding: ENCART_MARGE * echelle,
         backgroundColor: element.fill
           ? remplissage(element.fill)
           : 'transparent',

@@ -43,8 +43,13 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
       config: { permission: PLANNING_VIEW },
     },
     async (request) => {
-      const { from, to, patientID } = request.query
-      return await slotDomain.findAll({ from, to, patientID })
+      const { from, to, patientID, pathwaysOfPatientID } = request.query
+      return await slotDomain.findAll({
+        from,
+        to,
+        patientID,
+        pathwaysOfPatientID,
+      })
     },
   )
 

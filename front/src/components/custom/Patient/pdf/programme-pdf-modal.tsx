@@ -7,7 +7,10 @@ import { useForbiddenWeekQueries } from '../../../../queries/useForbiddenWeek.ts
 import { usePatientPathwaysQuery } from '../../../../queries/usePatient.tsx'
 import { useSourcesImages } from '../../../../queries/usePdfAsset.ts'
 import { usePdfDesignQueries } from '../../../../queries/usePdfDesign.ts'
-import { usePatientSlotsQuery } from '../../../../queries/useSlot.ts'
+import {
+  usePatientPathwaySlotsQuery,
+  usePatientSlotsQuery,
+} from '../../../../queries/useSlot.ts'
 import { useThematicQueries } from '../../../../queries/useThematic.ts'
 import { scopedStorageName } from '../../../../store/scopedStorage.ts'
 import { useAuthStore } from '../../../../store/useAuthStore.ts'
@@ -77,6 +80,23 @@ export const creneauxDuProgramme = (
     .filter((s) => portee === 'tous' || dayjs(s.startDate).isAfter(now))
     .sort((a, b) => dayjs(a.startDate).diff(dayjs(b.startDate)))
 
+// L'encart rendez-vous lit aussi les creneaux internes des parcours, ou le patient n'est pas inscrit.
+export const creneauxDeLEncart = (
+  programme: Slot[],
+  slotsDesParcours: Slot[] | undefined,
+  portee: PorteeRdv,
+  now: dayjs.Dayjs = dayjs(),
+): Slot[] => {
+  const ids = new Set(programme.map((slot) => slot.id))
+  const internes = (slotsDesParcours ?? []).filter(
+    (slot) =>
+      !ids.has(slot.id) &&
+      !slot.archivedAt &&
+      (portee === 'tous' || dayjs(slot.startDate).isAfter(now)),
+  )
+  return [...programme, ...internes]
+}
+
 interface ProgrammePDFModalProps {
   patient: Patient
   onClose: () => void
@@ -89,6 +109,7 @@ export default function ProgrammePDFModal({
   previewMode = true,
 }: ProgrammePDFModalProps) {
   const { slots } = usePatientSlotsQuery(patient?.id)
+  const { slots: slotsDesParcours } = usePatientPathwaySlotsQuery(patient?.id)
   const { pathways = [] } = usePatientPathwaysQuery(patient.id)
   const { forbiddenWeeks } = useForbiddenWeekQueries()
   const { thematics } = useThematicQueries()
@@ -116,6 +137,11 @@ export default function ProgrammePDFModal({
   const patientSlots = useMemo(
     () => (patient ? creneauxDuProgramme(slots, patient.id, portee) : []),
     [slots, patient, portee],
+  )
+
+  const encartSlots = useMemo(
+    () => creneauxDeLEncart(patientSlots, slotsDesParcours, portee),
+    [patientSlots, slotsDesParcours, portee],
   )
 
   // Les semaines interdites signalent les fermetures du service entre deux
@@ -149,6 +175,7 @@ export default function ProgrammePDFModal({
         <ProgrammePDF
           patient={patient}
           upcomingSlots={patientSlots}
+          encartSlots={encartSlots}
           pathways={pathways}
           design={selectedDesign.content}
           serviceName={serviceName}
@@ -160,6 +187,7 @@ export default function ProgrammePDFModal({
     [
       patient,
       patientSlots,
+      encartSlots,
       pathways,
       selectedDesign,
       serviceName,
