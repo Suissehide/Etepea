@@ -244,7 +244,8 @@ function SlotAppointments({
     : !hasAppointments
   return (
     <>
-      {isIndividual && hasAppointments && noms && (
+      {/* Sans les noms, les rendez-vous restent cliquables, mais transparents sous les places libres. */}
+      {isIndividual && hasAppointments && (
         <IndividualAppointments
           appointments={appointments ?? []}
           isRowLayout={isRowLayout}
@@ -563,9 +564,9 @@ function IndividualAppointments({
   return (
     <div
       className={clsx(
-        isRowLayout
+        isRowLayout && noms
           ? 'flex-1 min-w-0 flex flex-row gap-0.5'
-          : 'absolute inset-0',
+          : 'absolute inset-0 flex',
       )}
     >
       {appointments.map((appointment) => (
@@ -587,6 +588,10 @@ function IndividualAppointments({
               ? { backgroundColor: appointmentColor }
               : styleFor(appointment)),
             color: textColor,
+            ...(!noms && {
+              background: 'transparent',
+              borderColor: 'transparent',
+            }),
           }}
           className={clsx(
             'fc-event-hero z-10 cursor-pointer flex justify-start p-0.5 text-white truncate px-1 border border-white/30 rounded hover:brightness-90 transition-all',
