@@ -35,7 +35,10 @@ const rendezVous = {
   ],
 }
 
-const monter = async (role: 'LECTURE' | 'COORDINATEUR' = 'LECTURE') => {
+const monter = async (
+  role: 'LECTURE' | 'COORDINATEUR' = 'LECTURE',
+  readOnly = false,
+) => {
   useAuthStore.setState({
     isAuthenticated: true,
     context: {
@@ -64,7 +67,12 @@ const monter = async (role: 'LECTURE' | 'COORDINATEUR' = 'LECTURE') => {
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
-        <AppointmentSheet open setOpen={() => undefined} eventID="apt-1" />
+        <AppointmentSheet
+          open
+          setOpen={() => undefined}
+          eventID="apt-1"
+          readOnly={readOnly}
+        />
       ),
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -111,6 +119,15 @@ describe('fiche rendez-vous sans appointment:write', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/patient/p1'),
     )
+  })
+})
+
+describe('fiche rendez-vous en lecture seule (Dashboard)', () => {
+  it('reste fermée aux gestes d écriture malgré appointment:write', async () => {
+    await monter('COORDINATEUR', true)
+    expect(await screen.findByLabelText('Convocation envoyée')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Supprimer' })).toBeNull()
+    expect(screen.queryByText('Ajouter des patients')).toBeNull()
   })
 })
 

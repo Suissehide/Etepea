@@ -66,7 +66,11 @@ export const ROLE_LAYOUT: readonly PermissionSection[] = [
       {
         title: 'Écrans',
         rows: [
-          toggle('Dashboard', 'dashboard:read'),
+          level(
+            'Dashboard',
+            ['Lecture seule', 'dashboard:read'],
+            ['Créer et modifier', 'dashboard:write'],
+          ),
           toggle('Agenda', 'agenda:read'),
           toggle('Liste des patients', 'patients:read'),
           toggle('Suivi', 'suivi:read'),
@@ -93,7 +97,6 @@ export const ROLE_LAYOUT: readonly PermissionSection[] = [
             ['Créer et modifier', 'appointment:write'],
           ),
           toggle('Bouton « Nouveau rendez-vous »', 'appointment:shortcut'),
-          toggle('Ajouter depuis le Dashboard', 'dashboard:write'),
           toggle('Exporter en PDF', 'pdf:export'),
         ],
       },

@@ -40,6 +40,8 @@ interface AppointmentSheetProps {
   eventID: string
   soignants?: Soignant[]
   handleDeleteEvent?: (eventID: string) => void
+  // Consultation seule, quels que soient les droits sur les rendez-vous.
+  readOnly?: boolean
 }
 
 const PathwayName = ({ pathway }: { pathway?: Pathway | null }) =>
@@ -108,6 +110,7 @@ export default function AppointmentSheet({
   setOpen,
   eventID: requestedID,
   soignants: requestedSoignants = [],
+  readOnly = false,
 }: AppointmentSheetProps) {
   const navigate = useNavigate()
   // Garde le dernier rendez-vous affiché pendant l'animation de fermeture.
@@ -127,7 +130,7 @@ export default function AppointmentSheet({
     },
   )
   const { updateAppointment, deleteAppointment } = useAppointmentMutations()
-  const canWrite = useCan('appointment:write')
+  const canWrite = useCan('appointment:write') && !readOnly
   const { updateSlot } = useSlotMutations()
   const { thematics } = useThematicQueries()
   const { locations } = useLocationQueries()

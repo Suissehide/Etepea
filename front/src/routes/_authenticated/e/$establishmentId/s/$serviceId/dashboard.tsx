@@ -391,6 +391,7 @@ function Dashboard() {
           setOpen={setOpenEventId}
           eventID={isAppointment ? appointmentId : ''}
           soignants={slotSoignants}
+          readOnly={!peutAjouterDashboard}
         />
 
         {exportOpen && (
