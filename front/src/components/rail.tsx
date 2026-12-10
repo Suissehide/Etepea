@@ -645,7 +645,7 @@ export function Rail() {
   return (
     <nav
       aria-label="Navigation"
-      className="hidden md:flex w-rail shrink-0 flex-col items-center gap-1.5 py-3 bg-white border-r border-border"
+      className="hidden md:flex relative z-30 w-rail shrink-0 flex-col items-center gap-1.5 py-3 bg-white border-r border-border"
     >
       <h2 className="mb-1">
         <span className="sr-only">etepea</span>
