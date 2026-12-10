@@ -100,7 +100,7 @@ export const createUser = async (params: {
             (m.services ?? []).map(async (s) => ({
               serviceId: s.serviceId,
               roleId: s.roleId ?? (await roleIdOf(s.serviceId, s.role)),
-              soignantId: s.soignantId ?? null,
+              soignantIds: s.soignantId ? [s.soignantId] : [],
               establishmentId: m.establishmentId,
             })),
           ),

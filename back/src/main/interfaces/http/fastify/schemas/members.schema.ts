@@ -9,7 +9,7 @@ const establishmentRoleSchema = z.enum(['ADMIN', 'MEMBER'])
 const assignmentSchema = z.object({
   serviceId: z.string().min(1),
   roleId: cuid(),
-  soignantId: cuid().nullable().optional(),
+  soignantIds: z.array(cuid()).max(50).optional(),
 })
 
 // Un membre n'a qu'un rôle par service : deux affectations au même service
@@ -40,7 +40,7 @@ export const memberResponseSchema = z.object({
     z.object({
       serviceId: z.string(),
       roleId: z.string(),
-      soignantId: z.string().nullable(),
+      soignantIds: z.array(z.string()),
     }),
   ),
 })

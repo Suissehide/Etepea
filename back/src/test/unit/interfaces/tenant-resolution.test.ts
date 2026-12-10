@@ -40,7 +40,7 @@ const membership: UserWithMemberships['establishmentMemberships'][number] = {
       role: 'INTERVENANT',
       roleId: 'r1',
       roleDef: roleDef('r1', ['agenda:read', 'tasks:read']),
-      soignantId: 'so1',
+      soignantIds: ['so1'],
       createdAt: now,
       service: {
         id: 's1',
@@ -58,7 +58,7 @@ const membership: UserWithMemberships['establishmentMemberships'][number] = {
       role: 'LECTURE',
       roleId: 'r2',
       roleDef: roleDef('r2', []),
-      soignantId: null,
+      soignantIds: [],
       createdAt: now,
       service: {
         id: 's2',
@@ -101,7 +101,7 @@ describe('resolveTenantFromUser', () => {
       establishmentRole: 'MEMBER',
       serviceId: 's1',
       servicePermissions: ['tasks:read', 'agenda:read'],
-      soignantId: 'so1',
+      soignantIds: ['so1'],
       origine: 'reelle',
     })
   })
@@ -200,7 +200,7 @@ describe('resolveTenantFromUser', () => {
       establishmentRole: 'ADMIN',
       serviceId: null,
       servicePermissions: null,
-      soignantId: null,
+      soignantIds: [],
       origine: 'reelle',
     })
   })
@@ -238,7 +238,7 @@ describe('resolveTenantFromUser', () => {
       establishmentRole: 'ADMIN',
       serviceId: 's9',
       servicePermissions: ALL_SERVICE_PERMISSIONS,
-      soignantId: null,
+      soignantIds: [],
       origine: 'octroi',
     })
   })
@@ -278,7 +278,7 @@ describe('resolveTenantFromUser', () => {
       establishmentRole: 'ADMIN',
       serviceId: null,
       servicePermissions: null,
-      soignantId: null,
+      soignantIds: [],
       origine: 'octroi',
     })
   })

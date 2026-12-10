@@ -57,7 +57,7 @@ const tenantReel: Tenant = {
   establishmentRole: 'MEMBER',
   serviceId: 's1',
   servicePermissions: [],
-  soignantId: 'so1',
+  soignantIds: ['so1'],
   origine: 'reelle',
 }
 
@@ -71,7 +71,7 @@ const tenantOctroi: Tenant = {
   userId: 'u9',
   establishmentRole: 'ADMIN',
   servicePermissions: [],
-  soignantId: null,
+  soignantIds: [],
   origine: 'octroi',
 }
 
@@ -87,7 +87,7 @@ const tenantSansOrigine: Tenant = {
   establishmentRole: 'MEMBER',
   serviceId: 's1',
   servicePermissions: [],
-  soignantId: 'so2',
+  soignantIds: ['so2'],
 }
 
 const validInput = {

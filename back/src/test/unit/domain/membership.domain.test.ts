@@ -199,7 +199,7 @@ const asAdmin = <T>(ctx: TenantContext, fn: () => Promise<T>) =>
       establishmentRole: 'ADMIN',
       serviceId: null,
       servicePermissions: null,
-      soignantId: null,
+      soignantIds: [],
     },
     fn,
   )

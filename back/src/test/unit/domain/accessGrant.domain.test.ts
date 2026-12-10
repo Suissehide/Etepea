@@ -208,7 +208,7 @@ describe('effectiveMemberships', () => {
                 preset: 'COORDINATEUR',
                 permissions: [],
               },
-              soignantId: null,
+              soignantIds: [],
               createdAt: maintenant,
               service: {
                 id: 's1',
@@ -231,7 +231,7 @@ describe('effectiveMemberships', () => {
                 preset: 'LECTURE',
                 permissions: [],
               },
-              soignantId: null,
+              soignantIds: [],
               createdAt: maintenant,
               service: {
                 id: 's2',
@@ -410,7 +410,7 @@ describe('effectiveMemberships', () => {
                 preset,
                 permissions,
               },
-              soignantId: null,
+              soignantIds: [],
               createdAt: maintenant,
               service,
             },

@@ -33,7 +33,7 @@ class MembershipRepository implements MembershipRepositoryInterface {
     id: true,
     establishmentMembershipId: true,
     roleId: true,
-    soignantId: true,
+    soignantIds: true,
     establishmentMembership: {
       select: {
         user: {
@@ -113,15 +113,15 @@ class MembershipRepository implements MembershipRepositoryInterface {
     return rows.map((r) => r.userId)
   }
 
-  async setServiceSoignant(
+  async setServiceSoignants(
     serviceMembershipId: string,
-    soignantId: string | null,
+    soignantIds: string[],
   ): Promise<ServiceMemberRow | null> {
     const { establishmentId, serviceId } = this.tenantContext.scope()
     const where = { id: serviceMembershipId, establishmentId, serviceId }
     const { count } = await this.prisma.serviceMembership.updateMany({
       where,
-      data: { soignantId },
+      data: { soignantIds },
     })
     if (count === 0) {
       return null
@@ -163,7 +163,7 @@ class MembershipRepository implements MembershipRepositoryInterface {
   async addServiceMember(
     establishmentMembershipId: string,
     roleId: string,
-    soignantId: string | null = null,
+    soignantIds: string[] = [],
     client: PrimaTransactionClient = this.prisma,
   ): Promise<ServiceMemberRow> {
     const { establishmentId, serviceId } = this.tenantContext.scope()
@@ -174,7 +174,7 @@ class MembershipRepository implements MembershipRepositoryInterface {
           serviceId,
           establishmentId,
           roleId,
-          soignantId,
+          soignantIds,
         },
         select: this.serviceMemberSelect,
       })
@@ -230,7 +230,7 @@ class MembershipRepository implements MembershipRepositoryInterface {
       },
       serviceMemberships: {
         where: { establishmentId },
-        select: { serviceId: true, roleId: true, soignantId: true },
+        select: { serviceId: true, roleId: true, soignantIds: true },
       },
     } as const
   }
@@ -292,16 +292,17 @@ class MembershipRepository implements MembershipRepositoryInterface {
 
   // Booléen. L'administration d'établissement n'a pas de service courant : mode système, borné par
   // l'établissement lu avant.
-  async soignantDuService(
-    soignantId: string,
+  async soignantsDuService(
+    soignantIds: string[],
     serviceId: string,
   ): Promise<boolean> {
     const { establishmentId } = this.establishmentScope
+    const ids = [...new Set(soignantIds)]
     return await this.tenantContext.runAsSystem(async () => {
       const count = await this.prisma.soignant.count({
-        where: { id: soignantId, serviceId, establishmentId },
+        where: { id: { in: ids }, serviceId, establishmentId },
       })
-      return count > 0
+      return count === ids.length
     })
   }
 
@@ -327,7 +328,7 @@ class MembershipRepository implements MembershipRepositoryInterface {
             create: services.map((service) => ({
               serviceId: service.serviceId,
               roleId: service.roleId,
-              soignantId: service.soignantId ?? null,
+              soignantIds: service.soignantIds ?? [],
               establishmentId,
             })),
           },
@@ -384,11 +385,11 @@ class MembershipRepository implements MembershipRepositoryInterface {
                   establishmentId,
                   serviceId: service.serviceId,
                 },
-                // `soignantId` absent : le rattachement existant est garde.
+                // `soignantIds` absent : le rattachement existant est garde.
                 data: {
                   roleId: service.roleId,
-                  ...(service.soignantId !== undefined && {
-                    soignantId: service.soignantId,
+                  ...(service.soignantIds !== undefined && {
+                    soignantIds: service.soignantIds,
                   }),
                 },
               })
@@ -398,7 +399,7 @@ class MembershipRepository implements MembershipRepositoryInterface {
                   establishmentMembershipId: id,
                   serviceId: service.serviceId,
                   roleId: service.roleId,
-                  soignantId: service.soignantId ?? null,
+                  soignantIds: service.soignantIds ?? [],
                   establishmentId,
                 },
               })

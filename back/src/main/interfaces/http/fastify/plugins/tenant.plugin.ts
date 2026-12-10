@@ -75,14 +75,14 @@ export const resolveTenantFromUser = (
   if (!membership) {
     throw Boom.notFound()
   }
-  // Le soignant lié n'existe que pour une appartenance réelle, porté par l'affectation de service.
-  const soignantDuService = (serviceId: string): string | null =>
+  // Les soignants liés n'existent que pour une appartenance réelle, portés par l'affectation de service.
+  const soignantsDuService = (serviceId: string): string[] =>
     membership.origine === 'reelle'
       ? (user.establishmentMemberships
           .find((m) => m.establishmentId === params.establishmentId)
           ?.serviceMemberships.find((sm) => sm.serviceId === serviceId)
-          ?.soignantId ?? null)
-      : null
+          ?.soignantIds ?? [])
+      : []
   if (options.requireEstablishmentAdmin) {
     if (membership.role !== 'ADMIN') {
       throw Boom.notFound()
@@ -93,7 +93,7 @@ export const resolveTenantFromUser = (
       establishmentRole: membership.role,
       serviceId: null,
       servicePermissions: null,
-      soignantId: null,
+      soignantIds: [],
       // Le journal des consultations doit distinguer un accès par octroi d'un accès réel.
       origine: membership.origine,
     }
@@ -108,7 +108,7 @@ export const resolveTenantFromUser = (
     establishmentRole: membership.role,
     serviceId: service.id,
     servicePermissions: service.permissions,
-    soignantId: soignantDuService(service.id),
+    soignantIds: soignantsDuService(service.id),
     origine: membership.origine,
   }
 }

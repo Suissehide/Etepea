@@ -125,7 +125,7 @@ class MembershipDomain implements MembershipDomainInterface {
     })
   }
 
-  // Membres du service courant et soignant que chacun y incarne.
+  // Membres du service courant et soignants que chacun y incarne.
   findServiceMembers(): Promise<ServiceMemberRowDomain[]> {
     return this.membershipRepository.findServiceMembers()
   }
@@ -135,18 +135,26 @@ class MembershipDomain implements MembershipDomainInterface {
     return this.membershipRepository.findTaskMembers()
   }
 
-  async setServiceSoignant(
-    serviceMembershipId: string,
-    soignantId: string | null,
-  ): Promise<ServiceMemberRowDomain> {
-    // Le soignant est lu par un depot borne au service courant : un soignant d'un autre service
-    // (ou d'un autre etablissement) rend 404, jamais un rattachement.
-    if (soignantId) {
-      await this.soignantRepository.findByID(soignantId)
+  // Lus par un depot borne au service courant : un soignant d'un autre service (ou d'un autre
+  // etablissement) rend 404, jamais un rattachement.
+  private async soignantsDuServiceCourant(soignantIds: string[]) {
+    const ids = [...new Set(soignantIds)]
+    return {
+      ids,
+      soignants: await Promise.all(
+        ids.map((id) => this.soignantRepository.findByID(id)),
+      ),
     }
-    const updated = await this.membershipRepository.setServiceSoignant(
+  }
+
+  async setServiceSoignants(
+    serviceMembershipId: string,
+    soignantIds: string[],
+  ): Promise<ServiceMemberRowDomain> {
+    const { ids } = await this.soignantsDuServiceCourant(soignantIds)
+    const updated = await this.membershipRepository.setServiceSoignants(
       serviceMembershipId,
-      soignantId,
+      ids,
     )
     if (!updated) {
       throw Boom.notFound('Service member not found')
@@ -155,8 +163,8 @@ class MembershipDomain implements MembershipDomainInterface {
     return updated
   }
 
-  async setOwnServiceSoignant(
-    soignantId: string | null,
+  async setOwnServiceSoignants(
+    soignantIds: string[],
   ): Promise<ServiceMemberRowDomain> {
     const membership = await this.membershipRepository.findByUserID(
       this.currentUserId(),
@@ -169,7 +177,7 @@ class MembershipDomain implements MembershipDomainInterface {
     if (!affectation) {
       throw Boom.notFound('Service member not found')
     }
-    return this.setServiceSoignant(affectation.id, soignantId)
+    return this.setServiceSoignants(affectation.id, soignantIds)
   }
 
   // Équipe du service courant, gérée par son coordinateur. L'invitation ne rend que `accessLink`,
@@ -180,16 +188,13 @@ class MembershipDomain implements MembershipDomainInterface {
     firstName,
     lastName,
     roleId,
-    soignantId = null,
+    soignantIds = [],
   }: ServiceInviteDomain): Promise<ServiceInviteResult> {
     const { serviceId } = this.tenantContext.scope()
-    const services = [{ serviceId, roleId, soignantId }]
+    const { ids, soignants } = await this.soignantsDuServiceCourant(soignantIds)
+    const services = [{ serviceId, roleId, soignantIds: ids }]
     await this.assertReferences(services)
     await this.assertGrantable(roleId)
-    // Depot borne au service courant : un soignant d'ailleurs rend 404.
-    const soignant = soignantId
-      ? await this.soignantRepository.findByID(soignantId)
-      : null
 
     const user = await this.userRepository.findByEmail(email).catch(() => null)
     const membership = user
@@ -210,7 +215,7 @@ class MembershipDomain implements MembershipDomainInterface {
       await this.membershipRepository.addServiceMember(
         membership.id,
         roleId,
-        soignantId,
+        ids,
       )
       this.emit('serviceMember.added', membership.id)
       return { accessLink: null }
@@ -219,7 +224,9 @@ class MembershipDomain implements MembershipDomainInterface {
     // `createAccountCore` porte toutes les gardes de jeton. Toujours `MEMBER` : un coordinateur n'accorde pas l'établissement.
     const { member, accessLink } = await this.createAccountCore(
       { email, firstName, lastName, role: 'MEMBER', services },
-      soignant?.name,
+      soignants.length > 0
+        ? new Intl.ListFormat('fr').format(soignants.map((s) => s.name))
+        : undefined,
     )
     this.emit(
       accessLink ? 'serviceMember.accountCreated' : 'serviceMember.added',
@@ -294,13 +301,13 @@ class MembershipDomain implements MembershipDomainInterface {
         await this.assertRole(service.serviceId, service.roleId)
       }
       if (
-        service.soignantId &&
-        !(await this.membershipRepository.soignantDuService(
-          service.soignantId,
+        service.soignantIds?.length &&
+        !(await this.membershipRepository.soignantsDuService(
+          service.soignantIds,
           service.serviceId,
         ))
       ) {
-        throw Boom.notFound(`Soignant ${service.soignantId} not found`)
+        throw Boom.notFound('Soignant not found')
       }
     }
   }

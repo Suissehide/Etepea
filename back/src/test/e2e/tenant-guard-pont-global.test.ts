@@ -71,7 +71,7 @@ const tenantDe = (decor: Decor) => ({
   establishmentRole: 'MEMBER' as const,
   serviceId: null,
   servicePermissions: null,
-  soignantId: null,
+  soignantIds: [],
 })
 
 let decor: Decor

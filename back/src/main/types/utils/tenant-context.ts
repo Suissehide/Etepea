@@ -9,7 +9,7 @@ export type Tenant = {
   establishmentRole: EstablishmentRole
   serviceId: string | null
   servicePermissions: readonly ServicePermission[] | null
-  soignantId: string | null
+  soignantIds: string[]
   // Optionnel a dessein : seule `resolveTenantFromUser`
   // (interfaces/http/fastify/plugins/tenant.plugin.ts) le pose, depuis
   // `EffectiveMembership.origine` (domain/accessGrant.domain.interface.ts) — le SEUL endroit qui

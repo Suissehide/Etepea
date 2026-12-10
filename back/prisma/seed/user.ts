@@ -97,10 +97,13 @@ export default async function seedUsers(
       },
     })
     createdUsers.push(user)
-    const soignantDans = (serviceId: string) =>
-      u.soignantIndex === null
-        ? null
-        : (soignantsParService.get(serviceId)?.[u.soignantIndex]?.id ?? null)
+    const soignantsDans = (serviceId: string) => {
+      const id =
+        u.soignantIndex === null
+          ? undefined
+          : soignantsParService.get(serviceId)?.[u.soignantIndex]?.id
+      return id ? [id] : []
+    }
     await prisma.establishmentMembership.upsert({
       where: {
         userId_establishmentId: { userId: user.id, establishmentId },
@@ -120,7 +123,7 @@ export default async function seedUsers(
                   where: { serviceId: service.id, preset: role },
                 })
               ).id,
-              soignantId: soignantDans(service.id),
+              soignantIds: soignantsDans(service.id),
             })),
           ),
         },

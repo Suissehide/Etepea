@@ -271,8 +271,7 @@ class NotificationDispatcher implements NotificationDispatcherInterface {
         members
           .filter(
             (m) =>
-              m.soignantId &&
-              soignantIds.includes(m.soignantId) &&
+              m.soignantIds.some((id) => soignantIds.includes(id)) &&
               m.establishmentMembership.user.deactivatedAt === null,
           )
           .map((m) => m.establishmentMembership.user.id),

@@ -87,8 +87,7 @@ class TaskDomain implements TaskDomainInterface {
       .filter(
         (m) =>
           m.establishmentMembership.user.deactivatedAt === null &&
-          m.soignantId !== null &&
-          requestedSoignants.includes(m.soignantId),
+          m.soignantIds.some((id) => requestedSoignants.includes(id)),
       )
       .map((m) => m.establishmentMembership.user.id)
     const candidateIds = [

@@ -213,24 +213,22 @@ class NotificationScheduleRepository
       where: {
         serviceId: { in: serviceIds },
         roleDef: { permissions: { has: 'tasks:read' } },
-        soignantId: { not: null },
+        soignantIds: { isEmpty: false },
         establishmentMembership: { user: { deactivatedAt: null } },
       },
       select: {
         serviceId: true,
-        soignantId: true,
+        soignantIds: true,
         establishmentMembership: { select: { userId: true } },
       },
     })
-    return rows
-      .filter(
-        (r): r is typeof r & { soignantId: string } => r.soignantId !== null,
-      )
-      .map((r) => ({
+    return rows.flatMap((r) =>
+      r.soignantIds.map((soignantId) => ({
         serviceId: r.serviceId,
-        soignantId: r.soignantId,
+        soignantId,
         userId: r.establishmentMembership.userId,
-      }))
+      })),
+    )
   }
 
   soignantsOfThematicRole(

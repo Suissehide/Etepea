@@ -40,7 +40,7 @@ export type ServiceInviteDomain = {
   firstName?: string
   lastName?: string
   roleId: string
-  soignantId?: string | null
+  soignantIds?: string[]
 }
 
 // `accessLink` a `null` quand le compte etait deja rattache a l'etablissement : il a son mot de
@@ -50,14 +50,14 @@ export type ServiceInviteResult = { accessLink: { token: string } | null }
 export interface MembershipDomainInterface {
   findServiceMembers: () => Promise<ServiceMemberRowDomain[]>
   findTaskMembers: () => Promise<ServiceMemberRowDomain[]>
-  setServiceSoignant: (
+  setServiceSoignants: (
     serviceMembershipId: string,
-    soignantId: string | null,
+    soignantIds: string[],
   ) => Promise<ServiceMemberRowDomain>
   inviteToService: (params: ServiceInviteDomain) => Promise<ServiceInviteResult>
-  // Le soignant que le membre connecte incarne dans le service courant. 404 sans affectation.
-  setOwnServiceSoignant: (
-    soignantId: string | null,
+  // Les soignants que le membre connecte incarne dans le service courant. 404 sans affectation.
+  setOwnServiceSoignants: (
+    soignantIds: string[],
   ) => Promise<ServiceMemberRowDomain>
   // Leve `Boom.conflict` sur sa propre affectation : un coordinateur ne se retrograde pas, et ne
   // se retire pas de son service.

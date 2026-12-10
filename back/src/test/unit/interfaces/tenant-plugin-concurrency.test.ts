@@ -59,7 +59,7 @@ const user: UserWithMemberships = {
             preset: null,
             permissions: ['planning:read'],
           },
-          soignantId: null,
+          soignantIds: [],
           createdAt: now,
           service: {
             id: 's1',
@@ -97,7 +97,7 @@ const user: UserWithMemberships = {
             preset: null,
             permissions: ['planning:read', 'tasks:read'],
           },
-          soignantId: null,
+          soignantIds: [],
           createdAt: now,
           service: {
             id: 's2',

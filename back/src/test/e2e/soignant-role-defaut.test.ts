@@ -79,7 +79,7 @@ describe('rôle par défaut du soignant', () => {
       membersWithOtherRole: 1,
     })
     const roles = await testDb.serviceMembership.findMany({
-      where: { soignantId },
+      where: { soignantIds: { has: soignantId } },
       select: { roleId: true },
     })
     expect(roles.map((r) => r.roleId).sort()).toEqual(

@@ -139,7 +139,7 @@ const tenant: Tenant = {
   establishmentRole: 'MEMBER',
   serviceId: 's1',
   servicePermissions: [],
-  soignantId: 'so1',
+  soignantIds: ['so1'],
 }
 
 // Page par defaut des trois journaux, depuis leur pagination (2026-10-01). Les tests dont le sujet
@@ -1741,7 +1741,7 @@ describe('PatientServiceFileRepository.impactDesactivation', () => {
     establishmentRole: 'ADMIN',
     serviceId: null,
     servicePermissions: null,
-    soignantId: null,
+    soignantIds: [],
   }
 
   it('interroge sous runAsSystem, sans service courant, et rend les patients suivis ici mais nulle part ailleurs', async () => {
@@ -1992,7 +1992,7 @@ describe('PatientAccessLogRepository', () => {
     establishmentRole: 'ADMIN',
     serviceId: null,
     servicePermissions: null,
-    soignantId: null,
+    soignantIds: [],
   }
 
   it('findByPatientInEstablishment interroge sous runAsSystem, sans service courant, filtre par establishmentId seul', async () => {
@@ -2143,9 +2143,9 @@ describe('PatientAccessLogRepository', () => {
   })
 })
 
-// `soignantDuService`, emploi declare du mode systeme (`runAsSystem-unicite.test.ts`) :
+// `soignantsDuService`, emploi declare du mode systeme (`runAsSystem-unicite.test.ts`) :
 // ses BORNES sont gardees ici.
-describe('MembershipRepository.soignantDuService', () => {
+describe('MembershipRepository.soignantsDuService', () => {
   const adminEtab = { ...tenant, serviceId: null, servicePermissions: null }
 
   it('compte sous runAsSystem, borne au service vise ET a l etablissement courant', async () => {
@@ -2155,7 +2155,7 @@ describe('MembershipRepository.soignantDuService', () => {
     const repo = new MembershipRepository(buildContainer(prisma, ctx))
 
     const resultat = await ctx.run(adminEtab, () =>
-      repo.soignantDuService('so1', 'sv2'),
+      repo.soignantsDuService(['so1'], 'sv2'),
     )
 
     expect(spy).toHaveBeenCalledTimes(1)
@@ -2163,7 +2163,13 @@ describe('MembershipRepository.soignantDuService', () => {
       {
         model: 'soignant',
         op: 'count',
-        args: { where: { id: 'so1', serviceId: 'sv2', establishmentId: 'e1' } },
+        args: {
+          where: {
+            id: { in: ['so1'] },
+            serviceId: 'sv2',
+            establishmentId: 'e1',
+          },
+        },
       },
     ])
     expect(resultat).toBe(true)

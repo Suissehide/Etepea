@@ -240,7 +240,7 @@ describe("chaque evenement declare ecrit une ligne d'activite sous son contexte 
           establishmentRole: 'ADMIN',
           serviceId: 'synthetique-service',
           servicePermissions: [],
-          soignantId: null,
+          soignantIds: [],
         })
       } else if (genreContexte === 'tenant-administration') {
         tenantContext.enter({
@@ -249,7 +249,7 @@ describe("chaque evenement declare ecrit une ligne d'activite sous son contexte 
           establishmentRole: 'ADMIN',
           serviceId: null,
           servicePermissions: null,
-          soignantId: null,
+          soignantIds: [],
         })
       } else if (genreContexte === 'aucun') {
         tenantContext.clear()

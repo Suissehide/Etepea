@@ -5,11 +5,11 @@ import { cuid } from './id.schema'
 import { invitationStatusSchema, projectUserStatus } from './members.schema'
 
 // Membres d'un service, vus depuis ce service (2026-09-29) : chaque affectation, son role, et le
-// soignant (metier du service) que le membre y incarne. Voir `routes/serviceMembers.ts`.
+// soignants (metiers du service) que le membre y incarne. Voir `routes/serviceMembers.ts`.
 export const serviceMemberResponseSchema = z.object({
   id: z.string(),
   role: z.object({ id: z.string(), name: z.string() }),
-  soignantId: z.string().nullable(),
+  soignantIds: z.array(z.string()),
   user: z.object({
     id: z.string(),
     email: z.string(),
@@ -29,7 +29,7 @@ export const serviceMemberParamsSchema = z.object({
   serviceMembershipId: z.string().min(1),
 })
 export const setServiceSoignantSchema = z.object({
-  soignantId: cuid().nullable(),
+  soignantIds: z.array(cuid()).max(50),
 })
 
 // Inviter dans le service courant. NI `serviceId` NI role d'etablissement dans le corps : le
@@ -44,7 +44,7 @@ export const inviteServiceMemberSchema = z.object({
   firstName: z.string().trim().optional(),
   lastName: z.string().trim().optional(),
   roleId: cuid(),
-  soignantId: cuid().nullable().optional(),
+  soignantIds: z.array(cuid()).max(50).optional(),
 })
 
 export const setServiceRoleSchema = z.object({ roleId: cuid() })
@@ -68,7 +68,7 @@ export const projectServiceMember = (
   row: {
     id: string
     role: { id: string; name: string }
-    soignantId: string | null
+    soignantIds: string[]
     establishmentMembership: {
       user: {
         id: string
@@ -84,6 +84,6 @@ export const projectServiceMember = (
 ) => ({
   id: row.id,
   role: row.role,
-  soignantId: row.soignantId,
+  soignantIds: row.soignantIds,
   user: projectUserStatus(row.establishmentMembership.user, links),
 })

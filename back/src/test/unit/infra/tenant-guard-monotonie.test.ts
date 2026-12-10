@@ -162,7 +162,7 @@ const tenant: TenantStore = {
     establishmentRole: 'MEMBER',
     serviceId: 's1',
     servicePermissions: [],
-    soignantId: null,
+    soignantIds: [],
   },
 }
 const tenantAdmin: TenantStore = {

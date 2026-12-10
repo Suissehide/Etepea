@@ -116,7 +116,7 @@ model EstablishmentMembership {
 
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   establishment      Establishment       @relation(fields: [establishmentId], references: [id])
-  // Le rattachement a un soignant a quitte cette table pour `ServiceMembership.soignantId` :
+  // Le rattachement a un soignant a quitte cette table pour `ServiceMembership.soignantIds` :
   // les soignants sont propres a chaque service depuis le 2026-09-29 (voir
   // docs/multi-tenant/decisions-navigation.md).
   serviceMemberships ServiceMembership[]
@@ -133,22 +133,19 @@ model ServiceMembership {
   establishmentId           String
   // Rôle de service en base, du même service (clé composite).
   roleId                    String
-  // Le soignant (un metier du service) que ce membre incarne DANS CE SERVICE — ses taches, par
-  // exemple. Reference simple, nullable : la coherence de service (le soignant appartient bien au
-  // service de cette affectation) est verifiee par MembershipDomain, comme l'etait celle
-  // d'etablissement quand ce lien vivait sur `EstablishmentMembership`.
-  soignantId                String?
+  // Les soignants (metiers du service) que ce membre incarne DANS CE SERVICE. Ids sans cle
+  // etrangere : MembershipDomain verifie qu'ils sont du service, `deleteForever` refuse un
+  // soignant encore rattache.
+  soignantIds               String[] @default([])
   createdAt                 DateTime @default(now())
 
   establishmentMembership EstablishmentMembership @relation(fields: [establishmentMembershipId], references: [id], onDelete: Cascade)
   service                 Service                 @relation(fields: [serviceId, establishmentId], references: [id, establishmentId])
-  soignant                Soignant?               @relation(fields: [soignantId], references: [id], onDelete: Restrict)
   roleDef                 ServiceRoleDef          @relation(fields: [roleId, serviceId], references: [id, serviceId], onDelete: Restrict)
 
   @@unique([establishmentMembershipId, serviceId])
   @@index([roleId])
   @@index([serviceId])
-  @@index([soignantId])
 }
 
 model SlotTemplateSoignant {
@@ -407,7 +404,6 @@ model Soignant {
   slotTemplateLinks  SlotTemplateSoignant[]
   slotLinks          SlotSoignant[]
   thematicLinks      SoignantThematic[]
-  serviceMemberships ServiceMembership[]
   taskTags           TaskSoignant[]
   defaultRoleId      String?
   defaultRole        ServiceRoleDef?        @relation("SoignantDefaultRole", fields: [defaultRoleId, serviceId], references: [id, serviceId], onDelete: Restrict)

@@ -15,13 +15,14 @@ const geler = (tenant: Tenant): Tenant => {
   if (tenant.servicePermissions !== null) {
     Object.freeze(tenant.servicePermissions)
   }
+  Object.freeze(tenant.soignantIds)
   return Object.freeze(tenant)
 }
 
 class TenantContext implements TenantContextInterface {
   private readonly storage = new AsyncLocalStorage<TenantStore | undefined>()
 
-  // Store et tenant gelés en profondeur (`servicePermissions` compris) : muter l'objet rendu par
+  // Store et tenant gelés en profondeur (`servicePermissions` et `soignantIds` compris) : muter l'objet rendu par
   // `peek()` repointerait tout le contexte. `request.tenant` est le même objet. tenant-context.test.ts
   // vérifie que le gel est total.
   enter(tenant: Tenant): void {

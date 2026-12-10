@@ -551,7 +551,7 @@ const tenantOf = (): Tenant => ({
   establishmentRole: 'MEMBER',
   serviceId: 's1',
   servicePermissions: [],
-  soignantId: null,
+  soignantIds: [],
   origine: 'reelle',
 })
 

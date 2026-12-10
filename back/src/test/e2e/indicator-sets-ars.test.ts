@@ -372,7 +372,7 @@ describe('jeu Grille ARS : resultats et export', () => {
       establishmentRole: 'ADMIN',
       serviceId: serviceA,
       servicePermissions: [],
-      soignantId: null,
+      soignantIds: [],
     }
     const cohorte = await tenantContext.run(tenant, () =>
       indicatorCohortRepository.findCohort({

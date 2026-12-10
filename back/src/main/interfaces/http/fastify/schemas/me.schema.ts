@@ -17,9 +17,8 @@ export const meResponseSchema = z.object({
         z.object({
           id: z.string(),
           name: z.string(),
-          // Le soignant (metier du service) que ce compte incarne DANS CE SERVICE, s'il y en a
-          // un. Porte par l'affectation de service depuis le 2026-09-29.
-          soignantId: z.string().nullable(),
+          // Les soignants (metiers du service) que ce compte incarne DANS CE SERVICE.
+          soignantIds: z.array(z.string()),
           affecte: z.boolean(),
           roleId: z.string().nullable(),
           roleName: z.string(),

@@ -16,14 +16,14 @@ export type MembershipRow = EstablishmentMembership & {
   >
   serviceMemberships: Pick<
     ServiceMembership,
-    'serviceId' | 'roleId' | 'soignantId'
+    'serviceId' | 'roleId' | 'soignantIds'
   >[]
 }
 
 export type ServiceAssignment = {
   serviceId: string
   roleId: string
-  soignantId?: string | null
+  soignantIds?: string[]
 }
 
 // Le repository pose establishmentId (tenant) lui-même : l'appelant ne le
@@ -45,7 +45,7 @@ export type ServiceMemberRow = {
   id: string
   establishmentMembershipId: string
   role: { id: string; name: string }
-  soignantId: string | null
+  soignantIds: string[]
   establishmentMembership: {
     user: {
       id: string
@@ -65,11 +65,11 @@ export interface MembershipRepositoryInterface {
   findTaskMembers: () => Promise<ServiceMemberRow[]>
   // Administrateurs actifs de l'établissement courant (prévenus des modifications du planning).
   findActiveAdminUserIds: () => Promise<string[]>
-  // Sous le contexte de SERVICE : pose le soignant d'une affectation du service courant. `null`
+  // Sous le contexte de SERVICE : pose les soignants d'une affectation du service courant. `null`
   // si l'affectation n'est pas de ce service (le domaine en fait un 404).
-  setServiceSoignant: (
+  setServiceSoignants: (
     serviceMembershipId: string,
-    soignantId: string | null,
+    soignantIds: string[],
   ) => Promise<ServiceMemberRow | null>
   // Sous le contexte de SERVICE : une affectation du service courant, par son id. `null` si elle
   // appartient a un autre service (le domaine en fait un 404).
@@ -86,7 +86,7 @@ export interface MembershipRepositoryInterface {
   addServiceMember: (
     establishmentMembershipId: string,
     roleId: string,
-    soignantId?: string | null,
+    soignantIds?: string[],
     client?: PrimaTransactionClient,
   ) => Promise<ServiceMemberRow>
   // Sous le contexte de SERVICE : le role d'une affectation du service courant.
@@ -113,7 +113,10 @@ export interface MembershipRepositoryInterface {
   ) => Promise<MembershipRow>
   update: (id: string, params: MembershipUpdateRepo) => Promise<MembershipRow>
   delete: (id: string) => Promise<void>
-  // Le soignant est-il de CE service de l'etablissement courant ? (mode systeme, voir l'implementation)
-  soignantDuService: (soignantId: string, serviceId: string) => Promise<boolean>
+  // Ces soignants sont-ils tous de CE service de l'etablissement courant ? (mode systeme)
+  soignantsDuService: (
+    soignantIds: string[],
+    serviceId: string,
+  ) => Promise<boolean>
   serviceExists: (serviceId: string) => Promise<boolean>
 }

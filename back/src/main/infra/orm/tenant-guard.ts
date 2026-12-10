@@ -172,7 +172,6 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   ServiceMembership: {
     establishmentMembership: one('EstablishmentMembership'),
     service: one('Service'),
-    soignant: one('Soignant'),
     roleDef: one('ServiceRoleDef'),
   },
   ServiceRoleDef: {
@@ -260,7 +259,6 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
     slotTemplateLinks: many('SlotTemplateSoignant'),
     slotLinks: many('SlotSoignant'),
     thematicLinks: many('SoignantThematic'),
-    serviceMemberships: many('ServiceMembership'),
     taskTags: many('TaskSoignant'),
     defaultRole: one('ServiceRoleDef'),
   },

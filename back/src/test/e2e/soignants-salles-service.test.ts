@@ -12,7 +12,7 @@ import {
 
 // Soignants et salles propres a chaque service (2026-09-29). Un soignant est un METIER du service,
 // une salle un lieu du service ; le coordinateur les gere (`soignants:write` et `locations:write`) et regle, depuis
-// son service, quel membre incarne quel soignant (`ServiceMembership.soignantId`).
+// son service, quel membre incarne quel soignant (`ServiceMembership.soignantIds`).
 //
 // Un seul scenario, monte une fois : la connexion est limitee en debit par instance
 // d'application, et chaque cas ne lit ou n'ecrit que ce qu'il a besoin d'eprouver.
@@ -178,24 +178,24 @@ describe('soignants et salles a l echelle du service', () => {
       'PATCH',
       tenantUrl(E, A, `/membres/${affectation.id}/soignant`),
       {
-        soignantId: infirmiere.json().id,
+        soignantIds: [infirmiere.json().id],
       },
     )
     expect(rattache.statusCode).toBe(200)
     expect(rattache.json()).toMatchObject({
-      soignantId: infirmiere.json().id,
+      soignantIds: [infirmiere.json().id],
       user: { email: 'intervenant@test.fr' },
     })
 
     const me = await call(intervenantA, 'GET', '/me')
     const services = me.json().establishments[0].services as {
       id: string
-      soignantId: string | null
+      soignantIds: string[]
     }[]
-    expect(services.find((s) => s.id === A)?.soignantId).toBe(
+    expect(services.find((s) => s.id === A)?.soignantIds).toEqual([
       infirmiere.json().id,
-    )
-    expect(services.find((s) => s.id === B)?.soignantId).toBeNull()
+    ])
+    expect(services.find((s) => s.id === B)?.soignantIds).toEqual([])
 
     // Garder ses services depuis l'administration ne perd pas le rattachement.
     const maj = await call(
@@ -213,7 +213,7 @@ describe('soignants et salles a l echelle du service', () => {
     const apres = await testDb.serviceMembership.findFirstOrThrow({
       where: { id: affectation.id },
     })
-    expect(apres.soignantId).toBe(infirmiere.json().id)
+    expect(apres.soignantIds).toEqual([infirmiere.json().id])
   })
 
   it('refuse un soignant d un autre service et une affectation d un autre service', async () => {
@@ -236,7 +236,7 @@ describe('soignants et salles a l echelle du service', () => {
           coordA,
           'PATCH',
           tenantUrl(E, A, `/membres/${affectationA}/soignant`),
-          { soignantId: soignantB.id },
+          { soignantIds: [soignantB.id] },
         )
       ).statusCode,
     ).toBe(404)
@@ -246,7 +246,7 @@ describe('soignants et salles a l echelle du service', () => {
           coordA,
           'PATCH',
           tenantUrl(E, A, `/membres/${affectationB}/soignant`),
-          { soignantId: null },
+          { soignantIds: [] },
         )
       ).statusCode,
     ).toBe(404)
@@ -256,7 +256,7 @@ describe('soignants et salles a l echelle du service', () => {
           intervenantA,
           'PATCH',
           tenantUrl(E, A, `/membres/${affectationA}/soignant`),
-          { soignantId: null },
+          { soignantIds: [] },
         )
       ).statusCode,
     ).toBe(403)
@@ -275,7 +275,7 @@ describe('soignants et salles a l echelle du service', () => {
         await call(coordA, 'POST', tenantUrl(E, A, '/membres'), {
           email: 'ailleurs@test.fr',
           roleId: rA.INTERVENANT,
-          soignantId: soignantB.id,
+          soignantIds: [soignantB.id],
         })
       ).statusCode,
     ).toBe(404)
@@ -283,23 +283,23 @@ describe('soignants et salles a l echelle du service', () => {
     const invite = await call(coordA, 'POST', tenantUrl(E, A, '/membres'), {
       email: 'kine@test.fr',
       roleId: rA.INTERVENANT,
-      soignantId: kine.id,
+      soignantIds: [kine.id],
     })
     expect(invite.statusCode).toBe(201)
     const affectation = await testDb.serviceMembership.findFirstOrThrow({
       where: { establishmentMembership: { user: { email: 'kine@test.fr' } } },
     })
-    expect(affectation.soignantId).toBe(kine.id)
+    expect(affectation.soignantIds).toEqual([kine.id])
 
     const moi = await call(
       intervenantA,
       'PATCH',
       tenantUrl(E, A, '/membres/me/soignant'),
-      { soignantId: kine.id },
+      { soignantIds: [kine.id] },
     )
     expect(moi.statusCode).toBe(200)
     expect(moi.json()).toMatchObject({
-      soignantId: kine.id,
+      soignantIds: [kine.id],
       user: { email: 'intervenant@test.fr' },
     })
     expect(
@@ -308,7 +308,7 @@ describe('soignants et salles a l echelle du service', () => {
           intervenantA,
           'PATCH',
           tenantUrl(E, A, '/membres/me/soignant'),
-          { soignantId: soignantB.id },
+          { soignantIds: [soignantB.id] },
         )
       ).statusCode,
     ).toBe(404)
@@ -316,11 +316,11 @@ describe('soignants et salles a l echelle du service', () => {
     const services = (await call(intervenantA, 'GET', '/me')).json()
       .establishments[0].services as {
       id: string
-      soignantId: string | null
+      soignantIds: string[]
       affecte: boolean
     }[]
     expect(services.find((s) => s.id === A)).toMatchObject({
-      soignantId: kine.id,
+      soignantIds: [kine.id],
       affecte: true,
     })
 
@@ -331,10 +331,48 @@ describe('soignants et salles a l echelle du service', () => {
     expect(
       (
         await call(admin, 'PATCH', tenantUrl(E, A, '/membres/me/soignant'), {
-          soignantId: null,
+          soignantIds: [],
         })
       ).statusCode,
     ).toBe(404)
+  })
+
+  it('un membre incarne plusieurs soignants du service', async () => {
+    const [dietetique, psychologie] = await Promise.all(
+      ['Dieteticienne', 'Psychologue'].map(
+        async (name) =>
+          (
+            await call(coordA, 'POST', tenantUrl(E, A, '/soignant'), { name })
+          ).json().id as string,
+      ),
+    )
+    const moi = await call(
+      intervenantA,
+      'PATCH',
+      tenantUrl(E, A, '/membres/me/soignant'),
+      { soignantIds: [dietetique, psychologie, dietetique] },
+    )
+    expect(moi.statusCode).toBe(200)
+    expect(moi.json().soignantIds).toEqual([dietetique, psychologie])
+
+    const services = (await call(intervenantA, 'GET', '/me')).json()
+      .establishments[0].services as { id: string; soignantIds: string[] }[]
+    expect(services.find((s) => s.id === A)?.soignantIds).toEqual([
+      dietetique,
+      psychologie,
+    ])
+
+    // Encore rattache : la suppression definitive du second soignant est refusee.
+    expect(
+      (await call(coordA, 'DELETE', tenantUrl(E, A, `/soignant/${psychologie}`)))
+        .statusCode,
+    ).toBe(204)
+    const refus = await call(
+      coordA,
+      'DELETE',
+      tenantUrl(E, A, `/soignant/${psychologie}/definitive`),
+    )
+    expect(refus.statusCode).toBe(409)
   })
 
   it('le chef d etablissement choisit le soignant de chaque affectation', async () => {
@@ -351,7 +389,11 @@ describe('soignants et salles a l echelle du service', () => {
           email: 'mauvais@test.fr',
           role: 'MEMBER',
           services: [
-            { serviceId: A, roleId: rA.INTERVENANT, soignantId: soignantB.id },
+            {
+              serviceId: A,
+              roleId: rA.INTERVENANT,
+              soignantIds: [soignantB.id],
+            },
           ],
         })
       ).statusCode,
@@ -360,15 +402,17 @@ describe('soignants et salles a l echelle du service', () => {
     const cree = await call(admin, 'POST', adminUrl(E, '/members/account'), {
       email: 'ide@test.fr',
       role: 'MEMBER',
-      services: [{ serviceId: A, roleId: rA.INTERVENANT, soignantId: ide.id }],
+      services: [
+        { serviceId: A, roleId: rA.INTERVENANT, soignantIds: [ide.id] },
+      ],
     })
     expect(cree.statusCode).toBe(201)
     const id = cree.json().member.id
 
     const maj = await call(admin, 'PATCH', adminUrl(E, `/members/${id}`), {
       services: [
-        { serviceId: A, roleId: rA.INTERVENANT, soignantId: null },
-        { serviceId: B, roleId: rB.LECTURE, soignantId: soignantB.id },
+        { serviceId: A, roleId: rA.INTERVENANT, soignantIds: [] },
+        { serviceId: B, roleId: rB.LECTURE, soignantIds: [soignantB.id] },
       ],
     })
     expect(maj.statusCode).toBe(200)
@@ -377,8 +421,8 @@ describe('soignants et salles a l echelle du service', () => {
     const membre = membres.find((m: { id: string }) => m.id === id)
     expect(membre.serviceMemberships).toEqual(
       expect.arrayContaining([
-        { serviceId: A, roleId: rA.INTERVENANT, soignantId: null },
-        { serviceId: B, roleId: rB.LECTURE, soignantId: soignantB.id },
+        { serviceId: A, roleId: rA.INTERVENANT, soignantIds: [] },
+        { serviceId: B, roleId: rB.LECTURE, soignantIds: [soignantB.id] },
       ]),
     )
   })

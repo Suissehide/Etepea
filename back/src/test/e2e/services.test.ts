@@ -106,7 +106,7 @@ describe('routes services', () => {
       expect.objectContaining({
         id: service.id,
         name: 'Cardiologie',
-        soignantId: null,
+        soignantIds: [],
         affecte: true,
       }),
     )
@@ -467,7 +467,7 @@ describe('routes services', () => {
         expect.objectContaining({
           id: serviceD.id,
           name: 'D-focus',
-          soignantId: null,
+          soignantIds: [],
           affecte: true,
         }),
       )
@@ -536,7 +536,7 @@ describe('routes services', () => {
         expect.objectContaining({
           id: serviceD.id,
           name: 'D-focus',
-          soignantId: null,
+          soignantIds: [],
           affecte: true,
         }),
       )

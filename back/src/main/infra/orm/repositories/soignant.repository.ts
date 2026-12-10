@@ -101,7 +101,7 @@ class SoignantRepository implements SoignantRepositoryInterface {
     }
     return this.prisma.serviceMembership.count({
       where: {
-        soignantId: soignantID,
+        soignantIds: { has: soignantID },
         ...this.scope,
         roleId: { not: roleId },
         establishmentMembership: { user: { deactivatedAt: null } },
@@ -118,7 +118,7 @@ class SoignantRepository implements SoignantRepositoryInterface {
         where: { soignantId: soignantID, ...this.scope },
       }),
       this.prisma.serviceMembership.count({
-        where: { soignantId: soignantID, ...this.scope },
+        where: { soignantIds: { has: soignantID }, ...this.scope },
       }),
       this.prisma.slotSoignant.count({
         where: { soignantId: soignantID, ...this.scope },

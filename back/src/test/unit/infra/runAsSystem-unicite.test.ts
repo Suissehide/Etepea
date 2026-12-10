@@ -201,7 +201,7 @@ const AUTORISES = [
       'repart du modele GLOBAL User par une relation a-plusieurs, que le garde-fou refuse ' +
       'desormais sous contexte de tenant (assertNoGlobalToManyBridge). Ce qui traverse la ' +
       'frontiere passe de l arbre entier a un bit. Bornes verifiees par repository-scope.test.ts. ' +
-      'ET soignantDuService (MDS-37) — « ce soignant est-il de CE service de l etablissement ' +
+      'ET soignantsDuService (MDS-37) — « ces soignants sont-ils de CE service de l etablissement ' +
       'courant ? », un BOOLEEN : l administration d etablissement n a pas de service courant et ' +
       'Soignant est un modele de service, que le garde-fou ne laisse lire qu avec le serviceId ' +
       'du tenant. Borne (etablissement courant, lu avant le mode encadre) verifiee par ' +

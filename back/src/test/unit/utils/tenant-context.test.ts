@@ -8,7 +8,7 @@ const tenant: Tenant = {
   establishmentRole: 'MEMBER',
   serviceId: 's1',
   servicePermissions: [],
-  soignantId: null,
+  soignantIds: [],
 }
 
 // Mimique une requete Prisma reelle : rien ne se passe a la CONSTRUCTION de l'objet rendu par
@@ -179,18 +179,19 @@ describe('TenantContext', () => {
     ctx.clear()
   })
 
-  it('le gel est total : seule servicePermissions est imbriquee, et elle est gelee aussi', () => {
+  it('le gel est total : servicePermissions et soignantIds sont les seules imbriquees, gelees aussi', () => {
     const ctx = new TenantContext()
     ctx.enter({ ...tenant, servicePermissions: ['agenda:read'] })
     const courant = ctx.current()
     // Une autre colonne imbriquee rendrait le gel de nouveau superficiel sans que rien ne le signale.
     for (const [cle, valeur] of Object.entries(courant)) {
-      if (cle !== 'servicePermissions') {
+      if (cle !== 'servicePermissions' && cle !== 'soignantIds') {
         expect(typeof valeur === 'object' && valeur !== null).toBe(false)
       }
     }
     expect(Object.values(courant)).toHaveLength(6)
     expect(Object.isFrozen(courant.servicePermissions)).toBe(true)
+    expect(Object.isFrozen(courant.soignantIds)).toBe(true)
     expect(() => {
       ;(courant.servicePermissions as string[]).push('clinical:read')
     }).toThrow(TypeError)

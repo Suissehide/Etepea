@@ -22,7 +22,7 @@ export type MeResponse = {
       roleId: string | null
       roleName: string
       permissions: string[]
-      soignantId: string | null
+      soignantIds: string[]
       // Vraie affectation ; faux pour le coordinateur implicite (chef d'etablissement) ou un octroi.
       affecte: boolean
     }[]
@@ -72,7 +72,7 @@ export const toMeResponse = (
         const soignantByService = new Map(
           (membership?.serviceMemberships ?? []).map((sm) => [
             sm.serviceId,
-            sm.soignantId,
+            sm.soignantIds,
           ]),
         )
         return {
@@ -83,7 +83,7 @@ export const toMeResponse = (
             id: service.id,
             name: serviceNameById.get(service.id) ?? '',
             ...roleFields(service),
-            soignantId: soignantByService.get(service.id) ?? null,
+            soignantIds: soignantByService.get(service.id) ?? [],
             affecte: soignantByService.has(service.id),
           })),
           origine: effective.origine,
@@ -104,7 +104,7 @@ export const toMeResponse = (
           name: serviceNameById.get(service.id) ?? '',
           ...roleFields(service),
           // Un octroi ne rattache jamais a un soignant.
-          soignantId: null,
+          soignantIds: [],
           affecte: false,
         })),
         origine: effective.origine,

@@ -119,7 +119,7 @@ describe('routes membres', () => {
     expect(patched.statusCode).toBe(200)
     expect(patched.json().role).toBe('ADMIN')
     expect(patched.json().serviceMemberships).toEqual([
-      { serviceId, roleId: R.COORDINATEUR, soignantId: null },
+      { serviceId, roleId: R.COORDINATEUR, soignantIds: [] },
     ])
 
     const off = await call('POST', `/${membershipId}/deactivate`)

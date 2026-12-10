@@ -296,7 +296,7 @@ describe('roles de service : liste et attribution par roleId', () => {
       })
       expect(garde.statusCode).toBe(200)
       expect(garde.json().serviceMemberships).toEqual([
-        { serviceId: A, roleId: archive, soignantId: null },
+        { serviceId: A, roleId: archive, soignantIds: [] },
       ])
 
       const autreArchive = await testDb.serviceRoleDef.create({

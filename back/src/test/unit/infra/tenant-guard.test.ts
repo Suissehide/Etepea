@@ -18,7 +18,7 @@ const store: TenantStore = {
     establishmentRole: 'MEMBER',
     serviceId: 's1',
     servicePermissions: [],
-    soignantId: null,
+    soignantIds: [],
   },
 }
 const adminStore: TenantStore = {
@@ -2469,7 +2469,7 @@ describe('ecritures declarees sur un modele global sous superadmin', () => {
       establishmentRole: 'MEMBER',
       serviceId: 's1',
       servicePermissions: [],
-      soignantId: null,
+      soignantIds: [],
     },
   }
 

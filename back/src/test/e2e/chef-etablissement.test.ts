@@ -67,7 +67,7 @@ describe('chef d etablissement', () => {
         roleId: null,
         roleName: 'Administrateur',
         permissions: ALL_SERVICE_PERMISSIONS,
-        soignantId: null,
+        soignantIds: [],
         affecte: false,
       },
     ])

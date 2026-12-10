@@ -108,7 +108,7 @@ const serviceMembersRouter: FastifyPluginAsync = (fastify) => {
     },
   )
 
-  // Le membre connecte regle lui-meme le soignant qu'il incarne ici : `referentials:read`, comme
+  // Le membre connecte regle lui-meme les soignants qu'il incarne ici : `referentials:read`, comme
   // la liste des soignants dans laquelle il le choisit.
   fastify.patch<{ Body: SetServiceSoignantBody }>(
     '/me/soignant',
@@ -122,7 +122,9 @@ const serviceMembersRouter: FastifyPluginAsync = (fastify) => {
     async (request) =>
       (
         await project([
-          await membershipDomain.setOwnServiceSoignant(request.body.soignantId),
+          await membershipDomain.setOwnServiceSoignants(
+            request.body.soignantIds,
+          ),
         ])
       )[0],
   )
@@ -140,9 +142,9 @@ const serviceMembersRouter: FastifyPluginAsync = (fastify) => {
     async (request) =>
       (
         await project([
-          await membershipDomain.setServiceSoignant(
+          await membershipDomain.setServiceSoignants(
             request.params.serviceMembershipId,
-            request.body.soignantId,
+            request.body.soignantIds,
           ),
         ])
       )[0],
