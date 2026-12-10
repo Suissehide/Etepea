@@ -21,7 +21,7 @@ export const PathwayApi = {
       handleHttpError(
         response,
         {},
-        'Impossible de récupérer la liste des tâches',
+        'Impossible de récupérer la liste des parcours',
       )
     }
     return response.json()

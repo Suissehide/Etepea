@@ -24,7 +24,7 @@ export const SoignantApi = {
       handleHttpError(
         response,
         {},
-        'Impossible de récupérer la liste des tâches',
+        'Impossible de récupérer la liste des soignants',
       )
     }
     return response.json()
