@@ -63,6 +63,10 @@ export type PdfAppointmentsElement = Geometry & {
   kind: 'appointments'
   thematicIds: string[]
   title: string
+  titleBold: boolean
+  titleItalic: boolean
+  rowBold: boolean
+  rowItalic: boolean
   format: (typeof FORMATS_ENCART)[number]
   // `null` : sans fond.
   fill: PdfFill | null

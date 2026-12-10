@@ -105,6 +105,9 @@ export function elementStyle(
         backgroundColor: remplissage(element.fill),
         color: remplissage(element.color),
         fontFamily: 'Helvetica, Arial, sans-serif',
+        // Comme un texte : sans cela le titre herite de l'interligne de la page (1,5) et
+        // descend sous la premiere ligne d'un texte pose a la meme hauteur.
+        lineHeight: 'normal',
         textAlign: 'left',
         display: 'flex',
         flexDirection: 'column',
@@ -160,7 +163,8 @@ const contenu = (
             <span
               style={{
                 display: 'block',
-                fontWeight: 700,
+                fontWeight: element.titleBold ? 700 : 400,
+                fontStyle: element.titleItalic ? 'italic' : 'normal',
                 fontSize: ENCART_TITRE * echelle,
                 marginBottom: 4 * echelle,
               }}
@@ -174,6 +178,8 @@ const contenu = (
               style={{
                 display: 'block',
                 fontSize: ENCART_LIGNE * echelle,
+                fontWeight: element.rowBold ? 700 : 400,
+                fontStyle: element.rowItalic ? 'italic' : 'normal',
                 lineHeight: 1.4,
               }}
             >

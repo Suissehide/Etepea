@@ -157,7 +157,8 @@ const renderEncart = (
         <Text
           style={{
             fontSize: ENCART_TITRE,
-            fontFamily: fontOf(true),
+            fontFamily: fontOf(element.titleBold),
+            ...(element.titleItalic ? { fontStyle: 'italic' } : {}),
             color,
             marginBottom: 4,
           }}
@@ -170,7 +171,8 @@ const renderEncart = (
           key={ligne.cle}
           style={{
             fontSize: ENCART_LIGNE,
-            fontFamily: fontOf(false),
+            fontFamily: fontOf(element.rowBold),
+            ...(element.rowItalic ? { fontStyle: 'italic' } : {}),
             color,
             lineHeight: 1.4,
           }}

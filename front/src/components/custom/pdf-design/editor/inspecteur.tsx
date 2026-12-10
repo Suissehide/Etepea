@@ -323,6 +323,43 @@ const titreAuto = (ids: string[], thematiques: ThematiqueChoix[]) =>
     .map((thematique) => thematique.name)
     .join(' · ') || 'Rendez-vous'
 
+// Deux interrupteurs, comme ceux du texte, pour une partie de l'encart.
+const GrasItalique = ({
+  partie,
+  gras,
+  italique,
+  onChange,
+}: {
+  partie: string
+  gras: boolean
+  italique: boolean
+  onChange: (champs: { gras?: boolean; italique?: boolean }) => void
+}) => (
+  <div className="flex border border-border rounded-[7px] overflow-hidden shrink-0">
+    {(
+      [
+        ['gras', `${partie} en gras`, Bold, gras],
+        ['italique', `${partie} en italique`, Italic, italique],
+      ] as const
+    ).map(([cle, libelle, Icone, actif]) => (
+      <button
+        key={cle}
+        type="button"
+        aria-label={libelle}
+        title={libelle}
+        aria-pressed={actif}
+        onClick={() => onChange({ [cle]: !actif })}
+        className={cn(
+          'w-[34px] h-8 flex items-center justify-center cursor-pointer border-border [&:not(:first-child)]:border-l',
+          actif ? 'bg-blue-50 text-primary' : 'text-text-dark',
+        )}
+      >
+        <Icone className="w-4 h-4" />
+      </button>
+    ))}
+  </div>
+)
+
 const FOND_ENCART = '#f3f4f6'
 const COULEUR_DE_FORME = { rect: '#e05a5a', ellipse: '#e6aff6' }
 
@@ -392,22 +429,48 @@ const Encart = ({
       <Label htmlFor="insp-encart-titre" className="text-[13px]">
         Titre
       </Label>
-      <Input
-        id="insp-encart-titre"
-        value={element.title}
-        onChange={(e) => onModifier({ title: e.target.value })}
-      />
-      <Segmente
-        label="Format des lignes"
-        pleineLargeur
-        valeur={element.format}
-        options={[
-          { valeur: 'date', libelle: 'Date' },
-          { valeur: 'heure', libelle: '+ heure' },
-          { valeur: 'lieu', libelle: '+ lieu' },
-        ]}
-        onChange={(format) => onModifier({ format })}
-      />
+      <div className="flex gap-2">
+        <Input
+          id="insp-encart-titre"
+          value={element.title}
+          onChange={(e) => onModifier({ title: e.target.value })}
+        />
+        <GrasItalique
+          partie="Titre"
+          gras={element.titleBold}
+          italique={element.titleItalic}
+          onChange={({ gras, italique }) =>
+            onModifier({
+              ...(gras === undefined ? {} : { titleBold: gras }),
+              ...(italique === undefined ? {} : { titleItalic: italique }),
+            })
+          }
+        />
+      </div>
+      <div className="flex gap-2">
+        <Segmente
+          label="Format des lignes"
+          pleineLargeur
+          valeur={element.format}
+          options={[
+            { valeur: 'date', libelle: 'Date' },
+            { valeur: 'heure', libelle: '+ heure' },
+            { valeur: 'lieu', libelle: '+ lieu' },
+          ]}
+          onChange={(format) => onModifier({ format })}
+        />
+        <GrasItalique
+          partie="Lignes"
+          gras={element.rowBold}
+          italique={element.rowItalic}
+          onChange={({ gras, italique }) =>
+            onModifier({
+              ...(gras === undefined ? {} : { rowBold: gras }),
+              ...(italique === undefined ? {} : { rowItalic: italique }),
+            })
+          }
+        />
+      </div>
       {element.format === 'lieu' && (
         <p className="text-xs text-text-light leading-snug">
           La salle du rendez-vous, sinon ses soignants.
