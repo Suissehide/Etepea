@@ -35,7 +35,7 @@ export function ConvocationRow({
           type="checkbox"
           checked={done}
           onChange={onToggle}
-          disabled={!onToggle || done}
+          disabled={!onToggle}
           aria-label={`Convocation envoyée à ${name}`}
           className={`cursor-pointer appearance-none w-5 h-5 rounded-md border-[1.5px] ${done ? 'bg-[#16a34a] border-[#16a34a]' : 'border-[#cbd5e1] bg-white'}`}
         />

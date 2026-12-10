@@ -172,9 +172,9 @@ export const useInboxMutations = () => {
       onSettled: (_r, _e, { task }) => refreshTasks(task.service),
     }),
     setConvocationSent: useMutation({
-      mutationFn: (c: InboxConvocation) =>
-        InboxApi.setConvocationSent(c.service, c),
-      onSettled: (_r, _e, c) =>
+      mutationFn: ({ c, sent }: { c: InboxConvocation; sent: boolean }) =>
+        InboxApi.setConvocationSent(c.service, c, sent),
+      onSettled: (_r, _e, { c }) =>
         Promise.all([
           client.invalidateQueries({ queryKey: keys.convocations(c.service) }),
           client.invalidateQueries({ queryKey: [SLOT.GET_ALL] }),

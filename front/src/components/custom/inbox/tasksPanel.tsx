@@ -54,6 +54,9 @@ export function TasksPanel({
   const [showDone, setShowDone] = useState(false)
   const [highlight, setHighlight] = useState<string | null>(null)
   const [pending, setPending] = useState<Record<string, boolean>>({})
+  // Lignes touchées depuis l'ouverture : une convocation cochée reste affichée jusqu'à la fermeture.
+  const [kept, setKept] = useState<Record<string, InboxConvocation>>({})
+  const [sent, setSent] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     if (!focus) {
@@ -89,26 +92,33 @@ export function TasksPanel({
   )
   const open = visible.filter((t) => !isDone(t))
   const done = visible.filter(isDone)
-  const visibleConvocations = convocations.filter(
-    (c) => serviceId === 'all' || c.service.serviceId === serviceId,
-  )
+  const visibleConvocations = [
+    ...convocations.filter((c) => !kept[c.id]),
+    ...Object.values(kept),
+  ]
+    .filter((c) => serviceId === 'all' || c.service.serviceId === serviceId)
+    .sort((a, b) =>
+      a.appointment.startDate.localeCompare(b.appointment.startDate),
+    )
   const counts = Object.fromEntries(
     services.map((s) => [
       s.serviceId,
       convocationsMode
         ? convocations.filter(
-            (c) => c.service.serviceId === s.serviceId && !pending[c.id],
+            (c) => c.service.serviceId === s.serviceId && !sent[c.id],
           ).length
         : tasks.filter((t) => t.service.serviceId === s.serviceId && !isDone(t))
             .length,
     ]),
   )
-  // Cochée : la ligne reste barrée jusqu'au rechargement, qui la retire de la liste.
-  const sendConvocation = (c: InboxConvocation) => {
-    setPending((p) => ({ ...p, [c.id]: true }))
-    setConvocationSent.mutate(c, {
-      onError: () => setPending(({ [c.id]: _, ...rest }) => rest),
-    })
+  const toggleConvocation = (c: InboxConvocation) => {
+    const next = !sent[c.id]
+    setKept((k) => ({ ...k, [c.id]: c }))
+    setSent((s) => ({ ...s, [c.id]: next }))
+    setConvocationSent.mutate(
+      { c, sent: next },
+      { onError: () => setSent((s) => ({ ...s, [c.id]: !next })) },
+    )
   }
   const myOpen = tasks.filter(
     (t) => !isDone(t) && me && (t.assigneeIds.includes(me) || myMetier(t)),
@@ -172,10 +182,10 @@ export function TasksPanel({
                 key={c.id}
                 convocation={c}
                 showService={serviceId === 'all'}
-                done={pending[c.id] === true}
+                done={sent[c.id] === true}
                 onToggle={
                   c.service.canWriteConvocations
-                    ? () => sendConvocation(c)
+                    ? () => toggleConvocation(c)
                     : undefined
                 }
               />

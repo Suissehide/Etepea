@@ -76,6 +76,7 @@ export const InboxApi = {
   setConvocationSent: async (
     s: ServiceRef,
     c: ConvocationToSend,
+    convocationSent: boolean,
   ): Promise<void> => {
     await send(
       s,
@@ -83,9 +84,9 @@ export const InboxApi = {
       {
         method: 'PATCH',
         headers: json,
-        body: JSON.stringify({ convocationSent: true }),
+        body: JSON.stringify({ convocationSent }),
       },
-      'Impossible de marquer la convocation comme envoyée',
+      'Impossible de modifier la convocation',
     )
   },
   notifications: async (s: ServiceRef): Promise<Notification[]> =>

@@ -486,6 +486,22 @@ describe('TasksPanel', () => {
     expect(InboxApi.setConvocationSent).toHaveBeenCalledWith(
       s1,
       expect.objectContaining({ id: '1' }),
+      true,
     )
+    // Le rechargement ne la renvoie plus : elle reste affichée, cochée, et se décoche.
+    vi.mocked(InboxApi.convocations).mockResolvedValue([
+      convocation('2', '2026-12-20T14:30:00.000Z', 'Loin'),
+    ])
+    const box = screen.getByRole('checkbox', {
+      name: 'Convocation envoyée à PROCHE Lou',
+    })
+    expect(box).toBeChecked()
+    await u.click(box)
+    expect(InboxApi.setConvocationSent).toHaveBeenLastCalledWith(
+      s1,
+      expect.objectContaining({ id: '1' }),
+      false,
+    )
+    expect(box).not.toBeChecked()
   })
 })
