@@ -91,6 +91,17 @@ registerStaleTenantHandler(async (pathname) => {
   }
 })
 
+// Après un déploiement, les morceaux JS de l'ancien build n'existent plus : on recharge, au plus une fois par minute.
+window.addEventListener('vite:preloadError', (event) => {
+  const last = Number(sessionStorage.getItem('preloadErrorReload') ?? 0)
+  if (Date.now() - last < 60_000) {
+    return
+  }
+  sessionStorage.setItem('preloadErrorReload', String(Date.now()))
+  event.preventDefault()
+  window.location.reload()
+})
+
 const rootElement = document.getElementById('root')
 if (rootElement && !rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement)
