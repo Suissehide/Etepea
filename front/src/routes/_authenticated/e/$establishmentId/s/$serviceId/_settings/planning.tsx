@@ -971,7 +971,6 @@ function Planning() {
         barre: 'complete' as const,
         filtresBarre: (
           <>
-            {selectAllButton}
             <FiltresRegroupes
               actifs={
                 [hiddenPathwayIds, hiddenLocationIds, hiddenSoignantIds].filter(
@@ -1004,6 +1003,7 @@ function Planning() {
                 onHideAll={handleHideAllSoignants}
               />
             </FiltresRegroupes>
+            {selectAllButton}
           </>
         ),
       }
