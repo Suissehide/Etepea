@@ -1,4 +1,4 @@
-import { Calendar, Check, User, X } from 'lucide-react'
+import { Calendar, Check, Trash2, User } from 'lucide-react'
 
 import type { InboxTask } from '@/queries/useInbox.ts'
 import { useServiceMembers, useServiceSoignants } from '@/queries/useInbox.ts'
@@ -140,7 +140,7 @@ export function TaskRow({
           onClick={onDelete}
           className="cursor-pointer shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-text-light hover:bg-muted hover:text-foreground"
         >
-          <X className="w-4 h-4" />
+          <Trash2 className="w-4 h-4" />
         </button>
       )}
     </div>
