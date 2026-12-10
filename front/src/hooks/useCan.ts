@@ -1,6 +1,10 @@
 import { useAuthStore, type VoirEnTantQue } from '../store/useAuthStore.ts'
-import type { TenantContext } from '../types/auth.ts'
-import { hasPermission, type Permission } from '../utils/permissions.ts'
+import type { TenantContext, User } from '../types/auth.ts'
+import {
+  DEFAULT_ROLE_NAMES,
+  hasPermission,
+  type Permission,
+} from '../utils/permissions.ts'
 
 // Même borne que le back (`restreindreAuRole`) : on ne fait que retirer des droits.
 export const appliquerVoirEnTantQue = (
@@ -51,4 +55,26 @@ export const useCan = (
   const context = useAuthStore((state) => state.context)
   const simule = useAuthStore((state) => state.voirEnTantQue)
   return permet(context, simule, permission)
+}
+
+// Page temporaire « RDV de l'ancienne app » : rôle Coordinateur seulement (l'administrateur l'est
+// implicitement), rôle simulé compris. Même règle que le back (`legacyAppointment.ts`).
+export const estCoordinateur = (
+  user: User | null,
+  context: TenantContext | null,
+): boolean => {
+  const simule = useAuthStore.getState().voirEnTantQue
+  if (
+    simule?.establishmentId === context?.establishmentId &&
+    simule?.serviceId === context?.serviceId
+  ) {
+    return simule?.roleName === DEFAULT_ROLE_NAMES.COORDINATEUR
+  }
+  const service = user?.establishments
+    .find((e) => e.id === context?.establishmentId)
+    ?.services.find((s) => s.id === context?.serviceId)
+  return (
+    service?.roleId === null ||
+    service?.roleName === DEFAULT_ROLE_NAMES.COORDINATEUR
+  )
 }

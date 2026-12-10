@@ -1,7 +1,9 @@
 import { timingSafeEqual } from 'node:crypto'
 import Boom from '@hapi/boom'
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 
+import { DEFAULT_ROLE_NAMES } from '../../../../utils/permissions'
+import { requireTenant, VOIR_EN_TANT_QUE } from '../plugins/tenant.plugin'
 import {
   type LegacyAppointmentBody,
   type LegacyAppointmentParams,
@@ -59,10 +61,35 @@ const legacyAppointmentIngestRouter: FastifyPluginAsync = (fastify) => {
 }
 
 const legacyAppointmentRouter: FastifyPluginAsync = (fastify) => {
-  const { legacyAppointmentRepository } = fastify.iocContainer
+  const { legacyAppointmentRepository, serviceRoleRepository } =
+    fastify.iocContainer
 
-  fastify.addHook('preHandler', async () => {
-    if (!(await legacyAppointmentRepository.isEnabled())) {
+  // Page temporaire réservée au rôle Coordinateur (l'administrateur l'est implicitement), rôle simulé compris.
+  const estCoordinateur = async (request: FastifyRequest) => {
+    const tenant = requireTenant(request)
+    const simule = request.headers[VOIR_EN_TANT_QUE]
+    if (typeof simule === 'string') {
+      const role = await serviceRoleRepository.findByID(simule)
+      return role.name === DEFAULT_ROLE_NAMES.COORDINATEUR
+    }
+    if (tenant.establishmentRole === 'ADMIN') {
+      return true
+    }
+    return (
+      request.currentUser.establishmentMemberships
+        .find((m) => m.establishmentId === tenant.establishmentId)
+        ?.serviceMemberships.find((sm) => sm.serviceId === tenant.serviceId)
+        ?.roleDef.name === DEFAULT_ROLE_NAMES.COORDINATEUR
+    )
+  }
+
+  fastify.addHook('preHandler', async (request) => {
+    if (
+      !(
+        (await legacyAppointmentRepository.isEnabled()) &&
+        (await estCoordinateur(request))
+      )
+    ) {
       throw Boom.notFound()
     }
   })

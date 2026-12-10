@@ -1,6 +1,12 @@
 import { buildTestApp, type TestApp } from './setup/app'
 import { testDb, truncateAll } from './setup/db'
-import { tenantUrl, twoServicesScenario } from './setup/fixtures'
+import {
+  createUser,
+  roleIdOf,
+  signIn,
+  tenantUrl,
+  twoServicesScenario,
+} from './setup/fixtures'
 
 const TOKEN = 'secret-de-test'
 
@@ -85,6 +91,36 @@ describe('Rendez-vous de l ancienne app', () => {
       reportedAt: null,
     })
     expect(rows[0].date.slice(0, 10)).toBe('2026-12-03')
+  })
+
+  it('reste invisible hors du rôle Coordinateur, rôle simulé compris', async () => {
+    await createUser({
+      email: 'secretariat@test.fr',
+      memberships: [
+        {
+          establishmentId: scenario.est.id,
+          services: [{ serviceId: scenario.serviceA.id, role: 'SECRETARIAT' }],
+        },
+      ],
+    })
+    const cookies = await signIn(testApp.app, 'secretariat@test.fr')
+    expect((await list(scenario.serviceA.id, cookies)).statusCode).toBe(404)
+    const simule = await testApp.app.inject({
+      method: 'GET',
+      url: tenantUrl(
+        scenario.est.id,
+        scenario.serviceA.id,
+        '/legacy-appointments',
+      ),
+      cookies: scenario.cookiesA,
+      headers: {
+        'x-voir-en-tant-que': await roleIdOf(
+          scenario.serviceA.id,
+          'SECRETARIAT',
+        ),
+      },
+    })
+    expect(simule.statusCode).toBe(404)
   })
 
   it('marque un rendez-vous reporté puis le rouvre', async () => {

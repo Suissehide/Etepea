@@ -17,7 +17,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { LogoMark } from '@/components/custom/logo'
 import { ClearButton } from '@/components/ui/clearButton.tsx'
-import { can } from '../hooks/useCan.ts'
+import { can, estCoordinateur } from '../hooks/useCan.ts'
 import { tenantKey } from '../hooks/useTenantSwitch.ts'
 import {
   type CurrentScale,
@@ -81,15 +81,19 @@ export function useNavigation() {
         : {}
 
   // Garde de ROUTE, comme les jeux : un 404 (fonctionnalite eteinte) rend null.
-  const { data: legacyRdv } = useLegacyAppointmentsQuery(
-    courant?.scale === 'service' && can(context, 'appointment:create'),
-  )
-  const rdvAReporter = legacyRdv?.filter((rdv) => !rdv.reportedAt).length
+  const legacyRdvPermis =
+    courant?.scale === 'service' &&
+    can(context, 'appointment:create') &&
+    estCoordinateur(user, context)
+  const { data: legacyRdv } = useLegacyAppointmentsQuery(legacyRdvPermis)
+  const rdvAReporter = (legacyRdvPermis ? legacyRdv : undefined)?.filter(
+    (rdv) => !rdv.reportedAt,
+  ).length
   const visible = (item: NavItem) =>
     courant?.scale === 'platform'
       ? user?.isSuperAdmin === true
       : (item.permission === undefined || can(context, item.permission)) &&
-        (item.feature !== 'legacy-rdv' || !!legacyRdv)
+        (item.feature !== 'legacy-rdv' || (legacyRdvPermis && !!legacyRdv))
 
   // Garde de ROUTE : hors service, aucune requete.
   const { sets } = useIndicatorSetsQuery(

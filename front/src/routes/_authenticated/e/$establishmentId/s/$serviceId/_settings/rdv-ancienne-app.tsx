@@ -5,7 +5,7 @@ import { getLegacyAppointmentColumns } from '@/columns/legacyAppointment.column.
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
-import { can } from '@/hooks/useCan.ts'
+import { can, estCoordinateur } from '@/hooks/useCan.ts'
 import {
   useDeleteLegacyAppointment,
   useLegacyAppointmentsQuery,
@@ -19,7 +19,12 @@ export const Route = createFileRoute(
 )({
   beforeLoad: ({ context, params }) => {
     const tenant = resolveTenantContext(context.authState.user, params)
-    if (!can(tenant, 'appointment:create')) {
+    if (
+      !(
+        can(tenant, 'appointment:create') &&
+        estCoordinateur(context.authState.user, tenant)
+      )
+    ) {
       throw redirect({
         to: '/e/$establishmentId/s/$serviceId/agenda',
         params,

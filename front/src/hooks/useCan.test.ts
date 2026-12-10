@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { useAuthStore } from '../store/useAuthStore.ts'
 import { ctxRole } from '../test/roles.ts'
-import type { TenantContext } from '../types/auth.ts'
-import { can } from './useCan.ts'
+import type { TenantContext, User } from '../types/auth.ts'
+import { can, estCoordinateur } from './useCan.ts'
 
 const context = (servicePermissions: TenantContext['servicePermissions']) =>
   ({
@@ -63,5 +63,44 @@ describe('can, voir en tant que', () => {
     useAuthStore.getState().setVoirEnTantQue(simule)
     const autre = { ...context(['planning-slots:create']), serviceId: 's2' }
     expect(can(autre, 'planning-slots:create')).toBe(true)
+  })
+})
+
+describe('estCoordinateur', () => {
+  afterEach(() => useAuthStore.setState({ voirEnTantQue: null }))
+
+  const ctx = context(null)
+  const user = (roleId: string | null, roleName: string): User => ({
+    id: 'u',
+    email: 'u@test.fr',
+    firstName: null,
+    lastName: null,
+    isSuperAdmin: false,
+    establishments: [
+      {
+        id: 'e1',
+        name: 'E',
+        role: roleId === null ? 'ADMIN' : 'MEMBER',
+        services: [{ id: 's1', name: 'S', roleId, roleName, permissions: [] }],
+      },
+    ],
+  })
+
+  it('suit le rôle du service, l administrateur compris', () => {
+    expect(estCoordinateur(user('r', 'Coordinateur'), ctx)).toBe(true)
+    expect(estCoordinateur(user(null, 'Administrateur'), ctx)).toBe(true)
+    expect(estCoordinateur(user('r', 'Secrétariat'), ctx)).toBe(false)
+  })
+
+  it('suit le rôle simulé', () => {
+    const simule = { establishmentId: 'e1', serviceId: 's1', roleId: 'x' }
+    useAuthStore.setState({
+      voirEnTantQue: { ...simule, roleName: 'Intervenant', permissions: [] },
+    })
+    expect(estCoordinateur(user(null, 'Administrateur'), ctx)).toBe(false)
+    useAuthStore.setState({
+      voirEnTantQue: { ...simule, roleName: 'Coordinateur', permissions: [] },
+    })
+    expect(estCoordinateur(user('r', 'Secrétariat'), ctx)).toBe(true)
   })
 })
