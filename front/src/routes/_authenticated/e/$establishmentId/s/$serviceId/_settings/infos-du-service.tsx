@@ -14,7 +14,12 @@ import { Label } from '@/components/ui/label.tsx'
 import { Switch } from '@/components/ui/switch.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useServiceName } from '@/hooks/useServiceName.ts'
-import { INFO_MAX_CARACTERES, texteVisible } from '@/libs/texteEnrichi.tsx'
+import {
+  COULEURS,
+  type Couleur,
+  INFO_MAX_CARACTERES,
+  texteVisible,
+} from '@/libs/texteEnrichi.tsx'
 import {
   useServiceInfoQuery,
   useUpdateServiceInfoMutation,
@@ -152,6 +157,21 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
                 >
                   <Link2 className="w-4 h-4" />
                 </button>
+                <span className="w-px my-1.5 mx-1 bg-border" />
+                {(Object.keys(COULEURS) as Couleur[]).map((couleur) => (
+                  <button
+                    key={couleur}
+                    type="button"
+                    className={OUTIL}
+                    aria-label={`Texte en ${couleur}`}
+                    title={`Texte en ${couleur}`}
+                    onClick={() => baliser(`{${couleur}:`, '}')}
+                  >
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full bg-current ${COULEURS[couleur]}`}
+                    />
+                  </button>
+                ))}
               </div>
               <TextArea
                 id="infos-texte"
@@ -168,8 +188,9 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
               id="infos-aide"
               className={`text-xs ${tropLong ? 'text-destructive' : 'text-text-light'}`}
             >
-              **gras**, *italique*, [lien](adresse). {longueur} /{' '}
-              {INFO_MAX_CARACTERES} caractères, pour rester un petit encart.
+              **gras**, *italique*, [lien](adresse), {'{rouge:texte}'}.{' '}
+              {longueur} / {INFO_MAX_CARACTERES} caractères, pour rester un
+              petit encart.
             </p>
           </div>
           <Button

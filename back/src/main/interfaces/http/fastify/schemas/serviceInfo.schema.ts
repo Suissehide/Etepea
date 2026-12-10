@@ -2,9 +2,12 @@ import { z } from 'zod/v4'
 
 export const SERVICE_INFO_MAX_CHARS = 300
 
-// Le texte visible, sans le balisage gras (**), italique (*) ni l'adresse des liens.
+// Le texte visible, sans le balisage couleur ({rouge:…}), gras (**), italique (*) ni l'adresse des liens.
 export const texteVisible = (text: string) =>
-  text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*/g, '')
+  text
+    .replace(/\{(?:rouge|orange|vert|bleu|violet):([^}]*)\}/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\*/g, '')
 
 export const updateServiceInfoSchema = z
   .object({
