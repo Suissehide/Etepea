@@ -36,7 +36,7 @@ const LEVELS: {
     level: 'essential',
     icon: Bell,
     label: 'Essentiel',
-    description: "Seulement les tâches, dans l'app et par e-mail.",
+    description: "Seulement les tâches, dans l'app. Aucun e-mail.",
   },
   {
     level: 'custom',
@@ -212,7 +212,7 @@ export function NotificationPrefs() {
             level,
             app: keepHidden(level === 'all' ? allOn() : only(TASKS), data.app),
             mail: keepHidden(
-              only(level === 'all' ? IMPORTANT_MAIL : TASKS),
+              only(level === 'all' ? IMPORTANT_MAIL : []),
               data.mail,
             ),
           },

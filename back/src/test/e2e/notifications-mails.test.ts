@@ -103,7 +103,7 @@ describe('NotificationMailer', () => {
     expect(await mailStateOf(n.id)).toBe('SKIPPED')
   })
 
-  it('Essentiel + digest now : mention envoyee, rappel et absence non', async () => {
+  it('mention seule cochee + digest now : mention envoyee, rappel et absence non', async () => {
     const auteur = await createUser({
       email: 'auteur@m.fr',
       firstName: 'Camille',
@@ -111,10 +111,10 @@ describe('NotificationMailer', () => {
     })
     const user = await createUser({ email: 'essentiel@m.fr' })
     await setPrefs(user.id, {
-      level: 'essential',
+      level: 'custom',
       services: null,
       app: {},
-      mail: presetMail('essential'),
+      mail: { ...presetMail('essential'), mention: true },
       reminderDelay: 'eve',
       digest: 'now',
     })

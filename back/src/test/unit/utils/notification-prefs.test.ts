@@ -119,7 +119,7 @@ describe('notification-prefs', () => {
     expect(p.digest).toBe('daily')
   })
 
-  it('presets : Tout = app complete et e-mails importants, Essentiel = taches seules', () => {
+  it('presets : Tout = app complete et e-mails importants, Essentiel = taches seules, sans e-mail', () => {
     const on = (r: Record<string, boolean>) =>
       Object.keys(r)
         .filter((k) => r[k])
@@ -132,7 +132,7 @@ describe('notification-prefs', () => {
       'reminder',
     ])
     expect(on(presetApp('essential'))).toEqual(['due', 'mention'])
-    expect(on(presetMail('essential'))).toEqual(['due', 'mention'])
+    expect(on(presetMail('essential'))).toEqual([])
   })
 
   it('un nouveau compte est en Essentiel et le reste apres relecture', () => {

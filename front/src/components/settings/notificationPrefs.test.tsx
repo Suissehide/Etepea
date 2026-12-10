@@ -119,7 +119,7 @@ describe('NotificationPrefs', () => {
     )
   })
 
-  it('choisir Essentiel ne coche que les tâches, app et e-mail', async () => {
+  it("choisir Essentiel ne coche que les tâches dans l'app, aucun e-mail", async () => {
     get
       .mockReset()
       .mockResolvedValue({ ...essentialSaufAbsent, level: 'custom' })
@@ -143,8 +143,8 @@ describe('NotificationPrefs', () => {
           diag: false,
           end: false,
           full: false,
-          mention: true,
-          due: true,
+          mention: false,
+          due: false,
           planning: false,
         },
       }),

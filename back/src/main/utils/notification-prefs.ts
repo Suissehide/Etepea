@@ -61,7 +61,7 @@ export const presetApp = (
 export const presetMail = (
   level: 'all' | 'essential',
 ): Record<NotificationPrefKey, boolean> =>
-  only(level === 'all' ? IMPORTANT_MAIL : TASKS)
+  level === 'all' ? only(IMPORTANT_MAIL) : allOff()
 
 export const DEFAULT_PREFS: NotificationPrefs = {
   level: 'custom',
