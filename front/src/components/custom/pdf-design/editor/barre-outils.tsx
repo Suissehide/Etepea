@@ -11,7 +11,7 @@ const OUTILS: { kind: KindElement; label: string; Icone: typeof Type }[] = [
   { kind: 'rect', label: 'Rectangle', Icone: Square },
   { kind: 'ellipse', label: 'Ellipse', Icone: Circle },
   { kind: 'image', label: 'Image', Icone: Image },
-  { kind: 'appointments', label: 'Encart rendez-vous', Icone: CalendarClock },
+  { kind: 'appointments', label: 'Rendez-vous', Icone: CalendarClock },
 ]
 
 // Au-dessus de la page plutot que dans une colonne : poser un element est un geste qui vise la
