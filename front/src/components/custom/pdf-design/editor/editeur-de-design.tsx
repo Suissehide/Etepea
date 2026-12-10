@@ -94,6 +94,20 @@ const CALENDRIER_ECHANTILLON = {
   noticeByThematicId: new Map<string, string>(),
 }
 
+// Le point de la page (en points) sous l'ecran (cx, cy), a remettre sous ce meme point apres
+// le changement d'echelle.
+const ancrage = (
+  cadre: HTMLElement,
+  cx: number,
+  cy: number,
+  echelle: number,
+) => {
+  const page = cadre.querySelector('[data-toile]')?.getBoundingClientRect()
+  return page
+    ? { px: (cx - page.left) / echelle, py: (cy - page.top) / echelle, cx, cy }
+    : null
+}
+
 // Ce que fait chaque action du clavier. Au niveau du module : c'est de l'aiguillage, il n'a
 // besoin d'aucun etat a lui.
 const executer = (
@@ -435,17 +449,12 @@ export default function EditeurDeDesign({
       }
       evenement.preventDefault()
       const avant = echelleCourante.current
-      const page = element
-        .querySelector('[data-toile]')
-        ?.getBoundingClientRect()
-      if (page) {
-        ancre.current = {
-          px: (evenement.clientX - page.left) / avant,
-          py: (evenement.clientY - page.top) / avant,
-          cx: evenement.clientX,
-          cy: evenement.clientY,
-        }
-      }
+      ancre.current = ancrage(
+        element,
+        evenement.clientX,
+        evenement.clientY,
+        avant,
+      )
       setZoom(zoomMolette(avant, evenement.deltaY))
     }
     element.addEventListener('wheel', molette, { passive: false })
@@ -619,7 +628,20 @@ export default function EditeurDeDesign({
               onDonneesExemple={setDonneesExemple}
               sources={sources}
               ajuste={zoom === null}
-              onZoomer={(sens) => setZoom(palierSuivant(echelle, sens))}
+              onZoomer={(sens) => {
+                // Les boutons zooment sur le centre du cadre.
+                const element = cadre.current
+                if (element) {
+                  const boite = element.getBoundingClientRect()
+                  ancre.current = ancrage(
+                    element,
+                    boite.left + boite.width / 2,
+                    boite.top + boite.height / 2,
+                    echelle,
+                  )
+                }
+                setZoom(palierSuivant(echelle, sens))
+              }}
               onAjuster={() => {
                 setZoom(null)
                 // Le cadre cesse de defiler en meme temps : sans ce retour en haut, il reste

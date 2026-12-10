@@ -91,7 +91,18 @@ export default function ZoneToile({
         {/* `w-fit min-w-full` : centre tant qu'il reste de la place, et aussi large que la
             page des qu'elle deborde — un `justify-center` seul rogne le bord gauche d'un
             contenu plus large que son cadre, et ce bord devient inatteignable. */}
-        <div className="w-fit min-w-full min-h-full flex items-start justify-center">
+        {/* Zoome, une demi-cadre de vide autour de la page : le zoom peut alors garder le point
+            vise sous le curseur jusque dans les coins, au lieu de partir du coin haut gauche. */}
+        <div
+          className="w-fit min-w-full min-h-full flex items-start justify-center"
+          style={
+            ajuste
+              ? undefined
+              : {
+                  padding: `${(cadre.current?.clientHeight ?? 0) / 2}px ${(cadre.current?.clientWidth ?? 0) / 2}px`,
+                }
+          }
+        >
           {toile && (
             <ToileEditable
               page={toile}
