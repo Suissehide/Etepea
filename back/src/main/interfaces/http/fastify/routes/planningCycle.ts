@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod/v4'
 
+import { PLANNING_VIEW } from '../../../../utils/permissions'
 import {
   planningCycleNullableResponseSchema,
   planningCycleResponseSchema,
@@ -32,7 +33,7 @@ const planningCycleRouter: FastifyPluginAsync = (fastify) => {
     '/',
     {
       schema: { response: { 200: planningCycleNullableResponseSchema } },
-      config: { permission: 'planning:read' },
+      config: { permission: PLANNING_VIEW },
     },
     () => planningCycleDomain.find(),
   )

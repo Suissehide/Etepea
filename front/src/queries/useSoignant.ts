@@ -5,7 +5,6 @@ import { SoignantApi } from '../api/soignant.api.ts'
 import { undoToastAction } from '../components/custom/undoToastAction.tsx'
 import { SOIGNANT } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
-import { useCan } from '../hooks/useCan.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
 import {
   restoreForTenant,
@@ -22,12 +21,10 @@ import type {
 // * QUERIES
 
 export const useSoignantQueries = (archived = false) => {
-  // Sans « Listes de choix », le back refuse : liste vide plutôt qu'une erreur à chaque écran.
-  const autorise = useCan('referentials:read')
   const setSoignants = useSoignantStore((state) => state.setSoignants)
 
   const getAllSoignants = async () => {
-    return autorise ? await SoignantApi.getAll(undefined, archived) : []
+    return await SoignantApi.getAll(undefined, archived)
   }
   const {
     data: allSoignants,

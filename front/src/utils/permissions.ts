@@ -74,6 +74,13 @@ export const SERVICE_PERMISSION_KEYS = [
 ] as const
 export type ServicePermission = (typeof SERVICE_PERMISSION_KEYS)[number]
 
+// Lire créneaux, modèles, cycle et semaines bloquées : l'Agenda et le Tableau de bord les affichent aussi.
+export const PLANNING_VIEW = [
+  'planning:read',
+  'agenda:read',
+  'dashboard:read',
+] as const satisfies readonly ServicePermission[]
+
 // Toute clé qui change quelque chose sur l'écran Planning : l'une d'elles suffit pour l'ouvrir.
 export const PLANNING_EDIT_KEYS = [
   'planning-slots:create',
@@ -241,6 +248,10 @@ export const hasPermission = (
   permission: Permission,
 ): boolean => {
   if (isServicePermission(permission)) {
+    // Les listes de choix servent à tous les écrans : tout membre du service les lit, quel que soit son rôle.
+    if (permission === 'referentials:read') {
+      return roles.servicePermissions !== null
+    }
     return roles.servicePermissions?.includes(permission) ?? false
   }
   if (isEstablishmentPermission(permission)) {

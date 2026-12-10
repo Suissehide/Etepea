@@ -123,10 +123,6 @@ export const ROLE_LAYOUT: readonly PermissionSection[] = [
       {
         title: 'Tâches et notifications',
         rows: [
-          toggle(
-            'Listes de choix (thématiques, salles, soignants)',
-            'referentials:read',
-          ),
           level('Tâches', ['Voir', 'tasks:read'], ['Traiter', 'tasks:write']),
           toggle('Gérer ses propres notifications', 'notifications:own'),
         ],

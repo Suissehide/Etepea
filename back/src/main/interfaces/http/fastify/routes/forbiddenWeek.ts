@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod/v4'
 
+import { PLANNING_VIEW } from '../../../../utils/permissions'
 import {
   type CreateForbiddenWeekBody,
   createForbiddenWeekBodySchema,
@@ -24,7 +25,7 @@ const forbiddenWeekRouter: FastifyPluginAsync = (fastify) => {
     '/',
     {
       schema: { response: { 200: forbiddenWeeksResponseSchema } },
-      config: { permission: 'planning:read' },
+      config: { permission: PLANNING_VIEW },
     },
     () => forbiddenWeekDomain.findAll(),
   )

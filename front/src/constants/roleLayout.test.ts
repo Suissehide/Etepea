@@ -17,9 +17,11 @@ const membres = allRows().find(
 ) as LevelRow
 
 describe('ROLE_LAYOUT', () => {
-  it('place chaque droit du catalogue une fois et une seule', () => {
+  it('place chaque droit du catalogue une fois et une seule, sauf les listes de choix toujours accordées', () => {
     const keys = allRows().flatMap(rowKeys)
-    expect([...keys].sort()).toEqual([...SERVICE_PERMISSION_KEYS].sort())
+    expect([...keys].sort()).toEqual(
+      SERVICE_PERMISSION_KEYS.filter((k) => k !== 'referentials:read').sort(),
+    )
   })
 })
 

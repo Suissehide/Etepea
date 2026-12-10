@@ -2,6 +2,7 @@ import Boom from '@hapi/boom'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod/v4'
 
+import { PLANNING_VIEW } from '../../../../utils/permissions'
 import {
   type GetPlanningConflictsQuery,
   getPlanningConflictsQuerySchema,
@@ -39,7 +40,7 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:read' },
+      config: { permission: PLANNING_VIEW },
     },
     async (request) => {
       const { from, to, patientID } = request.query
@@ -57,7 +58,7 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
           200: z.object({ conflicts: planningConflictsSchema }),
         },
       },
-      config: { permission: 'planning:read' },
+      config: { permission: PLANNING_VIEW },
     },
     async (request) => ({
       conflicts: await slotDomain.findConflicts(request.query),
@@ -75,7 +76,7 @@ const slotRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:read' },
+      config: { permission: PLANNING_VIEW },
     },
     async (request) => {
       const { slotID } = request.params

@@ -2,6 +2,7 @@ import Boom from '@hapi/boom'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod/v4'
 
+import { PLANNING_VIEW } from '../../../../utils/permissions'
 import { cuid } from '../schemas/id.schema'
 import {
   type CreatePathwayTemplateBody,
@@ -31,7 +32,7 @@ const pathwayTemplateRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:read' },
+      config: { permission: PLANNING_VIEW },
     },
     () => pathwayTemplateDomain.findAll(),
   )
@@ -47,7 +48,7 @@ const pathwayTemplateRouter: FastifyPluginAsync = (fastify) => {
           404: z.object({ message: z.string() }),
         },
       },
-      config: { permission: 'planning:read' },
+      config: { permission: PLANNING_VIEW },
     },
     async (request) => {
       const { pathwayTemplateID } = request.params

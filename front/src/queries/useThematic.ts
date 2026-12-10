@@ -4,7 +4,6 @@ import { ThematicApi } from '../api/thematic.api.ts'
 import { undoToastAction } from '../components/custom/undoToastAction.tsx'
 import { SUB_THEMATIC, THEMATIC } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
-import { useCan } from '../hooks/useCan.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
 import {
   restoreForTenant,
@@ -16,8 +15,6 @@ import type { Thematic } from '../types/thematic.ts'
 // * QUERIES
 
 export const useThematicQueries = (archived = false) => {
-  // Sans « Listes de choix », le back refuse : liste vide plutôt qu'une erreur à chaque écran.
-  const autorise = useCan('referentials:read')
   const {
     data: thematics,
     isPending,
@@ -25,7 +22,7 @@ export const useThematicQueries = (archived = false) => {
     error,
   } = useQuery({
     queryKey: [THEMATIC.GET_ALL, archived],
-    queryFn: () => (autorise ? ThematicApi.getAll(archived) : []),
+    queryFn: () => ThematicApi.getAll(archived),
     retry: 0,
   })
 
