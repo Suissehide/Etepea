@@ -253,7 +253,14 @@ export function BulkWeekForm(props: BulkWeekFormProps) {
 
           {props.editMode ? (
             <TemplateWeekList
-              weekCount={Math.max(props.weekCount, props.sourceWeek + 4)}
+              // Quatre semaines vides de plus que la dernière utile : viser la dernière en ouvre d'autres.
+              weekCount={
+                Math.max(
+                  props.weekCount,
+                  props.sourceWeek,
+                  typeof target === 'number' ? target : 0,
+                ) + 4
+              }
               source={props.sourceWeek}
               target={target as number | null}
               onPick={setTarget}
