@@ -1573,13 +1573,25 @@ function PlanningTimeline({
         rowEventTitleClass="text-[var(--fc-event-contrast-color)] opacity-100"
         dayRowClass={forbiddenWeekRowClass}
         // Marge à gauche, hors des bordures : les numéros de semaine s'y placent.
-        singleMonthClass="ms-6"
-        // Sur plusieurs colonnes, chaque mois est encadré et masquerait les numéros.
-        multiMonthMaxColumns={1}
+        // Sur plusieurs colonnes, le mois est encadré : la marge passe dans le cadre.
+        singleMonthClass={(info) =>
+          info.multiMonthColumns > 1 ? '[&_[role=row]]:ms-6' : 'ms-6'
+        }
         views={{
           dayGridYear: {
             tableHeaderClass: 'ms-6',
             dayRowClass: cn('ms-6', forbiddenWeekRowClass),
+            // En Liste, le lundi et le 1er du mois rappellent le mois et l'année.
+            dayCellTopContent: (arg) => {
+              const day = dayjs.utc(arg.date)
+              return day.date() === 1 || day.isoWeekday() === 1 ? (
+                <span className="font-semibold text-foreground">
+                  {day.format('D MMMM YYYY')}
+                </span>
+              ) : (
+                arg.dayNumberText
+              )
+            },
           },
         }}
         singleMonthMinWidth={600}
