@@ -10,7 +10,7 @@ const context = {
   serviceId: 's1',
   establishmentRole: 'MEMBER' as const,
   ...ctxRole('COORDINATEUR'),
-  soignantId: 'so1',
+  soignantIds: ['so1'],
 }
 
 // Enveloppe paginee depuis le 2026-10-01 : `data` + `total`/`page`/`pageSize`, comme les deux

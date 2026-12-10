@@ -9,7 +9,7 @@ import { SoignantApi } from '@/api/soignant.api.ts'
 import { type Affectation, MesSoignants } from './mesSoignants.tsx'
 
 vi.mock('@/api/serviceMembers.api.ts', () => ({
-  ServiceMembersApi: { setOwnSoignant: vi.fn() },
+  ServiceMembersApi: { setOwnSoignants: vi.fn() },
 }))
 vi.mock('@/api/auth.api.ts', () => ({ AuthApi: { me: vi.fn() } }))
 vi.mock('@/api/soignant.api.ts', () => ({ SoignantApi: { getAll: vi.fn() } }))
@@ -26,7 +26,7 @@ const aff = (
   serviceId,
   serviceName: `Service ${serviceId}`,
   roleName,
-  soignantId: null,
+  soignantIds: [],
 })
 
 const monter = (affectations: Affectation[]) =>
@@ -42,8 +42,8 @@ const monter = (affectations: Affectation[]) =>
 
 const choisir = async (serviceName: string, soignant: string) => {
   const u = userEvent.setup()
-  await u.click(screen.getByLabelText(`Mon métier dans ${serviceName}`))
-  await u.click(await screen.findByText(soignant))
+  await u.click(screen.getByLabelText(`Mes métiers dans ${serviceName}`))
+  await u.click(await screen.findByRole('button', { name: soignant }))
 }
 
 describe('MesSoignants', () => {
@@ -55,7 +55,7 @@ describe('MesSoignants', () => {
     vi.mocked(AuthApi.me)
       .mockReset()
       .mockResolvedValue({} as never)
-    vi.mocked(ServiceMembersApi.setOwnSoignant)
+    vi.mocked(ServiceMembersApi.setOwnSoignants)
       .mockReset()
       .mockResolvedValue({} as never)
   })
@@ -83,24 +83,24 @@ describe('MesSoignants', () => {
   it('changer de métier enregistre aussitôt et affiche la coche', async () => {
     monter([aff('a', 's1')])
     await choisir('Service s1', 'Médecin')
-    expect(ServiceMembersApi.setOwnSoignant).toHaveBeenCalledWith({
+    expect(ServiceMembersApi.setOwnSoignants).toHaveBeenCalledWith({
       establishmentId: 'a',
       serviceId: 's1',
-      soignantId: 'med',
+      soignantIds: ['med'],
     })
     expect(await screen.findByLabelText('Enregistré')).toBeInTheDocument()
   })
 
   it('en cas d échec, l ancienne valeur revient et un toast s affiche', async () => {
-    vi.mocked(ServiceMembersApi.setOwnSoignant).mockRejectedValue(
+    vi.mocked(ServiceMembersApi.setOwnSoignants).mockRejectedValue(
       new Error('refus'),
     )
     monter([aff('a', 's1')])
     await choisir('Service s1', 'Médecin')
     await waitFor(() => expect(toast).toHaveBeenCalled())
     expect(
-      screen.getByLabelText('Mon métier dans Service s1'),
-    ).toHaveTextContent('Choisir mon métier…')
+      screen.getByLabelText('Mes métiers dans Service s1'),
+    ).toHaveTextContent('Choisir mes métiers…')
   })
 
   it('rien sans affectation', () => {

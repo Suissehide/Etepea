@@ -30,7 +30,7 @@ const user: User = {
           name: 'Cardio',
           ...svcRole('INTERVENANT'),
           affecte: true,
-          soignantId: 'soi1',
+          soignantIds: ['soi1'],
         },
         { id: 's2', name: 'Diabeto', ...svcRole('LECTURE'), affecte: true },
         {
@@ -68,7 +68,7 @@ describe('useInbox', () => {
         name: 'Cardio',
         canTasks: true,
         canWriteTasks: true,
-        soignantId: 'soi1',
+        soignantIds: ['soi1'],
       },
       {
         establishmentId: 'e1',
@@ -76,7 +76,7 @@ describe('useInbox', () => {
         name: 'Diabeto',
         canTasks: false,
         canWriteTasks: false,
-        soignantId: null,
+        soignantIds: [],
       },
     ])
   })

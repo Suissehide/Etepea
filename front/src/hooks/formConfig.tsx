@@ -59,6 +59,7 @@ interface MultiSelectFieldProps extends FieldComponentProps {
   options: { value: string; label: string }[]
   placeholder?: string
   maxSelected?: number
+  description?: string
 }
 
 interface ToggleFieldProps extends FieldComponentProps {
@@ -367,13 +368,17 @@ function MultiSelectField({
   options,
   placeholder,
   maxSelected,
+  description,
 }: MultiSelectFieldProps) {
   const field = useFieldContext<string[]>()
+  const descriptionId = `${field.name}-description`
 
   return (
     <div className={cn('flex flex-col gap-1', className)}>
-      {label && <Label>{label}</Label>}
+      {label && <Label htmlFor={field.name}>{label}</Label>}
       <MultiSelect
+        id={field.name}
+        aria-describedby={description ? descriptionId : undefined}
         options={options}
         value={field.state.value ?? []}
         disabled={disabled}
@@ -381,6 +386,14 @@ function MultiSelectField({
         maxSelected={maxSelected}
         onChange={(values) => field.handleChange(values)}
       />
+      {description && (
+        <p
+          id={descriptionId}
+          className="mt-0.5 text-[13px] leading-snug text-text-light text-pretty"
+        >
+          {description}
+        </p>
+      )}
       <FieldInfo field={field} />
     </div>
   )

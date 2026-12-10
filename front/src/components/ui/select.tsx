@@ -396,6 +396,8 @@ interface MultiSelectProps {
   emptyMessage?: string
   maxSelected?: number
   disabled?: boolean
+  id?: string
+  'aria-describedby'?: string
 }
 
 export function MultiSelect({
@@ -406,6 +408,8 @@ export function MultiSelect({
   emptyMessage = 'Aucune option',
   maxSelected,
   disabled,
+  id,
+  'aria-describedby': ariaDescribedBy,
 }: MultiSelectProps) {
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -435,6 +439,8 @@ export function MultiSelect({
     <Popover.Root>
       <Popover.Trigger asChild>
         <button
+          id={id}
+          aria-describedby={ariaDescribedBy}
           type="button"
           disabled={disabled}
           className="inline-flex w-full h-9 items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm text-left text-text-dark cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"

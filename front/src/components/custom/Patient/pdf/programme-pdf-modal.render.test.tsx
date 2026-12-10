@@ -138,7 +138,6 @@ describe('ProgrammePDFModal', () => {
         serviceName: 'Cardio',
         establishmentRole: 'MEMBER',
         ...ctxRole('COORDINATEUR'),
-        soignantId: null,
       },
     })
   })

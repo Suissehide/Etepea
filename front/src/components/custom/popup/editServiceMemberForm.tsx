@@ -17,11 +17,11 @@ import {
   PopupTrigger,
 } from '../../ui/popup.tsx'
 
-// Le role et le soignant incarne dans CE service. Le rattachement a l'etablissement et
+// Le role et les soignants incarnes dans CE service. Le rattachement a l'etablissement et
 // les affectations aux autres services restent a l'administration (`members:manage`).
 function EditServiceMemberForm({ member }: { member: ServiceMember }) {
   const [open, setOpen] = useState(false)
-  const { setRole, setSoignant } = useServiceMemberMutations()
+  const { setRole, setSoignants } = useServiceMemberMutations()
   const { allSoignants } = useSoignantQueries()
   const soignantOptions = (allSoignants ?? [])
     .map((s) => ({ value: s.id, label: s.name }))
@@ -38,15 +38,18 @@ function EditServiceMemberForm({ member }: { member: ServiceMember }) {
   const form = useAppForm({
     defaultValues: {
       roleId: member.role.id,
-      soignantId: member.soignantId ?? '',
+      soignantIds: member.soignantIds,
     },
     onSubmit: ({ value }) => {
       if (value.roleId !== member.role.id) {
         setRole.mutate({ affectationId: member.id, roleId: value.roleId })
       }
-      const soignantId = value.soignantId || null
-      if (soignantId !== (member.soignantId ?? null)) {
-        setSoignant.mutate({ affectationId: member.id, soignantId })
+      const { soignantIds } = value
+      if (
+        soignantIds.length !== member.soignantIds.length ||
+        soignantIds.some((id) => !member.soignantIds.includes(id))
+      ) {
+        setSoignants.mutate({ affectationId: member.id, soignantIds })
       }
       setOpen(false)
     },
@@ -56,7 +59,7 @@ function EditServiceMemberForm({ member }: { member: ServiceMember }) {
     if (open) {
       form.reset({
         roleId: member.role.id,
-        soignantId: member.soignantId ?? '',
+        soignantIds: member.soignantIds,
       })
     }
   }, [open, member, form])
@@ -103,10 +106,10 @@ function EditServiceMemberForm({ member }: { member: ServiceMember }) {
               )}
             </form.AppField>
 
-            <form.AppField name="soignantId">
+            <form.AppField name="soignantIds">
               {(field) => (
-                <field.Select
-                  label="Soignant"
+                <field.MultiSelect
+                  label="Soignants"
                   options={soignantOptions}
                   placeholder="Aucun soignant"
                 />
@@ -123,7 +126,7 @@ function EditServiceMemberForm({ member }: { member: ServiceMember }) {
           <Button
             variant="default"
             onClick={() => form.handleSubmit()}
-            isLoading={setRole.isPending || setSoignant.isPending}
+            isLoading={setRole.isPending || setSoignants.isPending}
           >
             <Check className="w-4 h-4" />
             Enregistrer

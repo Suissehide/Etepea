@@ -5,7 +5,7 @@ import { SoignantApi } from '../../api/soignant.api.ts'
 import { apiUrl } from '../../constants/config.constant.ts'
 import { SOIGNANT } from '../../constants/process.constant.ts'
 import { Label } from '../ui/label.tsx'
-import { Select } from '../ui/select.tsx'
+import { MultiSelect } from '../ui/select.tsx'
 
 // Les soignants d'un service DONNÉ, pour les écrans sans service courant (établissement, profil).
 export function SoignantDuServiceSelect({
@@ -13,20 +13,18 @@ export function SoignantDuServiceSelect({
   serviceId,
   value,
   onChange,
-  label = 'Soignant',
+  label = 'Soignants',
   labelClassName,
   placeholder = 'Aucun soignant',
-  className,
   disabled,
 }: {
   establishmentId: string
   serviceId: string
-  value: string | null
-  onChange: (soignantId: string | null) => void
+  value: string[]
+  onChange: (soignantIds: string[]) => void
   label?: ReactNode
   labelClassName?: string
   placeholder?: string
-  className?: string
   disabled?: boolean
 }) {
   const { data: soignants } = useQuery({
@@ -37,7 +35,7 @@ export function SoignantDuServiceSelect({
   const options = useMemo(
     () =>
       (soignants ?? [])
-        .filter((s) => !s.inactive || s.id === value)
+        .filter((s) => !s.inactive || value.includes(s.id))
         .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
         .map((s) => ({ value: s.id, label: s.name })),
     [soignants, value],
@@ -48,14 +46,13 @@ export function SoignantDuServiceSelect({
       <Label htmlFor={id} className={labelClassName}>
         {label}
       </Label>
-      <Select
+      <MultiSelect
         id={id}
         options={options}
-        value={value ?? ''}
+        value={value}
         placeholder={placeholder}
-        className={className}
         disabled={disabled}
-        onValueChange={(next) => onChange(next || null)}
+        onChange={onChange}
       />
     </div>
   )

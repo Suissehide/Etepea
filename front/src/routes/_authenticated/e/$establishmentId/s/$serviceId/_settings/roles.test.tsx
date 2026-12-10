@@ -170,7 +170,6 @@ beforeEach(() => {
       serviceId: 's1',
       establishmentRole: 'ADMIN',
       servicePermissions: null,
-      soignantId: null,
     },
   })
 })

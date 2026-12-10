@@ -79,7 +79,7 @@ export function TaskRow({
             {task.soignantIds.map((id) => (
               <span
                 key={id}
-                className={`px-2 rounded-full border border-border text-xs font-medium ${id === task.service.soignantId ? 'bg-blue-50 text-primary' : 'text-text-dark'}`}
+                className={`px-2 rounded-full border border-border text-xs font-medium ${task.service.soignantIds.includes(id) ? 'bg-blue-50 text-primary' : 'text-text-dark'}`}
               >
                 @{soignantName(soignants, id)}
               </span>

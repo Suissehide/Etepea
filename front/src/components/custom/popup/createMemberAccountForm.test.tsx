@@ -125,7 +125,6 @@ beforeEach(() => {
       serviceId: null,
       establishmentRole: 'ADMIN',
       servicePermissions: null,
-      soignantId: null,
     },
   })
   useToastStore.setState({ toasts: [] })

@@ -62,9 +62,13 @@ export const getServiceMemberColumns = ({
     header: 'Rôle',
     cell: ({ row }) => {
       const membre = row.original
-      const soignant = soignants.find((s) => s.id === membre.soignantId)
+      const siens = soignants.filter((s) => membre.soignantIds.includes(s.id))
+      // Écart seulement si aucun de ses soignants n'a ce rôle par défaut.
+      const soignant = siens.some((s) => s.defaultRoleId === membre.role.id)
+        ? undefined
+        : siens.find((s) => s.defaultRoleId)
       const defaut = soignant?.defaultRoleId
-      const ecart = soignant && defaut && defaut !== membre.role.id
+      const ecart = soignant && defaut
       return (
         <div className="flex items-center gap-2">
           <Etiquette>{membre.role.name}</Etiquette>
@@ -91,10 +95,16 @@ export const getServiceMemberColumns = ({
   columnHelper.display({
     id: 'soignant',
     header: 'Soignant',
-    cell: ({ row }) =>
-      soignants.find((s) => s.id === row.original.soignantId)?.name ?? (
+    cell: ({ row }) => {
+      const noms = soignants
+        .filter((s) => row.original.soignantIds.includes(s.id))
+        .map((s) => s.name)
+      return noms.length > 0 ? (
+        noms.join(', ')
+      ) : (
         <span className="text-text-light">—</span>
-      ),
+      )
+    },
   }),
   columnHelper.display({
     id: 'statut',

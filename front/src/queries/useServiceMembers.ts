@@ -29,9 +29,9 @@ export const useServiceMemberMutations = () => {
   const queryClient = useQueryClient()
   const { toast } = useToast()
 
-  const setSoignant = useMutation({
+  const setSoignants = useMutation({
     mutationKey: [SERVICE_MEMBER.SET_SOIGNANT],
-    mutationFn: ServiceMembersApi.setSoignant,
+    mutationFn: ServiceMembersApi.setSoignants,
     onError: (error) => {
       toast({
         title: 'Erreur lors du rattachement',
@@ -102,5 +102,5 @@ export const useServiceMemberMutations = () => {
     },
   })
 
-  return { setSoignant, inviteMember, setRole, removeMember }
+  return { setSoignants, inviteMember, setRole, removeMember }
 }

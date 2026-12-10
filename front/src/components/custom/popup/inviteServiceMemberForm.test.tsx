@@ -130,7 +130,6 @@ beforeEach(() => {
       serviceId: 'svcA',
       establishmentRole: 'MEMBER',
       ...ctxRole('COORDINATEUR'),
-      soignantId: null,
     },
   })
   useToastStore.setState({ toasts: [] })
@@ -220,11 +219,12 @@ describe('InviteServiceMemberForm', () => {
       screen.getByRole('combobox', { name: /rôle dans le service/i })
     expect(await within(roleBouton()).findByText('Intervenant')).toBeTruthy()
 
-    await userEvent.click(screen.getByRole('combobox', { name: /soignant/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^soignants/i }))
     await userEvent.click(
-      await screen.findByRole('option', { name: 'IDE SMCP' }),
+      await screen.findByRole('button', { name: 'IDE SMCP' }),
     )
     expect(within(roleBouton()).getByText('Équipe SMCP')).toBeTruthy()
+    await userEvent.keyboard('{Escape}')
 
     await userEvent.click(roleBouton())
     await userEvent.click(

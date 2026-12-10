@@ -34,7 +34,6 @@ describe('useSlotConflictsQuery', () => {
         serviceId: 's1',
         establishmentRole: 'ADMIN',
         ...ctxRole('COORDINATEUR'),
-        soignantId: null,
       },
     })
     const fetch = vi.fn()

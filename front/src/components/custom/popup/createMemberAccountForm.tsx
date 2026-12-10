@@ -89,7 +89,7 @@ function CreateMemberAccountForm({
       role: 'MEMBER',
       serviceId: NO_SERVICE,
       serviceRole: NO_SERVICE_ROLE,
-      soignantId: null as string | null,
+      soignantIds: [] as string[],
     },
     onSubmit: ({ value }) => {
       const services =
@@ -99,7 +99,7 @@ function CreateMemberAccountForm({
               {
                 serviceId: value.serviceId,
                 roleId: value.serviceRole,
-                soignantId: value.soignantId,
+                soignantIds: value.soignantIds,
               },
             ]
       createMemberAccount.mutate({
@@ -226,7 +226,7 @@ function CreateMemberAccountForm({
                   listeners={{
                     // Un rôle appartient à son service : en changer remet le rôle à « Aucun ».
                     onChange: () => {
-                      form.setFieldValue('soignantId', null)
+                      form.setFieldValue('soignantIds', [])
                       form.setFieldValue('serviceRole', NO_SERVICE_ROLE)
                     },
                   }}
@@ -293,7 +293,7 @@ function CreateMemberAccountForm({
                     role !== 'ADMIN' &&
                     serviceId !== NO_SERVICE &&
                     serviceRole !== NO_SERVICE_ROLE && (
-                      <form.Field name="soignantId">
+                      <form.Field name="soignantIds">
                         {(field) => (
                           <SoignantDuServiceSelect
                             establishmentId={establishmentId}

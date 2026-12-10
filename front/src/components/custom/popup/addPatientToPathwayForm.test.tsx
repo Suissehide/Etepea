@@ -20,7 +20,6 @@ const context = {
   serviceId: 's1',
   establishmentRole: 'ADMIN' as const,
   ...ctxRole('COORDINATEUR'),
-  soignantId: null,
 }
 
 const template = (mainTag: string, extra = {}) => ({

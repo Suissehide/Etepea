@@ -70,7 +70,7 @@ export const getSoignantColumns = ({
       size: 220,
       cell: ({ row }) => {
         const comptes = members
-          .filter((m) => m.soignantId === row.original.id)
+          .filter((m) => m.soignantIds.includes(row.original.id))
           .map(nomDuCompte)
         return comptes.length > 0 ? (
           <span className="text-sm text-text-dark">{comptes.join(', ')}</span>

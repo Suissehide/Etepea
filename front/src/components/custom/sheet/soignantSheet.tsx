@@ -37,7 +37,7 @@ function SoignantSheet({
   const [open, setOpen] = useState(true)
   const { updateThematic } = useThematicMutations()
   const { updateSoignant } = useSoignantMutations()
-  const { setSoignant } = useServiceMemberMutations()
+  const { setSoignants } = useServiceMemberMutations()
 
   const [currentThematicIDs] = useState(() =>
     thematics
@@ -45,7 +45,7 @@ function SoignantSheet({
       .map((t) => t.id),
   )
   const [currentAccountIDs] = useState(() =>
-    members.filter((m) => m.soignantId === soignant.id).map((m) => m.id),
+    members.filter((m) => m.soignantIds.includes(soignant.id)).map((m) => m.id),
   )
 
   const accountOptions = useMemo(
@@ -89,16 +89,24 @@ function SoignantSheet({
         const removed = currentAccountIDs.filter(
           (id) => !value.accountIDs.includes(id),
         )
+        // Les autres soignants du membre restent rattachés.
+        const autres = (affectationId: string) =>
+          (
+            members.find((m) => m.id === affectationId)?.soignantIds ?? []
+          ).filter((id) => id !== soignant.id)
         try {
           await Promise.all([
             ...added.map((affectationId) =>
-              setSoignant.mutateAsync({
+              setSoignants.mutateAsync({
                 affectationId,
-                soignantId: soignant.id,
+                soignantIds: [...autres(affectationId), soignant.id],
               }),
             ),
             ...removed.map((affectationId) =>
-              setSoignant.mutateAsync({ affectationId, soignantId: null }),
+              setSoignants.mutateAsync({
+                affectationId,
+                soignantIds: autres(affectationId),
+              }),
             ),
           ])
         } catch {

@@ -68,7 +68,6 @@ const dernierContexteVisite: TenantContext = {
   serviceId: 's1',
   establishmentRole: 'ADMIN',
   ...ctxRole('COORDINATEUR'),
-  soignantId: 'so1',
 }
 
 // Les VRAIS layouts de tenant, avec leur `beforeLoad` et leur `remountDeps`.

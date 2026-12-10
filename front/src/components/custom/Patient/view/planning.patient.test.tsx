@@ -48,7 +48,6 @@ const monter = (preset: RolePreset) => {
       serviceId: 's1',
       establishmentRole: 'MEMBER',
       ...ctxRole(preset),
-      soignantId: null,
     },
   })
   usePlanningStore.setState({ viewStart: jour })

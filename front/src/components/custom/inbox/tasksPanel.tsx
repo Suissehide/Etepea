@@ -73,8 +73,7 @@ export function TasksPanel({
 
   const isDone = (t: InboxTask) => pending[t.id] ?? t.doneAt !== null
   const myMetier = (t: InboxTask) =>
-    t.service.soignantId !== null &&
-    t.soignantIds.includes(t.service.soignantId)
+    t.soignantIds.some((id) => t.service.soignantIds.includes(id))
   const mine = (t: InboxTask) =>
     me ? t.assigneeIds.includes(me) || t.authorId === me || myMetier(t) : false
   const visible = tasks.filter(

@@ -38,7 +38,6 @@ describe('fetchWithAuth, voir en tant que', () => {
       serviceId: 's1',
       establishmentRole: 'ADMIN',
       servicePermissions: [],
-      soignantId: null,
     })
   })
 

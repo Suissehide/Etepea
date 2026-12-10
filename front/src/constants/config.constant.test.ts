@@ -12,7 +12,6 @@ const withService = {
   serviceId: 's1',
   establishmentRole: 'ADMIN' as const,
   ...ctxRole('COORDINATEUR'),
-  soignantId: null,
 }
 const withoutService = {
   ...withService,

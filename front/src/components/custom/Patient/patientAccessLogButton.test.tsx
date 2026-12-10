@@ -26,7 +26,6 @@ const contextCoordinateur: TenantContext = {
   serviceId: 's1',
   establishmentRole: 'MEMBER',
   ...ctxRole('COORDINATEUR'),
-  soignantId: 'so1',
 }
 
 const contextIntervenant: TenantContext = {

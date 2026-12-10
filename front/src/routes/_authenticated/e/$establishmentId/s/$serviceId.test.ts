@@ -22,7 +22,7 @@ const user: User = {
           id: 's1',
           name: 'Cardio',
           ...svcRole('COORDINATEUR'),
-          soignantId: 'so1',
+          soignantIds: ['so1'],
         },
       ],
     },
@@ -74,7 +74,6 @@ describe('beforeLoad du layout de service — effets de bord reserves a la navig
       serviceId: 's1',
       establishmentRole: 'ADMIN',
       ...ctxRole('COORDINATEUR'),
-      soignantId: 'so1',
       serviceName: 'Cardio',
     })
     expect(localStorage.getItem(LAST_CONTEXT_KEY(user.id))).toBe(

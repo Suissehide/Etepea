@@ -102,7 +102,6 @@ describe('visibilite des entrees par permission', () => {
     serviceId: 's',
     establishmentRole: 'MEMBER',
     servicePermissions,
-    soignantId: null,
   })
 
   const visibles = (...permissions: ServicePermission[]) =>

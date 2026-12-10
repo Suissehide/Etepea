@@ -136,45 +136,45 @@ export const ServiceMembersApi = {
     }
   },
 
-  // Le soignant que le compte connecté incarne dans ce service, réglé par lui-même.
-  setOwnSoignant: async ({
+  // Les soignants que le compte connecté incarne dans ce service, réglés par lui-même.
+  setOwnSoignants: async ({
     establishmentId,
     serviceId,
-    soignantId,
+    soignantIds,
   }: {
     establishmentId: string
     serviceId: string
-    soignantId: string | null
+    soignantIds: string[]
   }): Promise<ServiceMember> => {
     const response = await fetchWithAuth(
       `${apiUrl}/e/${establishmentId}/s/${serviceId}/membres/me/soignant`,
       {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ soignantId }),
+        body: JSON.stringify({ soignantIds }),
       },
     )
     if (!response.ok) {
-      handleHttpError(response, {}, 'Impossible de changer votre soignant')
+      handleHttpError(response, {}, 'Impossible de changer vos soignants')
     }
     return response.json()
   },
 
   // `affectationId` : l'identifiant de l'affectation de service (la ligne renvoyee par
   // `getAll`), pas celui du compte.
-  setSoignant: async ({
+  setSoignants: async ({
     affectationId,
-    soignantId,
+    soignantIds,
   }: {
     affectationId: string
-    soignantId: string | null
+    soignantIds: string[]
   }): Promise<ServiceMember> => {
     const response = await fetchWithAuth(
       `${tenantApiUrl()}/membres/${affectationId}/soignant`,
       {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ soignantId }),
+        body: JSON.stringify({ soignantIds }),
       },
     )
     if (!response.ok) {

@@ -15,7 +15,6 @@ const service: TenantContext = {
   serviceId: 's1',
   establishmentRole: 'ADMIN',
   ...ctxRole('COORDINATEUR'),
-  soignantId: null,
 }
 
 type Reponse = { ok: boolean; status: number; json: () => Promise<unknown> }

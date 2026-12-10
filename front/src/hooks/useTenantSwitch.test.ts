@@ -30,7 +30,6 @@ const serviceA: TenantContext = {
   serviceId: 's1',
   establishmentRole: 'ADMIN',
   ...ctxRole('COORDINATEUR'),
-  soignantId: null,
 }
 const serviceB: TenantContext = { ...serviceA, serviceId: 's2' }
 // Ecrans d'administration d'etablissement : aucun service.

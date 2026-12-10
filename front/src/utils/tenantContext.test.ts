@@ -29,7 +29,7 @@ const user: User = {
           id: 's1',
           name: 'Cardio',
           ...svcRole('COORDINATEUR'),
-          soignantId: 'so1',
+          soignantIds: ['so1'],
         },
         { id: 's2', name: 'Pneumo', ...svcRole('LECTURE') },
       ],
@@ -64,18 +64,8 @@ describe('resolveTenantContext', () => {
       serviceId: 's2',
       establishmentRole: 'ADMIN',
       ...ctxRole('LECTURE'),
-      soignantId: null,
       serviceName: 'Pneumo',
     })
-  })
-
-  // Le soignant est celui de l'affectation de CE service (2026-09-29), pas un soignant de
-  // l'etablissement : present sur s1, absent sur s2.
-  it('prend le soignant de l affectation du service vise', () => {
-    expect(
-      resolveTenantContext(user, { establishmentId: 'e1', serviceId: 's1' })
-        ?.soignantId,
-    ).toBe('so1')
   })
 
   it('refuse un service qui appartient a un autre etablissement', () => {
@@ -107,7 +97,6 @@ describe('resolveEstablishmentContext', () => {
       serviceId: null,
       establishmentRole: 'ADMIN',
       servicePermissions: null,
-      soignantId: null,
     })
   })
 
@@ -135,7 +124,6 @@ describe('defaultTenantContext', () => {
       serviceId: 's1',
       establishmentRole: 'ADMIN',
       ...ctxRole('COORDINATEUR'),
-      soignantId: 'so1',
       serviceName: 'Cardio',
     })
   })

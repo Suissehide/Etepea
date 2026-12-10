@@ -14,8 +14,8 @@ export type InboxService = ServiceRef & {
   name: string
   canTasks: boolean
   canWriteTasks: boolean
-  // Le metier (Soignant) que je incarne dans ce service, pour « pour moi » et la pastille.
-  soignantId: string | null
+  // Les metiers (Soignant) que j'incarne dans ce service, pour « pour moi » et la pastille.
+  soignantIds: string[]
 }
 export type InboxTask = Task & { service: InboxService }
 export type InboxNotification = Notification & { service: InboxService }
@@ -41,7 +41,7 @@ export const useInboxServices = (): InboxService[] => {
             name: s.name,
             canTasks: s.permissions.includes('tasks:read'),
             canWriteTasks: s.permissions.includes('tasks:write'),
-            soignantId: s.soignantId ?? null,
+            soignantIds: s.soignantIds ?? [],
           })),
       ),
     [user],

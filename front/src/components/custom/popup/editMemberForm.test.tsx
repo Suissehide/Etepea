@@ -171,7 +171,6 @@ beforeEach(() => {
       serviceId: null,
       establishmentRole: 'ADMIN',
       servicePermissions: null,
-      soignantId: null,
     },
   })
   useToastStore.setState({ toasts: [] })
@@ -285,12 +284,12 @@ describe('EditMemberForm — affecter un membre a un service', () => {
         {
           serviceId: 'svcA',
           roleId: R('svcA', 'COORDINATEUR'),
-          soignantId: null,
+          soignantIds: [],
         },
         {
           serviceId: 'svcB',
           roleId: R('svcB', 'SECRETARIAT'),
-          soignantId: null,
+          soignantIds: [],
         },
       ]),
     )
@@ -341,12 +340,12 @@ describe('EditMemberForm — affecter un membre a un service', () => {
         {
           serviceId: 'svcA',
           roleId: R('svcA', 'COORDINATEUR'),
-          soignantId: null,
+          soignantIds: [],
         },
         {
           serviceId: 'svcB',
           roleId: R('svcB', 'INTERVENANT'),
-          soignantId: null,
+          soignantIds: [],
         },
       ]),
     )

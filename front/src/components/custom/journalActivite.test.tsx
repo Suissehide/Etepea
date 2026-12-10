@@ -95,7 +95,6 @@ describe('JournalActivite, restauration', () => {
         serviceId: null,
         establishmentRole: 'ADMIN',
         servicePermissions: null,
-        soignantId: null,
       },
     })
     vi.spyOn(PlanningRestoreApi, 'restore').mockResolvedValue(undefined)
@@ -126,7 +125,6 @@ describe('JournalActivite, restauration', () => {
         serviceId: 's1',
         establishmentRole: 'MEMBER',
         ...ctxRole('INTERVENANT'),
-        soignantId: null,
       },
     })
     renderJournal()

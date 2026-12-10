@@ -135,7 +135,7 @@ describe('Inbox', () => {
         {
           id: 'm1',
           role: { id: 'r-inter', name: 'Intervenant' },
-          soignantId: null,
+          soignantIds: [],
           canTasks: true,
           user: {
             id: 'u1',
@@ -150,7 +150,7 @@ describe('Inbox', () => {
         {
           id: 'm2',
           role: { id: 'r-inter', name: 'Intervenant' },
-          soignantId: null,
+          soignantIds: [],
           canTasks: true,
           user: {
             id: 'u2',
@@ -304,7 +304,7 @@ describe('Inbox', () => {
                 name: 'Cardio',
                 ...svcRole('INTERVENANT'),
                 affecte: true,
-                soignantId: 'so1',
+                soignantIds: ['so1'],
               },
               {
                 id: 's2',

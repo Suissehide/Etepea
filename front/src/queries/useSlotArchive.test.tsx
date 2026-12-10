@@ -29,7 +29,6 @@ describe('archiveSlots', () => {
         serviceId: 's1',
         establishmentRole: 'ADMIN',
         ...ctxRole('COORDINATEUR'),
-        soignantId: null,
       },
     })
     useToastStore.setState({ toasts: [] })

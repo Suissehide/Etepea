@@ -26,7 +26,7 @@ const context = {
   serviceId: 's1',
   establishmentRole: 'MEMBER' as const,
   ...ctxRole('COORDINATEUR'),
-  soignantId: 'so1',
+  soignantIds: ['so1'],
 }
 
 const patient = {

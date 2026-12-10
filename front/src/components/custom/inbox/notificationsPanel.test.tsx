@@ -32,7 +32,7 @@ const service: InboxService = {
   name: 'Cardio',
   canTasks: true,
   canWriteTasks: true,
-  soignantId: null,
+  soignantIds: [],
 }
 
 const notif = (

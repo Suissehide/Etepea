@@ -21,7 +21,6 @@ const service: TenantContext = {
   serviceId: 's1',
   establishmentRole: 'ADMIN',
   ...ctxRole('COORDINATEUR'),
-  soignantId: null,
 }
 
 const wrapper = ({ children }: { children: ReactNode }) => {

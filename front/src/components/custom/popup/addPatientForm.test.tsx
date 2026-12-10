@@ -30,7 +30,6 @@ const context = {
   serviceId: 's1',
   establishmentRole: 'ADMIN' as const,
   ...ctxRole('COORDINATEUR'),
-  soignantId: null,
 }
 
 type Route = {

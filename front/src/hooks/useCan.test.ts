@@ -11,7 +11,6 @@ const context = (servicePermissions: TenantContext['servicePermissions']) =>
     serviceId: 's1',
     establishmentRole: 'MEMBER',
     servicePermissions,
-    soignantId: null,
   }) satisfies TenantContext
 
 describe('can', () => {

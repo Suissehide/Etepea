@@ -51,7 +51,7 @@ function InviteServiceMemberForm() {
       firstName: '',
       lastName: '',
       roleId: '',
-      soignantId: '',
+      soignantIds: [] as string[],
     },
     onSubmit: ({ value }) => {
       inviteMember.mutate({
@@ -59,7 +59,7 @@ function InviteServiceMemberForm() {
         firstName: value.firstName || undefined,
         lastName: value.lastName || undefined,
         roleId: value.roleId,
-        soignantId: value.soignantId || null,
+        soignantIds: value.soignantIds,
       })
     },
   })
@@ -183,12 +183,12 @@ function InviteServiceMemberForm() {
                 </form.AppField>
 
                 <form.AppField
-                  name="soignantId"
+                  name="soignantIds"
                   listeners={{
-                    // Le rôle par défaut du soignant pré-remplit le rôle, qui reste modifiable.
+                    // Le rôle par défaut du premier soignant pré-remplit le rôle, qui reste modifiable.
                     onChange: ({ value }) => {
                       const roleId = soignants?.find(
-                        (s) => s.id === value,
+                        (s) => s.id === value[0],
                       )?.defaultRoleId
                       if (roleId && roles.some((r) => r.id === roleId)) {
                         form.setFieldValue('roleId', roleId)
@@ -197,11 +197,11 @@ function InviteServiceMemberForm() {
                   }}
                 >
                   {(field) => (
-                    <field.Select
-                      label="Soignant"
+                    <field.MultiSelect
+                      label="Soignants"
                       options={soignantOptions}
                       placeholder="Aucun"
-                      description="Le métier que la personne exerce dans ce service. Elle pourra le changer dans ses paramètres."
+                      description="Les métiers que la personne exerce dans ce service. Elle pourra les changer dans ses paramètres."
                     />
                   )}
                 </form.AppField>

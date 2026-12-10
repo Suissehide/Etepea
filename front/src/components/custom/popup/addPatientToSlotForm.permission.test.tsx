@@ -15,7 +15,6 @@ const contextWith = (
   serviceId: 's',
   establishmentRole: 'MEMBER',
   servicePermissions,
-  soignantId: null,
 })
 
 describe('AddPatientToSlotForm selon appointment:create et appointment:shortcut', () => {

@@ -69,7 +69,7 @@ export function buildServiceAssignments({
 }: {
   services: { id: string }[]
   serviceRoles: Record<string, string>
-  serviceSoignants?: Record<string, string | null>
+  serviceSoignants?: Record<string, string[]>
   existingMemberships: MemberServiceAssignment[]
 }): MemberServiceAssignment[] {
   const shownServiceIds = new Set(services.map((service) => service.id))
@@ -85,7 +85,7 @@ export function buildServiceAssignments({
       serviceId: service.id,
       roleId: serviceRoles[service.id] as string,
       ...(serviceSoignants && {
-        soignantId: serviceSoignants[service.id] ?? null,
+        soignantIds: serviceSoignants[service.id] ?? [],
       }),
     }))
   return [...orphanMemberships, ...chosenAssignments]
@@ -151,7 +151,7 @@ function EditMemberForm({ member }: EditMemberFormProps) {
       // Rôle choisi pour chaque service MONTRÉ, indexé par identifiant de
       // service (un champ par service de l'établissement).
       serviceRoles: {} as Record<string, string>,
-      serviceSoignants: {} as Record<string, string | null>,
+      serviceSoignants: {} as Record<string, string[]>,
     },
     onSubmit: ({ value }) => {
       const servicesPayload = buildServiceAssignments({
@@ -180,7 +180,7 @@ function EditMemberForm({ member }: EditMemberFormProps) {
         serviceSoignants: Object.fromEntries(
           member.serviceMemberships.map((m) => [
             m.serviceId,
-            m.soignantId ?? null,
+            m.soignantIds ?? [],
           ]),
         ),
       })
@@ -321,7 +321,7 @@ function EditMemberForm({ member }: EditMemberFormProps) {
                                             <SoignantDuServiceSelect
                                               establishmentId={establishmentId}
                                               serviceId={service.id}
-                                              value={field.state.value ?? null}
+                                              value={field.state.value ?? []}
                                               onChange={field.handleChange}
                                             />
                                           )}

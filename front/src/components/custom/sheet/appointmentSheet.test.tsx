@@ -46,7 +46,6 @@ const monter = async (
       serviceId: 's1',
       establishmentRole: 'MEMBER',
       ...ctxRole(role),
-      soignantId: null,
     },
   })
   vi.stubGlobal(

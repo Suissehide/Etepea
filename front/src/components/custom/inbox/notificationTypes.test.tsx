@@ -24,7 +24,7 @@ const n = (
 const claire: ServiceMember = {
   id: 'm1',
   role: { id: 'r-inter', name: 'Intervenant' },
-  soignantId: null,
+  soignantIds: [],
   canTasks: true,
   user: {
     id: 'u2',

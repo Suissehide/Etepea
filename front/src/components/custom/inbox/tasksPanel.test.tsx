@@ -42,7 +42,7 @@ const s1: InboxService = {
   name: 'Cardio',
   canTasks: true,
   canWriteTasks: true,
-  soignantId: null,
+  soignantIds: [],
 }
 
 const task = (id: string, assigneeIds: string[]): Task => ({
@@ -96,7 +96,7 @@ describe('TasksPanel', () => {
         {
           id: 'm1',
           role: { id: 'r-inter', name: 'Intervenant' },
-          soignantId: null,
+          soignantIds: [],
           canTasks: true,
           user: {
             id: 'u1',
@@ -111,7 +111,7 @@ describe('TasksPanel', () => {
         {
           id: 'm2',
           role: { id: 'r-inter', name: 'Intervenant' },
-          soignantId: null,
+          soignantIds: [],
           canTasks: true,
           user: {
             id: 'u2',
@@ -392,7 +392,7 @@ describe('TasksPanel', () => {
   })
 
   it('une tache taguee sur mon metier apparait sous Pour moi', () => {
-    const monService: InboxService = { ...s1, soignantId: 'so1' }
+    const monService: InboxService = { ...s1, soignantIds: ['so1'] }
     const autre = {
       ...task('t1', []),
       authorId: 'u2',

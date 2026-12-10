@@ -9,7 +9,7 @@ export type MemberServiceAssignment = {
   // Un rôle du service visé (`GET /roles` de ce service).
   roleId: string
   // Absent à l'écriture : le back garde le rattachement existant.
-  soignantId?: string | null
+  soignantIds?: string[]
 }
 
 export type InvitationStatus = 'pending' | 'expired' | null

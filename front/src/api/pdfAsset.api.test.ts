@@ -14,7 +14,6 @@ const context = {
   serviceId: 's1',
   establishmentRole: 'ADMIN' as const,
   ...ctxRole('COORDINATEUR'),
-  soignantId: null,
 }
 
 const okResponse = (body: unknown, status = 200) => ({

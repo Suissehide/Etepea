@@ -111,8 +111,7 @@ export function Inbox({ vertical = false }: { vertical?: boolean }) {
       !t.doneAt &&
       me &&
       (t.assigneeIds.includes(me) ||
-        (t.service.soignantId !== null &&
-          t.soignantIds.includes(t.service.soignantId))),
+        t.soignantIds.some((id) => t.service.soignantIds.includes(id))),
   ).length
   const unread = notifications.filter((n) => n.readAt === null).length
 

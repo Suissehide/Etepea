@@ -14,7 +14,7 @@ vi.mock('../components/custom/popup/editServiceMemberForm.tsx', () => ({
 const membre = (soignantId: string | null): ServiceMember => ({
   id: 'm1',
   role: { id: 'r-inter', name: 'Intervenant' },
-  soignantId,
+  soignantIds: soignantId ? [soignantId] : [],
   canTasks: false,
   user: {
     id: 'u1',

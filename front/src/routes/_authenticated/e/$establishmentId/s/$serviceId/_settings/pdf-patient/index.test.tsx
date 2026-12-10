@@ -172,7 +172,6 @@ beforeEach(() => {
       serviceId: 's1',
       establishmentRole: 'MEMBER',
       ...ctxRole('COORDINATEUR'),
-      soignantId: null,
     },
   })
 })

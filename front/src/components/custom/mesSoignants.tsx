@@ -17,7 +17,7 @@ export type Affectation = {
   serviceId: string
   serviceName: string
   roleName: string
-  soignantId: string | null
+  soignantIds: string[]
 }
 
 // Les vraies affectations du compte (ni coordinateur implicite, ni octroi).
@@ -31,14 +31,14 @@ export const affectationsDe = (user: User | null | undefined): Affectation[] =>
         serviceId: s.id,
         serviceName: s.name,
         roleName: s.roleName,
-        soignantId: s.soignantId ?? null,
+        soignantIds: s.soignantIds ?? [],
       })),
   )
 
 const GRILLE =
   'sm:grid sm:grid-cols-[minmax(0,1fr)_150px_minmax(0,1.3fr)] sm:gap-4'
 
-// Le soignant (métier du service) que le compte incarne dans chacun de ses services, enregistré dès qu'il change.
+// Les soignants (métiers du service) que le compte incarne dans chacun de ses services, enregistrés dès qu'ils changent.
 export function MesSoignants({
   affectations,
   user,
@@ -48,8 +48,8 @@ export function MesSoignants({
 }) {
   const updateUser = useAuthStore((state) => state.update)
   const { toast } = useToast()
-  const [valeurs, setValeurs] = useState<Record<string, string | null>>(() =>
-    Object.fromEntries(affectations.map((a) => [a.serviceId, a.soignantId])),
+  const [valeurs, setValeurs] = useState<Record<string, string[]>>(() =>
+    Object.fromEntries(affectations.map((a) => [a.serviceId, a.soignantIds])),
   )
   const [enCours, setEnCours] = useState<string | null>(null)
   const [enregistre, setEnregistre] = useState<string | null>(null)
@@ -68,15 +68,15 @@ export function MesSoignants({
     ])
   }
 
-  const changer = async (a: Affectation, soignantId: string | null) => {
-    const precedent = valeurs[a.serviceId] ?? null
-    setValeurs((v) => ({ ...v, [a.serviceId]: soignantId }))
+  const changer = async (a: Affectation, soignantIds: string[]) => {
+    const precedent = valeurs[a.serviceId] ?? []
+    setValeurs((v) => ({ ...v, [a.serviceId]: soignantIds }))
     setEnCours(a.serviceId)
     try {
-      await ServiceMembersApi.setOwnSoignant({
+      await ServiceMembersApi.setOwnSoignants({
         establishmentId: a.establishmentId,
         serviceId: a.serviceId,
-        soignantId,
+        soignantIds,
       })
       clearTimeout(minuteur.current)
       setEnregistre(a.serviceId)
@@ -97,8 +97,8 @@ export function MesSoignants({
   return (
     <div className="flex flex-col gap-3.5">
       <p className="text-sm text-text-light text-pretty">
-        Votre <b className="text-text-dark">métier</b> apparaît sur le planning
-        et dans les rendez-vous ; vous pouvez le changer. Votre{' '}
+        Vos <b className="text-text-dark">métiers</b> apparaissent sur le
+        planning et dans les rendez-vous ; vous pouvez les changer. Votre{' '}
         <b className="text-text-dark">accès</b> définit ce que vous pouvez faire
         dans le service ; seul un administrateur peut le modifier.
       </p>
@@ -128,7 +128,7 @@ export function MesSoignants({
             >
               <span>Service</span>
               <span>Accès</span>
-              <span>Mon métier</span>
+              <span>Mes métiers</span>
             </div>
             {services.map((a, i) => (
               <div
@@ -163,12 +163,11 @@ export function MesSoignants({
                     <SoignantDuServiceSelect
                       establishmentId={a.establishmentId}
                       serviceId={a.serviceId}
-                      value={valeurs[a.serviceId] ?? null}
-                      onChange={(soignantId) => changer(a, soignantId)}
-                      label={`Mon métier dans ${a.serviceName}`}
+                      value={valeurs[a.serviceId] ?? []}
+                      onChange={(soignantIds) => changer(a, soignantIds)}
+                      label={`Mes métiers dans ${a.serviceName}`}
                       labelClassName="sr-only"
-                      placeholder="Choisir mon métier…"
-                      className="h-[38px] bg-white"
+                      placeholder="Choisir mes métiers…"
                       disabled={enCours === a.serviceId}
                     />
                   </div>

@@ -105,25 +105,35 @@ function Dashboard() {
   )
   const toggleSoignant = useSoignantStore((state) => state.toggleSoignant)
   const { establishmentId, serviceId } = Route.useParams()
-  const mySoignantId = useAuthStore(
+  // Référence du store, stable d'un rendu à l'autre : le repli `[]` se fait hors du sélecteur.
+  const mySoignantIds = useAuthStore(
     (state) =>
       state.user?.establishments
         .find((e) => e.id === establishmentId)
-        ?.services.find((s) => s.id === serviceId)?.soignantId ?? null,
+        ?.services.find((s) => s.id === serviceId)?.soignantIds,
   )
-  // Sans sélection, on ouvre sur le soignant du compte connecté — une fois par visite,
+  // Sans sélection, on ouvre sur les soignants du compte connecté — une fois par visite,
   // pour qu'effacer la sélection reste possible.
   const preselected = useRef(false)
   useEffect(() => {
-    if (preselected.current || !mySoignantId || soignants.length === 0) {
+    if (
+      preselected.current ||
+      !mySoignantIds?.length ||
+      soignants.length === 0
+    ) {
       return
     }
     preselected.current = true
-    const moi = soignants.find((s) => s.id === mySoignantId)
-    if (selectedIDs.length === 0 && !(moi && estMasque(moi))) {
-      toggleSoignant(mySoignantId)
+    if (selectedIDs.length > 0) {
+      return
     }
-  }, [mySoignantId, selectedIDs.length, toggleSoignant, soignants])
+    for (const id of mySoignantIds) {
+      const moi = soignants.find((s) => s.id === id)
+      if (!(moi && estMasque(moi))) {
+        toggleSoignant(id)
+      }
+    }
+  }, [mySoignantIds, selectedIDs.length, toggleSoignant, soignants])
 
   const mode = useDashboardFilterStore((state) => state.mode)
   const selectedPathwayTemplateIDs = useDashboardFilterStore(

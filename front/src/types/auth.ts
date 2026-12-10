@@ -12,7 +12,7 @@ export type User = {
     id: string
     name: string
     role: EstablishmentRole
-    // Le soignant (métier du service) que le compte incarne DANS CE SERVICE — porté par
+    // Les soignants (métiers du service) que le compte incarne DANS CE SERVICE — porté par
     // l'affectation de service depuis le 2026-09-29, les soignants étant propres à chaque
     // service. Optionnel, même raison que `origine` ci-dessous : les fixtures qui ne s'en
     // servent pas n'ont pas à le déclarer, et une absence se lit comme « aucun ».
@@ -23,7 +23,7 @@ export type User = {
       roleId: string | null
       roleName: string
       permissions: string[]
-      soignantId?: string | null
+      soignantIds?: string[]
       // Vraie affectation : faux pour le coordinateur implicite ou un octroi.
       affecte?: boolean
     }[]
@@ -45,13 +45,12 @@ export type TenantContext = {
   establishmentId: string
   serviceId: string | null
   // Le nom du service courant, pour les rendus qui l'affichent (le PDF patient). Optionnel
-  // plutot que requis, et pour la meme raison que `services[].soignantId` et `origine`
+  // plutot que requis, et pour la meme raison que `services[].soignantIds` et `origine`
   // ci-dessus : une quinzaine de fixtures de test construisent un TenantContext a la main, et
   // une absence se lit exactement comme un contexte sans service.
   serviceName?: string | null
   establishmentRole: EstablishmentRole
   servicePermissions: readonly ServicePermission[] | null
-  soignantId: string | null
 }
 
 export type AuthState = {
