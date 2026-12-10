@@ -1,7 +1,12 @@
-import { Link, useParams } from '@tanstack/react-router'
+import {
+  Link,
+  useCanGoBack,
+  useParams,
+  useRouter,
+} from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import dayjs from 'dayjs'
-import { RotateCcw, Search } from 'lucide-react'
+import { ArrowLeft, RotateCcw, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { activityLogColumns } from '@/columns/activityLog.column.tsx'
@@ -70,6 +75,8 @@ const DELAI_SAISIE_MS = 300
 const columnHelper = createColumnHelper<Features, ActivityLog>()
 
 export function JournalActivite({ services, actionsInitiales }: Props) {
+  const router = useRouter()
+  const canGoBack = useCanGoBack()
   const [filters, setFilters] = useState({
     ...DEFAULT_FILTERS,
     action: actionsInitiales ?? [],
@@ -262,7 +269,17 @@ export function JournalActivite({ services, actionsInitiales }: Props) {
   return (
     <DashboardLayout>
       <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Retour"
+            onClick={() =>
+              canGoBack ? router.history.back() : router.navigate({ to: '/' })
+            }
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
           <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
             Journal d'activité
           </h1>
