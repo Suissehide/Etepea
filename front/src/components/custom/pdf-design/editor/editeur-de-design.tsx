@@ -75,6 +75,8 @@ type EditeurDeDesignProps = {
   // un depot afficherait un champ dont le resultat ne pourrait jamais y etre pose.
   assets?: PdfAssetSummary[]
   onDeposer?: (fichier: File) => Promise<PdfAssetSummary>
+  // Thematiques du service, pour l'encart rendez-vous.
+  thematiques?: { id: string; name: string }[]
   // La phrase quand il n'y a pas de design : elle differe d'un ecran a l'autre.
   messageAbsent: string
 }
@@ -248,6 +250,7 @@ export default function EditeurDeDesign({
   onTerminer,
   assets,
   onDeposer,
+  thematiques,
   messageAbsent,
 }: EditeurDeDesignProps) {
   const {
@@ -565,6 +568,7 @@ export default function EditeurDeDesign({
                 onChoisirElement={choisirElement}
                 assets={assets}
                 onDeposer={onDeposer}
+                thematiques={thematiques}
                 onModifier={(champs) =>
                   selection && modifierElement(selection, champs)
                 }

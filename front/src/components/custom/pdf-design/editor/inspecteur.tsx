@@ -12,6 +12,7 @@ import {
   ArrowUpToLine,
   Bold,
   BringToFront,
+  CalendarClock,
   Circle,
   Copy,
   FoldVertical,
@@ -34,6 +35,7 @@ import {
   A4_WIDTH,
   PDF_BUILTIN_IMAGES,
   PDF_FIELD_KEYS,
+  type PdfAppointmentsElement,
   type PdfBuiltinImage,
   type PdfCanvasPage,
   type PdfColorToken,
@@ -47,7 +49,7 @@ import {
 import { Button } from '../../../ui/button.tsx'
 import { Input, TextArea } from '../../../ui/input.tsx'
 import { Label } from '../../../ui/label.tsx'
-import { Select } from '../../../ui/select.tsx'
+import { MultiSelect, Select } from '../../../ui/select.tsx'
 import { LIBELLES_DONNEES } from '../fields.ts'
 import { alignerSurPage } from './geometrie.ts'
 import { balise, versRuns, versTexte } from './texte-balise.ts'
@@ -65,6 +67,7 @@ const ICONES: Record<PdfElement['kind'], typeof Type> = {
   rect: Square,
   ellipse: Circle,
   image: Image,
+  appointments: CalendarClock,
 }
 
 const NOMS: Record<PdfElement['kind'], string> = {
@@ -72,6 +75,7 @@ const NOMS: Record<PdfElement['kind'], string> = {
   rect: 'Rectangle',
   ellipse: 'Ellipse',
   image: 'Image',
+  appointments: 'Encart rendez-vous',
 }
 
 // Une seule liste pour les deux familles, et un PREFIXE qui dit laquelle : sans lui, une image
@@ -96,6 +100,8 @@ const libelleDeCalque = (element: PdfElement): string => {
       )
     case 'image':
       return 'Image'
+    case 'appointments':
+      return element.title.trim() || NOMS.appointments
     default:
       return typeof element.fill === 'string'
         ? NOMS[element.kind]
@@ -304,6 +310,104 @@ const Remplissage = ({
     </>
   )
 }
+
+type ThematiqueChoix = { id: string; name: string }
+
+// Le titre suit les thematiques tant qu'on ne l'a pas reecrit a la main.
+const titreAuto = (ids: string[], thematiques: ThematiqueChoix[]) =>
+  thematiques
+    .filter((thematique) => ids.includes(thematique.id))
+    .map((thematique) => thematique.name)
+    .join(' · ') || 'Rendez-vous'
+
+const Encart = ({
+  element,
+  thematiques,
+  onModifier,
+}: {
+  element: PdfAppointmentsElement
+  thematiques?: ThematiqueChoix[]
+  onModifier: (champs: Partial<PdfElement>) => void
+}) => (
+  <>
+    <Section titre="Rendez-vous">
+      {thematiques && (
+        <>
+          <Label htmlFor="insp-encart-thematiques" className="text-[13px]">
+            Thématiques
+          </Label>
+          <MultiSelect
+            id="insp-encart-thematiques"
+            placeholder="Toutes les thématiques"
+            options={thematiques.map((thematique) => ({
+              value: thematique.id,
+              label: thematique.name,
+            }))}
+            value={element.thematicIds}
+            onChange={(thematicIds) =>
+              onModifier({
+                thematicIds,
+                ...(element.title ===
+                titreAuto(element.thematicIds, thematiques)
+                  ? { title: titreAuto(thematicIds, thematiques) }
+                  : {}),
+              })
+            }
+          />
+        </>
+      )}
+      <Label htmlFor="insp-encart-titre" className="text-[13px]">
+        Titre
+      </Label>
+      <Input
+        id="insp-encart-titre"
+        value={element.title}
+        onChange={(e) => onModifier({ title: e.target.value })}
+      />
+      <Segmente
+        label="Format des lignes"
+        pleineLargeur
+        valeur={element.format}
+        options={[
+          { valeur: 'date', libelle: 'Date' },
+          { valeur: 'heure', libelle: '+ heure' },
+          { valeur: 'lieu', libelle: '+ lieu' },
+        ]}
+        onChange={(format) => onModifier({ format })}
+      />
+      {element.format === 'lieu' && (
+        <p className="text-xs text-text-light leading-snug">
+          La salle du rendez-vous, sinon ses soignants.
+        </p>
+      )}
+      <Nombre
+        label="Lignes au maximum"
+        glyphe="Lignes max"
+        value={element.maxRows}
+        min={1}
+        max={30}
+        onChange={(maxRows) => onModifier({ maxRows: Math.round(maxRows) })}
+      />
+      <p className="text-xs text-text-light leading-snug">
+        Dates fictives ici. À l'export, les prochains rendez-vous du patient.
+      </p>
+    </Section>
+    <Section titre="Fond">
+      <Remplissage
+        label="Fond"
+        fill={element.fill}
+        onChange={(fill) => onModifier({ fill })}
+      />
+    </Section>
+    <Section titre="Texte">
+      <Remplissage
+        label="Couleur du texte"
+        fill={element.color}
+        onChange={(color) => onModifier({ color })}
+      />
+    </Section>
+  </>
+)
 
 // Un seul champ pour tout le texte : **gras**, *italique* et [Donnee] s'y tapent en clair.
 const Contenu = ({
@@ -600,6 +704,8 @@ type InspecteurProps = {
   // Depose un fichier et rend l'image creee, pour que l'inspecteur la pose aussitot comme
   // source. Absent, le champ de depot n'est pas rendu.
   onDeposer?: (fichier: File) => Promise<PdfAssetSummary>
+  // Thematiques du service pour l'encart rendez-vous ; absentes pour un modele livre.
+  thematiques?: ThematiqueChoix[]
 }
 
 export default function Inspecteur({
@@ -616,6 +722,7 @@ export default function Inspecteur({
   pageSupprimable,
   assets,
   onDeposer,
+  thematiques,
 }: InspecteurProps) {
   if (!page) {
     return null
@@ -674,6 +781,14 @@ export default function Inspecteur({
 
       {element.kind === 'text' && (
         <Texte element={element} onModifier={onModifier} />
+      )}
+
+      {element.kind === 'appointments' && (
+        <Encart
+          element={element}
+          thematiques={thematiques}
+          onModifier={onModifier}
+        />
       )}
 
       {(element.kind === 'rect' || element.kind === 'ellipse') && (

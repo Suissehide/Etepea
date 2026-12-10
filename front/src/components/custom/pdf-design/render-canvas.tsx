@@ -13,6 +13,12 @@ import {
   type PdfFill,
   type PdfTextElement,
 } from '../../../types/pdfDesign.ts'
+import {
+  ENCART_LIGNE,
+  ENCART_MARGE,
+  ENCART_TITRE,
+  lignesExemple,
+} from './encart-rdv.ts'
 import { contrasteDe, LIBELLES_DONNEES, SAMPLE_FIELD_VALUES } from './fields.ts'
 
 // Ce moteur est une APPROXIMATION du rendu PDF, et c'est assume : les metriques d'Helvetica
@@ -26,7 +32,7 @@ const V_ALIGN: Record<
   CSSProperties['justifyContent']
 > = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }
 
-const RENDUS = ['text', 'rect', 'ellipse', 'image']
+const RENDUS = ['text', 'rect', 'ellipse', 'image', 'appointments']
 
 // Dans l'editeur, la couleur du parcours n'a pas de patient : on montre le repli, qui est
 // ce que verra un patient sans parcours.
@@ -94,6 +100,19 @@ export function elementStyle(
       }
     case 'image':
       return { ...base, ...hauteurFerme, objectFit: element.fit }
+    case 'appointments':
+      return {
+        ...base,
+        minHeight: element.h * echelle,
+        padding: ENCART_MARGE * echelle,
+        backgroundColor: remplissage(element.fill),
+        color: remplissage(element.color),
+        fontFamily: 'Helvetica, Arial, sans-serif',
+        textAlign: 'left',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'flex-start',
+      }
     default:
       return { ...base, ...hauteurFerme }
   }
@@ -115,6 +134,7 @@ const contenu = (
   element: PdfElement,
   sources?: SourcesImages,
   donneesExemple = true,
+  echelle = 1,
 ) => {
   switch (element.kind) {
     case 'text':
@@ -135,6 +155,35 @@ const contenu = (
             </span>
           ))}
         </span>
+      )
+    case 'appointments':
+      return (
+        <>
+          {element.title && (
+            <span
+              style={{
+                display: 'block',
+                fontWeight: 700,
+                fontSize: ENCART_TITRE * echelle,
+                marginBottom: 4 * echelle,
+              }}
+            >
+              {element.title}
+            </span>
+          )}
+          {lignesExemple(element).map((ligne) => (
+            <span
+              key={ligne.cle}
+              style={{
+                display: 'block',
+                fontSize: ENCART_LIGNE * echelle,
+                lineHeight: 1.4,
+              }}
+            >
+              {ligne.texte}
+            </span>
+          ))}
+        </>
       )
     case 'image': {
       const src =
@@ -199,12 +248,13 @@ export default function CanvasPage({
           return null
         }
         const selectionne = selectionId === element.id
+        // Padding nul d'abord : seul l'encart en pose un, via elementStyle.
         const style = {
+          padding: 0,
           ...elementStyle(element, echelle),
           // 1,5 px comme le cadre que la toile editable dessine par-dessus : les deux bords
           // se superposent au lieu de faire un double trait d'epaisseurs differentes.
           outline: selectionne ? '1.5px solid var(--color-primary)' : undefined,
-          padding: 0,
           border: 'none',
           // Les formes gardent leur remplissage : seuls le texte et l'image laissent
           // voir la page a travers.
@@ -224,7 +274,7 @@ export default function CanvasPage({
         if (!interactif) {
           return (
             <div key={element.id} {...commun} style={style}>
-              {contenu(element, sources, donneesExemple)}
+              {contenu(element, sources, donneesExemple, echelle)}
             </div>
           )
         }
@@ -242,7 +292,7 @@ export default function CanvasPage({
             }
             style={{ ...style, cursor: 'move' }}
           >
-            {contenu(element, sources, donneesExemple)}
+            {contenu(element, sources, donneesExemple, echelle)}
           </button>
         )
       })}

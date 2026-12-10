@@ -406,3 +406,39 @@ describe('rendu reel', () => {
     expect(rendu.lignes).toContain('Bonjour')
   }, 30000)
 })
+
+describe('encart rendez-vous, vrai moteur', () => {
+  const encart: PdfElement = {
+    id: 'rdv',
+    kind: 'appointments',
+    x: 40,
+    y: 40,
+    w: 300,
+    h: 80,
+    rotation: 0,
+    thematicIds: ['bilan'],
+    title: 'Bilan de sortie',
+    format: 'lieu',
+    fill: { token: 'pathway.color', fallback: '#eeeeee' },
+    color: '#000000',
+    maxRows: 2,
+  }
+
+  it("imprime les rendez-vous du patient pour la thematique, et rien s'il n'y en a pas", async () => {
+    const slots = [
+      {
+        id: 'a',
+        startDate: '2024-03-12T10:00:00.000Z',
+        thematicId: 'bilan',
+        location: { id: 'l', name: 'Salle 3' },
+        soignants: [],
+      },
+    ] as unknown as PdfFieldContext['upcomingSlots']
+    const lignes = await rendre([encart], ctx({ upcomingSlots: slots }))
+    expect(lignes).toEqual([
+      'Bilan de sortie',
+      'Mar. 12 mars · 10 h 00 · Salle 3',
+    ])
+    expect(await rendre([encart])).toEqual([])
+  }, 30000)
+})

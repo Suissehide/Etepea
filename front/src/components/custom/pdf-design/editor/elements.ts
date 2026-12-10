@@ -72,6 +72,18 @@ export const nouvelElement = (kind: KindElement): PdfElement => {
         source: { builtin: 'logo-chu' },
         fit: 'contain',
       }
+    case 'appointments':
+      return {
+        ...centre(260, 110),
+        id,
+        kind: 'appointments',
+        thematicIds: [],
+        title: 'Rendez-vous',
+        format: 'lieu',
+        fill: '#f3f4f6',
+        color: '#04182b',
+        maxRows: 3,
+      }
   }
 }
 
@@ -80,7 +92,12 @@ export const nouvelElement = (kind: KindElement): PdfElement => {
 // Les runs sont un tableau : partages, chaque frappe sur l'original suivrait la copie.
 export const copieDElement = (element: PdfElement): PdfElement => {
   const base = { ...element, id: crypto.randomUUID() }
-  return base.kind === 'text' ? { ...base, runs: [...base.runs] } : base
+  if (base.kind === 'text') {
+    return { ...base, runs: [...base.runs] }
+  }
+  return base.kind === 'appointments'
+    ? { ...base, thematicIds: [...base.thematicIds] }
+    : base
 }
 
 export const dupliquerElement = (element: PdfElement): PdfElement => ({

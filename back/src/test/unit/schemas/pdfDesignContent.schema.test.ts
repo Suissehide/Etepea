@@ -242,3 +242,35 @@ describe('pdfDesignContentSchema', () => {
     ])
   })
 })
+
+describe('encart rendez-vous', () => {
+  it('accepte un encart minimal et lui applique ses defauts', () => {
+    const resultat = pdfDesignContentSchema.parse({
+      version: 1,
+      pages: [
+        {
+          kind: 'canvas',
+          id: 'p',
+          elements: [
+            {
+              id: 'e',
+              kind: 'appointments',
+              x: 0,
+              y: 0,
+              w: 200,
+              h: 80,
+              thematicIds: ['clgx_th_hta'],
+            },
+          ],
+        },
+      ],
+    })
+    const page = resultat.pages[0]
+    expect(page.kind === 'canvas' && page.elements[0]).toMatchObject({
+      thematicIds: ['clgx_th_hta'],
+      format: 'heure',
+      maxRows: 5,
+      title: '',
+    })
+  })
+})

@@ -82,11 +82,24 @@ const imageElement = z.object({
   fit: z.enum(['contain', 'cover', 'fill']).default('contain'),
 })
 
+// Ids de thematique en chaine libre, pas en cuid : les ids Draxa (clgx_...) n'en sont pas.
+const appointmentsElement = z.object({
+  ...geometry,
+  kind: z.literal('appointments'),
+  thematicIds: z.array(z.string().min(1)).default([]),
+  title: z.string().default(''),
+  format: z.enum(['date', 'heure', 'lieu']).default('heure'),
+  fill: fill.default('#f3f4f6'),
+  color: fill.default('#04182b'),
+  maxRows: z.number().int().min(1).max(30).default(5),
+})
+
 const element = z.discriminatedUnion('kind', [
   textElement,
   rectElement,
   ellipseElement,
   imageElement,
+  appointmentsElement,
 ])
 
 const canvasPage = z.object({

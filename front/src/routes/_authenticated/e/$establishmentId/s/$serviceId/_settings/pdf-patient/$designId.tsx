@@ -10,6 +10,7 @@ import {
   usePdfDesignMutations,
   usePdfDesignQueries,
 } from '@/queries/usePdfDesign.ts'
+import { useThematicQueries } from '@/queries/useThematic.ts'
 import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
@@ -38,6 +39,7 @@ function PdfDesignEditor() {
 
   const { assets } = usePdfAssetQueries()
   const { deposerImage } = usePdfAssetMutations()
+  const { thematics } = useThematicQueries()
 
   return (
     <EditeurDeDesign
@@ -59,6 +61,7 @@ function PdfDesignEditor() {
       }
       assets={assets}
       onDeposer={(fichier) => deposerImage.mutateAsync(fichier)}
+      thematiques={(thematics ?? []).filter((thematic) => !thematic.internal)}
       messageAbsent="Ce design n'existe plus, ou appartient à un autre service."
     />
   )

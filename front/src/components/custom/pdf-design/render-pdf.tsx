@@ -15,6 +15,7 @@ import type { SourcesImages } from '../../../types/pdfAsset.ts'
 import {
   A4_HEIGHT,
   A4_WIDTH,
+  type PdfAppointmentsElement,
   type PdfBuiltinImage,
   type PdfDesignContent,
   type PdfElement,
@@ -22,6 +23,13 @@ import {
   type PdfTextElement,
 } from '../../../types/pdfDesign.ts'
 import CalendarPages from '../Patient/pdf/pages/calendar-pages.pdf.tsx'
+import {
+  ENCART_LIGNE,
+  ENCART_MARGE,
+  ENCART_TITRE,
+  lignesEncart,
+  lignesExemple,
+} from './encart-rdv.ts'
 import { contrasteDe, type PdfFieldContext, resolveField } from './fields.ts'
 
 const BUILTIN_IMAGES: Record<PdfBuiltinImage, string> = {
@@ -122,6 +130,56 @@ const box = (
       ? { transform: `rotate(${element.rotation}deg)` }
       : {}),
   }
+}
+
+// Rien a montrer pour ce patient : l'encart disparait plutot que d'afficher un titre seul.
+const renderEncart = (
+  element: PdfAppointmentsElement,
+  ctx: PdfFieldContext,
+): ReactElement | null => {
+  const lignes = ctx.exemple
+    ? lignesExemple(element)
+    : lignesEncart(element, ctx.upcomingSlots)
+  if (lignes.length === 0) {
+    return null
+  }
+  const color = resolveFill(element.color, ctx)
+  return (
+    <View
+      key={element.id}
+      style={{
+        ...box(element, { grow: true }),
+        backgroundColor: resolveFill(element.fill, ctx),
+        padding: ENCART_MARGE,
+      }}
+    >
+      {element.title ? (
+        <Text
+          style={{
+            fontSize: ENCART_TITRE,
+            fontFamily: fontOf(true),
+            color,
+            marginBottom: 4,
+          }}
+        >
+          {element.title}
+        </Text>
+      ) : null}
+      {lignes.map((ligne) => (
+        <Text
+          key={ligne.cle}
+          style={{
+            fontSize: ENCART_LIGNE,
+            fontFamily: fontOf(false),
+            color,
+            lineHeight: 1.4,
+          }}
+        >
+          {ligne.texte}
+        </Text>
+      ))}
+    </View>
+  )
 }
 
 export function renderElement(
@@ -228,6 +286,9 @@ export function renderElement(
         />
       )
     }
+
+    case 'appointments':
+      return renderEncart(element, ctx)
 
     // Un kind inconnu (preset retouche a la main, version future du schema) est ignore : le
     // reste du document s'imprime quand meme.

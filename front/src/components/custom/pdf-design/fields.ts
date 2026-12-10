@@ -8,6 +8,8 @@ export type PdfFieldContext = {
   pathways: PatientPathway[]
   upcomingSlots: Slot[]
   serviceName: string
+  // Editeur : l'encart rendez-vous montre des dates fictives.
+  exemple?: boolean
 }
 
 // Le nom VISIBLE d'une donnee, partout : l'etiquette dans le texte de la toile, le bouton
@@ -64,6 +66,7 @@ export const SAMPLE_FIELD_CONTEXT: PdfFieldContext = {
     { startDate: '2026-06-28T08:00:00.000Z' },
   ] as Slot[],
   serviceName: 'SMCV',
+  exemple: true,
 }
 
 // Noir, ou blanc quand le fond est trop fonce (luminance relative WCAG sous 0,179).

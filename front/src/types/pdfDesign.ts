@@ -53,11 +53,24 @@ export type PdfImageElement = Geometry & {
   fit: 'contain' | 'cover' | 'fill'
 }
 
+// Les rendez-vous du patient pour une ou plusieurs thematiques, calcules a l'export.
+export const FORMATS_ENCART = ['date', 'heure', 'lieu'] as const
+export type PdfAppointmentsElement = Geometry & {
+  kind: 'appointments'
+  thematicIds: string[]
+  title: string
+  format: (typeof FORMATS_ENCART)[number]
+  fill: PdfFill
+  color: PdfFill
+  maxRows: number
+}
+
 export type PdfElement =
   | PdfTextElement
   | PdfRectElement
   | PdfEllipseElement
   | PdfImageElement
+  | PdfAppointmentsElement
 
 export type PdfCanvasPage = {
   kind: 'canvas'
