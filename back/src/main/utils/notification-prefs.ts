@@ -39,20 +39,29 @@ const allOff = () =>
     boolean
   >
 
-const ESSENTIAL_MAIL: readonly NotificationPrefKey[] = [
+const only = (keys: readonly NotificationPrefKey[]) =>
+  Object.fromEntries(
+    NOTIFICATION_PREF_KEYS.map((k) => [k, keys.includes(k)]),
+  ) as Record<NotificationPrefKey, boolean>
+
+const TASKS: readonly NotificationPrefKey[] = ['mention', 'due']
+// E-mails du niveau Tout : seulement ce qui demande d'agir.
+const IMPORTANT_MAIL: readonly NotificationPrefKey[] = [
   'reminder',
   'moved',
   'mention',
+  'due',
 ]
+
+export const presetApp = (
+  level: 'all' | 'essential',
+): Record<NotificationPrefKey, boolean> =>
+  level === 'all' ? allOn() : only(TASKS)
 
 export const presetMail = (
   level: 'all' | 'essential',
 ): Record<NotificationPrefKey, boolean> =>
-  level === 'all'
-    ? allOn()
-    : (Object.fromEntries(
-        NOTIFICATION_PREF_KEYS.map((k) => [k, ESSENTIAL_MAIL.includes(k)]),
-      ) as Record<NotificationPrefKey, boolean>)
+  only(level === 'all' ? IMPORTANT_MAIL : TASKS)
 
 export const DEFAULT_PREFS: NotificationPrefs = {
   level: 'custom',
@@ -61,6 +70,14 @@ export const DEFAULT_PREFS: NotificationPrefs = {
   mail: allOff(),
   reminderDelay: 'eve',
   digest: 'now',
+}
+
+// Niveau Essentiel ecrit a la creation du compte ; un compte existant garde DEFAULT_PREFS.
+export const NEW_ACCOUNT_PREFS: NotificationPrefs = {
+  ...DEFAULT_PREFS,
+  level: 'essential',
+  app: presetApp('essential'),
+  mail: presetMail('essential'),
 }
 
 const pick = <T>(value: unknown, allowed: readonly T[], fallback: T): T =>

@@ -1,7 +1,11 @@
 import type { Prisma } from '../../generated/client'
 import type { NotificationType } from '../../generated/enums'
 import type { Mail } from '../../main/types/infra/mail/mailer.interface'
-import { DEFAULT_PREFS, presetMail } from '../../main/utils/notification-prefs'
+import {
+  DEFAULT_PREFS,
+  NOTIFICATION_PREF_KEYS,
+  presetMail,
+} from '../../main/utils/notification-prefs'
 import { buildTestApp, type TestApp } from './setup/app'
 import { testDb, truncateAll } from './setup/db'
 import {
@@ -16,6 +20,9 @@ const PARIS_0700 = '2026-10-29T06:00:00.000Z'
 const PARIS_0701 = '2026-10-29T06:01:00.000Z'
 const CREATED_BEFORE_7 = '2026-10-29T05:30:00.000Z'
 const CREATED_AFTER_7 = '2026-10-29T06:30:00.000Z'
+const ALL_MAIL = Object.fromEntries(
+  NOTIFICATION_PREF_KEYS.map((k) => [k, true]),
+)
 
 describe('NotificationMailer', () => {
   let t: TestApp
@@ -96,7 +103,7 @@ describe('NotificationMailer', () => {
     expect(await mailStateOf(n.id)).toBe('SKIPPED')
   })
 
-  it('Essentiel + digest now : rappel et mention envoyes, absence non', async () => {
+  it('Essentiel + digest now : mention envoyee, rappel et absence non', async () => {
     const auteur = await createUser({
       email: 'auteur@m.fr',
       firstName: 'Camille',
@@ -134,13 +141,13 @@ describe('NotificationMailer', () => {
 
     const result = await runOnceAt(PARIS_0700)
 
-    expect(sent).toHaveLength(2)
+    expect(sent).toHaveLength(1)
     expect(sent.every((m) => m.kind === 'notification')).toBe(true)
     expect(sent.every((m) => m.mail.to === 'essentiel@m.fr')).toBe(true)
-    expect(await mailStateOf(reminder.id)).toBe('SENT')
+    expect(await mailStateOf(reminder.id)).toBe('SKIPPED')
     expect(await mailStateOf(mention.id)).toBe('SENT')
     expect(await mailStateOf(absent.id)).toBe('SKIPPED')
-    expect(result.sent).toBe(2)
+    expect(result.sent).toBe(1)
 
     const mentionMail = sent.find((m) => m.mail.subject.includes('mention'))
     expect(mentionMail?.mail.text).toContain('Camille Dupont')
@@ -156,7 +163,7 @@ describe('NotificationMailer', () => {
       level: 'custom',
       services: null,
       app: {},
-      mail: { ...presetMail('all'), reminder: false },
+      mail: { ...ALL_MAIL, reminder: false },
       reminderDelay: 'eve',
       digest: 'now',
     })
@@ -173,7 +180,7 @@ describe('NotificationMailer', () => {
       level: 'all',
       services: [other],
       app: {},
-      mail: presetMail('all'),
+      mail: ALL_MAIL,
       reminderDelay: 'eve',
       digest: 'now',
     })
@@ -202,7 +209,7 @@ describe('NotificationMailer', () => {
       level: 'all',
       services: null,
       app: {},
-      mail: presetMail('all'),
+      mail: ALL_MAIL,
       reminderDelay: 'eve',
       digest: 'now',
     })
@@ -224,7 +231,7 @@ describe('NotificationMailer', () => {
       level: 'all',
       services: null,
       app: {},
-      mail: presetMail('all'),
+      mail: ALL_MAIL,
       reminderDelay: 'eve',
       digest: 'now',
     })
@@ -250,7 +257,7 @@ describe('NotificationMailer', () => {
       level: 'all',
       services: null,
       app: {},
-      mail: presetMail('all'),
+      mail: ALL_MAIL,
       reminderDelay: 'eve',
       digest: 'daily',
     })
@@ -305,7 +312,7 @@ describe('NotificationMailer', () => {
       level: 'all',
       services: null,
       app: {},
-      mail: presetMail('all'),
+      mail: ALL_MAIL,
       reminderDelay: 'eve',
       digest: 'now',
     })
@@ -336,7 +343,7 @@ describe('NotificationMailer', () => {
       level: 'all',
       services: null,
       app: {},
-      mail: presetMail('all'),
+      mail: ALL_MAIL,
       reminderDelay: 'eve',
       digest: 'now',
     })
@@ -430,7 +437,7 @@ describe('NotificationMailer', () => {
       level: 'all',
       services: null,
       app: {},
-      mail: presetMail('all'),
+      mail: ALL_MAIL,
       reminderDelay: 'eve',
       digest: 'now',
     })
@@ -445,7 +452,7 @@ describe('NotificationMailer', () => {
       level: 'all',
       services: null,
       app: {},
-      mail: presetMail('all'),
+      mail: ALL_MAIL,
       reminderDelay: 'eve',
       digest: 'daily',
     })
@@ -474,7 +481,7 @@ describe('NotificationMailer', () => {
       level: 'all',
       services: null,
       app: {},
-      mail: presetMail('all'),
+      mail: ALL_MAIL,
       reminderDelay: 'eve',
       digest: 'now',
     })

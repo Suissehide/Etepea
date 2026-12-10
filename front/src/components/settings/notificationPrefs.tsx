@@ -29,14 +29,14 @@ const LEVELS: {
     level: 'all',
     icon: BellRing,
     label: 'Tout',
-    description: "Toutes les notifications, dans l'app et par e-mail.",
+    description:
+      "Tout dans l'app ; par e-mail, seulement les rappels, les RDV modifiés et les tâches.",
   },
   {
     level: 'essential',
     icon: Bell,
     label: 'Essentiel',
-    description:
-      "Tout dans l'app ; par e-mail, seulement les rappels, les RDV modifiés et les mentions.",
+    description: "Seulement les tâches, dans l'app et par e-mail.",
   },
   {
     level: 'custom',
@@ -142,16 +142,19 @@ const allOn = () =>
     boolean
   >
 
-// Preset e-mail du niveau Essentiel : rappels, RDV modifiés et mentions seulement.
-const ESSENTIAL_MAIL_KEYS: NotificationPrefKey[] = [
+const only = (keys: NotificationPrefKey[]) =>
+  Object.fromEntries(
+    EVENTS.map((e) => [e.key, keys.includes(e.key)]),
+  ) as Record<NotificationPrefKey, boolean>
+
+// Miroir de presetApp/presetMail du back.
+const TASKS: NotificationPrefKey[] = ['mention', 'due']
+const IMPORTANT_MAIL: NotificationPrefKey[] = [
   'reminder',
   'moved',
   'mention',
+  'due',
 ]
-const essentialMail = () =>
-  Object.fromEntries(
-    EVENTS.map((e) => [e.key, ESSENTIAL_MAIL_KEYS.includes(e.key)]),
-  ) as Record<NotificationPrefKey, boolean>
 
 export function NotificationPrefs() {
   const { data } = useNotificationPrefsQuery()
@@ -207,9 +210,9 @@ export function NotificationPrefs() {
         : {
             ...data,
             level,
-            app: keepHidden(allOn(), data.app),
+            app: keepHidden(level === 'all' ? allOn() : only(TASKS), data.app),
             mail: keepHidden(
-              level === 'all' ? allOn() : essentialMail(),
+              only(level === 'all' ? IMPORTANT_MAIL : TASKS),
               data.mail,
             ),
           },

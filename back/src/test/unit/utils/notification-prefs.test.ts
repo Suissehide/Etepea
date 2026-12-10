@@ -2,7 +2,9 @@ import {
   allows,
   DEFAULT_PREFS,
   mailAllows,
+  NEW_ACCOUNT_PREFS,
   normalizePrefs,
+  presetApp,
   presetMail,
   withLiveServices,
 } from '../../../main/utils/notification-prefs'
@@ -117,21 +119,31 @@ describe('notification-prefs', () => {
     expect(p.digest).toBe('daily')
   })
 
-  it('presets e-mail', () => {
-    expect(Object.values(presetMail('all')).every(Boolean)).toBe(true)
-    const e = presetMail('essential')
-    expect(
-      Object.entries(e)
-        .filter(([, v]) => v)
-        .map(([k]) => k)
-        .sort(),
-    ).toEqual(['mention', 'moved', 'reminder'])
+  it('presets : Tout = app complete et e-mails importants, Essentiel = taches seules', () => {
+    const on = (r: Record<string, boolean>) =>
+      Object.keys(r)
+        .filter((k) => r[k])
+        .sort()
+    expect(Object.values(presetApp('all')).every(Boolean)).toBe(true)
+    expect(on(presetMail('all'))).toEqual([
+      'due',
+      'mention',
+      'moved',
+      'reminder',
+    ])
+    expect(on(presetApp('essential'))).toEqual(['due', 'mention'])
+    expect(on(presetMail('essential'))).toEqual(['due', 'mention'])
+  })
+
+  it('un nouveau compte est en Essentiel et le reste apres relecture', () => {
+    expect(normalizePrefs(NEW_ACCOUNT_PREFS)).toEqual(NEW_ACCOUNT_PREFS)
+    expect(NEW_ACCOUNT_PREFS.level).toBe('essential')
   })
 
   it('mailAllows : case e-mail et services', () => {
     const p = normalizePrefs({
       level: 'custom',
-      mail: { ...presetMail('essential') },
+      mail: { ...presetMail('all') },
       services: ['s1'],
     })
     expect(mailAllows(p, 'REMINDER', 's1')).toBe(true)

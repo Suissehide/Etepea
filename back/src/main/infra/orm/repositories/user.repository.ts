@@ -12,6 +12,7 @@ import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
 import { hashPassword } from '../../../utils/hash'
 import {
+  NEW_ACCOUNT_PREFS,
   type NotificationPrefs,
   normalizePrefs,
   withLiveServices,
@@ -118,6 +119,7 @@ class UserRepository implements UserRepositoryInterface {
           ...user,
           salt,
           password: hash,
+          notificationPrefs: NEW_ACCOUNT_PREFS,
         },
       })
     } catch (err) {
