@@ -182,9 +182,7 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
               id="infos-aide"
               className={`text-xs ${tropLong ? 'text-destructive' : 'text-text-light'}`}
             >
-              **gras**, *italique*, [lien](adresse), {'{#dc2626:texte}'}.{' '}
-              {longueur} / {INFO_MAX_CARACTERES} caractères, pour rester un
-              petit encart.
+              {longueur} / {INFO_MAX_CARACTERES} caractères
             </p>
           </div>
           <Button
