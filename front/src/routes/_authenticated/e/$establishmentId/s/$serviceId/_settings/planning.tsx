@@ -52,6 +52,7 @@ import {
   SelectAllButton,
   SelectionBar,
 } from '@/components/custom/Calendar/selectionBar.tsx'
+import { useAfficherVerrouillesPlanning } from '@/components/custom/optionsAffichage.tsx'
 import LocationFilter, {
   NO_LOCATION_KEY,
 } from '@/components/custom/planning/locationFilter.tsx'
@@ -395,6 +396,9 @@ function Planning() {
     setSelectedSlotIds(new Set())
   }, [])
 
+  const afficherVerrouilles = useAfficherVerrouillesPlanning(
+    (state) => state.afficher,
+  )
   const visibleSlots = useMemo(() => {
     if (!slots) {
       return []
@@ -402,12 +406,13 @@ function Planning() {
     return slots.filter(
       (slot) =>
         !slot.archivedAt &&
+        (afficherVerrouilles || !slot.locked) &&
         !hiddenPathwayIds.has(slot.pathway?.template?.id ?? NO_PATHWAY_KEY) &&
         !hiddenLocationIds.has(
           slot.location?.id ?? slot.locationID ?? NO_LOCATION_KEY,
         ),
     )
-  }, [slots, hiddenPathwayIds, hiddenLocationIds])
+  }, [slots, afficherVerrouilles, hiddenPathwayIds, hiddenLocationIds])
 
   useEffect(() => {
     setEvents(
@@ -937,7 +942,7 @@ function Planning() {
 
   return (
     <DashboardLayout
-      components={canEditTemplates ? ['pathway'] : []}
+      components={canEditTemplates ? ['pathway', 'planning'] : ['planning']}
       quickActions={
         canBlockWeeks
           ? [

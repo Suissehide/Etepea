@@ -30,6 +30,7 @@ const CONTENUS: Record<string, () => JSX.Element> = {
 const OPTIONS: Record<string, Option[]> = {
   agenda: ['verrouilles', 'internes'],
   semaine: ['verrouilles', 'internes', 'patients'],
+  planning: ['verrouillesPlanning'],
 }
 
 const TITRE_FAMILLE =
