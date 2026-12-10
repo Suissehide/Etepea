@@ -1,6 +1,6 @@
 import { LocalizationProvider } from '@mui/x-date-pickers'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import dayjs from 'dayjs'
 import 'dayjs/locale/fr'
@@ -260,7 +260,7 @@ describe('PlanningExportModal', () => {
     expect(toBlob).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: /Télécharger/ }))
-    expect(toBlob).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(toBlob).toHaveBeenCalledTimes(1))
   })
 
   it('Échap ferme le menu des parcours, puis la popup', async () => {
