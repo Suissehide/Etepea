@@ -1,7 +1,7 @@
 import { LocalizationProvider } from '@mui/x-date-pickers'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
@@ -503,5 +503,56 @@ describe('TasksPanel', () => {
       false,
     )
     expect(box).not.toBeChecked()
+  })
+
+  it('Convocations : 50 lignes d abord, la suite quand le bas de la liste apparait', async () => {
+    const u = userEvent.setup()
+    let reveal: (() => void) | undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          reveal = () => cb([{ isIntersecting: true }])
+        }
+        observe = vi.fn()
+        disconnect = vi.fn()
+      },
+    )
+    vi.mocked(InboxApi.convocations).mockResolvedValue(
+      Array.from({ length: 60 }, (_, i) => ({
+        id: `c${i}`,
+        patient: {
+          id: `p${i}`,
+          firstName: 'Lou',
+          lastName: `P${i}`,
+          birthDate: null,
+        },
+        appointment: {
+          id: `a${i}`,
+          startDate: `2026-12-${String(11 + (i % 15)).padStart(2, '0')}T09:00:00.000Z`,
+          type: null,
+          subThematic: null,
+          slot: { thematic: null },
+        },
+      })),
+    )
+    render(
+      <TasksPanel
+        services={[s1]}
+        tasks={[]}
+        focus={null}
+        onFocusDone={() => undefined}
+      />,
+      { wrapper },
+    )
+    await u.click(screen.getByRole('button', { name: 'Convocations' }))
+    expect(
+      await screen.findAllByRole('checkbox', { name: /Convocation envoyée à/ }),
+    ).toHaveLength(50)
+    act(() => reveal?.())
+    expect(
+      screen.getAllByRole('checkbox', { name: /Convocation envoyée à/ }),
+    ).toHaveLength(60)
+    vi.unstubAllGlobals()
   })
 })

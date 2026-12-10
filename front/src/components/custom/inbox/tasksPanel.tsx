@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, ListTodo } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useCurrentScale } from '@/navigation/navigation.ts'
 import {
@@ -21,6 +21,8 @@ import {
 } from './panelChrome.tsx'
 import { TaskComposer } from './taskComposer.tsx'
 import { TaskRow } from './taskRow.tsx'
+
+const PAGE = 50
 
 export function TasksPanel({
   services,
@@ -57,6 +59,8 @@ export function TasksPanel({
   // Lignes touchées depuis l'ouverture : une convocation cochée reste affichée jusqu'à la fermeture.
   const [kept, setKept] = useState<Record<string, InboxConvocation>>({})
   const [sent, setSent] = useState<Record<string, boolean>>({})
+  const [shown, setShown] = useState(PAGE)
+  const moreRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!focus) {
@@ -68,6 +72,21 @@ export function TasksPanel({
     setHighlight(focus.taskId)
     onFocusDone()
   }, [focus, onFocusDone, tasks, showServiceId, showScope])
+
+  // Les convocations arrivent par paquets de PAGE quand le bas de la liste devient visible.
+  useEffect(() => {
+    const more = moreRef.current
+    if (!more) {
+      return
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        setShown((n) => n + PAGE)
+      }
+    })
+    observer.observe(more)
+    return () => observer.disconnect()
+  })
 
   useEffect(() => {
     if (!highlight) {
@@ -177,19 +196,24 @@ export function TasksPanel({
               Aucune convocation à envoyer
             </p>
           ) : (
-            visibleConvocations.map((c) => (
-              <ConvocationRow
-                key={c.id}
-                convocation={c}
-                showService={serviceId === 'all'}
-                done={sent[c.id] === true}
-                onToggle={
-                  c.service.canWriteConvocations
-                    ? () => toggleConvocation(c)
-                    : undefined
-                }
-              />
-            ))
+            visibleConvocations
+              .slice(0, shown)
+              .map((c) => (
+                <ConvocationRow
+                  key={c.id}
+                  convocation={c}
+                  showService={serviceId === 'all'}
+                  done={sent[c.id] === true}
+                  onToggle={
+                    c.service.canWriteConvocations
+                      ? () => toggleConvocation(c)
+                      : undefined
+                  }
+                />
+              ))
+          )}
+          {shown < visibleConvocations.length && (
+            <div ref={moreRef} className="h-8" />
           )}
         </div>
       ) : (
