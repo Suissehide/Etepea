@@ -73,12 +73,16 @@ export function buildPlanningWeeks(
       ),
     )
     const [startMinute, endMinute] = hourBounds(days)
+    const isClosed = closedWeekKeys.has(weekStart.format('YYYY-MM-DD'))
 
     return {
       weekStart,
       isoWeek: weekStart.isoWeek(),
-      weekLabel: weekLabelOf(weekStart, cycle),
-      isClosed: closedWeekKeys.has(weekStart.format('YYYY-MM-DD')),
+      weekLabel:
+        isClosed && weekSlots.length > 0
+          ? 'bonus'
+          : weekLabelOf(weekStart, cycle),
+      isClosed,
       startMinute,
       endMinute,
       days,

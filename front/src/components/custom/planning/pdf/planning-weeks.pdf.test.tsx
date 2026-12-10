@@ -30,3 +30,15 @@ it('garde les créneaux d’une semaine interdite sur sa page', async () => {
     .match(/\/Type \/Page\b/g)
   expect(pdf).toHaveLength(1)
 })
+
+it('titre « Semaine bonus » une semaine interdite qui a des créneaux', () => {
+  const forbidden = ['2026-11-09', '2026-11-16']
+  const [withSlots, empty] = buildPlanningWeeks(
+    [slot],
+    dayjs.utc('2026-11-09'),
+    2,
+    forbidden,
+  )
+  expect(withSlots.weekLabel).toBe('bonus')
+  expect(empty.weekLabel).toBe('47')
+})
