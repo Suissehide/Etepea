@@ -1,4 +1,4 @@
-import { PDFDownloadLink, PDFViewer } from '@react-pdf/renderer'
+import { PDFViewer, pdf } from '@react-pdf/renderer'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
   ArrowRight,
@@ -154,6 +154,7 @@ export default function PlanningExportModal({
     () => new Set(initialExcludedLocationIds),
   )
   const [showLocked, setShowLocked] = useState(false)
+  const [generating, setGenerating] = useState(false)
 
   const { pathwayTemplates } = usePathwayTemplateQueries()
   const { soignants } = useSoignantQueries()
@@ -306,11 +307,6 @@ export default function PlanningExportModal({
       .filter(Boolean)
       .join(' ; ') || undefined
 
-  const pdfDocument = useMemo(
-    () => <PlanningWeeksPDF weeks={weeks} filterNote={filterNote} />,
-    [weeks, filterNote],
-  )
-
   const shownPage = Math.min(page, period.weekCount - 1)
   const previewDocument = useMemo(
     () => (
@@ -323,6 +319,26 @@ export default function PlanningExportModal({
   )
 
   const fileName = `planning-${period.weekStart.format('YYYY-MM-DD')}-${period.weekCount}-semaines.pdf`
+
+  // Le PDF complet n'est produit qu'au clic : le régénérer à chaque filtre figeait la popup.
+  const download = async () => {
+    setGenerating(true)
+    // Laisse « Génération… » s'afficher avant le rendu, qui bloque le fil principal.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    try {
+      const blob = await pdf(
+        <PlanningWeeksPDF weeks={weeks} filterNote={filterNote} />,
+      ).toBlob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } finally {
+      setGenerating(false)
+    }
+  }
 
   const slotCount = weeks.reduce(
     (total, week) => total + week.days.flat().length,
@@ -417,24 +433,14 @@ export default function PlanningExportModal({
             >
               Annuler
             </Button>
-            {noneIncluded ? (
-              <Button className="h-10 rounded-lg" disabled>
-                <Download className="h-4 w-4" />
-                Télécharger{pagesLabel}
-              </Button>
-            ) : (
-              <PDFDownloadLink document={pdfDocument} fileName={fileName}>
-                {({ loading }) => (
-                  <Button
-                    className="h-10 rounded-lg"
-                    disabled={loading || isFetching}
-                  >
-                    <Download className="h-4 w-4" />
-                    {loading ? 'Génération…' : `Télécharger${pagesLabel}`}
-                  </Button>
-                )}
-              </PDFDownloadLink>
-            )}
+            <Button
+              className="h-10 rounded-lg"
+              disabled={noneIncluded || generating || isFetching}
+              onClick={download}
+            >
+              <Download className="h-4 w-4" />
+              {generating ? 'Génération…' : `Télécharger${pagesLabel}`}
+            </Button>
           </div>
 
           <div className="grid flex-1 min-h-0 grid-cols-[480px_minmax(0,1fr)]">

@@ -6,7 +6,6 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/fr'
 import isoWeek from 'dayjs/plugin/isoWeek'
 import utc from 'dayjs/plugin/utc'
-import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { NO_SOIGNANT_KEY } from '../../../../constants/soignant.constant.ts'
@@ -25,13 +24,10 @@ const cycle = vi.hoisted(() => ({
   current: null as null | { startOfWeek: string; weekCount: number },
 }))
 
+const toBlob = vi.hoisted(() => vi.fn(async () => new Blob()))
 vi.mock('@react-pdf/renderer', () => ({
   PDFViewer: () => null,
-  PDFDownloadLink: ({
-    children,
-  }: {
-    children: (state: { loading: boolean }) => ReactNode
-  }) => children({ loading: false }),
+  pdf: () => ({ toBlob }),
 }))
 vi.mock('./planning-weeks.pdf.tsx', () => ({ default: () => null }))
 vi.mock('../../../../queries/useSlot.ts', () => ({
@@ -252,6 +248,19 @@ describe('PlanningExportModal', () => {
 
     await user.click(screen.getByText('Tout sélectionner'))
     expect(screen.getByRole('button', { name: /Télécharger/ })).toBeEnabled()
+  })
+
+  it("ne génère le PDF complet qu'au clic sur Télécharger", async () => {
+    const user = userEvent.setup()
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    toBlob.mockClear()
+    render(<PlanningExportModal initialDate="2026-11-04" onClose={vi.fn()} />)
+    await user.click(screen.getByText('Année'))
+    expect(toBlob).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: /Télécharger/ }))
+    expect(toBlob).toHaveBeenCalledTimes(1)
   })
 
   it('Échap ferme le menu des parcours, puis la popup', async () => {
