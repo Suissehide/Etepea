@@ -337,6 +337,7 @@ export function buildPathwayEvents(pathways: Pathway[]): CalendarEvent[] {
       start: weekStart.format('YYYY-MM-DD'),
       end: weekEnd.format('YYYY-MM-DD'),
       color: pathway.template?.color ?? '#2563eb',
+      contrastColor: getContrastTextColor(pathway.template?.color ?? '#2563eb'),
       extendedProps: {
         type: 'pathway',
         slotWeeks,

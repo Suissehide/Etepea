@@ -89,7 +89,7 @@ describe('NotificationPrefs', () => {
     put.mockReset().mockImplementation(async (p) => p)
   })
 
-  it('choisir Tout coche tout (app et e-mail) ; modifier une ligne passe en Personnalise', async () => {
+  it("choisir Tout coche toute l'app et les e-mails importants ; modifier une ligne passe en Personnalise", async () => {
     const u = userEvent.setup()
     render(<NotificationPrefs />, { wrapper })
     await u.click(await screen.findByRole('radio', { name: /^Tout/ }))
@@ -97,7 +97,13 @@ describe('NotificationPrefs', () => {
       expect.objectContaining({
         level: 'all',
         app: expect.objectContaining({ absent: true }),
-        mail: expect.objectContaining({ absent: true }),
+        mail: expect.objectContaining({
+          absent: false,
+          reminder: true,
+          moved: true,
+          mention: true,
+          due: true,
+        }),
       }),
       expect.anything(),
     )
@@ -113,7 +119,7 @@ describe('NotificationPrefs', () => {
     )
   })
 
-  it('choisir Essentiel ne coche les e-mails que pour rappel, modifie et mention', async () => {
+  it("choisir Essentiel ne coche que les tâches dans l'app, aucun e-mail", async () => {
     get
       .mockReset()
       .mockResolvedValue({ ...essentialSaufAbsent, level: 'custom' })
@@ -123,16 +129,21 @@ describe('NotificationPrefs', () => {
     expect(put).toHaveBeenLastCalledWith(
       expect.objectContaining({
         level: 'essential',
-        app: expect.objectContaining({ absent: true, reminder: true }),
+        app: expect.objectContaining({
+          absent: false,
+          reminder: false,
+          mention: true,
+          due: true,
+        }),
         mail: {
-          reminder: true,
+          reminder: false,
           added: false,
-          moved: true,
+          moved: false,
           absent: false,
           diag: false,
           end: false,
           full: false,
-          mention: true,
+          mention: false,
           due: false,
           planning: false,
         },

@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   ChevronDown,
   ChevronUp,
   EyeIcon,
@@ -13,6 +12,12 @@ import { Button } from '../../ui/button.tsx'
 import { Input, TextArea } from '../../ui/input.tsx'
 import { Label } from '../../ui/label.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/toggleGroup.tsx'
+import {
+  TooltipContent,
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+} from '../../ui/tooltip.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 import { PastillePresence } from '../pastillePresence.tsx'
 
@@ -123,23 +128,34 @@ export function AppointmentPatientRow({
     >
       <div className="flex items-center gap-1.5 py-1">
         <PastillePresence status={value.status} />
-        {/* Comme la liste des patients : une flèche au survol dit que le nom mène à la fiche. */}
+        {/* La fiche s'ouvre par l'œil ; le nom déplie la ligne. */}
         <button
           type="button"
-          onClick={onOpenPatient}
-          title="Ouvrir la fiche patient"
-          className="group flex-1 min-w-0 flex items-center gap-1 text-left text-sm cursor-pointer hover:text-primary"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          className="flex-1 min-w-0 text-left text-sm cursor-pointer hover:text-primary"
         >
-          <span className="truncate">
+          <span className="block truncate">
             <span className="font-semibold">{lastName}</span> {firstName}
           </span>
-          <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
         </button>
         {value.transmissionNotes && (
-          <FileText
-            aria-label="Note de transmission"
-            className="w-3.5 h-3.5 shrink-0 text-primary"
-          />
+          <TooltipProvider>
+            <TooltipRoot>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Note de transmission"
+                  className="shrink-0 rounded p-0.5 text-primary"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="whitespace-pre-wrap">
+                {value.transmissionNotes}
+              </TooltipContent>
+            </TooltipRoot>
+          </TooltipProvider>
         )}
         <TroisEtats
           label="Présence"

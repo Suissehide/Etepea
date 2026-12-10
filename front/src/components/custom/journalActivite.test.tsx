@@ -33,6 +33,8 @@ vi.mock('@tanstack/react-virtual', () => ({
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
   useParams: () => ({ establishmentId: 'e1', serviceId: 's1' }),
+  useRouter: () => ({ history: { back: vi.fn() }, navigate: vi.fn() }),
+  useCanGoBack: () => false,
   Link: ({ children }: { children: React.ReactNode }) => (
     <span>{children}</span>
   ),

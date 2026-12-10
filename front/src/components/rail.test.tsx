@@ -320,6 +320,14 @@ describe('sections du rail', () => {
     await waitFor(() => {
       expect(within(panneau()).getByText('Mon compte')).toBeVisible()
     })
+    const sommaire = within(panneau()).getByRole('navigation', {
+      name: 'Mon compte',
+    })
+    expect(
+      within(sommaire)
+        .getAllByRole('link')
+        .map((lien) => lien.textContent),
+    ).toEqual(['Paramètres', 'Notifications'])
     expect(sections()).toEqual([])
     expect(lecturesDesJeux()).toEqual([])
   })
@@ -520,13 +528,13 @@ describe('logo et compte', () => {
     expect(screen.queryByTitle('Agenda')).not.toBeInTheDocument()
   })
 
-  it('porte Mon compte et Deconnecter dans le menu du compte', async () => {
+  it('porte Parametres et Deconnecter dans le menu du compte', async () => {
     await monter('/e/e1/s/s1/dashboard')
 
     await userEvent.click(
       await within(rail()).findByRole('button', { name: 'Menu du compte' }),
     )
-    expect(screen.getByText('Mon compte')).toBeInTheDocument()
+    expect(screen.getByText('Paramètres')).toBeInTheDocument()
     expect(screen.getByText('Déconnecter')).toBeInTheDocument()
   })
 })
