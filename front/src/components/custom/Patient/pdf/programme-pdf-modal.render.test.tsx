@@ -33,7 +33,10 @@ vi.mock('@react-pdf/renderer', () => ({
   Ellipse: () => null,
   Line: () => null,
   StyleSheet: { create: (s: unknown) => s },
-  Font: { register: () => undefined },
+  Font: {
+    register: () => undefined,
+    registerHyphenationCallback: () => undefined,
+  },
 }))
 
 // REVUE DE BRANCHE. La modale est l'endroit qui produit le document REMIS AU PATIENT, et rien

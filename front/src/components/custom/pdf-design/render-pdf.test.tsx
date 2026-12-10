@@ -9,7 +9,7 @@ import type {
   PdfRectElement,
 } from '../../../types/pdfDesign.ts'
 import type { PdfFieldContext } from './fields.ts'
-import { pagesOf, renderElement } from './render-pdf.tsx'
+import { keepWordsWhole, pagesOf, renderElement } from './render-pdf.tsx'
 
 const geometry = { id: 'e1', x: 10, y: 20, w: 100, h: 30, rotation: 0 }
 
@@ -19,7 +19,6 @@ type Sonde = {
   props: {
     wrap?: boolean
     style?: Record<string, unknown>
-    children?: { props: { hyphenationCallback: (word: string) => string[] } }
   }
 }
 const sonde = (node: unknown) => node as Sonde
@@ -311,15 +310,13 @@ describe('renderElement', () => {
 
   // Review Focus 3 : le nom long garde ses mots entiers.
   it('garde les mots entiers et ne coupe que ceux trop larges pour une ligne', () => {
-    const node = sonde(renderElement(texte, ctx()))
-    const callback = node.props.children?.props.hyphenationCallback
-    if (!callback) {
-      throw new Error('aucun hyphenationCallback sur le Text rendu')
-    }
-    expect(callback('Vandenbossche')).toEqual(['Vandenbossche'])
-    expect(callback('Dupont')).toEqual(['Dupont'])
+    expect(keepWordsWhole('Vandenbossche')).toEqual(['Vandenbossche'])
+    expect(keepWordsWhole('Dupont')).toEqual(['Dupont'])
     // 19 caracteres : au-dela de la limite de 18, coupe en deux.
-    expect(callback('Aaaaaaaaaabbbbbbbbb')).toEqual(['Aaaaaaaaaa', 'bbbbbbbbb'])
+    expect(keepWordsWhole('Aaaaaaaaaabbbbbbbbb')).toEqual([
+      'Aaaaaaaaaa',
+      'bbbbbbbbb',
+    ])
   })
 })
 

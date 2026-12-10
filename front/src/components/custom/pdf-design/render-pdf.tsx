@@ -1,4 +1,12 @@
-import { Ellipse, Image, Page, Svg, Text, View } from '@react-pdf/renderer'
+import {
+  Ellipse,
+  Font,
+  Image,
+  Page,
+  Svg,
+  Text,
+  View,
+} from '@react-pdf/renderer'
 import type { ReactElement } from 'react'
 
 import lines from '../../../assets/images/pdf/lines.png'
@@ -32,17 +40,19 @@ const V_ALIGN: Record<
   bottom: 'flex-end',
 }
 
-// react-pdf cesure les mots par defaut : un nom un peu long se coupait en plein milieu
-// (« Vandenboss-che »). Seul un mot trop large pour une ligne a lui seul est coupe.
+// react-pdf cesure les mots par defaut (« Vandenboss-che », « Kinési-thérapie ») : retour a la ligne
+// aux espaces pour tout le PDF, calendrier compris ; seul un mot trop long est coupe.
 const MAX_WORD_LENGTH = 18
 
-const keepWordsWhole = (word: string) => {
+export const keepWordsWhole = (word: string) => {
   if (word.length <= MAX_WORD_LENGTH) {
     return [word]
   }
   const cut = Math.ceil(word.length / 2)
   return [word.slice(0, cut), word.slice(cut)]
 }
+
+Font.registerHyphenationCallback(keepWordsWhole)
 
 const resolveFill = (fill: PdfFill, ctx: PdfFieldContext): string => {
   if (typeof fill === 'string') {
@@ -137,7 +147,6 @@ export function renderElement(
           }}
         >
           <Text
-            hyphenationCallback={keepWordsWhole}
             style={{
               fontSize: element.fontSize,
               fontFamily: fontOf(element.bold),
