@@ -97,7 +97,6 @@ import {
   buildCalendarEventsFromSlots,
   buildCalendarEventsFromSlotTemplates,
   buildPathwayEvents,
-  cn,
   slotDesSoignants,
 } from '@/libs/utils.ts'
 import {
@@ -1568,12 +1567,17 @@ function PlanningTimeline({
         rowEventClass="bg-[var(--fc-event-color)]"
         rowEventTitleClass="text-[var(--fc-event-contrast-color)] opacity-100"
         // Planifier une semaine interdite : la semaine survolée s'annonce en rouge.
-        // Marge à gauche des lignes : les numéros de semaine s'y placent, hors de la grille.
-        dayHeaderRowClass="ms-6"
-        dayRowClass={cn(
-          'ms-6',
-          isForbiddenWeekMode && 'cursor-pointer hover:bg-red-500/20',
-        )}
+        dayRowClass={
+          isForbiddenWeekMode ? 'cursor-pointer hover:bg-red-500/20' : undefined
+        }
+        // Marge à gauche, hors des bordures : les numéros de semaine s'y placent.
+        singleMonthClass="ms-6"
+        views={{
+          dayGridYear: {
+            tableHeaderClass: 'ms-6',
+            tableBodyClass: 'ms-6',
+          },
+        }}
         singleMonthMinWidth={600}
         inlineWeekNumberClass="right-full w-6 border-0 px-0 text-center bg-transparent text-sm font-semibold text-foreground empty:hidden"
         weekNumbers={true}
