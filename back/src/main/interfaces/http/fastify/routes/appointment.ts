@@ -13,6 +13,7 @@ import {
   appointmentResponseSchema,
   appointmentsResponseSchema,
   appointmentWithConflictsResponseSchema,
+  convocationsToSendResponseSchema,
   createAppointmentSchema,
   deleteAppointmentByIdParamsSchema,
   getAppointmentByIdParamsSchema,
@@ -45,6 +46,16 @@ const appointmentRouter: FastifyPluginAsync = (fastify) => {
     () => {
       return appointmentDomain.findAll()
     },
+  )
+
+  // Liste « Convocations à envoyer » du panneau Tâches.
+  fastify.get(
+    '/convocations-a-envoyer',
+    {
+      schema: { response: { 200: convocationsToSendResponseSchema } },
+      config: { permission: 'patient:read' },
+    },
+    () => appointmentDomain.findConvocationsToSend(),
   )
 
   // Read by ID

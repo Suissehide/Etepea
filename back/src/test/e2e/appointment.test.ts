@@ -1,4 +1,5 @@
 import { buildTestApp, type TestApp } from './setup/app'
+import { futur } from './setup/dates'
 import { testDb, truncateAll } from './setup/db'
 import {
   createEstablishment,
@@ -223,5 +224,85 @@ describe('rendez-vous avec un patient', () => {
       where: { slotID: slot.id },
     })
     expect(orphans).toHaveLength(0)
+  })
+
+  it('liste les convocations a envoyer des rendez-vous a venir, le plus proche d abord', async () => {
+    const patient = await post('/patient', {
+      firstName: 'Lou',
+      lastName: 'Convoc',
+      birthDate: '1980-05-04T00:00:00.000Z',
+    })
+    const patientId = patient.json().id as string
+    const thematic = await testDb.thematic.create({
+      data: { name: 'Nutrition', serviceId, establishmentId },
+    })
+    const rdv = async (start: string, convocationSent: boolean) => {
+      const slot = await testDb.slot.create({
+        data: {
+          startDate: new Date(start),
+          endDate: new Date(new Date(start).getTime() + 3_600_000),
+          serviceId,
+          establishmentId,
+          isIndividual: true,
+          color: '#fff',
+          thematicId: thematic.id,
+        },
+      })
+      const res = await post('/appointment', {
+        startDate: start,
+        endDate: new Date(new Date(start).getTime() + 1_800_000).toISOString(),
+        slotID: slot.id,
+        type: 'ambulatory',
+        patientIDs: [patientId],
+        convocationSent,
+      })
+      expect(res.statusCode).toBe(201)
+      return res.json().id as string
+    }
+    const loin = await rdv(futur(10), false)
+    const proche = await rdv(futur(2), false)
+    await rdv(futur(5), true)
+    await rdv(futur(-3), false)
+
+    const list = async () => {
+      const res = await testApp.app.inject({
+        method: 'GET',
+        url: tenantUrl(
+          establishmentId,
+          serviceId,
+          '/appointment/convocations-a-envoyer',
+        ),
+        cookies,
+      })
+      expect(res.statusCode).toBe(200)
+      return res.json() as {
+        id: string
+        patient: { lastName: string; birthDate: string }
+        appointment: {
+          id: string
+          type: string
+          slot: { thematic: { name: string } }
+        }
+      }[]
+    }
+    const avant = await list()
+    expect(avant.map((c) => c.appointment.id)).toEqual([proche, loin])
+    expect(avant[0]?.patient.lastName).toBe('Convoc')
+    expect(avant[0]?.appointment.slot.thematic.name).toBe('Nutrition')
+
+    const coche = await testApp.app.inject({
+      method: 'PATCH',
+      url: tenantUrl(
+        establishmentId,
+        serviceId,
+        `/appointment/${proche}/patients/${avant[0]?.id}/convocation`,
+      ),
+      cookies,
+      payload: { convocationSent: true },
+    })
+    expect(coche.statusCode).toBe(204)
+    expect((await list()).map((c) => c.appointment.id)).toEqual([loin])
+
+    await testDb.patient.delete({ where: { id: patientId } })
   })
 })

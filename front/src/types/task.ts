@@ -10,6 +10,23 @@ export type Task = {
   createdAt: string
 }
 
+export type ConvocationToSend = {
+  id: string
+  patient: {
+    id: string
+    firstName: string
+    lastName: string
+    birthDate: string | null
+  }
+  appointment: {
+    id: string
+    startDate: string
+    type: 'ambulatory' | 'hospital' | 'telephonic' | null
+    subThematic: { name: string } | null
+    slot: { thematic: { name: string } | null }
+  }
+}
+
 export type NotificationType =
   | 'MENTION'
   | 'REMINDER'

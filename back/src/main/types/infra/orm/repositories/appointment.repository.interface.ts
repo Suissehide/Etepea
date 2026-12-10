@@ -41,8 +41,26 @@ export type AppointmentUpdateEntityRepo = Omit<
   appointmentPatients?: AppointmentPatientUpdateEntityRepo[]
 }
 
+export type ConvocationToSendRepo = {
+  id: string
+  patient: {
+    id: string
+    firstName: string
+    lastName: string
+    birthDate: Date | null
+  }
+  appointment: {
+    id: string
+    startDate: Date
+    type: Appointment['type']
+    subThematic: { name: string } | null
+    slot: { thematic: { name: string } | null }
+  }
+}
+
 export interface AppointmentRepositoryInterface {
   findAll: () => Promise<AppointmentEntityRepo[]>
+  findConvocationsToSend: (from: Date) => Promise<ConvocationToSendRepo[]>
   findByID: (
     id: string,
   ) => Promise<

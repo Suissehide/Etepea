@@ -32,6 +32,8 @@ const service: InboxService = {
   name: 'Cardio',
   canTasks: true,
   canWriteTasks: true,
+  canConvocations: true,
+  canWriteConvocations: true,
   soignantIds: [],
 }
 

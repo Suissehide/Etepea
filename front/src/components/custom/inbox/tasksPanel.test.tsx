@@ -30,6 +30,8 @@ vi.mock('@/api/inbox.api.ts', () => ({
     markAllRead: vi.fn(),
     createTask: vi.fn(),
     setTaskDone: vi.fn(),
+    convocations: vi.fn(),
+    setConvocationSent: vi.fn(),
   },
 }))
 
@@ -42,6 +44,8 @@ const s1: InboxService = {
   name: 'Cardio',
   canTasks: true,
   canWriteTasks: true,
+  canConvocations: true,
+  canWriteConvocations: true,
   soignantIds: [],
 }
 
@@ -431,5 +435,57 @@ describe('TasksPanel', () => {
     expect(
       screen.queryAllByLabelText("Date d'échéance").length,
     ).toBeGreaterThan(0)
+  })
+
+  it('Convocations : liste par date de RDV croissante, cocher marque la convocation envoyée', async () => {
+    const u = userEvent.setup()
+    const convocation = (id: string, startDate: string, lastName: string) => ({
+      id,
+      patient: {
+        id: `p${id}`,
+        firstName: 'Lou',
+        lastName,
+        birthDate: '1980-05-04T00:00:00.000Z',
+      },
+      appointment: {
+        id: `a${id}`,
+        startDate,
+        type: 'ambulatory' as const,
+        subThematic: { name: 'Glycémie' },
+        slot: { thematic: { name: 'Nutrition' } },
+      },
+    })
+    vi.mocked(InboxApi.convocations).mockResolvedValue([
+      convocation('2', '2026-12-20T14:30:00.000Z', 'Loin'),
+      convocation('1', '2026-12-12T09:00:00.000Z', 'Proche'),
+    ])
+    vi.mocked(InboxApi.setConvocationSent).mockResolvedValue()
+    render(
+      <TasksPanel
+        services={[s1]}
+        tasks={[]}
+        focus={null}
+        onFocusDone={() => undefined}
+      />,
+      { wrapper },
+    )
+    await u.click(screen.getByRole('button', { name: 'Convocations' }))
+    const boxes = await screen.findAllByRole('checkbox', {
+      name: /Convocation envoyée à/,
+    })
+    expect(boxes.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Convocation envoyée à PROCHE Lou',
+      'Convocation envoyée à LOIN Lou',
+    ])
+    expect(screen.getAllByText(/04\/05\/1980/)).toHaveLength(2)
+    expect(
+      screen.getByText(/12\/12\/2026 09:00 · Ambulatoire/),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText(/Nutrition · Glycémie/)).toHaveLength(2)
+    await u.click(boxes[0] as HTMLElement)
+    expect(InboxApi.setConvocationSent).toHaveBeenCalledWith(
+      s1,
+      expect.objectContaining({ id: '1' }),
+    )
   })
 })

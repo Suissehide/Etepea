@@ -84,3 +84,23 @@ export type DeleteAppointmentByIdParams = z.infer<
   typeof deleteAppointmentByIdParamsSchema
 >
 export type AppointmentResponse = z.infer<typeof appointmentResponseSchema>
+
+const named = z.object({ name: z.string() }).nullable()
+export const convocationsToSendResponseSchema = z.array(
+  z.object({
+    id: z.string(),
+    patient: z.object({
+      id: z.string(),
+      firstName: z.string(),
+      lastName: z.string(),
+      birthDate: z.coerce.date().nullable(),
+    }),
+    appointment: z.object({
+      id: z.string(),
+      startDate: z.coerce.date(),
+      type: z.enum(['ambulatory', 'hospital', 'telephonic']).nullable(),
+      subThematic: named,
+      slot: z.object({ thematic: named }),
+    }),
+  }),
+)
