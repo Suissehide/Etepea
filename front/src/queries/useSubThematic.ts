@@ -4,10 +4,13 @@ import { useMemo } from 'react'
 import { SubThematicApi } from '../api/subThematic.api.ts'
 import { SUB_THEMATIC } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
+import { useCan } from '../hooks/useCan.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
 import { useToast } from '../hooks/useToast.ts'
 
 export const useSubThematicQueries = (archived = false) => {
+  // Sans « Listes de choix », le back refuse : liste vide plutôt qu'une erreur à chaque écran.
+  const autorise = useCan('referentials:read')
   const {
     data: subThematics,
     isPending,
@@ -15,7 +18,7 @@ export const useSubThematicQueries = (archived = false) => {
     error,
   } = useQuery({
     queryKey: [SUB_THEMATIC.GET_ALL, archived],
-    queryFn: () => SubThematicApi.getAll(archived),
+    queryFn: () => (autorise ? SubThematicApi.getAll(archived) : []),
     retry: 0,
   })
   useDataFetching({ isPending, isError, error })

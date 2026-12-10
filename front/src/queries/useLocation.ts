@@ -4,6 +4,7 @@ import { LocationApi } from '../api/location.api.ts'
 import { undoToastAction } from '../components/custom/undoToastAction.tsx'
 import { LOCATION } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
+import { useCan } from '../hooks/useCan.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
 import {
   restoreForTenant,
@@ -19,6 +20,8 @@ import type {
 // * QUERIES
 
 export const useLocationQueries = (archived = false) => {
+  // Sans « Listes de choix », le back refuse : liste vide plutôt qu'une erreur à chaque écran.
+  const autorise = useCan('referentials:read')
   const {
     data: locations,
     isPending,
@@ -26,7 +29,7 @@ export const useLocationQueries = (archived = false) => {
     error,
   } = useQuery({
     queryKey: [LOCATION.GET_ALL, archived],
-    queryFn: () => LocationApi.getAll(archived),
+    queryFn: () => (autorise ? LocationApi.getAll(archived) : []),
     select: (data) =>
       [...data].sort((a, b) =>
         a.name.localeCompare(b.name, 'fr', { numeric: true }),
