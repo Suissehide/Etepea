@@ -14,12 +14,12 @@ const sheetVariants = cva(
   {
     variants: {
       side: {
-        top: 'inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
+        top: 'inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top-[100%] data-[state=open]:slide-in-from-top-[100%]',
         bottom:
-          'inset-x-0 bottom-0 border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
-        left: 'inset-y-0 left-0 h-full w-[500px] border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
+          'inset-x-0 bottom-0 border-t data-[state=closed]:slide-out-to-bottom-[100%] data-[state=open]:slide-in-from-bottom-[100%]',
+        left: 'inset-y-0 left-0 h-full w-[500px] border-r data-[state=closed]:slide-out-to-left-[100%] data-[state=open]:slide-in-from-left-[100%]',
         right:
-          'inset-y-0 right-0 h-full w-[500px] border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
+          'inset-y-0 right-0 h-full w-[500px] border-l data-[state=closed]:slide-out-to-right-[100%] data-[state=open]:slide-in-from-right-[100%]',
       },
     },
     defaultVariants: {
