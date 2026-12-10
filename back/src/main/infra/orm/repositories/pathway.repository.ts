@@ -87,14 +87,10 @@ const dansLeFiltre = (date: Date, filter: RegenerateFilter): boolean => {
   if (filter.weekdays && !filter.weekdays.includes(date.getUTCDay())) {
     return false
   }
-  const apresMidi = date.getUTCHours() >= 13
-  if (filter.timeOfDay === 'MORNING') {
-    return !apresMidi
+  if (!filter.timeOfDay || filter.timeOfDay === 'ALL_DAY') {
+    return true
   }
-  if (filter.timeOfDay === 'AFTERNOON') {
-    return apresMidi
-  }
-  return true
+  return date.getUTCHours() < 13 === (filter.timeOfDay === 'MORNING')
 }
 
 class PathwayRepository implements PathwayRepositoryInterface {
