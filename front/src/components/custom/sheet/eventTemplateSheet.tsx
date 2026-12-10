@@ -7,6 +7,10 @@ import {
   useSlotTemplateMutations,
 } from '../../../queries/useSlotTemplate.ts'
 import { useSoignantQueries } from '../../../queries/useSoignant.ts'
+import {
+  recordUndo,
+  undoUpdateTemplate,
+} from '../../../store/usePlanningUndoStore.ts'
 import type { UpdateSlotTemplateParams } from '../../../types/slotTemplate.ts'
 import { Button } from '../../ui/button.tsx'
 import {
@@ -70,7 +74,13 @@ export default function EventTemplateSheet({
         color: value.color,
       } satisfies UpdateSlotTemplateParams
 
-      updateSlotTemplate.mutate(updatedSlotTemplateData)
+      recordUndo('Modification du créneau', [
+        undoUpdateTemplate(
+          slotTemplate,
+          updatedSlotTemplateData,
+          updateSlotTemplate.mutateAsync(updatedSlotTemplateData),
+        ),
+      ])
       setOpen('')
     },
   })

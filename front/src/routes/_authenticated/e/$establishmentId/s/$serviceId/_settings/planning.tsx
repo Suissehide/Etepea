@@ -26,6 +26,7 @@ import {
   Repeat,
   Tags,
   Trash2,
+  Undo2,
   X,
 } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
@@ -91,6 +92,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 import { NO_SOIGNANT_KEY } from '@/constants/soignant.constant.ts'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
+import { usePlanningUndo } from '@/hooks/usePlanningUndo.ts'
 import { useToast } from '@/hooks/useToast.ts'
 import { labelConflicts } from '@/libs/planningConflicts.ts'
 import {
@@ -120,8 +122,28 @@ import { useSlotTemplateMutations } from '@/queries/useSlotTemplate.ts'
 import { useSoignantQueries } from '@/queries/useSoignant.ts'
 import { usePathwayTemplateEditStore } from '@/store/usePathwayTemplateEditStore.ts'
 import { usePlanningStore } from '@/store/usePlanningStore.ts'
-import type { CreateSlotParams, Slot, SlotDateRange } from '@/types/slot.ts'
-import type { SlotTemplate } from '@/types/slotTemplate.ts'
+import {
+  recordUndo,
+  type UndoSnapshot,
+  type UndoStep,
+  undoArchiveSlots,
+  undoCreateSlot,
+  undoCreateTemplate,
+  undoDeleteTemplate,
+  undoInstantiatePathway,
+  undoUpdateSlot,
+  undoUpdateTemplate,
+} from '@/store/usePlanningUndoStore.ts'
+import type {
+  CreateSlotParams,
+  Slot,
+  SlotDateRange,
+  UpdateSlotParams,
+} from '@/types/slot.ts'
+import type {
+  SlotTemplate,
+  UpdateSlotTemplateParams,
+} from '@/types/slotTemplate.ts'
 import { PLANNING_EDIT_KEYS } from '@/utils/permissions.ts'
 import { resolveTenantContext } from '@/utils/tenantContext.ts'
 import { cycleWeekNumber } from '@/utils/weekCycle.ts'
@@ -164,6 +186,12 @@ const buildTemplateDuplicateParams = (
   soignantIDs: slotTemplate.soignants?.map((s) => s.id) ?? [],
   templateID,
 })
+
+const slotsLabel = (action: string, count: number) =>
+  `${action} ${count > 1 ? 'des créneaux' : 'du créneau'}`
+
+const bulkLabel = (action: 'duplicate' | 'move', count: number) =>
+  `${action === 'duplicate' ? 'Duplication' : 'Déplacement'} de ${count} créneau${count > 1 ? 'x' : ''}`
 
 // Lundi de la semaine affichée, à défaut celui de la semaine courante.
 const mondayOfViewedWeek = () => {
@@ -269,6 +297,50 @@ function Planning() {
   )
   const currentPathwayTemplate = pathwayTemplates?.find(
     (template) => template.id === currentPathwayTemplateId,
+  )
+  const findTemplate = (id: string) =>
+    currentPathwayTemplate?.slotTemplates?.find((t) => t.id === id)
+  const updateSlotUndoable = (
+    slot: UndoSnapshot,
+    changes: Omit<UpdateSlotParams, 'id'>,
+  ) =>
+    undoUpdateSlot(
+      slot,
+      changes,
+      updateSlot.mutateAsync({ id: slot.id, ...changes }),
+    )
+  const updateTemplateUndoable = (
+    template: UndoSnapshot,
+    changes: Omit<UpdateSlotTemplateParams, 'id'>,
+  ) =>
+    undoUpdateTemplate(
+      template,
+      changes,
+      updateSlotTemplate.mutateAsync({ id: template.id, ...changes }),
+    )
+  const deleteTemplateUndoable = (id: string) => {
+    const template = findTemplate(id)
+    const deleted = deleteSlotTemplate.mutateAsync(id)
+    return template && currentPathwayTemplate
+      ? [
+          undoDeleteTemplate(
+            id,
+            buildTemplateDuplicateParams(
+              template,
+              template.offsetDays,
+              currentPathwayTemplate.id,
+            ),
+            deleted,
+          ),
+        ]
+      : []
+  }
+
+  const { undoLabel, handleUndo, undoConfirm, confirmUndo, cancelUndo } =
+    usePlanningUndo()
+
+  const undoButton = (
+    <UndoButton label={undoLabel} onClick={() => void handleUndo()} />
   )
 
   const [view, setView] = useState<'calendar' | 'timeline'>('calendar')
@@ -491,10 +563,11 @@ function Planning() {
     if (!canPlacePathway) {
       return
     }
-    instantiatePathway.mutate({
-      pathwayTemplateID,
-      startDate,
-    })
+    recordUndo('Placement du parcours', [
+      undoInstantiatePathway(
+        instantiatePathway.mutateAsync({ pathwayTemplateID, startDate }),
+      ),
+    ])
   }
 
   const handleSelectSlot = (dateSelectArg: DateSelectInfo) => {
@@ -510,6 +583,8 @@ function Planning() {
     recurrenceWeeks?: number,
   ) => {
     const weeks = recurrenceWeeks ?? 1
+    const steps: Promise<UndoStep>[] = []
+    const label = slotsLabel('Création', weeks)
 
     if (editMode) {
       const baseOffsetDays = dayjs
@@ -530,14 +605,19 @@ function Planning() {
           soignantIDs: newSlot.soignantIDs ?? [],
           templateID: currentPathwayTemplate?.id,
         }
-        createSlotTemplate.mutate(slotTemplate, {
-          onSuccess: () => {
-            if (w === weeks - 1) {
-              setOpenCreateSlotModal(false)
-            }
-          },
-        })
+        steps.push(
+          undoCreateTemplate(
+            createSlotTemplate.mutateAsync(slotTemplate, {
+              onSuccess: () => {
+                if (w === weeks - 1) {
+                  setOpenCreateSlotModal(false)
+                }
+              },
+            }),
+          ),
+        )
       }
+      recordUndo(label, steps)
     } else {
       for (let w = 0; w < weeks; w++) {
         const weekStart = dayjs.utc(newSlot.startDate).add(w * 7, 'day')
@@ -547,8 +627,9 @@ function Planning() {
           startDate: weekStart.toISOString(),
           endDate: weekEnd.toISOString(),
         }
-        createSlot.mutate(weekSlot)
+        steps.push(undoCreateSlot(createSlot.mutateAsync(weekSlot)))
       }
+      recordUndo(label, steps)
       setOpenCreateSlotModal(false)
     }
   }
@@ -561,26 +642,29 @@ function Planning() {
     const slotId = id.replace(/^.*?_/, '')
 
     if (editMode) {
-      const newOffsetDays = dayjs.utc(start).diff(dayjs.utc(startDate), 'day')
-
-      updateSlotTemplate.mutate({
-        id: slotId,
-        offsetDays: newOffsetDays,
-        startTime: start,
-        endTime: end,
-      })
+      const template = findTemplate(slotId)
+      if (template) {
+        recordUndo('Déplacement du créneau', [
+          updateTemplateUndoable(template, {
+            offsetDays: dayjs.utc(start).diff(dayjs.utc(startDate), 'day'),
+            startTime: start,
+            endTime: end,
+          }),
+        ])
+      }
     } else {
-      updateSlot.mutate({
-        id: slotId,
-        startDate: start,
-        endDate: end,
-      })
+      const slot = slots?.find((s) => s.id === slotId)
+      if (slot) {
+        recordUndo('Déplacement du créneau', [
+          updateSlotUndoable(slot, { startDate: start, endDate: end }),
+        ])
+      }
     }
   }
 
   // Supprimer archive : le créneau et ses rendez-vous se restaurent depuis le journal.
   const archiveSelectedSlots = (ids: string[]) => {
-    archiveSlots.mutate(
+    const archived = archiveSlots.mutateAsync(
       { ids, archived: true },
       {
         onSuccess: () =>
@@ -600,6 +684,9 @@ function Planning() {
           }),
       },
     )
+    recordUndo(slotsLabel('Suppression', ids.length), [
+      undoArchiveSlots(ids, archived),
+    ])
   }
 
   const handleDeleteEvent = (id: string) => {
@@ -609,7 +696,7 @@ function Planning() {
       handleToggleSelect(eventId)
     }
     if (editMode) {
-      deleteSlotTemplate.mutate(id)
+      recordUndo('Suppression du créneau', deleteTemplateUndoable(id))
       return
     }
     archiveSelectedSlots([id])
@@ -691,24 +778,29 @@ function Planning() {
       if (!slot) {
         return
       }
-      createSlot.mutate(
-        buildSlotDuplicateParams(slot, slot.startDate, slot.endDate),
-      )
+      recordUndo('Duplication du créneau', [
+        undoCreateSlot(
+          createSlot.mutateAsync(
+            buildSlotDuplicateParams(slot, slot.startDate, slot.endDate),
+          ),
+        ),
+      ])
     } else if (eventId.startsWith('template_')) {
-      const templateId = eventId.replace('template_', '')
-      const slotTemplate = currentPathwayTemplate?.slotTemplates?.find(
-        (t) => t.id === templateId,
-      )
+      const slotTemplate = findTemplate(eventId.replace('template_', ''))
       if (!slotTemplate || !currentPathwayTemplate) {
         return
       }
-      createSlotTemplate.mutate(
-        buildTemplateDuplicateParams(
-          slotTemplate,
-          slotTemplate.offsetDays,
-          currentPathwayTemplate.id,
+      recordUndo('Duplication du créneau', [
+        undoCreateTemplate(
+          createSlotTemplate.mutateAsync(
+            buildTemplateDuplicateParams(
+              slotTemplate,
+              slotTemplate.offsetDays,
+              currentPathwayTemplate.id,
+            ),
+          ),
         ),
-      )
+      ])
     }
   }
 
@@ -716,8 +808,13 @@ function Planning() {
     if (!eventId.startsWith('slot_')) {
       return
     }
-    const slotId = eventId.replace('slot_', '')
-    updateSlot.mutate({ id: slotId, locked })
+    const slot = slots?.find((s) => s.id === eventId.replace('slot_', ''))
+    if (slot) {
+      recordUndo(
+        locked ? 'Verrouillage du créneau' : 'Déverrouillage du créneau',
+        [updateSlotUndoable(slot, { locked })],
+      )
+    }
   }
 
   const handleBulkSlotOperation = (
@@ -725,6 +822,7 @@ function Planning() {
     action: 'duplicate' | 'move',
   ) => {
     const targetWeekStart = targetDate.isoWeekday(1).utc().startOf('day')
+    const steps: Promise<UndoStep>[] = []
 
     for (const slotId of selectedIdsWithPrefix('slot_')) {
       const slot = slots?.find((s) => s.id === slotId)
@@ -734,22 +832,24 @@ function Planning() {
 
       const { newStart, newEnd } = computeSlotNewDates(slot, targetWeekStart)
 
-      if (action === 'duplicate') {
-        createSlot.mutate(
-          buildSlotDuplicateParams(
-            slot,
-            newStart.toISOString(),
-            newEnd.toISOString(),
-          ),
-        )
-      } else {
-        updateSlot.mutate({
-          id: slotId,
-          startDate: newStart.toISOString(),
-          endDate: newEnd.toISOString(),
-        })
-      }
+      steps.push(
+        action === 'duplicate'
+          ? undoCreateSlot(
+              createSlot.mutateAsync(
+                buildSlotDuplicateParams(
+                  slot,
+                  newStart.toISOString(),
+                  newEnd.toISOString(),
+                ),
+              ),
+            )
+          : updateSlotUndoable(slot, {
+              startDate: newStart.toISOString(),
+              endDate: newEnd.toISOString(),
+            }),
+      )
     }
+    recordUndo(bulkLabel(action, steps.length), steps)
 
     finishBulkOperation(
       action,
@@ -766,10 +866,9 @@ function Planning() {
       return
     }
 
+    const steps: Promise<UndoStep>[] = []
     for (const templateId of selectedIdsWithPrefix('template_')) {
-      const slotTemplate = currentPathwayTemplate.slotTemplates?.find(
-        (t) => t.id === templateId,
-      )
+      const slotTemplate = findTemplate(templateId)
       if (!slotTemplate) {
         continue
       }
@@ -777,23 +876,25 @@ function Planning() {
       const dayInWeek = (slotTemplate.offsetDays ?? 0) % 7
       const newOffsetDays = (targetWeekNum - 1) * 7 + dayInWeek
 
-      if (action === 'duplicate') {
-        createSlotTemplate.mutate(
-          buildTemplateDuplicateParams(
-            slotTemplate,
-            newOffsetDays,
-            currentPathwayTemplate.id,
-          ),
-        )
-      } else {
-        updateSlotTemplate.mutate({
-          id: templateId,
-          offsetDays: newOffsetDays,
-          startTime: slotTemplate.startTime,
-          endTime: slotTemplate.endTime,
-        })
-      }
+      steps.push(
+        action === 'duplicate'
+          ? undoCreateTemplate(
+              createSlotTemplate.mutateAsync(
+                buildTemplateDuplicateParams(
+                  slotTemplate,
+                  newOffsetDays,
+                  currentPathwayTemplate.id,
+                ),
+              ),
+            )
+          : updateTemplateUndoable(slotTemplate, {
+              offsetDays: newOffsetDays,
+              startTime: slotTemplate.startTime,
+              endTime: slotTemplate.endTime,
+            }),
+      )
     }
+    recordUndo(bulkLabel(action, steps.length), steps)
 
     finishBulkOperation(action, `la semaine ${targetWeekNum}`)
     closeWeekAction()
@@ -803,9 +904,10 @@ function Planning() {
     const ids = selectedIdsWithPrefix(editMode ? 'template_' : 'slot_')
 
     if (editMode) {
-      for (const id of ids) {
-        deleteSlotTemplate.mutate(id)
-      }
+      recordUndo(
+        slotsLabel('Suppression', ids.length),
+        ids.flatMap(deleteTemplateUndoable),
+      )
     } else {
       archiveSelectedSlots(ids)
     }
@@ -821,13 +923,14 @@ function Planning() {
     )
 
   const handleBulkThematic = (changes: ThematicChanges) => {
-    for (const { slotId, template } of selectedTemplates()) {
-      if (slotId) {
-        updateSlot.mutate({ id: slotId, ...changes })
-      } else {
-        updateSlotTemplate.mutate({ id: template.id, ...changes })
-      }
-    }
+    recordUndo(
+      'Modification de la thématique',
+      selectedTemplates().map(({ slotId, template }) =>
+        slotId
+          ? updateSlotUndoable(template, changes)
+          : updateTemplateUndoable(template, changes),
+      ),
+    )
     toast({
       title: 'Créneaux modifiés',
       message: `${selectedSlotIds.size} créneau(x) modifié(s)`,
@@ -1065,6 +1168,8 @@ function Planning() {
 
               <span className="flex-1" />
 
+              {undoButton}
+
               <HistoriqueButton />
 
               <ExportButton onClick={() => setExportOpen(true)} />
@@ -1073,6 +1178,12 @@ function Planning() {
                 onCycle={() => setCycleOpen(true)}
                 onRegenerate={() => setRegenerateOpen(true)}
               />
+            </>
+          )}
+          {editMode && (
+            <>
+              <span className="flex-1" />
+              {undoButton}
             </>
           )}
         </div>
@@ -1243,6 +1354,21 @@ function Planning() {
           description={`Voulez-vous vraiment supprimer ${selectedSlotIds.size} créneau(x) ? Ceux qui portent des rendez-vous seront conservés plutôt que supprimés.`}
         />
 
+        <ConfirmDeleteForm
+          open={!!undoConfirm}
+          setOpen={(open) => {
+            if (!open) {
+              cancelUndo()
+            }
+          }}
+          onConfirm={confirmUndo}
+          title={`Annuler : ${undoConfirm?.label ?? ''}`}
+          description={`${undoConfirm?.appointments} rendez-vous ont été posés depuis la création. Les créneaux seront supprimés avec eux, un administrateur pourra les restaurer depuis l'Historique.`}
+          confirmLabel="Confirmer"
+          confirmLoadingLabel="Annulation..."
+          confirmIcon={<Undo2 className="w-4 h-4" />}
+        />
+
         <AddSlotForm
           open={openCreateSlotModal}
           setOpen={setOpenCreateSlotModal}
@@ -1403,6 +1529,27 @@ function ExportButton({ onClick }: { onClick: () => void }) {
     >
       <Printer size={16} />
       Exporter
+    </Button>
+  )
+}
+
+function UndoButton({
+  label,
+  onClick,
+}: {
+  label?: string
+  onClick: () => void
+}) {
+  return (
+    <Button
+      variant="outline"
+      className="h-[38px] rounded-lg px-3.5"
+      disabled={!label}
+      title={label ? `Annuler : ${label} (Ctrl+Z)` : 'Rien à annuler'}
+      onClick={onClick}
+    >
+      <Undo2 size={16} />
+      Annuler
     </Button>
   )
 }

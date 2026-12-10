@@ -8,6 +8,10 @@ import { combineDateAndTime } from '../../../libs/utils.ts'
 import { usePathwayMutations } from '../../../queries/usePathway.ts'
 import { useSlotByIDQuery, useSlotMutations } from '../../../queries/useSlot.ts'
 import { useSoignantQueries } from '../../../queries/useSoignant.ts'
+import {
+  recordUndo,
+  undoUpdateSlot,
+} from '../../../store/usePlanningUndoStore.ts'
 import type { UpdateSlotParams } from '../../../types/slot.ts'
 import { Button } from '../../ui/button.tsx'
 import { DatePicker } from '../../ui/datePicker.tsx'
@@ -102,11 +106,17 @@ export default function EventSheet({
         color: value.color,
       } satisfies UpdateSlotParams
 
-      updateSlot.mutate(updatedSlotData, {
-        onSuccess: () => {
-          setOpen('')
-        },
-      })
+      recordUndo('Modification du créneau', [
+        undoUpdateSlot(
+          slot,
+          updatedSlotData,
+          updateSlot.mutateAsync(updatedSlotData, {
+            onSuccess: () => {
+              setOpen('')
+            },
+          }),
+        ),
+      ])
     },
   })
 
