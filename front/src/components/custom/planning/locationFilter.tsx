@@ -14,6 +14,7 @@ type LocationFilterProps = {
   onToggle: (id: string, checked: boolean) => void
   onReset: () => void
   onHideAll: () => void
+  sousMenu?: boolean
 }
 
 function LocationFilter({
@@ -22,6 +23,7 @@ function LocationFilter({
   onToggle,
   onReset,
   onHideAll,
+  sousMenu,
 }: LocationFilterProps) {
   const filters: DropdownFilterItem[] = [
     {
@@ -55,6 +57,7 @@ function LocationFilter({
       titreCompteur={`${visibleCount} affiché${visibleCount > 1 ? 's' : ''} sur ${filters.length}`}
       TriggerIcon={DoorOpen}
       headerAction={headerAction}
+      sousMenu={sousMenu}
     />
   )
 }

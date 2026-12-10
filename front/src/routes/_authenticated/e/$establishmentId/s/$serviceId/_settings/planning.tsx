@@ -79,6 +79,7 @@ import EventSheet from '@/components/custom/sheet/eventSheet.tsx'
 import EventTemplateSheet from '@/components/custom/sheet/eventTemplateSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { FiltresRegroupes } from '@/components/ui/dropdownFilter.tsx'
 import {
   PopoverAnchor,
   PopoverArrow,
@@ -971,21 +972,38 @@ function Planning() {
         filtresBarre: (
           <>
             {selectAllButton}
-            {pathwayFilter}
-            <LocationFilter
-              locations={locations ?? []}
-              hiddenIds={hiddenLocationIds}
-              onToggle={handleToggleLocationFilter}
-              onReset={handleResetLocationFilter}
-              onHideAll={handleHideAllLocations}
-            />
-            <SoignantFilter
-              soignants={soignantsAffiches}
-              hiddenIds={hiddenSoignantIds}
-              onToggle={handleToggleSoignantFilter}
-              onReset={handleResetSoignantFilter}
-              onHideAll={handleHideAllSoignants}
-            />
+            <FiltresRegroupes
+              actifs={
+                [hiddenPathwayIds, hiddenLocationIds, hiddenSoignantIds].filter(
+                  (masques) => masques.size > 0,
+                ).length
+              }
+            >
+              <PathwayFilter
+                sousMenu
+                templates={templateList}
+                hiddenIds={hiddenPathwayIds}
+                onToggle={handleTogglePathwayFilter}
+                onReset={handleResetPathwayFilter}
+                onHideAll={handleHideAllPathways}
+              />
+              <LocationFilter
+                sousMenu
+                locations={locations ?? []}
+                hiddenIds={hiddenLocationIds}
+                onToggle={handleToggleLocationFilter}
+                onReset={handleResetLocationFilter}
+                onHideAll={handleHideAllLocations}
+              />
+              <SoignantFilter
+                sousMenu
+                soignants={soignantsAffiches}
+                hiddenIds={hiddenSoignantIds}
+                onToggle={handleToggleSoignantFilter}
+                onReset={handleResetSoignantFilter}
+                onHideAll={handleHideAllSoignants}
+              />
+            </FiltresRegroupes>
           </>
         ),
       }

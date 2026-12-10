@@ -16,6 +16,7 @@ type PathwayFilterProps = {
   onToggle: (id: string, checked: boolean) => void
   onReset: () => void
   onHideAll: () => void
+  sousMenu?: boolean
 }
 
 function PathwayFilter({
@@ -24,6 +25,7 @@ function PathwayFilter({
   onToggle,
   onReset,
   onHideAll,
+  sousMenu,
 }: PathwayFilterProps) {
   const toItem = (template: PathwayTemplate): DropdownFilterItem => ({
     id: template.id,
@@ -68,6 +70,7 @@ function PathwayFilter({
       titreCompteur={`${visibleCount} affiché${visibleCount > 1 ? 's' : ''} sur ${filters.length}`}
       TriggerIcon={Route}
       headerAction={headerAction}
+      sousMenu={sousMenu}
     />
   )
 }

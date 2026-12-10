@@ -13,6 +13,7 @@ type SoignantFilterProps = {
   onToggle: (id: string, checked: boolean) => void
   onReset: () => void
   onHideAll: () => void
+  sousMenu?: boolean
 }
 
 function SoignantFilter({
@@ -21,6 +22,7 @@ function SoignantFilter({
   onToggle,
   onReset,
   onHideAll,
+  sousMenu,
 }: SoignantFilterProps) {
   const filters: DropdownFilterItem[] = [
     {
@@ -54,6 +56,7 @@ function SoignantFilter({
       titreCompteur={`${visibleCount} affiché${visibleCount > 1 ? 's' : ''} sur ${filters.length}`}
       TriggerIcon={Stethoscope}
       headerAction={headerAction}
+      sousMenu={sousMenu}
     />
   )
 }
