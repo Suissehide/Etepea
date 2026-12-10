@@ -621,10 +621,10 @@ describe('TasksPanel', () => {
     const input = screen.getByRole('textbox', { name: 'Modifier la tâche' })
     expect(input).toHaveValue('Tache t1')
     await u.clear(input)
-    await u.type(input, 'Tache corrigée')
+    await u.type(input, 'Tache corrigée{Shift>}{Enter}{/Shift}ligne 2')
     await u.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(InboxApi.updateTask).toHaveBeenCalledWith(s1, 't1', {
-      text: 'Tache corrigée',
+      text: 'Tache corrigée\nligne 2',
       assigneeIds: ['u1'],
       soignantIds: [],
     })

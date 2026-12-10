@@ -67,11 +67,13 @@ export function TaskComposer({
   const [patient, setPatient] = useState<{ id: string; label: string } | null>(
     init.patient,
   )
-  const inputRef = useRef<HTMLInputElement>(null)
+  const textRef = useRef<HTMLTextAreaElement>(null)
   const editing = task !== undefined
   useEffect(() => {
-    if (editing) {
-      inputRef.current?.focus()
+    const el = textRef.current
+    if (editing && el) {
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
     }
   }, [editing])
   const [patientSearch, setPatientSearch] = useState<string | null>(null)
@@ -133,7 +135,7 @@ export function TaskComposer({
   }
   // Isole des touches de la liste de mention pour alleger la complexite cognitive des deux.
   const onCandidateKey = (
-    e: React.KeyboardEvent<HTMLInputElement>,
+    e: React.KeyboardEvent<HTMLElement>,
     list: MentionCandidate[],
   ): boolean => {
     if (e.key === 'ArrowDown') {
@@ -161,11 +163,12 @@ export function TaskComposer({
     }
     return false
   }
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if (mentionOpen && onCandidateKey(e, candidates)) {
       return
     }
-    if (e.key === 'Enter') {
+    // Maj+Entrée : retour à la ligne dans la zone de modification.
+    if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       submit()
     }
@@ -174,6 +177,17 @@ export function TaskComposer({
       e.stopPropagation()
       onCancel()
     }
+  }
+  const fieldProps = {
+    value: draft,
+    onChange: (
+      e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => {
+      setDraft(e.target.value)
+      setActive(0)
+    },
+    onKeyDown,
+    placeholder: 'Nouvelle tâche… tapez @ pour mentionner',
   }
   const chip = (key: string, label: string, onRemove: () => void) => (
     <span
@@ -228,19 +242,24 @@ export function TaskComposer({
             )}
         </div>
       )}
-      <div className="flex items-center gap-1.5 border-[1.5px] border-border rounded-[10px] pl-3 pr-1.5 py-1 focus-within:border-primary">
-        <input
-          value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value)
-            setActive(0)
-          }}
-          onKeyDown={onKeyDown}
-          placeholder="Nouvelle tâche… tapez @ pour mentionner"
-          aria-label={task ? 'Modifier la tâche' : 'Nouvelle tâche'}
-          ref={inputRef}
-          className="flex-1 min-w-0 h-8 text-sm outline-none"
-        />
+      <div
+        className={`flex gap-1.5 border-[1.5px] border-border rounded-[10px] pl-3 pr-1.5 py-1 focus-within:border-primary ${editing ? 'items-end' : 'items-center'}`}
+      >
+        {editing ? (
+          <textarea
+            ref={textRef}
+            rows={2}
+            {...fieldProps}
+            aria-label="Modifier la tâche"
+            className="flex-1 min-w-0 py-1.5 text-sm outline-none resize-none field-sizing-content"
+          />
+        ) : (
+          <input
+            {...fieldProps}
+            aria-label="Nouvelle tâche"
+            className="flex-1 min-w-0 h-8 text-sm outline-none"
+          />
+        )}
         <button
           type="button"
           aria-label="Échéance"
