@@ -97,6 +97,7 @@ import {
   buildCalendarEventsFromSlots,
   buildCalendarEventsFromSlotTemplates,
   buildPathwayEvents,
+  cn,
   slotDesSoignants,
 } from '@/libs/utils.ts'
 import {
@@ -1530,6 +1531,10 @@ function PlanningTimeline({
   onPathwayClick: (target: PathwayDeleteTarget) => void
 }) {
   const lastDropTimeRef = useRef<number>(0)
+  // Planifier une semaine interdite : la semaine survolée s'annonce en rouge.
+  const forbiddenWeekRowClass = isForbiddenWeekMode
+    ? 'cursor-pointer hover:bg-red-500/20'
+    : undefined
   return (
     <div className="flex h-full flex-col">
       <BarreCalendrier
@@ -1566,16 +1571,15 @@ function PlanningTimeline({
         backgroundEventClass="bg-[var(--fc-event-color)] opacity-100"
         rowEventClass="bg-[var(--fc-event-color)]"
         rowEventTitleClass="text-[var(--fc-event-contrast-color)] opacity-100"
-        // Planifier une semaine interdite : la semaine survolée s'annonce en rouge.
-        dayRowClass={
-          isForbiddenWeekMode ? 'cursor-pointer hover:bg-red-500/20' : undefined
-        }
+        dayRowClass={forbiddenWeekRowClass}
         // Marge à gauche, hors des bordures : les numéros de semaine s'y placent.
         singleMonthClass="ms-6"
+        // Sur plusieurs colonnes, chaque mois est encadré et masquerait les numéros.
+        multiMonthMaxColumns={1}
         views={{
           dayGridYear: {
             tableHeaderClass: 'ms-6',
-            tableBodyClass: 'ms-6',
+            dayRowClass: cn('ms-6', forbiddenWeekRowClass),
           },
         }}
         singleMonthMinWidth={600}
