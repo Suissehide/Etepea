@@ -33,7 +33,7 @@ describe('taches partagees et mentions', () => {
 
   const call = (
     c: Cookies,
-    method: 'GET' | 'POST' | 'PATCH' | 'PUT',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     url: string,
     payload?: object,
   ) =>
@@ -607,5 +607,23 @@ describe('taches partagees et mentions', () => {
 
     const sansMention = await call(leoC, 'PUT', url, { text: 'Seul' })
     expect(sansMention.json().assigneeIds).toEqual([leo])
+  })
+
+  it('DELETE supprime la tache, 404 ensuite et depuis un autre service', async () => {
+    const creee = await call(leoC, 'POST', tenantUrl(E, A, '/taches'), {
+      text: 'A jeter',
+      assigneeIds: [claire],
+    })
+    const id = creee.json().id as string
+    expect(
+      (await call(leoC, 'DELETE', tenantUrl(E, B, `/taches/${id}`))).statusCode,
+    ).toBe(404)
+    const res = await call(leoC, 'DELETE', tenantUrl(E, A, `/taches/${id}`))
+    expect(res.statusCode).toBe(204)
+    expect(await testDb.task.count({ where: { id } })).toBe(0)
+    expect(await testDb.taskAssignee.count({ where: { taskId: id } })).toBe(0)
+    expect(
+      (await call(leoC, 'DELETE', tenantUrl(E, A, `/taches/${id}`))).statusCode,
+    ).toBe(404)
   })
 })

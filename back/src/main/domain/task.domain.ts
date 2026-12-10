@@ -162,6 +162,10 @@ class TaskDomain implements TaskDomainInterface {
     return (await this.toDTOs([task]))[0] as TaskDTO
   }
 
+  delete(taskId: string): Promise<void> {
+    return this.taskRepository.delete(taskId)
+  }
+
   private async toDTOs(tasks: TaskEntityRepo[]): Promise<TaskDTO[]> {
     const ids = [
       ...new Set(tasks.flatMap((t) => (t.patientId ? [t.patientId] : []))),

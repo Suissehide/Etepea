@@ -166,6 +166,22 @@ class TaskRepository implements TaskRepositoryInterface {
     }
   }
 
+  // Mentions supprimées en cascade.
+  async delete(taskId: string): Promise<void> {
+    try {
+      await this.prisma.task.delete({
+        where: {
+          id_serviceId: { id: taskId, serviceId: this.scope.serviceId },
+        },
+      })
+    } catch (err) {
+      throw this.errorHandler.boomErrorFromPrismaError({
+        entityName: 'Task',
+        error: err,
+      })
+    }
+  }
+
   async isPatientInService(patientId: string): Promise<boolean> {
     return (
       (await this.prisma.patientServiceFile.count({

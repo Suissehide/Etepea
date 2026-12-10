@@ -25,6 +25,7 @@ export interface TaskRepositoryInterface {
     input: TaskCreateEntityRepo,
   ) => Promise<TaskEntityRepo>
   setDone: (taskId: string, doneAt: Date | null) => Promise<TaskEntityRepo>
+  delete: (taskId: string) => Promise<void>
   isPatientInService: (patientId: string) => Promise<boolean>
   findPatientNames: (patientIds: string[]) => Promise<PatientName[]>
 }

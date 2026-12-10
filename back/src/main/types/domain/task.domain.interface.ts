@@ -22,4 +22,5 @@ export type TaskDomainInterface = {
   create: (input: TaskCreateDomain) => Promise<TaskDTO>
   update: (taskId: string, input: TaskCreateDomain) => Promise<TaskDTO>
   setDone: (taskId: string, done: boolean) => Promise<TaskDTO>
+  delete: (taskId: string) => Promise<void>
 }

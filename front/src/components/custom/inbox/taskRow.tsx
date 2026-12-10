@@ -1,4 +1,4 @@
-import { Calendar, Check, User } from 'lucide-react'
+import { Calendar, Check, User, X } from 'lucide-react'
 
 import type { InboxTask } from '@/queries/useInbox.ts'
 import { useServiceMembers, useServiceSoignants } from '@/queries/useInbox.ts'
@@ -51,6 +51,7 @@ export function TaskRow({
   done,
   onToggle,
   onEdit,
+  onDelete,
 }: {
   task: InboxTask
   highlighted: boolean
@@ -59,6 +60,7 @@ export function TaskRow({
   // Absent sans tasks:write : la case reste visible, figée.
   onToggle?: () => void
   onEdit?: () => void
+  onDelete?: () => void
 }) {
   const me = useAuthStore((state) => state.user?.id)
   const members = useServiceMembers(task.service)
@@ -130,6 +132,17 @@ export function TaskRow({
           {showService ? ` · ${task.service.name}` : ''}
         </p>
       </div>
+      {onDelete && (
+        <button
+          type="button"
+          aria-label={`Supprimer la tâche ${task.text}`}
+          title="Supprimer"
+          onClick={onDelete}
+          className="cursor-pointer shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-text-light hover:bg-muted hover:text-foreground"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
     </div>
   )
 }

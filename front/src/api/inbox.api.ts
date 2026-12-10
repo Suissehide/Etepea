@@ -64,6 +64,14 @@ export const InboxApi = {
         'Impossible de modifier la tâche',
       )
     ).json(),
+  deleteTask: async (s: ServiceRef, taskId: string): Promise<void> => {
+    await send(
+      s,
+      `/taches/${taskId}`,
+      { method: 'DELETE' },
+      'Impossible de supprimer la tâche',
+    )
+  },
   setTaskDone: async (
     s: ServiceRef,
     taskId: string,

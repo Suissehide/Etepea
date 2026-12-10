@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify'
+import { z } from 'zod/v4'
 
 import {
   type CreateTaskBody,
@@ -60,6 +61,18 @@ const taskRouter: FastifyPluginAsync = (fastify) => {
       config: { permission: 'tasks:write' },
     },
     (request) => taskDomain.setDone(request.params.taskId, request.body.done),
+  )
+
+  fastify.delete<{ Params: TaskParams }>(
+    '/:taskId',
+    {
+      schema: { params: taskParamsSchema, response: { 204: z.null() } },
+      config: { permission: 'tasks:write' },
+    },
+    async (request, reply) => {
+      await taskDomain.delete(request.params.taskId)
+      reply.code(204).send()
+    },
   )
 
   return Promise.resolve()

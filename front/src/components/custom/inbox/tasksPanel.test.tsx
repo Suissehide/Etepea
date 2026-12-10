@@ -31,6 +31,7 @@ vi.mock('@/api/inbox.api.ts', () => ({
     createTask: vi.fn(),
     setTaskDone: vi.fn(),
     updateTask: vi.fn(),
+    deleteTask: vi.fn(),
     convocations: vi.fn(),
     setConvocationSent: vi.fn(),
   },
@@ -631,5 +632,32 @@ describe('TasksPanel', () => {
     expect(
       await screen.findByRole('button', { name: 'Tache t1' }),
     ).toBeInTheDocument()
+  })
+
+  it('une tache terminee se supprime par sa croix', async () => {
+    const u = userEvent.setup()
+    vi.mocked(InboxApi.deleteTask).mockResolvedValue()
+    const finie = {
+      ...task('t9', ['u1']),
+      doneAt: new Date().toISOString(),
+      service: s1,
+    }
+    render(
+      <TasksPanel
+        services={[s1]}
+        tasks={[{ ...task('t8', ['u1']), service: s1 }, finie]}
+        focus={null}
+        onFocusDone={() => undefined}
+      />,
+      { wrapper },
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Supprimer la tâche Tache t8' }),
+    ).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: /Terminées/ }))
+    await u.click(
+      screen.getByRole('button', { name: 'Supprimer la tâche Tache t9' }),
+    )
+    expect(InboxApi.deleteTask).toHaveBeenCalledWith(s1, 't9')
   })
 })

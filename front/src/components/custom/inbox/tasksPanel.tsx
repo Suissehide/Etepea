@@ -40,7 +40,7 @@ export function TasksPanel({
 }) {
   const me = useAuthStore((state) => state.user?.id)
   const courant = useCurrentScale()
-  const { setTaskDone, setConvocationSent } = useInboxMutations()
+  const { setTaskDone, setConvocationSent, deleteTask } = useInboxMutations()
   const [storedServiceId, setServiceId, showServiceId] =
     useStoredFilter<string>('inbox.tasks.filters', 'serviceId', 'all')
   const [storedScope, setScope, showScope] = useStoredFilter<
@@ -177,6 +177,11 @@ export function TasksPanel({
         onEdit={
           t.service.canWriteTasks && !isDone(t)
             ? () => setEditing(t.id)
+            : undefined
+        }
+        onDelete={
+          t.service.canWriteTasks && isDone(t)
+            ? () => deleteTask.mutate(t)
             : undefined
         }
       />
