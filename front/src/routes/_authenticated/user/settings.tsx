@@ -1,5 +1,12 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, Hospital, Shield, UserRoundPen } from 'lucide-react'
+import {
+  ArrowLeft,
+  Check,
+  Circle,
+  Hospital,
+  Shield,
+  UserRoundPen,
+} from 'lucide-react'
 import { useState } from 'react'
 
 import {
@@ -8,8 +15,10 @@ import {
 } from '../../../components/custom/mesSoignants.tsx'
 import DashboardLayout from '../../../components/dashboard.layout.tsx'
 import { Button } from '../../../components/ui/button.tsx'
+import { TOAST_SEVERITY } from '../../../constants/ui.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
-import { passwordError } from '../../../libs/password.ts'
+import { useToast } from '../../../hooks/useToast.ts'
+import { PASSWORD_CRITERIA, passwordError } from '../../../libs/password.ts'
 import { useUpdateMe } from '../../../queries/useAuth.ts'
 
 export const Route = createFileRoute('/_authenticated/user/settings')({
@@ -22,6 +31,7 @@ function UserSettings() {
   const authState = router.options.context?.authState
   const user = authState?.user
   const updateMe = useUpdateMe()
+  const { toast } = useToast()
   const affectations = affectationsDe(user)
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false)
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false)
@@ -58,6 +68,10 @@ function UserSettings() {
           newPassword: value.newPassword,
         })
         passwordForm.reset()
+        toast({
+          title: 'Mot de passe modifié',
+          severity: TOAST_SEVERITY.SUCCESS,
+        })
       } finally {
         setIsUpdatingPassword(false)
       }
@@ -154,38 +168,20 @@ function UserSettings() {
                 await passwordForm.handleSubmit()
               }}
             >
-              <div className="flex flex-col gap-2 mb-6">
+              <div className="grid grid-cols-2 gap-4 mb-6">
                 <passwordForm.AppField
                   name="currentPassword"
                   validators={{
-                    onChange: ({ value }) => {
-                      if (!value || value.length === 0) {
-                        return 'Le mot de passe actuel est requis'
-                      }
-                      return undefined
-                    },
+                    onChange: ({ value }) =>
+                      value ? undefined : 'Le mot de passe actuel est requis',
                   }}
                 >
-                  {(field) => (
-                    <field.Password
-                      label="Mot de passe actuel"
-                      inputClassName="max-w-[50%]"
-                    />
-                  )}
+                  {(field) => <field.Password label="Mot de passe actuel" />}
                 </passwordForm.AppField>
+                <div />
 
-                <passwordForm.AppField
-                  name="newPassword"
-                  validators={{
-                    onChange: ({ value }) => passwordError(value),
-                  }}
-                >
-                  {(field) => (
-                    <field.Password
-                      label="Nouveau mot de passe"
-                      inputClassName="max-w-[50%]"
-                    />
-                  )}
+                <passwordForm.AppField name="newPassword">
+                  {(field) => <field.Password label="Nouveau mot de passe" />}
                 </passwordForm.AppField>
 
                 <passwordForm.AppField
@@ -193,12 +189,12 @@ function UserSettings() {
                   validators={{
                     onChangeListenTo: ['newPassword'],
                     onChange: ({ value, fieldApi }) => {
-                      const newPassword =
-                        fieldApi.form.getFieldValue('newPassword')
-                      if (!value || value.length === 0) {
+                      if (!value) {
                         return 'La confirmation est requise'
                       }
-                      if (value !== newPassword) {
+                      if (
+                        value !== fieldApi.form.getFieldValue('newPassword')
+                      ) {
                         return 'Les mots de passe ne correspondent pas'
                       }
                       return undefined
@@ -206,20 +202,55 @@ function UserSettings() {
                   }}
                 >
                   {(field) => (
-                    <field.Password
-                      label="Confirmer le nouveau mot de passe"
-                      inputClassName="max-w-[50%]"
-                    />
+                    <field.Password label="Confirmer le nouveau mot de passe" />
                   )}
                 </passwordForm.AppField>
+
+                <passwordForm.Subscribe
+                  selector={(state) => state.values.newPassword}
+                >
+                  {(newPassword) => (
+                    <ul className="col-span-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                      {PASSWORD_CRITERIA.map((c) => {
+                        const ok = c.test(newPassword)
+                        return (
+                          <li
+                            key={c.label}
+                            className={`flex items-center gap-1.5 ${ok ? 'text-green-600' : 'text-text-light'}`}
+                          >
+                            {ok ? (
+                              <Check className="h-3.5 w-3.5" />
+                            ) : (
+                              <Circle className="h-3.5 w-3.5" />
+                            )}
+                            {c.label}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </passwordForm.Subscribe>
               </div>
 
               <div className="flex justify-end">
-                <Button type="submit" disabled={isUpdatingPassword}>
-                  {isUpdatingPassword
-                    ? 'Changement en cours...'
-                    : 'Changer le mot de passe'}
-                </Button>
+                <passwordForm.Subscribe
+                  selector={({ values }) =>
+                    !!values.currentPassword &&
+                    !passwordError(values.newPassword) &&
+                    values.confirmPassword === values.newPassword
+                  }
+                >
+                  {(valid) => (
+                    <Button
+                      type="submit"
+                      disabled={!valid || isUpdatingPassword}
+                    >
+                      {isUpdatingPassword
+                        ? 'Changement en cours...'
+                        : 'Changer le mot de passe'}
+                    </Button>
+                  )}
+                </passwordForm.Subscribe>
               </div>
             </form>
           </div>
