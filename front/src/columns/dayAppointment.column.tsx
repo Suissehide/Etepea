@@ -104,15 +104,13 @@ export const getDayAppointmentColumns = ({
           )
         }
         const { subThematic } = row.original
+        if (!subThematic) {
+          return <Tronque texte={getValue() || '—'} />
+        }
         return (
           <div className="flex flex-col min-w-0">
-            <Tronque texte={getValue() || '—'} />
-            {subThematic && (
-              <Tronque
-                className="text-xs text-text-light"
-                texte={subThematic}
-              />
-            )}
+            <Tronque texte={subThematic} />
+            <Tronque className="text-xs text-text-light" texte={getValue()} />
           </div>
         )
       },
