@@ -986,7 +986,7 @@ function Tranches({
           const heure = dayjs.utc(tranche.start).format('HH:mm')
           const enTete = sousEnTete(tranche.start, event.start)
           const className = clsx(
-            'z-10 flex flex-wrap items-start justify-between gap-0.5 px-1 text-[0.6rem] tabular-nums',
+            'z-10 flex flex-wrap items-start justify-end gap-0.5 px-1 text-[0.6rem] tabular-nums',
             enTete ? 'pt-[18px]' : 'border-t border-dashed',
             onPick &&
               'group/tranche cursor-pointer transition-colors hover:bg-black/5',
@@ -1009,8 +1009,8 @@ function Tranches({
               style={style}
               className={className}
             >
-              <span>{heure}</span>
-              <span className="flex items-center gap-0.5 rounded bg-background px-1 font-semibold leading-4 text-foreground shadow-sm opacity-0 transition-opacity group-hover/tranche:opacity-100">
+              <span className="mr-auto min-w-0 overflow-hidden">{heure}</span>
+              <span className="flex shrink-0 items-center gap-0.5 rounded bg-background px-1 font-semibold leading-4 text-foreground shadow-sm opacity-0 transition-opacity group-hover/tranche:opacity-100">
                 <Plus className="h-3 w-3" />
                 Ajouter
               </span>
@@ -1021,7 +1021,7 @@ function Tranches({
               style={style}
               className={clsx(className, 'pointer-events-none')}
             >
-              {heure}
+              <span className="mr-auto min-w-0 overflow-hidden">{heure}</span>
             </div>
           )
         })}
