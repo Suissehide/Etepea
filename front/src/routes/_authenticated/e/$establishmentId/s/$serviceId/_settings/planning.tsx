@@ -1569,13 +1569,13 @@ function PlanningTimeline({
         rowEventTitleClass="text-[var(--fc-event-contrast-color)] opacity-100"
         // Planifier une semaine interdite : la semaine survolée s'annonce en rouge.
         // Marge à gauche des lignes : les numéros de semaine s'y placent, hors de la grille.
-        dayHeaderRowClass="ms-10"
+        dayHeaderRowClass="ms-7"
         dayRowClass={cn(
-          'ms-10',
+          'ms-7',
           isForbiddenWeekMode && 'cursor-pointer hover:bg-red-500/20',
         )}
         singleMonthMinWidth={600}
-        inlineWeekNumberClass="right-full mr-2 border-0 bg-transparent text-sm font-semibold text-foreground empty:hidden"
+        inlineWeekNumberClass="right-full mr-1 border-0 px-1 bg-transparent text-sm font-semibold text-foreground empty:hidden"
         weekNumbers={true}
         weekNumberFormat={{ week: 'numeric' }}
         // 0 = semaine interdite, hors cycle : pas de numéro.
