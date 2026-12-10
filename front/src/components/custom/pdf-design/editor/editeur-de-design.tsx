@@ -45,7 +45,7 @@ import {
 import { useEdition } from './use-edition.ts'
 import { useHistorique } from './use-historique.ts'
 import ZoneToile from './zone-toile.tsx'
-import { palierSuivant } from './zoom.ts'
+import { palierSuivant, zoomMolette } from './zoom.ts'
 
 // L'EDITEUR, SANS SA SOURCE DE DONNEES. Deux ecrans le montent : les designs d'un service
 // (sous un tenant) et les modeles livres du super-admin (hors tenant). Les deux ont le meme
@@ -413,6 +413,61 @@ export default function EditeurDeDesign({
     observateur.observe(element)
     return () => observateur.disconnect()
   }, [])
+
+  // Cmd+molette (Ctrl+molette, pincement du trackpad) zoome en gardant le point vise sous le
+  // curseur. Ecouteur natif non passif : sinon le navigateur zoome toute la page.
+  const echelleCourante = useRef(echelle)
+  echelleCourante.current = echelle
+  const ancre = useRef<{
+    px: number
+    py: number
+    cx: number
+    cy: number
+  } | null>(null)
+  useEffect(() => {
+    const element = cadre.current
+    if (!element || apercu) {
+      return
+    }
+    const molette = (evenement: WheelEvent) => {
+      if (!(evenement.metaKey || evenement.ctrlKey)) {
+        return
+      }
+      evenement.preventDefault()
+      const avant = echelleCourante.current
+      const page = element
+        .querySelector('[data-toile]')
+        ?.getBoundingClientRect()
+      if (page) {
+        ancre.current = {
+          px: (evenement.clientX - page.left) / avant,
+          py: (evenement.clientY - page.top) / avant,
+          cx: evenement.clientX,
+          cy: evenement.clientY,
+        }
+      }
+      setZoom(zoomMolette(avant, evenement.deltaY))
+    }
+    element.addEventListener('wheel', molette, { passive: false })
+    return () => element.removeEventListener('wheel', molette)
+  }, [apercu])
+
+  // Apres le rendu a la nouvelle echelle : on fait defiler pour remettre le point vise sous
+  // le curseur. Tant que la page tient dans le cadre, rien ne defile et elle reste centree.
+  useLayoutEffect(() => {
+    const element = cadre.current
+    const point = ancre.current
+    const page = element?.querySelector('[data-toile]')?.getBoundingClientRect()
+    ancre.current = null
+    if (!element || !point || !page) {
+      return
+    }
+    element.scrollBy({
+      left: page.left + point.px * echelle - point.cx,
+      top: page.top + point.py * echelle - point.cy,
+      behavior: 'instant',
+    })
+  }, [echelle])
 
   // Garde-fou de sortie : quitter avec des modifications non enregistrees les perd.
   useEffect(() => {

@@ -170,6 +170,7 @@ export default function ToileEditable({
     // Les gestionnaires vivent sur le conteneur : la capture du pointeur y renvoie les
     // evenements meme quand le curseur sort de la page.
     <div
+      data-toile
       className="relative shadow-[0_4px_18px_rgba(4,24,43,.12)]"
       onPointerMove={bouger}
       onPointerUp={finir}

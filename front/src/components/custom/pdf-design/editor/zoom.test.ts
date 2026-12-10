@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { palierSuivant } from './zoom.ts'
+import { palierSuivant, zoomMolette } from './zoom.ts'
 
 describe('palierSuivant', () => {
   it('monte au palier suivant', () => {
@@ -27,5 +27,14 @@ describe('palierSuivant', () => {
   it('ne bouge plus aux extremites', () => {
     expect(palierSuivant(2, 1)).toBe(2)
     expect(palierSuivant(0.25, -1)).toBe(0.25)
+  })
+})
+
+describe('zoomMolette', () => {
+  it('rapproche vers le haut, eloigne vers le bas, sans sortir des paliers', () => {
+    expect(zoomMolette(1, -10)).toBeGreaterThan(1)
+    expect(zoomMolette(1, 10)).toBeLessThan(1)
+    expect(zoomMolette(1.9, -500)).toBe(2)
+    expect(zoomMolette(0.3, 500)).toBe(0.25)
   })
 })

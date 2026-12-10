@@ -16,3 +16,13 @@ export const palierSuivant = (echelle: number, sens: 1 | -1): number => {
       : [...PALIERS_DE_ZOOM].reverse().filter((p) => p < echelle - MARGE)
   return candidats[0] ?? echelle
 }
+
+// Cmd+molette ou pincement : un zoom continu, borne aux paliers extremes. Le delta est
+// plafonne : un cran de souris (~100) vaut ~28 %, un trackpad avance par petits pas.
+export const zoomMolette = (echelle: number, deltaY: number): number => {
+  const delta = Math.max(-50, Math.min(50, deltaY))
+  return Math.min(
+    PALIERS_DE_ZOOM.at(-1) ?? 2,
+    Math.max(PALIERS_DE_ZOOM[0], echelle * Math.exp(-delta * 0.005)),
+  )
+}
