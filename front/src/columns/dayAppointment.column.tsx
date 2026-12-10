@@ -109,8 +109,8 @@ export const getDayAppointmentColumns = ({
         }
         return (
           <div className="flex flex-col min-w-0">
-            <Tronque texte={subThematic} />
             <Tronque className="text-xs text-text-light" texte={getValue()} />
+            <Tronque texte={subThematic} />
           </div>
         )
       },
