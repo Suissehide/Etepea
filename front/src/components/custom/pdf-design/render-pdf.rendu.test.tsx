@@ -422,6 +422,8 @@ describe('encart rendez-vous, vrai moteur', () => {
     titleItalic: false,
     rowBold: false,
     rowItalic: true,
+    titleFontSize: 12,
+    fontSize: 10.5,
     format: 'lieu',
     fill: null,
     color: '#000000',

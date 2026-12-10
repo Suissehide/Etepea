@@ -20,6 +20,8 @@ const encart = (
   titleItalic: false,
   rowBold: false,
   rowItalic: true,
+  titleFontSize: 12,
+  fontSize: 10.5,
   format: 'lieu',
   fill: '#ffffff',
   color: '#000000',

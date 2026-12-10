@@ -67,6 +67,8 @@ export type PdfAppointmentsElement = Geometry & {
   titleItalic: boolean
   rowBold: boolean
   rowItalic: boolean
+  titleFontSize: number
+  fontSize: number
   format: (typeof FORMATS_ENCART)[number]
   // `null` : sans fond.
   fill: PdfFill | null

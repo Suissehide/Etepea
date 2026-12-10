@@ -92,6 +92,8 @@ const appointmentsElement = z.object({
   titleItalic: z.boolean().default(false),
   rowBold: z.boolean().default(false),
   rowItalic: z.boolean().default(false),
+  titleFontSize: z.number().positive().default(12),
+  fontSize: z.number().positive().default(10.5),
   format: z.enum(['date', 'heure', 'lieu']).default('heure'),
   fill: fill.nullable().default(null),
   color: fill.default('#04182b'),

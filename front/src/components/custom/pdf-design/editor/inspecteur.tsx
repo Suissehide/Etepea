@@ -429,48 +429,22 @@ const Encart = ({
       <Label htmlFor="insp-encart-titre" className="text-[13px]">
         Titre
       </Label>
-      <div className="flex gap-2">
-        <Input
-          id="insp-encart-titre"
-          value={element.title}
-          onChange={(e) => onModifier({ title: e.target.value })}
-        />
-        <GrasItalique
-          partie="Titre"
-          gras={element.titleBold}
-          italique={element.titleItalic}
-          onChange={({ gras, italique }) =>
-            onModifier({
-              ...(gras === undefined ? {} : { titleBold: gras }),
-              ...(italique === undefined ? {} : { titleItalic: italique }),
-            })
-          }
-        />
-      </div>
-      <div className="flex gap-2">
-        <Segmente
-          label="Format des lignes"
-          pleineLargeur
-          valeur={element.format}
-          options={[
-            { valeur: 'date', libelle: 'Date' },
-            { valeur: 'heure', libelle: '+ heure' },
-            { valeur: 'lieu', libelle: '+ lieu' },
-          ]}
-          onChange={(format) => onModifier({ format })}
-        />
-        <GrasItalique
-          partie="Lignes"
-          gras={element.rowBold}
-          italique={element.rowItalic}
-          onChange={({ gras, italique }) =>
-            onModifier({
-              ...(gras === undefined ? {} : { rowBold: gras }),
-              ...(italique === undefined ? {} : { rowItalic: italique }),
-            })
-          }
-        />
-      </div>
+      <Input
+        id="insp-encart-titre"
+        value={element.title}
+        onChange={(e) => onModifier({ title: e.target.value })}
+      />
+      <Segmente
+        label="Format des lignes"
+        pleineLargeur
+        valeur={element.format}
+        options={[
+          { valeur: 'date', libelle: 'Date' },
+          { valeur: 'heure', libelle: '+ heure' },
+          { valeur: 'lieu', libelle: '+ lieu' },
+        ]}
+        onChange={(format) => onModifier({ format })}
+      />
       {element.format === 'lieu' && (
         <p className="text-xs text-text-light leading-snug">
           La salle du rendez-vous, sinon ses soignants.
@@ -497,6 +471,48 @@ const Encart = ({
       />
     </Section>
     <Section titre="Texte">
+      <div className="flex gap-2 items-end">
+        <Nombre
+          label="Taille du titre"
+          glyphe="Titre"
+          value={element.titleFontSize}
+          min={1}
+          max={400}
+          onChange={(titleFontSize) => onModifier({ titleFontSize })}
+        />
+        <GrasItalique
+          partie="Titre"
+          gras={element.titleBold}
+          italique={element.titleItalic}
+          onChange={({ gras, italique }) =>
+            onModifier({
+              ...(gras === undefined ? {} : { titleBold: gras }),
+              ...(italique === undefined ? {} : { titleItalic: italique }),
+            })
+          }
+        />
+      </div>
+      <div className="flex gap-2 items-end">
+        <Nombre
+          label="Taille des lignes"
+          glyphe="Lignes"
+          value={element.fontSize}
+          min={1}
+          max={400}
+          onChange={(fontSize) => onModifier({ fontSize })}
+        />
+        <GrasItalique
+          partie="Lignes"
+          gras={element.rowBold}
+          italique={element.rowItalic}
+          onChange={({ gras, italique }) =>
+            onModifier({
+              ...(gras === undefined ? {} : { rowBold: gras }),
+              ...(italique === undefined ? {} : { rowItalic: italique }),
+            })
+          }
+        />
+      </div>
       <Remplissage
         label="Couleur du texte"
         fill={element.color}

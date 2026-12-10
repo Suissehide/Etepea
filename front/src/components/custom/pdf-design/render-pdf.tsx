@@ -23,12 +23,7 @@ import {
   type PdfTextElement,
 } from '../../../types/pdfDesign.ts'
 import CalendarPages from '../Patient/pdf/pages/calendar-pages.pdf.tsx'
-import {
-  ENCART_LIGNE,
-  ENCART_TITRE,
-  lignesEncart,
-  lignesExemple,
-} from './encart-rdv.ts'
+import { lignesEncart, lignesExemple } from './encart-rdv.ts'
 import { contrasteDe, type PdfFieldContext, resolveField } from './fields.ts'
 
 const BUILTIN_IMAGES: Record<PdfBuiltinImage, string> = {
@@ -156,11 +151,10 @@ const renderEncart = (
       {element.title ? (
         <Text
           style={{
-            fontSize: ENCART_TITRE,
+            fontSize: element.titleFontSize,
             fontFamily: fontOf(element.titleBold),
             ...(element.titleItalic ? { fontStyle: 'italic' } : {}),
             color,
-            marginBottom: 4,
           }}
         >
           {element.title}
@@ -170,11 +164,10 @@ const renderEncart = (
         <Text
           key={ligne.cle}
           style={{
-            fontSize: ENCART_LIGNE,
+            fontSize: element.fontSize,
             fontFamily: fontOf(element.rowBold),
             ...(element.rowItalic ? { fontStyle: 'italic' } : {}),
             color,
-            lineHeight: 1.4,
           }}
         >
           {ligne.texte}

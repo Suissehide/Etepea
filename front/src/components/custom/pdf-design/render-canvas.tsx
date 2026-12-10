@@ -13,7 +13,7 @@ import {
   type PdfFill,
   type PdfTextElement,
 } from '../../../types/pdfDesign.ts'
-import { ENCART_LIGNE, ENCART_TITRE, lignesExemple } from './encart-rdv.ts'
+import { lignesExemple } from './encart-rdv.ts'
 import { contrasteDe, LIBELLES_DONNEES, SAMPLE_FIELD_VALUES } from './fields.ts'
 
 // Ce moteur est une APPROXIMATION du rendu PDF, et c'est assume : les metriques d'Helvetica
@@ -165,8 +165,7 @@ const contenu = (
                 display: 'block',
                 fontWeight: element.titleBold ? 700 : 400,
                 fontStyle: element.titleItalic ? 'italic' : 'normal',
-                fontSize: ENCART_TITRE * echelle,
-                marginBottom: 4 * echelle,
+                fontSize: element.titleFontSize * echelle,
               }}
             >
               {element.title}
@@ -177,10 +176,9 @@ const contenu = (
               key={ligne.cle}
               style={{
                 display: 'block',
-                fontSize: ENCART_LIGNE * echelle,
+                fontSize: element.fontSize * echelle,
                 fontWeight: element.rowBold ? 700 : 400,
                 fontStyle: element.rowItalic ? 'italic' : 'normal',
-                lineHeight: 1.4,
               }}
             >
               {ligne.texte}

@@ -7,10 +7,6 @@ import type { Slot } from '../../../types/slot.ts'
 
 dayjs.extend(utc)
 
-// Partages par les deux moteurs, en points.
-export const ENCART_TITRE = 12
-export const ENCART_LIGNE = 10.5
-
 // Heures de seance = heure de Paris ecrite en UTC : on lit en UTC, comme le calendrier.
 export const ligneEncart = (
   slot: Pick<Slot, 'startDate' | 'location' | 'soignants'>,
