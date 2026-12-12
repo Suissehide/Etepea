@@ -4,6 +4,11 @@ export type Page = "home" | "privacy" | "cookies";
 export const CONTACT_EMAIL = "contact@etepea.fr";
 export const SITE_URL = import.meta.env.VITE_SITE_URL ?? "https://etepea.fr";
 export const LANGS: Lang[] = ["fr", "en"];
+// Nom de chaque langue dans sa propre langue, pour le menu des langues.
+export const LANG_NAMES: Record<Lang, string> = {
+  fr: "Français",
+  en: "English",
+};
 export const PAGES: Page[] = ["home", "privacy", "cookies"];
 
 export const SLUGS: Record<Exclude<Page, "home">, Record<Lang, string>> = {
@@ -32,11 +37,13 @@ const fr = {
     links: [
       ["Plateforme", "#plateforme"],
       ["Pilotage", "#pilotage"],
+      ["Pour qui", "#equipes"],
       ["Sécurité", "#securite"],
       ["Mise en place", "#mise-en-place"],
     ],
     cta: "Demander une démo",
     login: "Se connecter",
+    language: "Langue",
   },
   hero: {
     title:
@@ -318,11 +325,13 @@ const en: typeof fr = {
     links: [
       ["Platform", "#plateforme"],
       ["Indicators", "#pilotage"],
+      ["Who it's for", "#equipes"],
       ["Security", "#securite"],
       ["Getting started", "#mise-en-place"],
     ],
     cta: "Book a demo",
     login: "Log in",
+    language: "Language",
   },
   hero: {
     title: "Your patient education programs, run cycle after cycle",

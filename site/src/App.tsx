@@ -3,11 +3,14 @@ import {
   CalendarDays,
   CalendarRange,
   ChartColumn,
+  Check,
+  ChevronDown,
   CirclePlay,
   ClipboardCheck,
   ClipboardList,
   Eye,
   FileSpreadsheet,
+  Globe,
   History,
   ListChecks,
   LockKeyhole,
@@ -33,6 +36,8 @@ import {
   CONTACT_EMAIL,
   CONTENT,
   type Copy,
+  LANG_NAMES,
+  LANGS,
   type Lang,
   type Page,
   pagePath,
@@ -177,6 +182,90 @@ function Cube({ className = "bg-brand" }: { className?: string }) {
   );
 }
 
+// Langue affichée (globe + code) ; le menu liste chaque langue par son nom, la courante cochée.
+function LangMenu({
+  label,
+  lang,
+  page,
+}: {
+  label: string;
+  lang: Lang;
+  page: Page;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const outside = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label={`${label} : ${LANG_NAMES[lang]}`}
+        aria-expanded={open}
+        aria-controls="menu-langues"
+        onClick={() => setOpen((o) => !o)}
+        className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium uppercase transition-colors hover:text-ink ${open ? "bg-tint text-ink" : "text-mute"}`}
+      >
+        <Globe aria-hidden="true" className="size-4" />
+        {lang}
+        <ChevronDown
+          aria-hidden="true"
+          className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <ul
+          id="menu-langues"
+          className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-line bg-white p-1 shadow-[0_16px_40px_-12px_rgba(4,24,43,0.25)]"
+        >
+          {LANGS.map((l) => (
+            <li key={l}>
+              <a
+                href={pagePath(l, page)}
+                hrefLang={l}
+                lang={l}
+                aria-current={l === lang ? "true" : undefined}
+                className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink transition-colors hover:bg-tint ${l === lang ? "bg-tint" : ""}`}
+              >
+                <span className="flex-1">{LANG_NAMES[l]}</span>
+                <span className="text-[11px] font-semibold text-mute uppercase">
+                  {l}
+                </span>
+                {l === lang ? (
+                  <Check aria-hidden="true" className="size-3.5 text-brand" />
+                ) : (
+                  <span className="size-3.5" />
+                )}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Nav({
   t,
   lang,
@@ -188,7 +277,6 @@ function Nav({
   page: Page;
   home: string;
 }) {
-  const other = lang === "fr" ? "en" : "fr";
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur">
       <nav className={`${WRAP} flex h-16 items-center gap-2`}>
@@ -210,13 +298,11 @@ function Nav({
             </a>
           ))}
         </div>
-        <a
-          href={pagePath(other, page)}
-          hrefLang={other}
-          className="rounded-lg px-3 py-2 text-sm font-medium text-mute uppercase transition-colors hover:text-ink"
-        >
-          {other}
-        </a>
+        <span
+          aria-hidden="true"
+          className="mx-1 hidden h-5 w-px bg-line md:block"
+        />
+        <LangMenu label={t.nav.language} lang={lang} page={page} />
         <a
           href={APP_URL}
           className="hidden rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap sm:block text-mute transition-colors hover:text-ink"
