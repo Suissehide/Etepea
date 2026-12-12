@@ -49,7 +49,12 @@ export interface UserRepositoryInterface {
     userID: string,
     params: UserProfileUpdateRepo,
   ) => Promise<UserEntityRepo>
-  updatePassword: (userID: string, password: string) => Promise<void>
+  updatePassword: (
+    userID: string,
+    password: string,
+    options?: { revoke?: boolean },
+  ) => Promise<void>
+  revokeSessions: (userID: string) => Promise<void>
   // `client` optionnel : voir le commentaire sur
   // `grantSuperAdmin` ci-dessous — les deux partagent une transaction depuis
   // `UserDomain.bootstrapSuperAdmin`.

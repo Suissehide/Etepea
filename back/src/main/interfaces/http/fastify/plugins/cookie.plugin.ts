@@ -77,6 +77,11 @@ const cookiePreHandler = async function (
   if (request.currentUser.deactivatedAt) {
     throw Boom.unauthorized('Account deactivated')
   }
+
+  // Déconnexion ou nouveau mot de passe depuis l'émission : la session est révoquée.
+  if ((request.user.tv ?? 0) !== request.currentUser.tokenVersion) {
+    throw Boom.unauthorized('Session revoked')
+  }
 }
 
 const cookiePlugin: FastifyPluginAsync = fastifyPlugin(

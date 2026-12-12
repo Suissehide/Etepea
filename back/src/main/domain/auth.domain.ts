@@ -42,7 +42,10 @@ class AuthDomain implements AuthDomainInterface {
     this.logger = logger
   }
 
-  private generateTokens(userID: string): {
+  private generateTokens(
+    userID: string,
+    tokenVersion: number,
+  ): {
     accessToken: string
     refreshToken: string
   } {
@@ -50,12 +53,16 @@ class AuthDomain implements AuthDomainInterface {
       this.config
 
     return {
-      accessToken: generateJwt({ userID }, jwtSecret, {
+      accessToken: generateJwt({ userID, tv: tokenVersion }, jwtSecret, {
         expiresIn: jwtExpiresIn,
       }),
-      refreshToken: generateJwt({ userID }, jwtRefreshSecret, {
-        expiresIn: jwtRefreshExpiresIn,
-      }),
+      refreshToken: generateJwt(
+        { userID, tv: tokenVersion },
+        jwtRefreshSecret,
+        {
+          expiresIn: jwtRefreshExpiresIn,
+        },
+      ),
     }
   }
 
@@ -71,7 +78,7 @@ class AuthDomain implements AuthDomainInterface {
       })
 
     // Toujours vérifier le mot de passe, même sans utilisateur : même durée et même erreur (timing attacks).
-    const isValidPassword = verifyPassword({
+    const isValidPassword = await verifyPassword({
       password,
       salt: user?.salt ?? this.DUMMY_SALT,
       hash: user?.password ?? this.DUMMY_HASH,
@@ -91,10 +98,18 @@ class AuthDomain implements AuthDomainInterface {
 
     // Après vérification du secret seulement, jamais sur `refresh`.
     await this.userRepository.recordLogin(user.id, new Date())
+    if (isValidPassword === 'legacy') {
+      await this.userRepository.updatePassword(user.id, password, {
+        revoke: false,
+      })
+    }
 
     const full = await this.userRepository.findByID(user.id)
     const grants = await liveGrantsForUser(user.id, this.accessGrantRepository)
-    const { accessToken, refreshToken } = this.generateTokens(user.id)
+    const { accessToken, refreshToken } = this.generateTokens(
+      user.id,
+      full.tokenVersion,
+    )
 
     return {
       accessToken,
@@ -133,8 +148,16 @@ class AuthDomain implements AuthDomainInterface {
       throw Boom.unauthorized('Account deactivated')
     }
 
+    // Session révoquée (déconnexion, nouveau mot de passe) depuis l'émission du jeton.
+    if ((payload.tv ?? 0) !== user.tokenVersion) {
+      throw Boom.unauthorized('Invalid refresh token')
+    }
+
     const grants = await liveGrantsForUser(user.id, this.accessGrantRepository)
-    const { accessToken, refreshToken } = this.generateTokens(user.id)
+    const { accessToken, refreshToken } = this.generateTokens(
+      user.id,
+      user.tokenVersion,
+    )
 
     return {
       accessToken,
@@ -143,10 +166,20 @@ class AuthDomain implements AuthDomainInterface {
     }
   }
 
-  signOut(): SignOutResponse {
-    return {
-      success: true,
+  // Révoque toutes les sessions du compte : sans registre des sessions, pas de révocation à l'unité.
+  async signOut(refreshToken: string | undefined): Promise<SignOutResponse> {
+    if (refreshToken) {
+      try {
+        const { userID } = verifyJwt<JwtPayload>(
+          refreshToken,
+          this.config.jwtRefreshSecret,
+        )
+        await this.userRepository.revokeSessions(userID)
+      } catch {
+        // Jeton expiré, invalide ou compte disparu : rien à révoquer.
+      }
     }
+    return { success: true }
   }
 }
 

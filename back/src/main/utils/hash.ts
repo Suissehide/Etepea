@@ -1,8 +1,8 @@
 import crypto from 'node:crypto'
+import { promisify } from 'node:util'
 
 // Paramètres PBKDF2 alignés sur les recommandations OWASP (SHA-512).
-// L'ancien coût (1000) reste accepté en lecture pour ne pas invalider les
-// mots de passe déjà stockés ; tout nouveau hash utilise le coût courant.
+// L'ancien coût (1000) reste accepté en lecture, puis ré-haché à la connexion (AuthDomain.signIn).
 const KEY_LENGTH = 64
 const DIGEST = 'sha512'
 const CURRENT_ITERATIONS = 210_000
@@ -11,6 +11,9 @@ const LEGACY_ITERATIONS = 1000
 function derive(password: string, salt: string, iterations: number): Buffer {
   return crypto.pbkdf2Sync(password, salt, iterations, KEY_LENGTH, DIGEST)
 }
+
+// Asynchrone sur le chemin de connexion : 210 000 itérations bloqueraient la boucle ~100 ms.
+const deriveAsync = promisify(crypto.pbkdf2)
 
 function safeEqualHex(candidate: Buffer, expectedHex: string): boolean {
   const expected = Buffer.from(expectedHex, 'hex')
@@ -27,7 +30,8 @@ export function hashPassword(password: string) {
   return { hash, salt }
 }
 
-export function verifyPassword({
+// `'legacy'` : bon mot de passe, mais haché au coût historique, à ré-hacher par l'appelant.
+export async function verifyPassword({
   password,
   salt,
   hash,
@@ -35,13 +39,25 @@ export function verifyPassword({
   password: string
   salt: string
   hash: string
-}) {
-  // Chemin courant (coût OWASP).
-  if (safeEqualHex(derive(password, salt, CURRENT_ITERATIONS), hash)) {
-    return true
+}): Promise<false | 'current' | 'legacy'> {
+  const current = await deriveAsync(
+    password,
+    salt,
+    CURRENT_ITERATIONS,
+    KEY_LENGTH,
+    DIGEST,
+  )
+  if (safeEqualHex(current, hash)) {
+    return 'current'
   }
-  // Repli pour les hash historiques (coût 1000). À terme, ré-hacher au login.
-  return safeEqualHex(derive(password, salt, LEGACY_ITERATIONS), hash)
+  const legacy = await deriveAsync(
+    password,
+    salt,
+    LEGACY_ITERATIONS,
+    KEY_LENGTH,
+    DIGEST,
+  )
+  return safeEqualHex(legacy, hash) ? 'legacy' : false
 }
 
 // Jeton aléatoire encodé en base64url (URL-safe, sans padding) : sert de jeton d'accès (lien de

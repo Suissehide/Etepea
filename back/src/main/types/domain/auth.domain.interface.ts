@@ -12,5 +12,5 @@ export type SignOutResponse = {
 export interface AuthDomainInterface {
   signIn: (email: string, password: string) => Promise<SignInResponse>
   refresh: (refreshToken: string) => Promise<SignInResponse>
-  signOut: () => SignOutResponse
+  signOut: (refreshToken: string | undefined) => Promise<SignOutResponse>
 }

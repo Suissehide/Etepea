@@ -83,7 +83,7 @@ class UserDomain implements UserDomainInterface {
     { currentPassword, newPassword }: PasswordChangeDomain,
   ): Promise<void> {
     const user = await this.userRepository.findByID(userID)
-    const valid = verifyPassword({
+    const valid = await verifyPassword({
       password: currentPassword,
       salt: user.salt,
       hash: user.password,

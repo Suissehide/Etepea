@@ -208,6 +208,8 @@ model User {
   deactivatedAt     DateTime?
   lastLoginAt       DateTime?
   notificationPrefs Json      @default("{}")
+  // Porté par les jetons : l'incrémenter révoque toutes les sessions du compte.
+  tokenVersion      Int       @default(0)
 
   establishmentMemberships EstablishmentMembership[]
   accessLinks              AccessLink[]

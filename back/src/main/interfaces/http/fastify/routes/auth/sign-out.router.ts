@@ -3,7 +3,10 @@ import type { FastifyPluginAsync } from 'fastify'
 import HttpStatusCodes from 'http-status-codes'
 
 const signOutRouter: FastifyPluginAsync = (fastify) => {
-  fastify.post('/', (__, reply) => {
+  const { authDomain } = fastify.iocContainer
+
+  fastify.post('/', async (request, reply) => {
+    await authDomain.signOut(request.cookies.refresh_token)
     const cookieOptions: CookieSerializeOptions = {
       path: '/',
       httpOnly: true,
@@ -11,7 +14,7 @@ const signOutRouter: FastifyPluginAsync = (fastify) => {
       sameSite: 'strict',
     }
 
-    reply
+    await reply
       .clearCookie('access_token', cookieOptions)
       .clearCookie('refresh_token', cookieOptions)
       .status(HttpStatusCodes.NO_CONTENT)

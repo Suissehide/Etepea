@@ -1,3 +1,4 @@
+import { pbkdf2Sync } from 'node:crypto'
 import Boom from '@hapi/boom'
 
 import { AuthDomain } from '../../../main/domain/auth.domain'
@@ -7,6 +8,7 @@ import type {
   UserEntityRepo,
   UserWithMemberships,
 } from '../../../main/types/infra/orm/repositories/user.repository.interface'
+import { generateJwt } from '../../../main/utils/auth-helper'
 import { hashPassword, verifyPassword } from '../../../main/utils/hash'
 
 // On garde l'implémentation réelle (le test dépend de son comportement),
@@ -40,6 +42,9 @@ const buildKnownUser = (
   lastName: 'B',
   isSuperAdmin: false,
   deactivatedAt: null,
+  lastLoginAt: null,
+  notificationPrefs: {},
+  tokenVersion: 0,
   ...overrides,
 })
 
@@ -67,7 +72,8 @@ const buildDomain = (knownUser: UserEntityRepo = buildKnownUser()) => {
     },
     create: (_user: UserCreateEntityRepo) => Promise.resolve(knownUser),
     updateProfile: () => Promise.resolve(knownUser),
-    updatePassword: () => Promise.resolve(),
+    updatePassword: jest.fn(() => Promise.resolve()),
+    revokeSessions: jest.fn(() => Promise.resolve()),
     setDeactivated: () => Promise.resolve(knownUser),
     recordLogin: () => Promise.resolve(),
   }
@@ -99,7 +105,7 @@ const buildDomain = (knownUser: UserEntityRepo = buildKnownUser()) => {
     logger,
   } as unknown as IocContainer)
 
-  return { domain, findByEmailCalls }
+  return { domain, findByEmailCalls, userRepository, config }
 }
 
 describe('AuthDomain.signIn — non-énumération des comptes', () => {
@@ -163,5 +169,75 @@ describe('AuthDomain.signIn — non-énumération des comptes', () => {
       output: { statusCode: 401 },
       message: 'Account deactivated',
     })
+  })
+})
+
+describe('AuthDomain — révocation des sessions', () => {
+  it('refuse un jeton de rafraîchissement émis avant la dernière révocation', async () => {
+    const { domain, config } = buildDomain(buildKnownUser({ tokenVersion: 2 }))
+    const ancien = generateJwt({ userID: 'u1', tv: 1 }, config.jwtRefreshSecret)
+
+    await expect(domain.refresh(ancien)).rejects.toMatchObject({
+      output: { statusCode: 401 },
+    })
+  })
+
+  it('lit un jeton sans version comme la version 0', async () => {
+    const { domain, config } = buildDomain()
+    const sansVersion = generateJwt({ userID: 'u1' }, config.jwtRefreshSecret)
+
+    await expect(domain.refresh(sansVersion)).resolves.toMatchObject({
+      me: { id: 'u1' },
+    })
+  })
+
+  it('la déconnexion révoque les sessions du compte du jeton', async () => {
+    const { domain, config, userRepository } = buildDomain()
+    const jeton = generateJwt({ userID: 'u1', tv: 0 }, config.jwtRefreshSecret)
+
+    await domain.signOut(jeton)
+
+    expect(userRepository.revokeSessions).toHaveBeenCalledWith('u1')
+  })
+
+  it('la déconnexion sans jeton valide ne révoque rien et ne lève pas', async () => {
+    const { domain, userRepository } = buildDomain()
+
+    await expect(domain.signOut('pas-un-jeton')).resolves.toEqual({
+      success: true,
+    })
+    expect(userRepository.revokeSessions).not.toHaveBeenCalled()
+  })
+})
+
+describe('AuthDomain.signIn — ré-hachage des mots de passe historiques', () => {
+  it('ré-hache un mot de passe au coût historique, sans révoquer les sessions', async () => {
+    const legacySalt = 'sel-historique'
+    const legacyHash = pbkdf2Sync(
+      KNOWN_PASSWORD,
+      legacySalt,
+      1000,
+      64,
+      'sha512',
+    ).toString('hex')
+    const { domain, userRepository } = buildDomain(
+      buildKnownUser({ password: legacyHash, salt: legacySalt }),
+    )
+
+    await domain.signIn(KNOWN_EMAIL, KNOWN_PASSWORD)
+
+    expect(userRepository.updatePassword).toHaveBeenCalledWith(
+      'u1',
+      KNOWN_PASSWORD,
+      { revoke: false },
+    )
+  })
+
+  it('ne ré-hache pas un mot de passe déjà au coût courant', async () => {
+    const { domain, userRepository } = buildDomain()
+
+    await domain.signIn(KNOWN_EMAIL, KNOWN_PASSWORD)
+
+    expect(userRepository.updatePassword).not.toHaveBeenCalled()
   })
 })

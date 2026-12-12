@@ -147,12 +147,35 @@ class UserRepository implements UserRepositoryInterface {
     }
   }
 
-  async updatePassword(userID: string, password: string): Promise<void> {
+  // Un nouveau mot de passe révoque les sessions ouvertes ; un simple ré-hachage (`revoke: false`), non.
+  async updatePassword(
+    userID: string,
+    password: string,
+    { revoke = true }: { revoke?: boolean } = {},
+  ): Promise<void> {
     const { hash, salt } = hashPassword(password)
     try {
       await this.prisma.user.update({
         where: { id: userID },
-        data: { password: hash, salt },
+        data: {
+          password: hash,
+          salt,
+          ...(revoke && { tokenVersion: { increment: 1 } }),
+        },
+      })
+    } catch (err) {
+      throw this.errorHandler.boomErrorFromPrismaError({
+        entityName: 'User',
+        error: err,
+      })
+    }
+  }
+
+  async revokeSessions(userID: string): Promise<void> {
+    try {
+      await this.prisma.user.update({
+        where: { id: userID },
+        data: { tokenVersion: { increment: 1 } },
       })
     } catch (err) {
       throw this.errorHandler.boomErrorFromPrismaError({
