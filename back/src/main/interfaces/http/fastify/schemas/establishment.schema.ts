@@ -99,6 +99,8 @@ const establishmentDetailMemberSchema = z.object({
   role: establishmentRoleSchema,
   createdAt: z.coerce.date(),
   deactivatedAt: z.coerce.date().nullable(),
+  lastLoginAt: z.coerce.date().nullable(),
+  serviceIds: z.array(z.string()),
 })
 
 // Le journal a sa propre route paginée.

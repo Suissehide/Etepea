@@ -49,6 +49,9 @@ export type EstablishmentMemberRow = {
   role: EstablishmentRole
   createdAt: Date
   deactivatedAt: Date | null
+  // Jamais connecté : l'invitation n'a pas été acceptée.
+  lastLoginAt: Date | null
+  serviceIds: string[]
 }
 
 // Le journal se lit par sa route paginée, pas dans le détail.

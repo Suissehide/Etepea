@@ -569,8 +569,10 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
             'email',
             'firstName',
             'id',
+            'lastLoginAt',
             'lastName',
             'role',
+            'serviceIds',
           ])
         }
         expect(body.members).toEqual(

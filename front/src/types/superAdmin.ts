@@ -48,6 +48,8 @@ export type EstablishmentDetailMember = {
   role: EstablishmentRole
   createdAt: string
   deactivatedAt: string | null
+  lastLoginAt: string | null
+  serviceIds: string[]
 }
 
 // `establishmentDetailResponseSchema` : la ligne de liste ci-dessus,

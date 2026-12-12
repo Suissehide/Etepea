@@ -8,7 +8,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
@@ -301,6 +301,8 @@ describe('administrateur principal', () => {
     role,
     createdAt: '2025-01-01T00:00:00.000Z',
     deactivatedAt,
+    lastLoginAt: '2025-01-02T00:00:00.000Z',
+    serviceIds: id === 'u1' ? ['s1'] : [],
   })
   const avecMembres = {
     ...etablissementComplet,
@@ -316,6 +318,7 @@ describe('administrateur principal', () => {
       membre('u2', 'ADMIN'),
       membre('u3', 'MEMBER'),
       membre('u4', 'ADMIN', '2025-06-01T00:00:00.000Z'),
+      { ...membre('u5', 'MEMBER'), lastLoginAt: null },
     ],
   }
 
@@ -346,6 +349,23 @@ describe('administrateur principal', () => {
     )
     return fetchMock
   }
+
+  it('liste les services de chaque membre et montre une invitation non acceptée', async () => {
+    monterSur('/super-admin/e1?section=membres')
+    const ligne = (email: string) =>
+      screen
+        .getAllByText(email)
+        .map((el) => el.closest('tr'))
+        .find(Boolean) as HTMLElement
+    await screen.findAllByText('u5@chu.fr')
+    expect(
+      within(ligne('u2@chu.fr')).getByText('Aucun service'),
+    ).toBeInTheDocument()
+    expect(
+      within(ligne('u5@chu.fr')).getByText('Invitation en attente'),
+    ).toBeInTheDocument()
+    expect(within(ligne('u2@chu.fr')).getByText('Actif')).toBeInTheDocument()
+  })
 
   it("l'aperçu nomme l'administrateur principal", async () => {
     monterSur('/super-admin/e1')

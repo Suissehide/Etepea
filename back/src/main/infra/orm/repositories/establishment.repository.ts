@@ -297,9 +297,15 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
       return await this.tenantContext.runAsSuperAdmin(async () => {
         const memberships = await this.prisma.establishmentMembership.findMany({
           where: { establishmentId },
-          select: { userId: true, role: true, createdAt: true },
+          select: { id: true, userId: true, role: true, createdAt: true },
           orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
         })
+        const serviceMemberships = await this.prisma.serviceMembership.findMany(
+          {
+            where: { establishmentId },
+            select: { establishmentMembershipId: true, serviceId: true },
+          },
+        )
 
         const userIds = [...new Set(memberships.map((m) => m.userId))]
         const users = userIds.length
@@ -311,6 +317,7 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
                 firstName: true,
                 lastName: true,
                 deactivatedAt: true,
+                lastLoginAt: true,
               },
             })
           : []
@@ -326,6 +333,10 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
             role: membership.role,
             createdAt: membership.createdAt,
             deactivatedAt: user?.deactivatedAt ?? null,
+            lastLoginAt: user?.lastLoginAt ?? null,
+            serviceIds: serviceMemberships
+              .filter((sm) => sm.establishmentMembershipId === membership.id)
+              .map((sm) => sm.serviceId),
           }
         })
       })

@@ -1,13 +1,16 @@
-import { Link } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import dayjs from 'dayjs'
-import { ChevronDown, Crown } from 'lucide-react'
+import { ChevronDown, Crown, Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { PLATFORM_ACTIVITY_ACTION_LABELS } from '../../../constants/superAdminAccessLog.constant.ts'
+import { meQueryOptions } from '../../../queries/useMe.ts'
 import {
   useSuperAdminEstablishmentActivityLogQuery,
   useSuperAdminSetPrincipalAdmin,
 } from '../../../queries/useSuperAdmin.ts'
+import { useAuthStore } from '../../../store/useAuthStore.ts'
 import type {
   EstablishmentDetail,
   EstablishmentDetailMember,
@@ -22,6 +25,7 @@ import {
   PopoverTrigger,
 } from '../../ui/popover.tsx'
 import { CopyableId } from '../copyableId.tsx'
+import CreateGrantForm from '../popup/createGrantForm.tsx'
 import { Chiffre, Encart, nomComplet } from './blocs.tsx'
 
 export const ROLE_ETABLISSEMENT: Record<string, string> = {
@@ -283,6 +287,52 @@ function ActionMembre({
   )
 }
 
+// Modifier les services ou retirer un membre passe par l'administration de l'établissement, donc par
+// un accès (réel ou octroi) : le super-admin n'a pas de chemin d'écriture à part.
+function GererMembres({ establishmentId }: { establishmentId: string }) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const administre = useAuthStore((state) =>
+    state.user?.establishments.some(
+      (e) => e.id === establishmentId && e.role === 'ADMIN',
+    ),
+  )
+  const ouvrir = () =>
+    navigate({
+      to: '/e/$establishmentId/admin/members',
+      params: { establishmentId },
+    })
+  const bouton = (
+    <Button variant="outline" size="sm">
+      <Users className="w-4 h-4" />
+      Modifier les services ou retirer un membre
+    </Button>
+  )
+  if (administre) {
+    return (
+      <Button variant="outline" size="sm" onClick={() => void ouvrir()}>
+        <Users className="w-4 h-4" />
+        Modifier les services ou retirer un membre
+      </Button>
+    )
+  }
+  return (
+    <CreateGrantForm
+      establishmentId={establishmentId}
+      trigger={bouton}
+      onGranted={async () => {
+        // Relit `/me` : juste après l'octroi, l'appartenance n'y est pas encore.
+        useAuthStore
+          .getState()
+          .update(
+            await queryClient.fetchQuery({ ...meQueryOptions, staleTime: 0 }),
+          )
+        await ouvrir()
+      }}
+    />
+  )
+}
+
 export function SectionMembres({
   establishment,
 }: {
@@ -291,49 +341,70 @@ export function SectionMembres({
   if (establishment.members.length === 0) {
     return <p className="text-sm text-text-light">Aucun membre</p>
   }
+  const nomService = new Map(establishment.services.map((s) => [s.id, s.name]))
   return (
-    <div className="rounded-lg border border-border overflow-hidden">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={TH}>Membre</th>
-            <th className={TH}>Rôle</th>
-            <th className={TH}>Statut</th>
-            <th className={TH}>Rattaché le</th>
-            <th className={TH}>
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {establishment.members.map((membre) => (
-            <tr key={membre.id}>
-              <td className={TD}>
-                <span className="flex flex-col">
-                  <span className="font-medium text-text-dark">
-                    {nomComplet(membre)}
-                  </span>
-                  <span className="text-xs text-text-light">
-                    {membre.email}
-                  </span>
-                </span>
-              </td>
-              <td className={TD}>
-                {ROLE_ETABLISSEMENT[membre.role] ?? membre.role}
-              </td>
-              <td className={TD}>
-                <EtiquetteStatut deactivatedAt={membre.deactivatedAt} />
-              </td>
-              <td className={`${TD} text-text-light`}>
-                {date(membre.createdAt)}
-              </td>
-              <td className={`${TD} text-right`}>
-                <ActionMembre establishment={establishment} membre={membre} />
-              </td>
+    <div className="flex flex-col gap-3">
+      <div className="flex justify-end">
+        <GererMembres establishmentId={establishment.id} />
+      </div>
+      <div className="rounded-lg border border-border overflow-hidden">
+        <table className={TABLE}>
+          <thead>
+            <tr>
+              <th className={TH}>Membre</th>
+              <th className={TH}>Rôle</th>
+              <th className={TH}>Services</th>
+              <th className={TH}>Statut</th>
+              <th className={TH}>Rattaché le</th>
+              <th className={TH}>
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {establishment.members.map((membre) => (
+              <tr key={membre.id}>
+                <td className={TD}>
+                  <span className="flex flex-col">
+                    <span className="font-medium text-text-dark">
+                      {nomComplet(membre)}
+                    </span>
+                    <span className="text-xs text-text-light">
+                      {membre.email}
+                    </span>
+                  </span>
+                </td>
+                <td className={TD}>
+                  {ROLE_ETABLISSEMENT[membre.role] ?? membre.role}
+                </td>
+                <td className={TD}>
+                  {membre.serviceIds.length === 0 ? (
+                    <span className="text-text-light">Aucun service</span>
+                  ) : (
+                    membre.serviceIds
+                      .map((id) => nomService.get(id) ?? id)
+                      .join(', ')
+                  )}
+                </td>
+                <td className={TD}>
+                  <EtiquetteStatut
+                    deactivatedAt={membre.deactivatedAt}
+                    invitationStatus={
+                      membre.lastLoginAt === null ? 'pending' : null
+                    }
+                  />
+                </td>
+                <td className={`${TD} text-text-light`}>
+                  {date(membre.createdAt)}
+                </td>
+                <td className={`${TD} text-right`}>
+                  <ActionMembre establishment={establishment} membre={membre} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
