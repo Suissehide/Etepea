@@ -139,7 +139,7 @@ export const getDayAppointmentColumns = ({
         const rest = soignants.length - visible.length
         return (
           <Tronque
-            className="flex items-center gap-1"
+            className="flex flex-wrap items-center gap-1"
             texte={soignants.map((s) => s.name).join(', ')}
           >
             {visible.map((soignant) => (
