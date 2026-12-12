@@ -20,14 +20,16 @@ import type { Service } from '../types/service.ts'
 const columnHelper = createColumnHelper<Features, Member>()
 
 // Grisé jusqu'à la fin du délai de 5 minutes, puis réactivé sans rechargement.
-const ResendInvitationButton = ({
+export const ResendInvitationButton = ({
   resendableAt,
   onClick,
   isLoading,
+  label: idle = "Renvoyer l'invitation",
 }: {
   resendableAt: string | null
   onClick: () => void
   isLoading: boolean
+  label?: string
 }) => {
   const until = resendableAt ? new Date(resendableAt).getTime() : 0
   const [now, setNow] = useState(Date.now)
@@ -42,7 +44,7 @@ const ResendInvitationButton = ({
   const blocked = until > now
   const label = blocked
     ? `Invitation renvoyée récemment, à nouveau possible à ${new Date(until).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
-    : "Renvoyer l'invitation"
+    : idle
   return (
     <Button
       variant="outline"

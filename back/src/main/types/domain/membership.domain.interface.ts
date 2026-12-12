@@ -84,4 +84,5 @@ export interface MembershipDomainInterface {
   // `id` est un `membershipId` filtré sur l'établissement, jamais un `userId` client : le lien réinitialise
   // un `User` global. `Boom.conflict` si le compte est rattaché ailleurs ou désactivé.
   reissueAccessLink: (id: string) => Promise<{ token: string }>
+  resendServiceMemberAccess: (serviceMembershipId: string) => Promise<void>
 }

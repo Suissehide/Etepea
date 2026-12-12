@@ -108,6 +108,23 @@ const serviceMembersRouter: FastifyPluginAsync = (fastify) => {
     },
   )
 
+  fastify.post<{ Params: ServiceMemberParams }>(
+    '/:serviceMembershipId/access-email',
+    {
+      schema: {
+        params: serviceMemberParamsSchema,
+        response: { 204: z.null() },
+      },
+      config: { permission: 'service-members:manage' },
+    },
+    async (request, reply) => {
+      await membershipDomain.resendServiceMemberAccess(
+        request.params.serviceMembershipId,
+      )
+      reply.code(204).send()
+    },
+  )
+
   // Le membre connecte regle lui-meme les soignants qu'il incarne ici : `referentials:read`, comme
   // la liste des soignants dans laquelle il le choisit.
   fastify.patch<{ Body: SetServiceSoignantBody }>(

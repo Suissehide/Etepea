@@ -114,6 +114,21 @@ describe('l equipe d un service, geree par son coordinateur', () => {
         },
       ],
     })
+    // Connecte une fois : il a choisi son mot de passe.
+    await testDb.user.update({
+      where: { email: 'polyvalent@test.fr' },
+      data: { lastLoginAt: new Date() },
+    })
+    // Invite autrefois, jamais connecte : son mot de passe n'a jamais ete choisi.
+    await createUser({
+      email: 'jamais-connecte@test.fr',
+      memberships: [
+        {
+          establishmentId: E,
+          services: [{ serviceId: B, role: 'INTERVENANT' }],
+        },
+      ],
+    })
     await createUser({ email: 'super@test.fr', isSuperAdmin: true })
     await createUser({
       email: 'ailleurs@test.fr',
@@ -200,6 +215,41 @@ describe('l equipe d un service, geree par son coordinateur', () => {
       { serviceId: B, roleId: interB },
       { serviceId: A, roleId: R.LECTURE },
     ])
+  })
+
+  it('invite un compte rattache ici mais jamais active : un nouveau lien', async () => {
+    const res = await inviter({
+      email: 'jamais-connecte@test.fr',
+      roleId: R.LECTURE,
+    })
+    expect(res.statusCode).toBe(201)
+    expect(typeof res.json().accessLink.token).toBe('string')
+  })
+
+  it('renvoie l e-mail d acces : lien de l app si actif, invitation sinon', async () => {
+    const renvoyer = async (
+      email: string,
+      cookies: { access_token: string } = coordA,
+    ) =>
+      call(
+        cookies,
+        'POST',
+        tenantUrl(
+          E,
+          A,
+          `/membres/${(await affectation(email, A)).id}/access-email`,
+        ),
+      )
+    const liens = () =>
+      testDb.accessLink.count({
+        where: { user: { email: 'polyvalent@test.fr' } },
+      })
+    const avant = await liens()
+    expect((await renvoyer('polyvalent@test.fr')).statusCode).toBe(204)
+    expect(await liens()).toBe(avant)
+    // Lien emis a l'invitation juste avant : le delai entre deux renvois s'applique.
+    expect((await renvoyer('jamais-connecte@test.fr')).statusCode).toBe(429)
+    expect((await renvoyer('polyvalent@test.fr', interA)).statusCode).toBe(403)
   })
 
   it('refuse une seconde invitation de la meme adresse dans le meme service', async () => {

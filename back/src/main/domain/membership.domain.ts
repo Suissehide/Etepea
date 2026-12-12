@@ -193,6 +193,10 @@ class MembershipDomain implements MembershipDomainInterface {
     const { serviceId } = this.tenantContext.scope()
     const { ids, soignants } = await this.soignantsDuServiceCourant(soignantIds)
     const services = [{ serviceId, roleId, soignantIds: ids }]
+    const soignantName =
+      soignants.length > 0
+        ? new Intl.ListFormat('fr').format(soignants.map((s) => s.name))
+        : undefined
     await this.assertReferences(services)
     await this.assertGrantable(roleId)
 
@@ -218,15 +222,26 @@ class MembershipDomain implements MembershipDomainInterface {
         ids,
       )
       this.emit('serviceMember.added', membership.id)
+      // Invitée sans jamais avoir choisi son mot de passe : on lui renvoie un vrai lien.
+      if (await this.neverActivated(membership.user)) {
+        const accessLink = await this.accessLinkDomain.issue(
+          membership.user.id,
+          this.currentUserId(),
+        )
+        await this.sendInvitation(
+          membership.user.email,
+          accessLink.token,
+          soignantName,
+        )
+        return { accessLink }
+      }
       return { accessLink: null }
     }
 
     // `createAccountCore` porte toutes les gardes de jeton. Toujours `MEMBER` : un coordinateur n'accorde pas l'établissement.
     const { member, accessLink } = await this.createAccountCore(
       { email, firstName, lastName, role: 'MEMBER', services },
-      soignants.length > 0
-        ? new Intl.ListFormat('fr').format(soignants.map((s) => s.name))
-        : undefined,
+      soignantName,
     )
     this.emit(
       accessLink ? 'serviceMember.accountCreated' : 'serviceMember.added',
@@ -402,6 +417,21 @@ class MembershipDomain implements MembershipDomainInterface {
     if (await this.membershipRepository.estRattacheAilleurs(userId)) {
       throw refusRattachementAilleurs()
     }
+  }
+
+  // Jamais connecté = mot de passe jamais choisi. Mêmes exclusions que `assertIssuableToken`.
+  private async neverActivated(user: {
+    id: string
+    lastLoginAt: Date | null
+  }): Promise<boolean> {
+    if (user.lastLoginAt !== null) {
+      return false
+    }
+    const identity = await this.userRepository.findIdentity(user.id)
+    return (
+      !identity.isSuperAdmin &&
+      !(await this.membershipRepository.estRattacheAilleurs(user.id))
+    )
   }
 
   private currentUserId(): string {
@@ -609,6 +639,33 @@ class MembershipDomain implements MembershipDomainInterface {
     this.emit('member.accessLinkReissued', id)
     await this.sendInvitation(membership.user.email, accessLink.token)
     return accessLink
+  }
+
+  // Bouton « Renvoyer l'e-mail » de l'équipe du service : invitation si le compte n'a jamais été
+  // activé, sinon un simple lien vers l'application.
+  async resendServiceMemberAccess(serviceMembershipId: string): Promise<void> {
+    const affectation =
+      await this.membershipRepository.findServiceMemberByID(serviceMembershipId)
+    if (!affectation) {
+      throw Boom.notFound('Service member not found')
+    }
+    const id = affectation.establishmentMembershipId
+    const { user } = await this.membershipRepository.findByID(id)
+    if (user.lastLoginAt === null) {
+      await this.reissueAccessLink(id)
+      return
+    }
+    if (user.deactivatedAt !== null) {
+      throw Boom.conflict(DEACTIVATED_LINK)
+    }
+    this.mailer.send(
+      'member-added',
+      memberAddedMail({
+        to: user.email,
+        link: `${this.frontUrl}/auth`,
+        establishmentName: await this.establishmentName(),
+      }),
+    )
   }
 
   async setDeactivated(

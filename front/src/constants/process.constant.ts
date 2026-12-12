@@ -39,6 +39,7 @@ export const SERVICE_MEMBER = {
   INVITE: 'invite_service_member',
   SET_ROLE: 'set_service_member_role',
   REMOVE: 'remove_service_member',
+  RESEND_ACCESS: 'resend_service_member_access',
 }
 
 export const ROLE = {

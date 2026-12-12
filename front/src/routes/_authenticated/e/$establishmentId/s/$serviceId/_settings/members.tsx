@@ -42,7 +42,7 @@ function ServiceMembers() {
   const { allSoignants: soignants } = useSoignantQueries()
   const superAdmin = useAuthStore((state) => state.user?.isSuperAdmin === true)
   const soiMeme = useAuthStore((state) => state.user?.id)
-  const { removeMember, setRole } = useServiceMemberMutations()
+  const { removeMember, setRole, resendAccess } = useServiceMemberMutations()
   const { roles: attribuables } = useGrantableRoles()
   const [cibleRetrait, setCibleRetrait] = useState<ServiceMember | null>(null)
 
@@ -60,11 +60,14 @@ function ServiceMembers() {
         avecIdentifiant: superAdmin,
         soiMeme,
         onRemove: setCibleRetrait,
+        onResendAccess: (member) => resendAccess.mutate(member.id),
+        isResending: (member) =>
+          resendAccess.isPending && resendAccess.variables === member.id,
         onApplyDefaultRole: (member, roleId) =>
           setRole.mutate({ affectationId: member.id, roleId }),
         attribuable: (roleId) => attribuables.some((r) => r.id === roleId),
       }),
-    [soignants, superAdmin, soiMeme, setRole, attribuables],
+    [soignants, superAdmin, soiMeme, setRole, resendAccess, attribuables],
   )
 
   return (

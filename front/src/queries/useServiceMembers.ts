@@ -102,5 +102,25 @@ export const useServiceMemberMutations = () => {
     },
   })
 
-  return { setSoignants, inviteMember, setRole, removeMember }
+  const resendAccess = useMutation({
+    mutationKey: [SERVICE_MEMBER.RESEND_ACCESS],
+    mutationFn: ServiceMembersApi.resendAccess,
+    onSuccess: () => {
+      toast({ title: 'E-mail envoyé', severity: TOAST_SEVERITY.SUCCESS })
+    },
+    onError: (error) => {
+      toast({
+        title: "Erreur lors de l'envoi de l'e-mail",
+        message: error.message,
+        severity: TOAST_SEVERITY.ERROR,
+      })
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [SERVICE_MEMBER.GET_ALL],
+      })
+    },
+  })
+
+  return { setSoignants, inviteMember, setRole, removeMember, resendAccess }
 }

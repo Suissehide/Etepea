@@ -35,6 +35,17 @@ const CONFLICT_MESSAGES: Record<string, { title: string; message: string }> = {
     title: 'Rôle introuvable',
     message: 'Ce rôle n’existe plus dans ce service : choisissez-en un autre.',
   },
+  'An invitation was sent less than 5 minutes ago': {
+    title: 'Invitation déjà envoyée',
+    message:
+      'Une invitation a été envoyée il y a moins de 5 minutes. Réessayez un peu plus tard.',
+  },
+  'This account belongs to several establishments; its access link cannot be reissued from here':
+    {
+      title: 'Compte rattaché à plusieurs établissements',
+      message:
+        "Ce compte est rattaché à plusieurs établissements : l'invitation ne peut pas être renvoyée depuis un établissement en particulier.",
+    },
   'This account is deactivated and cannot be added as a member': {
     title: 'Compte désactivé',
     message:
@@ -133,6 +144,17 @@ export const ServiceMembersApi = {
         response,
         'Impossible de retirer ce membre du service',
       )
+    }
+  },
+
+  // Invitation si le compte n'a jamais été activé, sinon le lien de l'application.
+  resendAccess: async (affectationId: string): Promise<void> => {
+    const response = await fetchWithAuth(
+      `${tenantApiUrl()}/membres/${affectationId}/access-email`,
+      { method: 'POST' },
+    )
+    if (!response.ok) {
+      await throwServiceMemberError(response, "Impossible de renvoyer l'e-mail")
     }
   },
 

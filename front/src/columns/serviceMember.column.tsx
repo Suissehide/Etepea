@@ -9,6 +9,7 @@ import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
 import type { ServiceMember } from '../types/serviceMember.ts'
 import type { Soignant } from '../types/soignant.ts'
+import { ResendInvitationButton } from './member.column.tsx'
 
 const columnHelper = createColumnHelper<Features, ServiceMember>()
 
@@ -21,6 +22,8 @@ type ServiceMemberColumnOptions = {
   // (`assertOtherServiceMember`), l'ecran n'offre donc pas le geste.
   soiMeme: string | undefined
   onRemove: (member: ServiceMember) => void
+  onResendAccess: (member: ServiceMember) => void
+  isResending: (member: ServiceMember) => boolean
   // Aligne le rôle du membre sur le rôle par défaut de son soignant.
   onApplyDefaultRole: (member: ServiceMember, roleId: string) => void
   // Le rôle est inclus dans les droits du compte connecté (règle du back).
@@ -35,6 +38,8 @@ export const getServiceMemberColumns = ({
   avecIdentifiant,
   soiMeme,
   onRemove,
+  onResendAccess,
+  isResending,
   onApplyDefaultRole,
   attribuable,
 }: ServiceMemberColumnOptions) => [
@@ -119,7 +124,7 @@ export const getServiceMemberColumns = ({
   columnHelper.display({
     id: 'actions',
     header: '',
-    size: 100,
+    size: 140,
     meta: { align: 'right' },
     cell: ({ row }) => {
       const membre = row.original
@@ -128,6 +133,18 @@ export const getServiceMemberColumns = ({
       }
       return (
         <div className="flex justify-end gap-2">
+          {membre.user.deactivatedAt === null && (
+            <ResendInvitationButton
+              resendableAt={membre.user.invitationResendableAt}
+              onClick={() => onResendAccess(membre)}
+              isLoading={isResending(membre)}
+              label={
+                membre.user.invitationStatus === null
+                  ? "Renvoyer le lien de l'application par e-mail"
+                  : "Renvoyer l'invitation"
+              }
+            />
+          )}
           <EditServiceMemberForm member={membre} />
           <Button
             variant="outline"

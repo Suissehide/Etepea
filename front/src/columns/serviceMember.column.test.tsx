@@ -41,6 +41,8 @@ const rendreRole = (
     avecIdentifiant: false,
     soiMeme,
     onRemove: vi.fn(),
+    onResendAccess: vi.fn(),
+    isResending: () => false,
     onApplyDefaultRole,
     attribuable: () => attribuable,
   }).find((c) => c.id === 'role')
