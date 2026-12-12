@@ -1,12 +1,4 @@
-import {
-  Bookmark,
-  LayoutList,
-  LayoutTemplate,
-  LoaderCircle,
-  Route as RouteIcon,
-  Save,
-  User,
-} from 'lucide-react'
+import { LoaderCircle, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import type { MenuItem } from '../../../../constants/ui.constant.ts'
@@ -26,7 +18,6 @@ import type {
   PatientServiceFile,
   UpdatePatientServiceFileFields,
 } from '../../../../types/patientServiceFile.ts'
-import type { ServiceFieldCategory } from '../../../../types/serviceField.ts'
 import { formCategories } from '../../../../utils/builtInFields.ts'
 import { Button } from '../../../ui/button.tsx'
 import { FixedBar } from '../../../ui/fixedbar.tsx'

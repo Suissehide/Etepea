@@ -388,7 +388,9 @@ describe('administrateur principal', () => {
       expect(String(appel?.[0])).toContain(
         '/super-admin/establishments/e1/principal-admin',
       )
-      expect(JSON.parse(String((appel?.[1] as RequestInit).body))).toEqual({
+      expect(
+        JSON.parse(String((appel?.[1] as RequestInit | undefined)?.body)),
+      ).toEqual({
         userId: 'u2',
       })
     })

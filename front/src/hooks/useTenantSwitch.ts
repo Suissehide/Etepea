@@ -19,12 +19,12 @@ export const createTenantQueryClient = (): QueryClient =>
   new QueryClient({
     queryCache: new QueryCache({
       onError: (error: unknown) => {
-        console.error('Query cache: ', JSON.stringify(error))
+        console.error('Query cache:', error)
       },
     }),
     mutationCache: new MutationCache({
       onError: (error: unknown) => {
-        console.error('Mutation cache: ', JSON.stringify(error))
+        console.error('Mutation cache:', error)
       },
     }),
   })

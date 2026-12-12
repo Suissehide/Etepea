@@ -48,6 +48,9 @@ if (!Element.prototype.scrollIntoView) {
 if (!Element.prototype.scrollTo) {
   Element.prototype.scrollTo = () => undefined
 }
+if (!Element.prototype.scrollBy) {
+  Element.prototype.scrollBy = () => undefined
+}
 // Le routeur restaure le defilement de la fenetre a chaque navigation.
 window.scrollTo = () => undefined
 
