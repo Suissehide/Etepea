@@ -30,7 +30,6 @@ RUN npm prune --omit=dev --ignore-scripts
 FROM nginx:1.27-alpine AS app
 
 WORKDIR /usr/share/nginx/html
-COPY --chown=node:node ../package.json package-lock.json ./
 
 RUN rm /etc/nginx/conf.d/default.conf
 COPY --from=app-build /usr/src/app/nginx.conf /etc/nginx/conf.d/default.conf
