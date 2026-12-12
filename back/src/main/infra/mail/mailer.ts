@@ -11,6 +11,29 @@ const RETRY_DELAYS_MS = [10_000, 60_000, 300_000]
 
 // ponytail: file en mémoire, perdue au redémarrage — l'admin peut toujours copier le lien ;
 // passer à une table d'envoi si les convocations patients l'exigent.
+// Classe + code nodemailer (EAUTH, ECONNECTION…) + code et commande SMTP (535, AUTH…) :
+// jamais le message ni la réponse du serveur, qui peuvent citer l'adresse ou le corps.
+const describeError = (err: unknown): string => {
+  if (!(err instanceof Error)) {
+    return typeof err
+  }
+  const { code, responseCode, command } = err as Error & {
+    code?: unknown
+    responseCode?: unknown
+    command?: unknown
+  }
+  return [
+    err.constructor.name,
+    typeof code === 'string' && /^[A-Z_]+$/.test(code) ? code : undefined,
+    typeof responseCode === 'number' ? String(responseCode) : undefined,
+    typeof command === 'string' && /^[A-Z ]+$/.test(command)
+      ? command
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 class Mailer implements MailerInterface {
   private readonly mailTransport: MailTransport | null
   private readonly logger: Logger
@@ -40,9 +63,7 @@ class Mailer implements MailerInterface {
       await transport.sendMail({ ...mail, from: this.from })
       this.logger.info(`Mail ${kind} envoyé`)
     } catch (err) {
-      // Seule la classe de l'erreur : un message SMTP peut citer l'adresse ou le corps.
-      const errorClass =
-        err instanceof Error ? err.constructor.name : typeof err
+      const errorClass = describeError(err)
       const delay = RETRY_DELAYS_MS[retry]
       if (delay === undefined) {
         this.logger.error(`Mail ${kind} abandonné [${errorClass}]`)

@@ -53,6 +53,28 @@ describe('Mailer', () => {
     expect(logs.at(-1)).toBe('Mail invitation abandonné [Error]')
   })
 
+  it('journalise le code SMTP sans la reponse du serveur', async () => {
+    const err = Object.assign(
+      new Error('535 Invalid API key for personne@x.fr'),
+      {
+        code: 'EAUTH',
+        responseCode: 535,
+        command: 'AUTH PLAIN',
+        response: '535 Invalid API key for personne@x.fr',
+      },
+    )
+    const sendMail = jest.fn().mockRejectedValue(err)
+    const { mailer, logs } = build(sendMail)
+
+    mailer.send('invitation', MAIL)
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(logs.at(-1)).toBe(
+      'Mail invitation en échec [Error EAUTH 535 AUTH PLAIN], nouvel essai',
+    )
+    expect(logs.join('\n')).not.toMatch(/personne@|Invalid/)
+  })
+
   it('n envoie rien quand le transport est desactive', () => {
     const { mailer, logs } = build(null)
 
