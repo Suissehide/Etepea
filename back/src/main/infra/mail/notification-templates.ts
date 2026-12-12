@@ -1,6 +1,6 @@
 import type { NotificationType } from '../../../generated/enums'
 import type { Mail } from '../../types/infra/mail/mailer.interface'
-import { escapeHtml, layout } from './templates'
+import { escapeHtml, layout } from './layout'
 
 export type MailableNotification = {
   type: NotificationType
@@ -67,6 +67,18 @@ const SUBJECTS: Record<NotificationType, string> = {
 
 export const notificationSubject = (type: NotificationType): string =>
   SUBJECTS[type]
+
+// Titre visible dans le corps : l'objet sans le préfixe, avec une majuscule.
+const notificationTitle = (type: NotificationType): string => {
+  const bare = SUBJECTS[type].replace(/^Etepea : /, '')
+  return bare.charAt(0).toUpperCase() + bare.slice(1)
+}
+
+// Pied commun : la raison de l'envoi, et où la changer.
+const footerHtml = (frontUrl: string): string => {
+  const prefs = `${frontUrl.replace(/\/+$/, '')}/user/notifications`
+  return `${escapeHtml(FOOTER)} <a href="${escapeHtml(prefs)}" style="text-decoration:underline">Modifier mes préférences</a>`
+}
 
 // Phrase sans donnee de sante : chaque branche ne lit que les champs nommes dans la spec.
 export const notificationLine = ({
@@ -136,7 +148,13 @@ export const notificationMail = (
     to,
     subject: notificationSubject(n.type),
     text: `${line}\n\n${frontUrl}\n\n${FOOTER}`,
-    html: layout([escapeHtml(line), escapeHtml(FOOTER)], frontUrl, CTA),
+    html: layout({
+      preheader: line,
+      title: notificationTitle(n.type),
+      paragraphs: [escapeHtml(line)],
+      action: { link: frontUrl, label: CTA },
+      footer: footerHtml(frontUrl),
+    }),
   }
 }
 
@@ -155,6 +173,17 @@ export const digestMail = (
     to,
     subject,
     text: `${lines.join('\n')}\n\n${frontUrl}\n\n${FOOTER}`,
-    html: layout([...lines.map(escapeHtml), escapeHtml(FOOTER)], frontUrl, CTA),
+    html: layout({
+      preheader:
+        lines.length > 1
+          ? `${lines.length} notifications : ${lines[0]}`
+          : (lines[0] ?? ''),
+      title: daySuffix
+        ? `Vos notifications du ${daySuffix}`
+        : 'Vos notifications',
+      items: lines.map(escapeHtml),
+      action: { link: frontUrl, label: CTA },
+      footer: footerHtml(frontUrl),
+    }),
   }
 }

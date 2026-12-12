@@ -1,26 +1,8 @@
 import type { Mail } from '../../types/infra/mail/mailer.interface'
+import { escapeHtml, layout } from './layout'
 
 // Contenu NEUTRE : produit et établissement seulement, jamais de service, de
 // pathologie ni de donnée patient — un e-mail se lit par-dessus l'épaule et se transfère.
-
-export const escapeHtml = (value: string): string =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-
-export const layout = (
-  paragraphs: string[],
-  link: string,
-  cta: string,
-): string => `
-<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1f2937">
-  <h1 style="font-size:22px">etepe<span style="color:#2563eb">a</span></h1>
-  ${paragraphs.map((p) => `<p>${p}</p>`).join('\n  ')}
-  <p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none">${cta}</a></p>
-  <p style="font-size:12px;color:#6b7280">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br>${escapeHtml(link)}</p>
-</div>`
 
 export const invitationMail = ({
   to,
@@ -42,15 +24,16 @@ export const invitationMail = ({
     to,
     subject: 'Votre accès à Etepea',
     text: `${intro}\n\nChoisissez votre mot de passe en ouvrant ce lien :\n${link}\n\n${validity}`,
-    html: layout(
-      [
+    html: layout({
+      preheader: 'Choisissez votre mot de passe pour vous connecter.',
+      title: 'Votre accès est prêt',
+      paragraphs: [
         escapeHtml(intro),
         'Choisissez votre mot de passe pour vous connecter.',
-        escapeHtml(validity),
       ],
-      link,
-      'Choisir mon mot de passe',
-    ),
+      action: { link, label: 'Choisir mon mot de passe' },
+      note: escapeHtml(validity),
+    }),
   }
 }
 
@@ -69,11 +52,13 @@ export const passwordResetMail = ({
     to,
     subject: 'Réinitialisation de votre mot de passe Etepea',
     text: `${intro}\n\nChoisissez un nouveau mot de passe en ouvrant ce lien :\n${link}\n\n${validity}`,
-    html: layout(
-      [escapeHtml(intro), escapeHtml(validity)],
-      link,
-      'Choisir un nouveau mot de passe',
-    ),
+    html: layout({
+      preheader: 'Ce lien est valable 1 heure.',
+      title: 'Nouveau mot de passe',
+      paragraphs: [escapeHtml(intro)],
+      action: { link, label: 'Choisir un nouveau mot de passe' },
+      note: escapeHtml(validity),
+    }),
   }
 }
 
@@ -93,7 +78,12 @@ export const memberAddedMail = ({
     to,
     subject: 'Nouvel accès sur Etepea',
     text: `${intro}\n\n${how}\n${link}`,
-    html: layout([escapeHtml(intro), escapeHtml(how)], link, 'Se connecter'),
+    html: layout({
+      preheader: how,
+      title: `Accès ouvert à ${establishmentName}`,
+      paragraphs: [escapeHtml(intro), escapeHtml(how)],
+      action: { link, label: 'Se connecter' },
+    }),
   }
 }
 
@@ -119,6 +109,15 @@ export const demoRequestMail = (
     to,
     subject: `Demande de démo : ${demo.establishment}`,
     text: lines.join('\n'),
-    html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('\n'),
+    html: layout({
+      preheader: `${demo.firstName} ${demo.lastName}, ${demo.role}`,
+      title: `Demande de démo : ${demo.establishment}`,
+      items: lines.map(escapeHtml),
+      action: {
+        link: `mailto:${demo.email}`,
+        label: `Répondre à ${demo.firstName}`,
+      },
+      footer: 'Envoyé par le formulaire de démo du site Etepea.',
+    }),
   }
 }
