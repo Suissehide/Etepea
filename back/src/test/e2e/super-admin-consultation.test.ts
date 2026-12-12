@@ -173,7 +173,7 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
   describe('GET /super-admin/establishments', () => {
     it(
       'affiche les cles EXACTES et les bons compteurs — serviceCount/accountCount ne comptent ' +
-        "QUE l'utilisable, firstAdmin est le premier ENCORE actif avec " +
+        "QUE l'utilisable, principalAdmin est, sans designation, le premier ENCORE actif avec " +
         'son nom, et aucune identite de patient dans le corps brut',
       async () => {
         const est = await createEstablishment('Etablissement Alpha Liste')
@@ -199,7 +199,7 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
         })
         await setName(admin2.id, 'Jeanne', 'Dupont')
 
-        // Un compte simple, actif : compte dans `accountCount`, jamais dans `firstAdmin`.
+        // Un compte simple, actif : compte dans `accountCount`, jamais dans `principalAdmin`.
         await createUser({
           email: 'membre-liste@alpha.fr',
           memberships: [{ establishmentId: est.id, role: 'MEMBER' }],
@@ -233,14 +233,14 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
           'accountCount',
           'createdAt',
           'deactivatedAt',
-          'firstAdmin',
           'id',
           'lastActivityAt',
           'name',
           'patientCount',
+          'principalAdmin',
           'serviceCount',
         ])
-        expect(Object.keys(row.firstAdmin as object).sort()).toEqual([
+        expect(Object.keys(row.principalAdmin as object).sort()).toEqual([
           'email',
           'firstName',
           'id',
@@ -255,7 +255,7 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
         expect(row.accountCount).toBe(2)
         // Filtre par etablissement (leçon n°2) : 2, jamais le total global.
         expect(row.patientCount).toBe(2)
-        expect(row.firstAdmin).toEqual({
+        expect(row.principalAdmin).toEqual({
           id: admin2.id,
           email: 'admin2-liste@alpha.fr',
           firstName: 'Jeanne',
@@ -272,7 +272,7 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
       },
     )
 
-    it("firstAdmin est null quand l'etablissement n'a plus AUCUN administrateur actif", async () => {
+    it("principalAdmin est null quand l'etablissement n'a plus AUCUN administrateur actif", async () => {
       const est = await createEstablishment('Etablissement Beta Sans Admin')
       const seulAdmin = await createUser({
         email: 'seul-admin-beta@beta.fr',
@@ -282,7 +282,7 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
 
       const res = await listEstablishments()
       const row = findRow(res.json(), est.id)
-      expect(row?.firstAdmin).toBeNull()
+      expect(row?.principalAdmin).toBeNull()
     })
 
     // L'ordre PHYSIQUE des lignes peut coïncider avec l'ordre par
@@ -290,7 +290,7 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
     // d'insertion pour une table fraîchement écrite. En insérant D'ABORD la ligne du plus GRAND
     // identifiant, l'ordre physique et l'ordre voulu (userId croissant) DIVERGENT : le test
     // devient sensible au départage.
-    it('firstAdmin est deterministe quand deux administrateurs partagent le meme instant de rattachement', async () => {
+    it('principalAdmin est deterministe quand deux administrateurs partagent le meme instant de rattachement', async () => {
       const est = await createEstablishment('Etablissement Egalite Admin')
       const adminX = await createUser({ email: 'admin-egalite-x@egalite.fr' })
       const adminY = await createUser({ email: 'admin-egalite-y@egalite.fr' })
@@ -320,9 +320,88 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
       const row = findRow(res.json(), est.id)
       // Avec le departage (userId croissant), c'est le plus PETIT identifiant qui gagne — jamais
       // celui insere en premier.
-      expect((row?.firstAdmin as { id: string } | null)?.id).toBe(
+      expect((row?.principalAdmin as { id: string } | null)?.id).toBe(
         smallerAdmin.id,
       )
+    })
+
+    // Administrateur principal designe par le super-admin (2026-12-12) : il remplace le premier ADMIN
+    // actif tant qu'il reste ADMIN actif, et seul un ADMIN actif peut etre designe.
+    describe('PUT /super-admin/establishments/:id/principal-admin', () => {
+      const designate = (id: string, userId: string) =>
+        testApp.app.inject({
+          method: 'PUT',
+          url: `/super-admin/establishments/${id}/principal-admin`,
+          cookies: superAdminCookies,
+          payload: { userId },
+        })
+
+      it('le compte designe devient principalAdmin, dans la liste comme dans le detail', async () => {
+        const est = await createEstablishment('Etablissement Designation')
+        await createUser({
+          email: 'premier-designation@eta.fr',
+          memberships: [{ establishmentId: est.id, role: 'ADMIN' }],
+        })
+        const second = await createUser({
+          email: 'second-designation@eta.fr',
+          memberships: [{ establishmentId: est.id, role: 'ADMIN' }],
+        })
+
+        const res = await designate(est.id, second.id)
+        expect(res.statusCode).toBe(200)
+
+        const row = findRow((await listEstablishments()).json(), est.id)
+        expect((row?.principalAdmin as { id: string } | null)?.id).toBe(
+          second.id,
+        )
+        const detail = (await getEstablishment(est.id)).json()
+        expect(detail.principalAdmin.id).toBe(second.id)
+      })
+
+      it('refuse un membre qui n est pas ADMIN, ou un ADMIN desactive, sans rien changer', async () => {
+        const est = await createEstablishment('Etablissement Designation Refus')
+        const admin = await createUser({
+          email: 'admin-refus@eta.fr',
+          memberships: [{ establishmentId: est.id, role: 'ADMIN' }],
+        })
+        const membre = await createUser({
+          email: 'membre-refus@eta.fr',
+          memberships: [{ establishmentId: est.id, role: 'MEMBER' }],
+        })
+        const adminInactif = await createUser({
+          email: 'admin-inactif-refus@eta.fr',
+          memberships: [{ establishmentId: est.id, role: 'ADMIN' }],
+        })
+        await deactivateUser(adminInactif.id)
+        const etranger = await createUser({ email: 'etranger-refus@eta.fr' })
+
+        for (const userId of [membre.id, adminInactif.id, etranger.id]) {
+          expect((await designate(est.id, userId)).statusCode).toBe(400)
+        }
+        const row = findRow((await listEstablishments()).json(), est.id)
+        expect((row?.principalAdmin as { id: string } | null)?.id).toBe(
+          admin.id,
+        )
+      })
+
+      it('un administrateur designe puis desactive laisse la place au premier ADMIN actif', async () => {
+        const est = await createEstablishment('Etablissement Designation Repli')
+        const premier = await createUser({
+          email: 'premier-repli@eta.fr',
+          memberships: [{ establishmentId: est.id, role: 'ADMIN' }],
+        })
+        const designe = await createUser({
+          email: 'designe-repli@eta.fr',
+          memberships: [{ establishmentId: est.id, role: 'ADMIN' }],
+        })
+        expect((await designate(est.id, designe.id)).statusCode).toBe(200)
+        await deactivateUser(designe.id)
+
+        const row = findRow((await listEstablishments()).json(), est.id)
+        expect((row?.principalAdmin as { id: string } | null)?.id).toBe(
+          premier.id,
+        )
+      })
     })
 
     // Une connexion, meme PARTAGEE entre deux etablissements, ne doit plus faire bouger AUCUN
@@ -445,12 +524,12 @@ describe('consultation super-admin : liste des etablissements et recherche d un 
           'accountCount',
           'createdAt',
           'deactivatedAt',
-          'firstAdmin',
           'id',
           'lastActivityAt',
           'members',
           'name',
           'patientCount',
+          'principalAdmin',
           'serviceCount',
           'services',
         ])

@@ -42,8 +42,9 @@ export const establishmentListItemSchema = z.object({
   serviceCount: z.number(),
   accountCount: z.number(),
   patientCount: z.number(),
-  // `null` sans administrateur encore actif. Nom visible : un collègue, pas un patient.
-  firstAdmin: z
+  // Désigné, ou à défaut le premier ADMIN actif ; `null` sans administrateur encore actif. Nom
+  // visible : un collègue, pas un patient.
+  principalAdmin: z
     .object({
       id: z.string(),
       email: z.string(),
@@ -65,6 +66,11 @@ export type RenameEstablishmentBody = z.infer<typeof renameEstablishmentSchema>
 export const renameEstablishmentResponseSchema =
   createEstablishmentResponseSchema.shape.establishment
 
+export const setPrincipalAdminSchema = z.object({
+  userId: z.string().trim().min(1, 'User id is required'),
+})
+export type SetPrincipalAdminBody = z.infer<typeof setPrincipalAdminSchema>
+
 export const setEstablishmentDeactivatedSchema = z.object({
   deactivated: z.boolean(),
 })
@@ -83,7 +89,7 @@ const establishmentDetailServiceSchema = z.object({
   deactivatedAt: z.coerce.date().nullable(),
 })
 
-// Nom visible — même principe que `firstAdmin`
+// Nom visible — même principe que `principalAdmin`
 // ci-dessus.
 const establishmentDetailMemberSchema = z.object({
   id: z.string(),

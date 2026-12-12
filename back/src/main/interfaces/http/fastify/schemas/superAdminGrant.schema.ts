@@ -33,7 +33,7 @@ export type GrantIdParams = z.infer<typeof grantIdParamsSchema>
 
 // `GET /e/:establishmentId/admin/grants` : les octrois en cours ET
 // passés de CET établissement, avec leur motif et leur auteur. Nom visible (`grantedBy`), comme
-// partout ailleurs où un administrateur regarde un compte — voir le commentaire sur `FirstAdmin`
+// partout ailleurs où un administrateur regarde un compte — voir le commentaire sur `PrincipalAdmin`
 // (establishment.repository.interface.ts) : un nom de collègue n'est pas une donnée de santé.
 export const establishmentGrantResponseSchema = z.array(
   z.object({

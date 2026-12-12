@@ -8,24 +8,24 @@ import type { PlatformAccessLogPage } from './activityLog.repository.interface'
 
 export type EstablishmentEntityRepo = Establishment
 
-// Premier administrateur encore actif, `null` s'il n'y en a plus. Nom visible : c'est un collègue,
-// pas un patient, et le support en a besoin. Départage par `createdAt` puis `userId` pour un ordre
-// déterministe.
-export type FirstAdmin = {
+// Administrateur principal : celui que le super-admin a désigné s'il est encore ADMIN actif, sinon le
+// premier ADMIN actif (départage par `createdAt` puis `userId`), `null` s'il n'y en a plus. Nom visible :
+// c'est un collègue, pas un patient, et le support en a besoin. Voir `choosePrincipalAdmin`.
+export type PrincipalAdmin = {
   id: string
   email: string
   firstName: string | null
   lastName: string | null
 } | null
 
-// `serviceCount` et `accountCount` excluent les désactivés, comme `firstAdmin` : la question est
+// `serviceCount` et `accountCount` excluent les désactivés, comme `principalAdmin` : la question est
 // « l'établissement est-il vivant ». `lastActivityAt` vient de l'`ActivityLog` de cet établissement ;
 // il ignore les consultations seules et redevient `null` après la purge à douze mois.
 export type EstablishmentCounters = {
   serviceCount: number
   accountCount: number
   patientCount: number
-  firstAdmin: FirstAdmin
+  principalAdmin: PrincipalAdmin
   lastActivityAt: Date | null
 }
 
@@ -40,7 +40,7 @@ export type EstablishmentServiceRow = {
   deactivatedAt: Date | null
 }
 
-// Un membre vu depuis l'établissement. Nom visible, comme `FirstAdmin`.
+// Un membre vu depuis l'établissement. Nom visible, comme `PrincipalAdmin`.
 export type EstablishmentMemberRow = {
   id: string
   email: string
@@ -88,8 +88,15 @@ export interface EstablishmentRepositoryInterface {
     id: string,
     deactivated: boolean,
   ) => Promise<EstablishmentEntityRepo>
-  // Voir `EstablishmentCounters`.
-  countersFor: (establishmentId: string) => Promise<EstablishmentCounters>
+  setPrincipalAdmin: (
+    id: string,
+    userId: string,
+  ) => Promise<EstablishmentEntityRepo>
+  // Voir `EstablishmentCounters`. `principalAdminId` : la désignation lue sur l'établissement.
+  countersFor: (
+    establishmentId: string,
+    principalAdminId: string | null,
+  ) => Promise<EstablishmentCounters>
   // Tous les rattachements d'un compte, via le contexte superadmin.
   membershipsForUser: (userId: string) => Promise<EstablishmentMembershipRow[]>
   // `getById` dérive ses compteurs de ces listes plutôt que de relire via `countersFor`.

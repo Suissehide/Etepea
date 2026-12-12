@@ -7,6 +7,8 @@ import { Button } from '../../ui/button.tsx'
 
 interface ActiveGrantNoticeProps {
   establishmentId: string
+  // Dans le panneau (étroit) : le texte au-dessus de l'action.
+  compact?: boolean
 }
 
 // `GET /me` dit déjà, par établissement, si l'accès du compte connecté vient d'un octroi
@@ -19,6 +21,7 @@ interface ActiveGrantNoticeProps {
 // création).
 export const ActiveGrantNotice = ({
   establishmentId,
+  compact = false,
 }: ActiveGrantNoticeProps) => {
   const user = useAuthStore((state) => state.user)
   const origine = user?.establishments.find(
@@ -34,7 +37,11 @@ export const ActiveGrantNotice = ({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 bg-primary/10 border border-primary/20 rounded-lg px-4 py-2 text-sm">
+    <div
+      className={`flex justify-between gap-3 bg-primary/10 border border-primary/20 rounded-lg text-sm ${
+        compact ? 'flex-col items-start px-3 py-2.5' : 'items-center px-4 py-2'
+      }`}
+    >
       <div className="flex items-center gap-2">
         <ShieldAlert className="w-4 h-4 text-primary shrink-0" />
         <span>

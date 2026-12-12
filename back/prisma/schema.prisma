@@ -49,6 +49,9 @@ model Establishment {
   deactivatedAt DateTime?
   // Fonctionnalités activées pour tout l'établissement (ex. « legacy-rdv »).
   features      String[]  @default([])
+  // Administrateur principal désigné par le super-admin (id d'utilisateur). Sans relation : il ne
+  // vaut que s'il est encore ADMIN actif de l'établissement, sinon le premier ADMIN actif le remplace.
+  principalAdminId String?
 
   services               Service[]
   memberships            EstablishmentMembership[]

@@ -41,4 +41,6 @@ export interface EstablishmentDomainInterface {
   ) => Promise<PlatformAccessLogPage>
   rename: (id: string, name: string) => Promise<Establishment>
   setDeactivated: (id: string, deactivated: boolean) => Promise<Establishment>
+  // `Boom.badRequest` si le compte n'est pas un ADMIN actif de l'établissement.
+  setPrincipalAdmin: (id: string, userId: string) => Promise<Establishment>
 }

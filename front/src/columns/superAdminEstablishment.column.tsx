@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import { CopyableId } from '../components/custom/copyableId.tsx'
 import { useOuvrirDestination } from '../components/custom/destinations.tsx'
 import CreateGrantForm from '../components/custom/popup/createGrantForm.tsx'
+import { Pastille } from '../components/rail.tsx'
 import { Etiquette, EtiquetteStatut } from '../components/table/etiquette.tsx'
 import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
@@ -15,24 +16,23 @@ import { accessibleDestinations } from '../utils/tenantContext.ts'
 
 const columnHelper = createColumnHelper<Features, EstablishmentListItem>()
 
-// Colonnes de la liste des établissements : une par clé exacte de
-// `establishmentListItemSchema` (voir
-// `back/src/main/interfaces/http/fastify/schemas/establishment.schema.ts`),
-// plus l'identifiant copiable requis.
+// Colonnes de la liste des établissements (maquette 33a), lues sur `establishmentListItemSchema`
+// (voir `back/src/main/interfaces/http/fastify/schemas/establishment.schema.ts`) : l'identifiant
+// copiable sous le nom, la date de création reste dans l'aperçu de la fiche.
 export const superAdminEstablishmentColumns = [
-  columnHelper.display({
-    id: 'id',
-    header: 'Identifiant',
-    size: 220,
-    cell: ({ row }) => <CopyableId value={row.original.id} />,
-  }),
   columnHelper.accessor('name', {
     header: 'Établissement',
-  }),
-  columnHelper.display({
-    id: 'acces',
-    header: 'Votre accès',
-    cell: ({ row }) => <AccesCell establishmentId={row.original.id} />,
+    cell: ({ row }) => (
+      <span className="flex items-center gap-2.5 min-w-0">
+        <Pastille id={row.original.id} nom={row.original.name} />
+        <span className="flex flex-col min-w-0">
+          <span className="font-semibold text-text-dark truncate">
+            {row.original.name}
+          </span>
+          <CopyableId value={row.original.id} />
+        </span>
+      </span>
+    ),
   }),
   columnHelper.display({
     id: 'status',
@@ -51,20 +51,23 @@ export const superAdminEstablishmentColumns = [
     header: 'Patients',
   }),
   columnHelper.display({
-    id: 'firstAdmin',
-    header: 'Premier administrateur',
+    id: 'principalAdmin',
+    header: 'Administrateur principal',
     cell: ({ row }) => {
-      const admin = row.original.firstAdmin
+      const admin = row.original.principalAdmin
       if (!admin) {
-        return <span className="text-text-light">—</span>
+        return <span className="text-a-saisir-texte">Aucun</span>
       }
-      const name = [admin.lastName, admin.firstName].filter(Boolean).join(' ')
-      return name ? `${name} (${admin.email})` : admin.email
+      const name = [admin.firstName, admin.lastName].filter(Boolean).join(' ')
+      return (
+        <span className="flex flex-col">
+          <span>{name || admin.email}</span>
+          {name && (
+            <span className="text-xs text-text-light">{admin.email}</span>
+          )}
+        </span>
+      )
     },
-  }),
-  columnHelper.accessor('createdAt', {
-    header: 'Créé le',
-    cell: (info) => dayjs.utc(info.getValue()).format('DD/MM/YYYY'),
   }),
   columnHelper.accessor('lastActivityAt', {
     header: 'Dernière activité',
@@ -72,6 +75,11 @@ export const superAdminEstablishmentColumns = [
       const value = info.getValue()
       return value ? dayjs.utc(value).format('DD/MM/YYYY HH:mm') : '—'
     },
+  }),
+  columnHelper.display({
+    id: 'acces',
+    header: 'Votre accès',
+    cell: ({ row }) => <AccesCell establishmentId={row.original.id} />,
   }),
   columnHelper.display({
     id: 'action',

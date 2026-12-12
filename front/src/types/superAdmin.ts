@@ -11,7 +11,8 @@ import type { EstablishmentRole } from './auth.ts'
 // routes, jamais un tenant implicite — le super-admin est hors de tout
 // tenant.
 
-export type SuperAdminFirstAdmin = {
+// Administrateur principal : désigné par le super-admin, à défaut le premier ADMIN actif.
+export type SuperAdminPrincipalAdmin = {
   id: string
   email: string
   firstName: string | null
@@ -28,7 +29,7 @@ export type EstablishmentListItem = {
   serviceCount: number
   accountCount: number
   patientCount: number
-  firstAdmin: SuperAdminFirstAdmin | null
+  principalAdmin: SuperAdminPrincipalAdmin | null
   lastActivityAt: string | null
 }
 

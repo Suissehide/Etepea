@@ -19,6 +19,9 @@ interface DashboardLayoutProps {
   components?: string[]
   // Actions propres a la page, sous les actions rapides du panneau.
   quickActions?: React.ReactNode[]
+  // Contenu propre du panneau, a la place du titre et du sommaire de la section
+  // (super-admin : l'etablissement ouvert).
+  panneau?: React.ReactNode
 }
 
 // Sous `md` : une tete (tiroir du panneau, service, notifications, compte) et les sections en bas.
@@ -74,6 +77,7 @@ const CLE_REPLIE = 'etepea.panneau-replie'
 function DashboardLayout({
   components,
   quickActions,
+  panneau,
   children,
 }: DashboardLayoutProps & {
   children: React.ReactNode
@@ -87,8 +91,11 @@ function DashboardLayout({
     setTiroirOuvert(false)
   }
   const bandeau = useBandeauEchelle()
-  // L'administration d'établissement n'a rien à mettre dans le panneau.
-  const avecPanneau = useNavigation().courant?.scale !== 'establishment'
+  // L'administration d'établissement n'a rien à mettre dans le panneau ; la plateforme
+  // non plus, sauf sur un établissement ouvert, qui fournit le sien.
+  const echelle = useNavigation().courant?.scale
+  const avecPanneau =
+    echelle === 'platform' ? panneau !== undefined : echelle !== 'establishment'
   // A partir de `md`, le panneau se replie ; le choix est retenu d'une page a l'autre.
   const [replie, setReplie] = useState(
     () => localStorage.getItem(CLE_REPLIE) === '1',
@@ -146,6 +153,7 @@ function DashboardLayout({
             <Panneau
               components={components ?? []}
               actionsDeLaPage={quickActions}
+              contenu={panneau}
               ouvert={(ecranLarge && !replie) || tiroirOuvert}
               replie={replie}
             />

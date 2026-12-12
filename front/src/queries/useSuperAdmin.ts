@@ -181,6 +181,38 @@ export const useSuperAdminSetEstablishmentDeactivated = () => {
   })
 }
 
+export const useSuperAdminSetPrincipalAdmin = () => {
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+
+  return useMutation({
+    mutationKey: [SUPER_ADMIN.SET_PRINCIPAL_ADMIN],
+    mutationFn: SuperAdminApi.setPrincipalAdmin,
+    onSuccess: () => {
+      toast({
+        title: 'Administrateur principal désigné',
+        severity: TOAST_SEVERITY.SUCCESS,
+      })
+    },
+    onError: (error) => {
+      toast({
+        title: "Erreur lors de la désignation de l'administrateur principal",
+        message: error.message,
+        severity: TOAST_SEVERITY.ERROR,
+      })
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [SUPER_ADMIN.GET_ALL_ESTABLISHMENTS],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: [SUPER_ADMIN.GET_ESTABLISHMENT],
+        }),
+      ]),
+  })
+}
+
 // Recherche déclenchée par un envoi de formulaire, pas par un montage
 // d'écran : une mutation plutôt qu'une requête, comme le reste des actions
 // ponctuelles de ce module — aucune clé de cache à invalider ou à

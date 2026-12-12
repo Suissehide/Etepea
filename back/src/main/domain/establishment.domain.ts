@@ -13,11 +13,11 @@ import type {
   EstablishmentDetail,
   EstablishmentListRow,
   EstablishmentRepositoryInterface,
-  FirstAdmin,
 } from '../types/infra/orm/repositories/establishment.repository.interface'
 import type { UserRepositoryInterface } from '../types/infra/orm/repositories/user.repository.interface'
 import type { TenantContextInterface } from '../types/utils/tenant-context'
 import { randomToken } from '../utils/hash'
+import { choosePrincipalAdmin } from '../utils/principal-admin'
 
 // Mot de passe jeté : le compte ne sert qu'après consommation du lien.
 const PLACEHOLDER_PASSWORD_BYTES = 32
@@ -25,6 +25,9 @@ const PLACEHOLDER_PASSWORD_BYTES = 32
 // Générique : ne dit ni depuis quand ni combien d'établissements.
 const DEACTIVATED_ACCOUNT =
   'This account is deactivated and cannot be attached as an administrator'
+
+const PRINCIPAL_ADMIN_NOT_ELIGIBLE =
+  'The principal administrator must be an active administrator of the establishment'
 
 class EstablishmentDomain implements EstablishmentDomainInterface {
   private readonly establishmentRepository: EstablishmentRepositoryInterface
@@ -117,6 +120,18 @@ class EstablishmentDomain implements EstablishmentDomainInterface {
     return this.establishmentRepository.rename(id, name)
   }
 
+  // Seul un ADMIN actif de l'établissement peut être désigné : sinon la désignation serait ignorée
+  // à la lecture (voir `choosePrincipalAdmin`) sans que le super-admin le sache.
+  async setPrincipalAdmin(id: string, userId: string) {
+    await this.establishmentRepository.findByIdOrThrow(id)
+    const members = await this.establishmentRepository.membersFor(id)
+    const member = members.find((candidate) => candidate.id === userId)
+    if (member?.role !== 'ADMIN' || member.deactivatedAt !== null) {
+      throw Boom.badRequest(PRINCIPAL_ADMIN_NOT_ELIGIBLE)
+    }
+    return this.establishmentRepository.setPrincipalAdmin(id, userId)
+  }
+
   // Les membres perdent l'accès (`effectiveMemberships` écarte un établissement désactivé), rien n'est effacé.
   setDeactivated(id: string, deactivated: boolean) {
     return this.establishmentRepository.setDeactivated(id, deactivated)
@@ -128,6 +143,7 @@ class EstablishmentDomain implements EstablishmentDomainInterface {
       establishments.map(async (establishment) => {
         const counters = await this.establishmentRepository.countersFor(
           establishment.id,
+          establishment.principalAdminId,
         )
         return { ...establishment, ...counters }
       }),
@@ -156,18 +172,11 @@ class EstablishmentDomain implements EstablishmentDomainInterface {
     const accountCount = members.filter(
       (member) => member.deactivatedAt === null,
     ).length
-    // Même départage que `countersFor` : déjà trié par [createdAt, userId].
-    const firstAdminMember = members.find(
-      (member) => member.role === 'ADMIN' && member.deactivatedAt === null,
+    // Même règle que `countersFor` : `members` est déjà trié par [createdAt, userId].
+    const principalAdmin = choosePrincipalAdmin(
+      members,
+      establishment.principalAdminId,
     )
-    const firstAdmin: FirstAdmin = firstAdminMember
-      ? {
-          id: firstAdminMember.id,
-          email: firstAdminMember.email,
-          firstName: firstAdminMember.firstName,
-          lastName: firstAdminMember.lastName,
-        }
-      : null
     // Tri décroissant : la tête de la première page est la dernière activité.
     const lastActivityAt = derniereActivite.data[0]?.createdAt ?? null
 
@@ -176,7 +185,7 @@ class EstablishmentDomain implements EstablishmentDomainInterface {
       serviceCount,
       accountCount,
       patientCount,
-      firstAdmin,
+      principalAdmin,
       lastActivityAt,
       services,
       members,

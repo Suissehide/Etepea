@@ -125,7 +125,7 @@ const chu: EstablishmentListItem = {
   serviceCount: 1,
   accountCount: 1,
   patientCount: 1,
-  firstAdmin: null,
+  principalAdmin: null,
   lastActivityAt: null,
 }
 
@@ -137,7 +137,7 @@ const necker: EstablishmentListItem = {
   serviceCount: 1,
   accountCount: 1,
   patientCount: 1,
-  firstAdmin: null,
+  principalAdmin: null,
   lastActivityAt: null,
 }
 

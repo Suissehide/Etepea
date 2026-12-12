@@ -182,11 +182,14 @@ const sousTitreDu = ({
 export function Panneau({
   components,
   actionsDeLaPage,
+  contenu,
   ouvert,
   replie,
 }: {
   components: string[]
   actionsDeLaPage?: ReactNode[]
+  // Contenu propre a la page, a la place du titre et du sommaire.
+  contenu?: ReactNode
   // Sous `md`, le panneau est un tiroir.
   ouvert: boolean
   // A partir de `md`, le panneau se replie a largeur nulle ; la poignee est dans le layout.
@@ -220,44 +223,48 @@ export function Panneau({
     >
       {/* Largeur fixe : le contenu glisse sans se recomposer pendant le repli. */}
       <div className="h-full w-[min(18rem,85vw)] md:w-panneau flex flex-col gap-3 px-3 py-4">
-        <div className="min-w-0 pl-1">
-          {/* Pas un titre : la page porte le sien, souvent le meme mot. */}
-          <p className="text-lg font-bold text-foreground leading-tight">
-            {titre}
-          </p>
-          <p className="text-xs text-text-light truncate">{sousTitre}</p>
-        </div>
+        {contenu ?? (
+          <>
+            <div className="min-w-0 pl-1">
+              {/* Pas un titre : la page porte le sien, souvent le meme mot. */}
+              <p className="text-lg font-bold text-foreground leading-tight">
+                {titre}
+              </p>
+              <p className="text-xs text-text-light truncate">{sousTitre}</p>
+            </div>
 
-        {courant?.scale === 'service' &&
-          sectionActive?.cle !== 'Administration' && <ActionsRapides />}
-        {actionsDeLaPage && actionsDeLaPage.length > 0 && (
-          <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
-        )}
+            {courant?.scale === 'service' &&
+              sectionActive?.cle !== 'Administration' && <ActionsRapides />}
+            {actionsDeLaPage && actionsDeLaPage.length > 0 && (
+              <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
+            )}
 
-        {/* Chaque contenu fait défiler sa propre liste ; le sommaire défile en entier. */}
-        <div className="flex flex-col flex-1 min-h-0 -mx-1">
-          {contenus.length > 0 ? (
-            contenus
-          ) : courant ? (
-            sectionActive?.groupe && (
-              <div className="flex-1 min-h-0 overflow-y-auto">
-                <Sommaire section={sectionActive} params={params} />
-              </div>
-            )
-          ) : (
-            <SommaireDuCompte />
-          )}
-        </div>
+            {/* Chaque contenu fait défiler sa propre liste ; le sommaire défile en entier. */}
+            <div className="flex flex-col flex-1 min-h-0 -mx-1">
+              {contenus.length > 0 ? (
+                contenus
+              ) : courant ? (
+                sectionActive?.groupe && (
+                  <div className="flex-1 min-h-0 overflow-y-auto">
+                    <Sommaire section={sectionActive} params={params} />
+                  </div>
+                )
+              ) : (
+                <SommaireDuCompte />
+              )}
+            </div>
 
-        {options.length > 0 && <OptionsAffichage options={options} />}
-        {sectionActive?.cle === 'Pilotage' && <PeriodeDuPilotage />}
-        {/* Une page qui remplit le panneau (Planning…) n'a pas besoin de l'encart. */}
-        {sectionActive?.groupe && contenus.length === 0 && (
-          <Temporaires
-            section={sectionActive}
-            params={params}
-            rdvAReporter={rdvAReporter}
-          />
+            {options.length > 0 && <OptionsAffichage options={options} />}
+            {sectionActive?.cle === 'Pilotage' && <PeriodeDuPilotage />}
+            {/* Une page qui remplit le panneau (Planning…) n'a pas besoin de l'encart. */}
+            {sectionActive?.groupe && contenus.length === 0 && (
+              <Temporaires
+                section={sectionActive}
+                params={params}
+                rdvAReporter={rdvAReporter}
+              />
+            )}
+          </>
         )}
         <EncartInfosDuService />
       </div>

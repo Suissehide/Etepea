@@ -58,6 +58,7 @@ const authenticatedRoute = createRoute({
 const detailRouteDeTest = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: 'super-admin/$establishmentId',
+  validateSearch: optionsDe(detailRoute).validateSearch,
   component: optionsDe(detailRoute).component,
 })
 
@@ -93,7 +94,7 @@ const etablissementComplet = {
   serviceCount: 0,
   accountCount: 0,
   patientCount: 0,
-  firstAdmin: null,
+  principalAdmin: null,
   lastActivityAt: null,
   services: [],
   members: [],
@@ -190,9 +191,13 @@ describe('etats de l ecran de detail d etablissement', () => {
       ),
     )
 
+    // Maquette 33e : l'Aperçu par défaut, le nom de l'établissement dans le panneau et la carte.
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'CHU' })).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { name: 'Aperçu' }),
+      ).toBeInTheDocument()
     })
+    expect(screen.getAllByText('CHU').length).toBeGreaterThan(0)
     expect(
       screen.queryByText(/impossible de charger cet établissement/i),
     ).not.toBeInTheDocument()
@@ -222,7 +227,9 @@ describe('journal d activite du detail d etablissement', () => {
     })
     const router = createRouter({
       routeTree,
-      history: createMemoryHistory({ initialEntries: ['/super-admin/e1'] }),
+      history: createMemoryHistory({
+        initialEntries: ['/super-admin/e1?section=journal'],
+      }),
       context: { authState: { isAuthenticated: true, user: superAdmin } },
     })
     render(
@@ -277,5 +284,93 @@ describe('journal d activite du detail d etablissement', () => {
         ([u]) => !String(u).includes('/activity-log'),
       ),
     ).toHaveLength(detailsAvant)
+  })
+})
+
+// Administrateur principal (2026-12-12) : désigné par le super-admin parmi les ADMIN actifs.
+describe('administrateur principal', () => {
+  const membre = (
+    id: string,
+    role: 'ADMIN' | 'MEMBER',
+    deactivatedAt: string | null = null,
+  ) => ({
+    id,
+    email: `${id}@chu.fr`,
+    firstName: id === 'u1' ? 'Sophie' : null,
+    lastName: id === 'u1' ? 'Roux' : null,
+    role,
+    createdAt: '2025-01-01T00:00:00.000Z',
+    deactivatedAt,
+  })
+  const avecMembres = {
+    ...etablissementComplet,
+    accountCount: 3,
+    principalAdmin: {
+      id: 'u1',
+      email: 'u1@chu.fr',
+      firstName: 'Sophie',
+      lastName: 'Roux',
+    },
+    members: [
+      membre('u1', 'ADMIN'),
+      membre('u2', 'ADMIN'),
+      membre('u3', 'MEMBER'),
+      membre('u4', 'ADMIN', '2025-06-01T00:00:00.000Z'),
+    ],
+  }
+
+  const monterSur = (url: string) => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const cible = input.toString()
+      if (init?.method === 'PUT') {
+        return Promise.resolve(new Response(null, { status: 200 }))
+      }
+      if (cible.includes('/activity-log')) {
+        return Promise.resolve(Response.json(pageDeJournal(cible)))
+      }
+      return Promise.resolve(Response.json(avecMembres))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const router = createRouter({
+      routeTree,
+      history: createMemoryHistory({ initialEntries: [url] }),
+      context: { authState: { isAuthenticated: true, user: superAdmin } },
+    })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    return fetchMock
+  }
+
+  it("l'aperçu nomme l'administrateur principal", async () => {
+    monterSur('/super-admin/e1')
+    expect(await screen.findByText('Sophie Roux')).toBeInTheDocument()
+    expect(screen.getByText(/Administrateur principal/)).toBeInTheDocument()
+  })
+
+  it('seul un ADMIN actif, autre que le principal, peut etre designe ; le clic envoie PUT { userId }', async () => {
+    const fetchMock = monterSur('/super-admin/e1?section=membres')
+    const boutons = await screen.findAllByRole('button', {
+      name: 'Désigner administrateur principal',
+    })
+    // u2 seulement : u1 l'est deja, u3 est membre, u4 est desactive.
+    expect(boutons).toHaveLength(1)
+    await userEvent.click(boutons[0])
+    await waitFor(() => {
+      const appel = fetchMock.mock.calls.find(
+        ([, init]) => (init as RequestInit | undefined)?.method === 'PUT',
+      )
+      expect(String(appel?.[0])).toContain(
+        '/super-admin/establishments/e1/principal-admin',
+      )
+      expect(JSON.parse(String((appel?.[1] as RequestInit).body))).toEqual({
+        userId: 'u2',
+      })
+    })
   })
 })

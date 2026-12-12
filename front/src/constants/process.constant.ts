@@ -17,6 +17,7 @@ export const SUPER_ADMIN = {
   CREATE_ESTABLISHMENT: 'create_super_admin_establishment',
   RENAME_ESTABLISHMENT: 'rename_super_admin_establishment',
   SET_ESTABLISHMENT_DEACTIVATED: 'set_super_admin_establishment_deactivated',
+  SET_PRINCIPAL_ADMIN: 'set_super_admin_principal_admin',
   SEARCH_ACCOUNT: 'search_super_admin_account',
   REISSUE_ACCESS_LINK: 'reissue_super_admin_access_link',
   DELETE_USER: 'delete_super_admin_user',

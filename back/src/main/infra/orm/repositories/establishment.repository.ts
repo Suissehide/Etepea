@@ -7,10 +7,10 @@ import type {
   EstablishmentMembershipRow,
   EstablishmentRepositoryInterface,
   EstablishmentServiceRow,
-  FirstAdmin,
 } from '../../../types/infra/orm/repositories/establishment.repository.interface'
 import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
+import { choosePrincipalAdmin } from '../../../utils/principal-admin'
 import type { PostgresPrismaClient } from '../postgres-client'
 
 // Repli défensif : un diagnostic de super-admin doit survivre à une incohérence.
@@ -103,6 +103,22 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
+  async setPrincipalAdmin(id: string, userId: string) {
+    try {
+      return await this.tenantContext.runAsSuperAdmin(async () => {
+        return await this.prisma.establishment.update({
+          where: { id },
+          data: { principalAdminId: userId },
+        })
+      })
+    } catch (err) {
+      throw this.errorHandler.boomErrorFromPrismaError({
+        entityName: 'Establishment',
+        error: err,
+      })
+    }
+  }
+
   async setDeactivated(id: string, deactivated: boolean) {
     try {
       return await this.tenantContext.runAsSuperAdmin(async () => {
@@ -139,7 +155,10 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
   // une ligne. Services et comptes désactivés exclus. Les utilisateurs sont lus à part et joints en
   // mémoire (un `include` vers `User` est refusé). `lastActivityAt` vient de l'ActivityLog de cet
   // établissement, pas de `User.lastLoginAt`.
-  async countersFor(establishmentId: string): Promise<EstablishmentCounters> {
+  async countersFor(
+    establishmentId: string,
+    principalAdminId: string | null,
+  ): Promise<EstablishmentCounters> {
     try {
       return await this.tenantContext.runAsSuperAdmin(async () => {
         const [serviceCount, patientCount, memberships, latestActivity] =
@@ -151,7 +170,7 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
             this.prisma.establishmentMembership.findMany({
               where: { establishmentId },
               select: { userId: true, role: true, createdAt: true },
-              // Départage déterministe, voir `FirstAdmin`.
+              // Départage déterministe, voir `PrincipalAdmin`.
               orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
             }),
             this.prisma.activityLog.findMany({
@@ -181,22 +200,13 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
           (u) => u.deactivatedAt === null,
         ).length
 
-        let firstAdmin: FirstAdmin = null
-        for (const membership of memberships) {
-          if (membership.role !== 'ADMIN') {
-            continue
-          }
-          const user = userById.get(membership.userId)
-          if (user && user.deactivatedAt === null) {
-            firstAdmin = {
-              id: user.id,
-              email: user.email,
-              firstName: user.firstName,
-              lastName: user.lastName,
-            }
-            break
-          }
-        }
+        const principalAdmin = choosePrincipalAdmin(
+          memberships.flatMap((membership) => {
+            const user = userById.get(membership.userId)
+            return user ? [{ ...user, role: membership.role }] : []
+          }),
+          principalAdminId,
+        )
 
         const lastActivityAt = latestActivity[0]?.createdAt ?? null
 
@@ -204,7 +214,7 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
           serviceCount,
           accountCount,
           patientCount,
-          firstAdmin,
+          principalAdmin,
           lastActivityAt,
         }
       })

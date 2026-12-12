@@ -153,6 +153,30 @@ export const SuperAdminApi = {
     }
   },
 
+  setPrincipalAdmin: async ({
+    id,
+    userId,
+  }: {
+    id: string
+    userId: string
+  }): Promise<void> => {
+    const response = await fetchWithAuth(
+      `${SUPER_ADMIN_URL()}/establishments/${id}/principal-admin`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId }),
+      },
+    )
+    if (!response.ok) {
+      handleHttpError(
+        response,
+        {},
+        "Impossible de désigner l'administrateur principal",
+      )
+    }
+  },
+
   searchAccount: async (email: string): Promise<AccountSearchResult> => {
     const response = await fetchWithAuth(
       `${SUPER_ADMIN_URL()}/users?email=${encodeURIComponent(email)}`,
