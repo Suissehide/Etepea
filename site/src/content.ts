@@ -36,6 +36,7 @@ const fr = {
       ["Mise en place", "#mise-en-place"],
     ],
     cta: "Demander une démo",
+    login: "Se connecter",
   },
   hero: {
     title:
@@ -321,6 +322,7 @@ const en: typeof fr = {
       ["Getting started", "#mise-en-place"],
     ],
     cta: "Book a demo",
+    login: "Log in",
   },
   hero: {
     title: "Your patient education programs, run cycle after cycle",

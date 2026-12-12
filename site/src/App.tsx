@@ -48,6 +48,7 @@ const SECURITY_ICONS = [LockKeyhole, UserPlus, Eye, History];
 const STEP_ICONS = [MonitorPlay, Settings2, UserPlus, CirclePlay];
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+const APP_URL = "https://app.etepea.fr";
 
 const H2 =
   "text-3xl leading-[1.12] font-medium tracking-tight text-balance md:text-[2.75rem]";
@@ -215,6 +216,12 @@ function Nav({
           className="rounded-lg px-3 py-2 text-sm font-medium text-mute uppercase transition-colors hover:text-ink"
         >
           {other}
+        </a>
+        <a
+          href={APP_URL}
+          className="hidden rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap sm:block text-mute transition-colors hover:text-ink"
+        >
+          {t.nav.login}
         </a>
         <a href={`${home}#demo`} className={`${BTN_DARK} px-4 py-2 text-sm`}>
           {t.nav.cta}
@@ -850,6 +857,7 @@ function Footer({
             links={[
               ...t.nav.links.map(([label, href]) => [label, home + href]),
               [t.nav.cta, `${home}#demo`],
+              [t.nav.login, APP_URL],
             ]}
           />
           <FooterColumn
