@@ -203,6 +203,11 @@ describe('l equipe d un service, geree par son coordinateur', () => {
     })
     expect(res.statusCode).toBe(201)
     expect(res.json().accessLink).toBeNull()
+    expect(
+      await testDb.accessLink.count({
+        where: { user: { email: 'polyvalent@test.fr' } },
+      }),
+    ).toBe(0)
 
     const services = await testDb.serviceMembership.findMany({
       where: {
@@ -217,13 +222,36 @@ describe('l equipe d un service, geree par son coordinateur', () => {
     ])
   })
 
-  it('invite un compte rattache ici mais jamais active : un nouveau lien', async () => {
-    const res = await inviter({
-      email: 'jamais-connecte@test.fr',
-      roleId: R.LECTURE,
+  // Capture `mailer.send` le temps d'un appel : [type d'e-mail, destinataire].
+  const mailsDe = async (geste: () => Promise<unknown>) => {
+    const espion = jest
+      .spyOn(t.instances.mailer, 'send')
+      .mockImplementation(() => undefined)
+    try {
+      await geste()
+      return espion.mock.calls.map(([kind, mail]) => [kind, mail.to])
+    } finally {
+      espion.mockRestore()
+    }
+  }
+
+  // Le jeton part par e-mail seulement : ce compte peut porter plus que ce que le coordinateur accorde.
+  it('invite un compte rattache ici mais jamais active : un nouveau lien, par e-mail seulement', async () => {
+    let res: Awaited<ReturnType<typeof inviter>> | undefined
+    const mails = await mailsDe(async () => {
+      res = await inviter({
+        email: 'jamais-connecte@test.fr',
+        roleId: R.LECTURE,
+      })
     })
-    expect(res.statusCode).toBe(201)
-    expect(typeof res.json().accessLink.token).toBe('string')
+    expect(res?.statusCode).toBe(201)
+    expect(res?.json().accessLink).toBeNull()
+    expect(mails).toEqual([['invitation', 'jamais-connecte@test.fr']])
+    expect(
+      await testDb.accessLink.count({
+        where: { user: { email: 'jamais-connecte@test.fr' } },
+      }),
+    ).toBe(1)
   })
 
   it('renvoie l e-mail d acces : lien de l app si actif, invitation sinon', async () => {
@@ -240,16 +268,54 @@ describe('l equipe d un service, geree par son coordinateur', () => {
           `/membres/${(await affectation(email, A)).id}/access-email`,
         ),
       )
-    const liens = () =>
-      testDb.accessLink.count({
-        where: { user: { email: 'polyvalent@test.fr' } },
-      })
-    const avant = await liens()
-    expect((await renvoyer('polyvalent@test.fr')).statusCode).toBe(204)
-    expect(await liens()).toBe(avant)
+    const liens = (email: string) =>
+      testDb.accessLink.count({ where: { user: { email } } })
+
+    // Compte actif : le lien de l'application, aucun jeton emis.
+    const avant = await liens('polyvalent@test.fr')
+    const actif = await mailsDe(async () =>
+      expect((await renvoyer('polyvalent@test.fr')).statusCode).toBe(204),
+    )
+    expect(actif).toEqual([['member-added', 'polyvalent@test.fr']])
+    expect(await liens('polyvalent@test.fr')).toBe(avant)
+
     // Lien emis a l'invitation juste avant : le delai entre deux renvois s'applique.
     expect((await renvoyer('jamais-connecte@test.fr')).statusCode).toBe(429)
+
+    // Delai passe : une nouvelle invitation, et un nouveau jeton.
+    await testDb.accessLink.updateMany({
+      where: { user: { email: 'jamais-connecte@test.fr' } },
+      data: { createdAt: new Date(Date.now() - 10 * 60 * 1000) },
+    })
+    const jamais = await mailsDe(async () =>
+      expect((await renvoyer('jamais-connecte@test.fr')).statusCode).toBe(204),
+    )
+    expect(jamais).toEqual([['invitation', 'jamais-connecte@test.fr']])
+    expect(await liens('jamais-connecte@test.fr')).toBe(2)
+
     expect((await renvoyer('polyvalent@test.fr', interA)).statusCode).toBe(403)
+  })
+
+  it('ne renvoie rien a un compte desactive', async () => {
+    const where = { email: 'polyvalent@test.fr' }
+    await testDb.user.update({ where, data: { deactivatedAt: new Date() } })
+    try {
+      const { id } = await affectation('polyvalent@test.fr', A)
+      const mails = await mailsDe(async () =>
+        expect(
+          (
+            await call(
+              coordA,
+              'POST',
+              tenantUrl(E, A, `/membres/${id}/access-email`),
+            )
+          ).statusCode,
+        ).toBe(409),
+      )
+      expect(mails).toEqual([])
+    } finally {
+      await testDb.user.update({ where, data: { deactivatedAt: null } })
+    }
   })
 
   it('refuse une seconde invitation de la meme adresse dans le meme service', async () => {

@@ -165,7 +165,7 @@ describe('InviteServiceMemberForm', () => {
     expect(screen.queryByText(LIEN_ATTENDU)).not.toBeInTheDocument()
   })
 
-  it('dit explicitement qu il n y a aucun lien a transmettre pour un compte deja rattache', async () => {
+  it('dit qu un e-mail est parti et n affiche aucun lien pour un compte deja rattache', async () => {
     vi.stubGlobal(
       'fetch',
       buildFetchMock([routeRoles, routeInvitation({ accessLink: null })]),
@@ -175,7 +175,7 @@ describe('InviteServiceMemberForm', () => {
     await inviter('deja@chu.fr')
 
     expect(
-      await screen.findByText(/son mot de passe habituel/i),
+      await screen.findByText(/un e-mail l'a prévenue/i),
     ).toBeInTheDocument()
     expect(
       screen.queryByText(/il ne sera plus jamais affiché/i),

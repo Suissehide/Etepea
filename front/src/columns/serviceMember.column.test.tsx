@@ -92,3 +92,53 @@ describe('colonne Rôle des membres du service', () => {
     ).toBeNull()
   })
 })
+
+describe('colonne Actions des membres du service', () => {
+  const rendreActions = (m: ServiceMember) => {
+    const onResendAccess = vi.fn()
+    const colonne = getServiceMemberColumns({
+      soignants: [],
+      avecIdentifiant: false,
+      soiMeme: 'moi',
+      onRemove: vi.fn(),
+      onResendAccess,
+      isResending: () => false,
+      onApplyDefaultRole: vi.fn(),
+      attribuable: () => true,
+    }).find((c) => c.id === 'actions')
+    const cell = colonne?.cell as (
+      c: CellContext<Features, ServiceMember, unknown>,
+    ) => React.ReactNode
+    render(cell({ row: { original: m } } as never))
+    return onResendAccess
+  }
+
+  it('renvoie le lien de l application à un compte actif', () => {
+    const m = membre(null)
+    const renvoyer = rendreActions(m)
+    screen
+      .getByRole('button', {
+        name: "Renvoyer le lien de l'application par e-mail",
+      })
+      .click()
+    expect(renvoyer).toHaveBeenCalledWith(m)
+  })
+
+  it('renvoie l invitation à un compte jamais activé', () => {
+    rendreActions({
+      ...membre(null),
+      user: { ...membre(null).user, invitationStatus: 'pending' },
+    })
+    expect(
+      screen.getByRole('button', { name: "Renvoyer l'invitation" }),
+    ).toBeTruthy()
+  })
+
+  it('n offre aucun renvoi à un compte désactivé', () => {
+    rendreActions({
+      ...membre(null),
+      user: { ...membre(null).user, deactivatedAt: '2026-12-01T00:00:00Z' },
+    })
+    expect(screen.queryByRole('button', { name: /Renvoyer/ })).toBeNull()
+  })
+})

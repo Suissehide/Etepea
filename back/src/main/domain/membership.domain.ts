@@ -222,19 +222,7 @@ class MembershipDomain implements MembershipDomainInterface {
         ids,
       )
       this.emit('serviceMember.added', membership.id)
-      // Invitée sans jamais avoir choisi son mot de passe : on lui renvoie un vrai lien.
-      if (await this.neverActivated(membership.user)) {
-        const accessLink = await this.accessLinkDomain.issue(
-          membership.user.id,
-          this.currentUserId(),
-        )
-        await this.sendInvitation(
-          membership.user.email,
-          accessLink.token,
-          soignantName,
-        )
-        return { accessLink }
-      }
+      await this.notifyExistingAccount(membership.user, soignantName)
       return { accessLink: null }
     }
 
@@ -427,10 +415,38 @@ class MembershipDomain implements MembershipDomainInterface {
     if (user.lastLoginAt !== null) {
       return false
     }
-    const identity = await this.userRepository.findIdentity(user.id)
-    return (
-      !identity.isSuperAdmin &&
-      !(await this.membershipRepository.estRattacheAilleurs(user.id))
+    return this.assertIssuableToken(user.id, () => Boom.badRequest()).then(
+      () => true,
+      () => false,
+    )
+  }
+
+  // Compte déjà rattaché ici : invitation s'il n'a jamais été activé, sinon lien de l'application.
+  // Le jeton part par e-mail seulement : l'appelant (un coordinateur) n'a pas forcément autorité
+  // sur tout ce que ce compte atteint dans l'établissement.
+  private async notifyExistingAccount(
+    user: { id: string; email: string; lastLoginAt: Date | null },
+    soignantName?: string,
+  ): Promise<void> {
+    if (await this.neverActivated(user)) {
+      const { token } = await this.accessLinkDomain.issue(
+        user.id,
+        this.currentUserId(),
+      )
+      await this.sendInvitation(user.email, token, soignantName)
+      return
+    }
+    await this.sendAppLink(user.email)
+  }
+
+  private async sendAppLink(email: string): Promise<void> {
+    this.mailer.send(
+      'member-added',
+      memberAddedMail({
+        to: email,
+        link: `${this.frontUrl}/auth`,
+        establishmentName: await this.establishmentName(),
+      }),
     )
   }
 
@@ -597,14 +613,7 @@ class MembershipDomain implements MembershipDomainInterface {
       role,
       services,
     })
-    this.mailer.send(
-      'member-added',
-      memberAddedMail({
-        to: user.email,
-        link: `${this.frontUrl}/auth`,
-        establishmentName: await this.establishmentName(),
-      }),
-    )
+    await this.sendAppLink(user.email)
     return { member, accessLink: null }
   }
 
@@ -658,14 +667,7 @@ class MembershipDomain implements MembershipDomainInterface {
     if (user.deactivatedAt !== null) {
       throw Boom.conflict(DEACTIVATED_LINK)
     }
-    this.mailer.send(
-      'member-added',
-      memberAddedMail({
-        to: user.email,
-        link: `${this.frontUrl}/auth`,
-        establishmentName: await this.establishmentName(),
-      }),
-    )
+    await this.sendAppLink(user.email)
   }
 
   async setDeactivated(

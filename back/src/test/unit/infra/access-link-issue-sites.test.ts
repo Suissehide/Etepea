@@ -62,10 +62,11 @@ const SITES_DECLARES = [
   {
     fichier: NIVEAU_ETABLISSEMENT,
     raison:
-      'les DEUX routes du niveau administrateur d etablissement qui remettent un jeton — ' +
-      'createAccount (POST /account) et reissueAccessLink (POST /:membershipId/access-link). ' +
-      'Chacune est precedee de assertIssuableToken, dont le volet B compte les appels.',
-    appels: 2,
+      'createAccount (POST /account) et reissueAccessLink (POST /:membershipId/access-link), ' +
+      'qui remettent un jeton a l administrateur ; notifyExistingAccount (invitation dans un ' +
+      'service d un compte jamais active), dont le jeton part par e-mail seulement. Chacune ' +
+      'est precedee de assertIssuableToken, dont le volet B compte les appels.',
+    appels: 3,
   },
   {
     fichier: 'domain/user.domain.ts',

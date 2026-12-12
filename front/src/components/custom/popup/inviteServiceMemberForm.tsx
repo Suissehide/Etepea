@@ -113,7 +113,7 @@ function InviteServiceMemberForm() {
                     ? buildAccessLinkUrl(invited.accessLink.token)
                     : null
                 }
-                existingAccountMessage="Elle avait déjà un compte Etepea : elle accède au service avec son mot de passe habituel."
+                existingAccountMessage="Elle avait déjà un compte Etepea : un e-mail l'a prévenue, avec un lien d'invitation si elle n'a jamais choisi son mot de passe."
               />
             </PopupBody>
             <PopupFooter>
