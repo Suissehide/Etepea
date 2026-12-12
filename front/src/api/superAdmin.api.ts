@@ -129,6 +129,30 @@ export const SuperAdminApi = {
     }
   },
 
+  setEstablishmentDeactivated: async ({
+    id,
+    deactivated,
+  }: {
+    id: string
+    deactivated: boolean
+  }): Promise<void> => {
+    const response = await fetchWithAuth(
+      `${SUPER_ADMIN_URL()}/establishments/${id}/deactivated`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deactivated }),
+      },
+    )
+    if (!response.ok) {
+      handleHttpError(
+        response,
+        {},
+        "Impossible de changer le statut de l'établissement",
+      )
+    }
+  },
+
   searchAccount: async (email: string): Promise<AccountSearchResult> => {
     const response = await fetchWithAuth(
       `${SUPER_ADMIN_URL()}/users?email=${encodeURIComponent(email)}`,

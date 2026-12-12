@@ -14,6 +14,8 @@ import {
   type RenameEstablishmentBody,
   renameEstablishmentResponseSchema,
   renameEstablishmentSchema,
+  type SetEstablishmentDeactivatedBody,
+  setEstablishmentDeactivatedSchema,
 } from '../../schemas/establishment.schema'
 
 // Sous `/super-admin` (super-admin.routes.ts) : hérite de `assertRoutePermission`
@@ -110,6 +112,26 @@ const establishmentsRouter: FastifyPluginAsync = (fastify) => {
     },
     (request) =>
       establishmentDomain.rename(request.params.id, request.body.name),
+  )
+
+  fastify.put<{
+    Params: EstablishmentIdParams
+    Body: SetEstablishmentDeactivatedBody
+  }>(
+    '/:id/deactivated',
+    {
+      schema: {
+        params: establishmentIdParamsSchema,
+        body: setEstablishmentDeactivatedSchema,
+        response: { 200: renameEstablishmentResponseSchema },
+      },
+      config: { permission: 'establishments:manage' },
+    },
+    (request) =>
+      establishmentDomain.setDeactivated(
+        request.params.id,
+        request.body.deactivated,
+      ),
   )
 
   return Promise.resolve()

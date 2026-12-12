@@ -11,11 +11,20 @@ import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { EtiquetteStatut } from '@/components/table/etiquette.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import {
+  Popup,
+  PopupBody,
+  PopupContent,
+  PopupFooter,
+  PopupHeader,
+  PopupTitle,
+} from '@/components/ui/popup.tsx'
 import { queryState } from '@/libs/queryState.ts'
 import {
   useSuperAdminEstablishmentActivityLogQuery,
   useSuperAdminEstablishmentQuery,
   useSuperAdminRenameEstablishment,
+  useSuperAdminSetEstablishmentDeactivated,
 } from '@/queries/useSuperAdmin.ts'
 import type { ActivityLog } from '@/types/activityLog.ts'
 
@@ -43,6 +52,8 @@ function SuperAdminEstablishmentDetail() {
   const navigate = useNavigate()
   const [renommer, setRenommer] = useState(false)
   const renameEstablishment = useSuperAdminRenameEstablishment()
+  const [confirmerDesactivation, setConfirmerDesactivation] = useState(false)
+  const setDeactivated = useSuperAdminSetEstablishmentDeactivated()
   const [pagination, setPagination] = useState(PREMIERE_PAGE)
   // Le paramètre de route DÉSIGNE l'établissement demandé : ce n'est
   // pas ici un tenant implicite, il n'est jamais posé dans le store
@@ -130,11 +141,77 @@ function SuperAdminEstablishmentDetail() {
                   <Pencil className="w-4 h-4" />
                 </Button>
               </div>
-              <CopyableId value={establishment.id} />
+              <div className="flex items-center gap-2">
+                <CopyableId value={establishment.id} />
+                <EtiquetteStatut deactivatedAt={establishment.deactivatedAt} />
+              </div>
             </div>
           </div>
-          <CreateGrantForm establishmentId={establishment.id} />
+          <div className="flex items-center gap-2">
+            {establishment.deactivatedAt === null ? (
+              <Button
+                variant="outline"
+                onClick={() => setConfirmerDesactivation(true)}
+              >
+                Désactiver
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                isLoading={setDeactivated.isPending}
+                onClick={() =>
+                  setDeactivated.mutate({
+                    id: establishment.id,
+                    deactivated: false,
+                  })
+                }
+              >
+                Réactiver
+              </Button>
+            )}
+            <CreateGrantForm establishmentId={establishment.id} />
+          </div>
         </div>
+
+        <Popup
+          modal={true}
+          open={confirmerDesactivation}
+          onOpenChange={setConfirmerDesactivation}
+        >
+          <PopupContent>
+            <PopupHeader>
+              <PopupTitle className="font-bold text-xl">
+                Désactiver {establishment.name} ?
+              </PopupTitle>
+            </PopupHeader>
+            <PopupBody>
+              <p className="text-sm">
+                Ses membres n'y auront plus accès. Les données sont conservées
+                et l'établissement peut être réactivé à tout moment.
+              </p>
+            </PopupBody>
+            <PopupFooter>
+              <Button
+                variant="outline"
+                onClick={() => setConfirmerDesactivation(false)}
+              >
+                Annuler
+              </Button>
+              <Button
+                variant="default"
+                isLoading={setDeactivated.isPending}
+                onClick={() =>
+                  setDeactivated.mutate(
+                    { id: establishment.id, deactivated: true },
+                    { onSuccess: () => setConfirmerDesactivation(false) },
+                  )
+                }
+              >
+                Confirmer la désactivation
+              </Button>
+            </PopupFooter>
+          </PopupContent>
+        </Popup>
 
         <RenameEstablishmentForm
           establishment={renommer ? establishment : null}

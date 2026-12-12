@@ -117,6 +117,11 @@ class EstablishmentDomain implements EstablishmentDomainInterface {
     return this.establishmentRepository.rename(id, name)
   }
 
+  // Les membres perdent l'accès (`effectiveMemberships` écarte un établissement désactivé), rien n'est effacé.
+  setDeactivated(id: string, deactivated: boolean) {
+    return this.establishmentRepository.setDeactivated(id, deactivated)
+  }
+
   async list(): Promise<EstablishmentListRow[]> {
     const establishments = await this.establishmentRepository.findAll()
     return Promise.all(

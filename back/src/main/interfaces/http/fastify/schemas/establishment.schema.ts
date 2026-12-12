@@ -65,6 +65,13 @@ export type RenameEstablishmentBody = z.infer<typeof renameEstablishmentSchema>
 export const renameEstablishmentResponseSchema =
   createEstablishmentResponseSchema.shape.establishment
 
+export const setEstablishmentDeactivatedSchema = z.object({
+  deactivated: z.boolean(),
+})
+export type SetEstablishmentDeactivatedBody = z.infer<
+  typeof setEstablishmentDeactivatedSchema
+>
+
 export const establishmentIdParamsSchema = z.object({ id: z.string() })
 export type EstablishmentIdParams = z.infer<typeof establishmentIdParamsSchema>
 

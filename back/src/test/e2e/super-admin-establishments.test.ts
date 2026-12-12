@@ -1,6 +1,11 @@
 import { buildTestApp, type TestApp } from './setup/app'
 import { testDb, truncateAll } from './setup/db'
-import { createUser, signIn } from './setup/fixtures'
+import {
+  adminUrl,
+  createEstablishment,
+  createUser,
+  signIn,
+} from './setup/fixtures'
 
 const NEW_PASSWORD = 'MotDePasseValideEtLong123!!'
 
@@ -399,6 +404,63 @@ describe('PATCH /super-admin/establishments/:id', () => {
     expect((await rename(id, '   ')).statusCode).toBe(400)
     expect(
       (await rename('00000000-0000-0000-0000-000000000000', 'Y')).statusCode,
+    ).toBe(404)
+  })
+})
+
+describe('PUT /super-admin/establishments/:id/deactivated', () => {
+  let testApp: TestApp
+  let superAdminCookies: { access_token: string }
+
+  beforeAll(async () => {
+    await truncateAll()
+    testApp = await buildTestApp()
+    await createUser({ email: 'super@medisync.fr', isSuperAdmin: true })
+    superAdminCookies = await signIn(testApp.app, 'super@medisync.fr')
+  })
+
+  afterAll(async () => {
+    await testApp.close()
+    await testDb.$disconnect()
+  })
+
+  const setDeactivated = (id: string, deactivated: boolean) =>
+    testApp.app.inject({
+      method: 'PUT',
+      url: `/super-admin/establishments/${id}/deactivated`,
+      cookies: superAdminCookies,
+      payload: { deactivated },
+    })
+
+  it("coupe l'acces des membres a la desactivation et le rend a la reactivation", async () => {
+    const est = await createEstablishment('Clinique')
+    await createUser({
+      email: 'chef@clinique.fr',
+      memberships: [{ establishmentId: est.id, role: 'ADMIN' }],
+    })
+    const chef = await signIn(testApp.app, 'chef@clinique.fr')
+    const services = () =>
+      testApp.app.inject({
+        method: 'GET',
+        url: adminUrl(est.id, '/services'),
+        cookies: chef,
+      })
+    expect((await services()).statusCode).toBe(200)
+
+    const off = await setDeactivated(est.id, true)
+    expect(off.statusCode).toBe(200)
+    expect(off.json().deactivatedAt).not.toBeNull()
+    expect((await services()).statusCode).toBe(404)
+
+    const on = await setDeactivated(est.id, false)
+    expect(on.json().deactivatedAt).toBeNull()
+    expect((await services()).statusCode).toBe(200)
+  })
+
+  it('refuse un id inconnu (404)', async () => {
+    expect(
+      (await setDeactivated('00000000-0000-0000-0000-000000000000', true))
+        .statusCode,
     ).toBe(404)
   })
 })

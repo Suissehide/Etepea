@@ -84,6 +84,10 @@ export interface EstablishmentRepositoryInterface {
   findByIdOrThrow: (id: string) => Promise<EstablishmentEntityRepo>
   findManyByIds: (ids: string[]) => Promise<EstablishmentEntityRepo[]>
   rename: (id: string, name: string) => Promise<EstablishmentEntityRepo>
+  setDeactivated: (
+    id: string,
+    deactivated: boolean,
+  ) => Promise<EstablishmentEntityRepo>
   // Voir `EstablishmentCounters`.
   countersFor: (establishmentId: string) => Promise<EstablishmentCounters>
   // Tous les rattachements d'un compte, via le contexte superadmin.

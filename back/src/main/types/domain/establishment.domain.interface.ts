@@ -40,4 +40,5 @@ export interface EstablishmentDomainInterface {
     params: { page: number; pageSize: number },
   ) => Promise<PlatformAccessLogPage>
   rename: (id: string, name: string) => Promise<Establishment>
+  setDeactivated: (id: string, deactivated: boolean) => Promise<Establishment>
 }

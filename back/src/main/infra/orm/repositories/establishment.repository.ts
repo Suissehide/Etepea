@@ -103,6 +103,22 @@ class EstablishmentRepository implements EstablishmentRepositoryInterface {
     }
   }
 
+  async setDeactivated(id: string, deactivated: boolean) {
+    try {
+      return await this.tenantContext.runAsSuperAdmin(async () => {
+        return await this.prisma.establishment.update({
+          where: { id },
+          data: { deactivatedAt: deactivated ? new Date() : null },
+        })
+      })
+    } catch (err) {
+      throw this.errorHandler.boomErrorFromPrismaError({
+        entityName: 'Establishment',
+        error: err,
+      })
+    }
+  }
+
   async findManyByIds(ids: string[]) {
     if (ids.length === 0) {
       return []
