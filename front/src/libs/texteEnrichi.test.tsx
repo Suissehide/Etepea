@@ -31,6 +31,15 @@ describe('texte enrichi des infos du service', () => {
     )
   })
 
+  it('colore aussi dans du gras ou de l italique', () => {
+    const { container } = render(
+      <TexteEnrichi texte="*{#be185d:Contactez:}* **{#059669:ok}**" />,
+    )
+    expect(container.innerHTML).toBe(
+      '<i><span style="color: rgb(190, 24, 93);">Contactez:</span></i> <b><span style="color: rgb(5, 150, 105);">ok</span></b>',
+    )
+  })
+
   it('compte le texte visible, sans balisage ni adresse', () => {
     expect(texteVisible('**ab** *c* [de](https://x.fr) {#059669:f}')).toBe(
       'ab c de f',

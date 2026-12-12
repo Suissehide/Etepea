@@ -27,10 +27,18 @@ function jeton(m: RegExpMatchArray, cle: number): ReactNode {
     )
   }
   if (gras !== undefined) {
-    return <b key={cle}>{gras}</b>
+    return (
+      <b key={cle}>
+        <TexteEnrichi texte={gras} />
+      </b>
+    )
   }
   if (italique !== undefined) {
-    return <i key={cle}>{italique}</i>
+    return (
+      <i key={cle}>
+        <TexteEnrichi texte={italique} />
+      </i>
+    )
   }
   if (libelle !== undefined && adresse !== undefined) {
     return ADRESSE_SURE.test(adresse) ? (

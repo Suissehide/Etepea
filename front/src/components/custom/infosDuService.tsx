@@ -26,11 +26,11 @@ export function CarteInfos({ titre, texte }: { titre: string; texte: string }) {
 export function EncartInfosDuService() {
   const courant = useCurrentScale()
   const context = useAuthStore((state) => state.context)
-  // Garde de ROUTE : le panneau vit aussi hors service (réglages du compte).
-  const { info } = useServiceInfoQuery(
-    courant?.scale === 'service' && can(context, 'referentials:read'),
-  )
-  if (!info?.infoEnabled || !info.infoText?.trim()) {
+  // Garde de ROUTE : une requête désactivée rend quand même son cache, d'où le `return null`.
+  const dansLeService =
+    courant?.scale === 'service' && can(context, 'referentials:read')
+  const { info } = useServiceInfoQuery(dansLeService)
+  if (!dansLeService || !info?.infoEnabled || !info.infoText?.trim()) {
     return null
   }
   return <CarteInfos titre={info.infoTitle ?? ''} texte={info.infoText} />
