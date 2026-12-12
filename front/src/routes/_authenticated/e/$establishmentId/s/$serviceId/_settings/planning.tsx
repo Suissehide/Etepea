@@ -1137,7 +1137,7 @@ function Planning() {
       }
     >
       <div className="relative flex-1 bg-background rounded-lg flex flex-col w-full">
-        <div className="flex items-center gap-4 pb-3.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3.5">
           <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
             Planning
           </h1>

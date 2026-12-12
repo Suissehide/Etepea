@@ -53,7 +53,9 @@ export function BarreCalendrier({
   const vue = controller.view
 
   return (
-    <div className={cn('flex items-center gap-2 pb-[18px]', className)}>
+    <div
+      className={cn('flex flex-wrap items-center gap-2 pb-[18px]', className)}
+    >
       <div className="flex items-center gap-2">
         <Button
           variant="outline"
@@ -100,7 +102,9 @@ export function BarreCalendrier({
         </span>
       )}
       <span className="flex-1" />
-      {filtres && <div className="flex items-center gap-2">{filtres}</div>}
+      {filtres && (
+        <div className="flex flex-wrap items-center gap-2">{filtres}</div>
+      )}
       {vues && (
         <>
           {filtres && <span className="h-6 w-px bg-border" />}

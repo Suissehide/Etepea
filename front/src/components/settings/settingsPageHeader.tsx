@@ -21,12 +21,12 @@ export function SettingsPageHeader({
   action,
 }: SettingsPageHeaderProps) {
   return (
-    <div className="flex justify-between items-end gap-4">
+    <div className="flex flex-wrap justify-between items-end gap-4">
       <div className="flex flex-col gap-1">
         <h1 className="text-[22px] font-bold text-foreground">{title}</h1>
         <p className="text-sm text-text-light">{subtitle}</p>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <VueSupprimesToggle
           showDeleted={showDeleted}
           onShowDeletedChange={onShowDeletedChange}

@@ -45,8 +45,8 @@ export function PaginationTable<TData extends RowData>({
   const visiblePages = getVisiblePageNumbers(currentPage, pageCount)
 
   return (
-    <div className="flex items-center justify-between pt-4">
-      <div className="flex items-center gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-1">
           <Button
             variant="outline"

@@ -9,7 +9,11 @@ const TabsList = ({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List>) => (
   <TabsPrimitive.List
-    className={cn('flex border-b border-border', className)}
+    className={cn(
+      // Ombre plutôt que bordure : le défilement horizontal (mobile) rognerait le trait actif posé dessus.
+      'flex overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]',
+      className,
+    )}
     {...props}
   />
 )
@@ -20,10 +24,10 @@ const TabsTrigger = ({
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) => (
   <TabsPrimitive.Trigger
     className={cn(
-      'relative cursor-pointer px-6 h-10 text-sm text-text-sidebar transition duration-200',
+      'relative shrink-0 whitespace-nowrap cursor-pointer px-6 h-10 text-sm text-text-sidebar transition duration-200',
       'hover:text-text-dark',
       'data-[state=active]:text-primary',
-      'after:absolute after:-bottom-0.5 after:left-0 after:w-full after:h-0.75',
+      'after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.75',
       'after:transition-all after:duration-200',
       'after:rounded after:bg-transparent data-[state=active]:after:bg-primary',
       className,

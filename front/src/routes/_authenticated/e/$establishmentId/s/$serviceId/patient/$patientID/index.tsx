@@ -136,7 +136,7 @@ function PatientDetails() {
                 venir
               </span>
             </div>
-            <div className="ml-auto flex items-center gap-2 flex-shrink-0">
+            <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
               {canExportPdf && (
                 <Button
                   variant="outline"
