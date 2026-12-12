@@ -193,22 +193,18 @@ class ActivityLogSubscriber {
         }
       })
     }
-    // Réémission par le super-admin, `entityType: 'user'`. La route n'a aucun contexte et ActivityLog est
+    // Réémission et suppression par le super-admin, `entityType: 'user'`. La route n'a aucun contexte et ActivityLog est
     // un modèle d'établissement : sans `runAsSystem` l'écriture serait refusée puis avalée. La ligne porte
     // alors `establishmentId: null`, lisible par `GET /super-admin/access-log`. `runAsSystem` n'entoure
     // que cette souscription, pour ne pas masquer une vraie perte de contexte ailleurs.
     // `findIdentity` : seulement les deux colonnes utiles (activity-log.subscriber.test.ts).
-    this.appEventBus.on('user.accessLinkReissued', (p) =>
-      this.tenantContext.runAsSystem(async () => {
-        await this.#log(
-          'user.accessLinkReissued',
-          'user',
-          p.userID,
-          p.targetUserId,
-          p.detail,
-        )
-      }),
-    )
+    for (const action of ['user.accessLinkReissued', 'user.deleted'] as const) {
+      this.appEventBus.on(action, (p) =>
+        this.tenantContext.runAsSystem(async () => {
+          await this.#log(action, 'user', p.userID, p.targetUserId, p.detail)
+        }),
+      )
+    }
   }
 
   // Les journaux hors planning n'attendent pas d'identifiant.

@@ -51,6 +51,8 @@ type AppEvents = {
   // (`targetUserId`), et la confondre avec la variante d'etablissement effacerait precisement la
   // distinction que le journal doit porter. `userID` est le super-admin qui agit.
   'user.accessLinkReissued': { userID: string; targetUserId: string }
+  // Suppression définitive d'un compte par le super-admin : `detail` garde l'adresse, la ligne survivant au compte.
+  'user.deleted': { userID: string; targetUserId: string }
   // Rôles d'un service : `detail` porte le nom du rôle.
   'role.created': { userID: string; roleId: string }
   'role.updated': { userID: string; roleId: string }

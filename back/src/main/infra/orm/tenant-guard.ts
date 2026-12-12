@@ -376,7 +376,7 @@ const LECTURES_GLOBALES_SANS_MUTATION: readonly string[] = [
 export const SUPERADMIN_GLOBAL_OPERATIONS: Readonly<
   Record<string, readonly string[]>
 > = {
-  User: [...LECTURES_GLOBALES_SANS_MUTATION, 'create'],
+  User: [...LECTURES_GLOBALES_SANS_MUTATION, 'create', 'delete'],
   Establishment: [...LECTURES_GLOBALES_SANS_MUTATION, 'create', 'update'],
   AccessLink: [...LECTURES_GLOBALES_SANS_MUTATION, 'create', 'updateMany'],
   SuperAdminAccessGrant: [

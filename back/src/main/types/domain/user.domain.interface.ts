@@ -53,6 +53,8 @@ export interface UserDomainInterface {
     userID: string,
     issuedBy: string,
   ) => Promise<{ token: string }>
+  // Suppression définitive. 409 sur soi-même ou un autre super-admin (retirer le drapeau d'abord).
+  deleteAccount: (userID: string, deletedBy: string) => Promise<void>
   // Seule fonction qui pose `isSuperAdmin`, appelée par `scripts/bootstrap-super-admin.ts`. Adresse
   // inconnue refusée (pas de compte privilégié dormant). Réactive un compte désactivé, seul chemin de
   // retour d'un super-admin. Idempotente ; drapeau et journal dans une transaction.

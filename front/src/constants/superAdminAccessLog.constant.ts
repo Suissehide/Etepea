@@ -53,6 +53,7 @@ export const PLATFORM_ONLY_ACTIVITY_ACTION_LABELS: Record<string, string> = {
   // distingue les deux explicitement — les confondre effacerait précisément ce que cet
   // événement existe pour porter.
   'user.accessLinkReissued': "Lien d'accès réémis (super-admin)",
+  'user.deleted': 'Compte supprimé (super-admin)',
   // Script d'amorçage (`npm run bootstrap:super-admin`) : les lignes sans établissement, que
   // seul cet écran peut lire — et seulement, au-delà de 200 entrées, en filtrant sur
   // « Sans établissement ».

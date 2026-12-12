@@ -605,7 +605,7 @@ describe('SUPERADMIN_GLOBAL_OPERATIONS reflete le schema', () => {
       'groupBy',
     ]
     expect(SUPERADMIN_GLOBAL_OPERATIONS).toEqual({
-      User: [...lectures, 'create'],
+      User: [...lectures, 'create', 'delete'],
       Establishment: [...lectures, 'create', 'update'],
       AccessLink: [...lectures, 'create', 'updateMany'],
       SuperAdminAccessGrant: [...lectures, 'create', 'update'],

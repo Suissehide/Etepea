@@ -222,6 +222,35 @@ export const useSuperAdminReissueAccessLink = () => {
   })
 }
 
+export const useSuperAdminDeleteUser = () => {
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+
+  return useMutation({
+    mutationKey: [SUPER_ADMIN.DELETE_USER],
+    mutationFn: (userId: string) => SuperAdminApi.deleteUser(userId),
+    onSuccess: () => {
+      toast({ title: 'Compte supprimé', severity: TOAST_SEVERITY.SUCCESS })
+    },
+    onError: (error) => {
+      toast({
+        title: 'Impossible de supprimer le compte',
+        message: error.message,
+        severity: TOAST_SEVERITY.ERROR,
+      })
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [SUPER_ADMIN.GET_ALL_ESTABLISHMENTS],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: [SUPER_ADMIN.GET_ESTABLISHMENT],
+        }),
+      ]),
+  })
+}
+
 export const useSuperAdminCreateGrant = () => {
   const { toast } = useToast()
 

@@ -32,6 +32,8 @@ const UNRESOLVED_ESTABLISHMENT_NAME = ''
 const DEACTIVATED_ACCOUNT =
   'This account is deactivated; its access link cannot be reissued'
 
+const SUPER_ADMIN_NOT_DELETABLE = 'A super-admin account cannot be deleted'
+
 const UNKNOWN_EMAIL = 'No account with this email'
 
 // Acteur du journal pour un script : ni acteur inventé, ni le compte promu (il ne s'est pas promu
@@ -152,6 +154,19 @@ class UserDomain implements UserDomainInterface {
       token: accessLink.token,
     })
     return accessLink
+  }
+
+  async deleteAccount(userID: string, deletedBy: string): Promise<void> {
+    const user = await this.userRepository.findIdentity(userID)
+    if (user.id === deletedBy || user.isSuperAdmin) {
+      throw Boom.conflict(SUPER_ADMIN_NOT_DELETABLE)
+    }
+    await this.userRepository.delete(user.id)
+    this.appEventBus.emit('user.deleted', {
+      userID: deletedBy,
+      targetUserId: user.id,
+      detail: user.email,
+    })
   }
 
   // Hors requête, d'où `runAsSystem` (ActivityLog est un modèle d'établissement). Le journal est écrit

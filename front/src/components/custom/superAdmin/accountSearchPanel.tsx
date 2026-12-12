@@ -1,11 +1,12 @@
 import dayjs from 'dayjs'
-import { Check, KeyRound, Search, X } from 'lucide-react'
+import { Check, KeyRound, Search, Trash2, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
 import { CopyableId } from '../../../components/custom/copyableId.tsx'
 import { buildAccessLinkUrl } from '../../../libs/accessLink.ts'
 import {
   useSuperAdminAccountSearch,
+  useSuperAdminDeleteUser,
   useSuperAdminReissueAccessLink,
 } from '../../../queries/useSuperAdmin.ts'
 import { EtiquetteStatut } from '../../table/etiquette.tsx'
@@ -41,6 +42,8 @@ export const AccountSearchPanel = () => {
   const [confirmingReissue, setConfirmingReissue] = useState(false)
   const search = useSuperAdminAccountSearch()
   const reissue = useSuperAdminReissueAccessLink()
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const deleteUser = useSuperAdminDeleteUser()
 
   const account = search.data
 
@@ -52,6 +55,7 @@ export const AccountSearchPanel = () => {
     }
     reissue.reset()
     setConfirmingReissue(false)
+    setConfirmingDelete(false)
     search.mutate(trimmed)
   }
 
@@ -168,6 +172,62 @@ export const AccountSearchPanel = () => {
                 >
                   <Check className="w-4 h-4" />
                   Confirmer la réémission
+                </Button>
+              </PopupFooter>
+            </PopupContent>
+          </Popup>
+
+          <Button
+            variant="outline"
+            className="text-destructive"
+            onClick={() => setConfirmingDelete(true)}
+            isLoading={deleteUser.isPending}
+          >
+            <Trash2 className="w-4 h-4" />
+            Supprimer le compte
+          </Button>
+
+          <Popup
+            modal
+            open={confirmingDelete}
+            onOpenChange={setConfirmingDelete}
+          >
+            <PopupContent>
+              <PopupHeader>
+                <PopupTitle className="font-bold text-xl">
+                  Supprimer le compte ?
+                </PopupTitle>
+              </PopupHeader>
+              <PopupBody>
+                <p className="text-sm text-text-light">
+                  Le compte <strong>{account.email}</strong> et tous ses
+                  rattachements seront supprimés définitivement. La personne
+                  pourra être invitée de nouveau avec la même adresse.
+                </p>
+              </PopupBody>
+              <PopupFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setConfirmingDelete(false)}
+                >
+                  <X className="w-4 h-4" />
+                  Annuler
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() =>
+                    deleteUser.mutate(account.id, {
+                      onSuccess: () => {
+                        setConfirmingDelete(false)
+                        reissue.reset()
+                        search.reset()
+                      },
+                    })
+                  }
+                  isLoading={deleteUser.isPending}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Supprimer définitivement
                 </Button>
               </PopupFooter>
             </PopupContent>

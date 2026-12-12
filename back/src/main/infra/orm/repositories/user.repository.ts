@@ -181,6 +181,20 @@ class UserRepository implements UserRepositoryInterface {
     }
   }
 
+  // Les rattachements, liens et octrois partent en cascade.
+  async delete(userID: string): Promise<void> {
+    try {
+      await this.tenantContext.runAsSuperAdmin(async () => {
+        await this.prisma.user.delete({ where: { id: userID } })
+      })
+    } catch (err) {
+      throw this.errorHandler.boomErrorFromPrismaError({
+        entityName: 'User',
+        error: err,
+      })
+    }
+  }
+
   // Chemin de connexion, sans contexte : déclaré dans NO_CONTEXT_GLOBAL_OPERATIONS.
   async recordLogin(userID: string, at: Date): Promise<void> {
     try {

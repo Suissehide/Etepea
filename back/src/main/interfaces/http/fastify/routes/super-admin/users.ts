@@ -51,6 +51,21 @@ const usersRouter: FastifyPluginAsync = (fastify) => {
     },
   )
 
+  fastify.delete<{ Params: SuperAdminUserParams }>(
+    '/:userId',
+    {
+      schema: { params: superAdminUserParamsSchema },
+      config: { permission: 'establishments:manage' },
+    },
+    async (request, reply) => {
+      await userDomain.deleteAccount(
+        request.params.userId,
+        request.currentUser.id,
+      )
+      reply.code(204)
+    },
+  )
+
   return Promise.resolve()
 }
 

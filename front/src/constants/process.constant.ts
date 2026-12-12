@@ -19,6 +19,7 @@ export const SUPER_ADMIN = {
   SET_ESTABLISHMENT_DEACTIVATED: 'set_super_admin_establishment_deactivated',
   SEARCH_ACCOUNT: 'search_super_admin_account',
   REISSUE_ACCESS_LINK: 'reissue_super_admin_access_link',
+  DELETE_USER: 'delete_super_admin_user',
   CREATE_GRANT: 'create_super_admin_grant',
   REVOKE_GRANT: 'revoke_super_admin_grant',
   // Les deux journaux à l'échelle de la plateforme (`GET

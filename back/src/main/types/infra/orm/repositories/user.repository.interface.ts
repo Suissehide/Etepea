@@ -53,6 +53,7 @@ export interface UserRepositoryInterface {
   // `client` optionnel : voir le commentaire sur
   // `grantSuperAdmin` ci-dessous — les deux partagent une transaction depuis
   // `UserDomain.bootstrapSuperAdmin`.
+  delete: (userID: string) => Promise<void>
   setDeactivated: (
     userID: string,
     at: Date | null,

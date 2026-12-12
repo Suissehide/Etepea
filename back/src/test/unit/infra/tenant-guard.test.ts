@@ -2608,7 +2608,6 @@ describe('ecritures declarees sur un modele global sous superadmin', () => {
       operation: 'update',
       args: { where: { id: 'u1' }, data: { password: 'x' } },
     },
-    { model: 'User', operation: 'delete', args: { where: { id: 'u1' } } },
     { model: 'User', operation: 'deleteMany', args: {} },
     {
       model: 'User',

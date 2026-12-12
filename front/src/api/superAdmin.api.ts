@@ -181,6 +181,27 @@ export const SuperAdminApi = {
     return response.json()
   },
 
+  deleteUser: async (userId: string): Promise<void> => {
+    const response = await fetchWithAuth(
+      `${SUPER_ADMIN_URL()}/users/${userId}`,
+      {
+        method: 'DELETE',
+      },
+    )
+    if (!response.ok) {
+      handleHttpError(
+        response,
+        {
+          409: {
+            title: 'Suppression impossible',
+            message: 'Un compte super-admin ne peut pas être supprimé.',
+          },
+        },
+        'Impossible de supprimer le compte',
+      )
+    }
+  },
+
   createGrant: async (input: CreateGrantInput): Promise<SuperAdminGrant> => {
     const response = await fetchWithAuth(`${SUPER_ADMIN_URL()}/grants`, {
       method: 'POST',
