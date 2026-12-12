@@ -1,5 +1,12 @@
 # Bascule des noms techniques `medisync` → `etepea`
 
+> **Fait le 2026-12-12 par une autre voie** : la prod et le staging tournent désormais dans de nouveaux
+> services Dokploy (`etepea-app-production-qzo5sa`, `etepea-app-staging-repdd8`, base `etepea`) sur
+> app.etepea.fr / api.etepea.fr et staging.app.etepea.fr / staging.api.etepea.fr ; les données y ont
+> été restaurées depuis une sauvegarde. La procédure ci-dessous ne sert plus que pour une installation
+> locale restée sur `medisync`.
+
+
 Le dépôt nomme désormais la base `etepea`, le conteneur `etepea-postgres` et le réseau `etepea-internal`.
 Une base existante n'est pas renommée par un déploiement : la renommer à la main, une fois.
 
