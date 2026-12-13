@@ -18,6 +18,7 @@ ENV VITE_ENVIRONMENT=$VITE_ENVIRONMENT
 
 COPY ../package.json package-lock.json ./
 COPY ../deploy/conf/nginx.conf ./
+RUN sed -i "s#__API_ORIGIN__#${VITE_API_BASE_URL}#" nginx.conf && ! grep -q __API_ORIGIN__ nginx.conf
 RUN npm ci --prefer-offline --include=dev --ignore-scripts --loglevel verbose
 COPY ../vite.config.ts ./
 COPY ../tsconfig.json tsconfig.app.json tsconfig.node.json  ./
