@@ -11,6 +11,7 @@ import { getAccessLogColumns } from '@/columns/accessLog.column.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { ReactTable } from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'
 import { usePatientAccessLogQuery } from '@/queries/useAccessLog.ts'
@@ -89,11 +90,7 @@ function PatientAccessLogPage() {
           </h1>
         </div>
 
-        {etat === 'pending' && (
-          <div className="flex-1 flex items-center justify-center text-text-light">
-            Chargement...
-          </div>
-        )}
+        {etat === 'pending' && <SqueletteLignes />}
 
         {(etat === 'error' || etat === 'empty') && (
           <div className="flex-1 flex items-center justify-center text-text-light">
