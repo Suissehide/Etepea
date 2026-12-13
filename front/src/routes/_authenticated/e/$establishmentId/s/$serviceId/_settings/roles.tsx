@@ -14,6 +14,7 @@ import {
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { cn } from '@/libs/utils.ts'
 import { useRoleMutations, useRolesQuery } from '@/queries/useRoles.ts'
@@ -126,7 +127,7 @@ function RolesSettings() {
                 <hr className="my-2 mx-1 border-border" />
               </>
             )}
-            {isPending && <p className="px-3 text-sm">Chargement...</p>}
+            {isPending && <SqueletteLignes lignes={4} />}
             <ul className="flex flex-col gap-1">
               {roles.map((role) => (
                 <li key={role.id}>

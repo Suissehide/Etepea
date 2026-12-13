@@ -7,6 +7,7 @@ import ReactDOM from 'react-dom/client'
 
 import { registerStaleTenantHandler } from './api/fetchWithAuth.ts'
 import RootLayout from './components/root.layout.tsx'
+import { SqueletteApplication } from './components/ui/skeleton.tsx'
 import {
   createTenantQueryClient,
   useTenantQueryClient,
@@ -27,7 +28,6 @@ import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
 import utc from 'dayjs/plugin/utc'
-import { Loader2Icon } from 'lucide-react'
 
 dayjs.extend(isoWeek)
 dayjs.extend(advancedFormat)
@@ -52,6 +52,9 @@ const router = createRouter({
     authState: { user: null, isAuthenticated: false },
   },
   defaultPreload: 'intent',
+  // Chaque écran rend sa propre coquille : le squelette d'attente la dessine entière.
+  defaultPendingComponent: SqueletteApplication,
+  defaultPendingMs: 150,
 })
 
 // Register the router instance for type safety
@@ -103,7 +106,7 @@ window.addEventListener('vite:preloadError', (event) => {
 })
 
 const rootElement = document.getElementById('root')
-if (rootElement && !rootElement.innerHTML) {
+if (rootElement) {
   const root = ReactDOM.createRoot(rootElement)
   root.render(
     <StrictMode>
@@ -142,11 +145,7 @@ function AppRoutes({ queryClient }: { queryClient: QueryClient }) {
   const authState = { user, isAuthenticated }
 
   if (isInitialLoading) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center p-4">
-        <Loader2Icon className="size-10 animate-spin text-foreground" />
-      </div>
-    )
+    return <SqueletteApplication />
   }
 
   return <RouterProvider router={router} context={{ queryClient, authState }} />

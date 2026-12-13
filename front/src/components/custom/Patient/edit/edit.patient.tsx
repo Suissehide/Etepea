@@ -1,6 +1,7 @@
 import { LoaderCircle, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
 import type { MenuItem } from '../../../../constants/ui.constant.ts'
 import { useAppForm } from '../../../../hooks/formConfig.tsx'
 import { useCan } from '../../../../hooks/useCan.ts'
@@ -232,6 +233,8 @@ export default function EditPatient({ patient }: PatientParam) {
           ))}
         </ToggleGroup>
       </div>
+
+      {(isFieldsPending || isCategoriesPending) && <SqueletteLignes />}
 
       {/* Sans patient:write, tous les champs sont figés (fieldset natif). */}
       <fieldset disabled={!canWrite} className="contents">

@@ -135,7 +135,9 @@ describe('etats de l ecran des acces temporaires', () => {
   it('affiche un etat de chargement tant que la reponse n est pas arrivee', async () => {
     monter(() => new Promise<Response>(() => undefined))
 
-    expect(await screen.findByText(/chargement/i)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('status', { name: /chargement/i }),
+    ).toBeInTheDocument()
   })
 
   it('affiche une erreur distincte, jamais un chargement perpetuel, sur une panne', async () => {
@@ -146,7 +148,9 @@ describe('etats de l ecran des acces temporaires', () => {
         screen.getByText(/impossible de charger les accès temporaires/i),
       ).toBeInTheDocument()
     })
-    expect(screen.queryByText(/^chargement/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: /chargement/i }),
+    ).not.toBeInTheDocument()
   })
 
   it('affiche un etat vide distinct sur les deux groupes quand il n y a aucun acces', async () => {

@@ -3,6 +3,7 @@ import { Bell, BellRing, Mail, SlidersHorizontal } from 'lucide-react'
 import { Checkbox, RadioGroup } from 'radix-ui'
 import { useRef } from 'react'
 
+import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
 import { Switch } from '@/components/ui/switch.tsx'
 import {
   NOTIFICATION_PREFS_KEY,
@@ -175,7 +176,7 @@ export function NotificationPrefs() {
   }
 
   if (!data) {
-    return <p className="text-sm text-text-light">Chargement…</p>
+    return <SqueletteLignes lignes={3} />
   }
 
   // Un service quitte depuis l'enregistrement n'est ni affiche, ni compte, ni renvoye (sinon 400).
