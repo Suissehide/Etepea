@@ -184,7 +184,9 @@ describe('etats de l ecran des services', () => {
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByText(/chargement/i)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('status', { name: /chargement/i }),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/impossible de charger/i)).not.toBeInTheDocument()
   })
 
@@ -202,7 +204,9 @@ describe('etats de l ecran des services', () => {
         screen.getByText(/impossible de charger les services/i),
       ).toBeInTheDocument()
     })
-    expect(screen.queryByText(/^chargement/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: /chargement/i }),
+    ).not.toBeInTheDocument()
   })
 
   it('affiche un etat vide distinct quand la liste est vide', async () => {
@@ -223,7 +227,9 @@ describe('etats de l ecran des services', () => {
       expect(screen.getByText('Cardio')).toBeInTheDocument()
       expect(screen.getByText('Neuro')).toBeInTheDocument()
     })
-    expect(screen.queryByText(/chargement/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: /chargement/i }),
+    ).not.toBeInTheDocument()
     expect(screen.queryByText(/impossible de charger/i)).not.toBeInTheDocument()
   })
 

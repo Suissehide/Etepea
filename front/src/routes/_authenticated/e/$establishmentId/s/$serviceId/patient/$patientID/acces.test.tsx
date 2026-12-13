@@ -209,7 +209,9 @@ describe('etats de l ecran du journal des acces', () => {
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByText(/chargement/i)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('status', { name: /chargement/i }),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/impossible de charger/i)).not.toBeInTheDocument()
   })
 
@@ -227,7 +229,9 @@ describe('etats de l ecran du journal des acces', () => {
         screen.getByText(/impossible de charger le journal des accès/i),
       ).toBeInTheDocument()
     })
-    expect(screen.queryByText(/^chargement/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: /chargement/i }),
+    ).not.toBeInTheDocument()
   })
 
   it('affiche un etat vide distinct quand aucun acces n est enregistre', async () => {
@@ -253,7 +257,9 @@ describe('etats de l ecran du journal des acces', () => {
     expect(
       within(screen.getByRole('main')).getByText('Cardio'),
     ).toBeInTheDocument()
-    expect(screen.queryByText(/chargement/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: /chargement/i }),
+    ).not.toBeInTheDocument()
     expect(screen.queryByText(/impossible de charger/i)).not.toBeInTheDocument()
     // `accesParOctroi: false` (fixture `ligne`) : aucun badge, jamais un "Non" bruyant sur
     // chaque ligne normale (voir le commentaire de `columns/accessLog.column.tsx`).

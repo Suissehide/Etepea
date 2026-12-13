@@ -143,7 +143,9 @@ describe('etats de l ecran de detail d etablissement', () => {
         }),
     )
 
-    expect(await screen.findByText(/chargement/i)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('status', { name: /chargement/i }),
+    ).toBeInTheDocument()
     expect(
       screen.queryByText(/impossible de charger cet établissement/i),
     ).not.toBeInTheDocument()
@@ -160,7 +162,9 @@ describe('etats de l ecran de detail d etablissement', () => {
         screen.getByText(/impossible de charger cet établissement/i),
       ).toBeInTheDocument()
     })
-    expect(screen.queryByText(/^chargement/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: /chargement/i }),
+    ).not.toBeInTheDocument()
 
     // Le bouton de retour reste offert : une erreur ne doit jamais être une
     // impasse.
@@ -201,7 +205,9 @@ describe('etats de l ecran de detail d etablissement', () => {
     expect(
       screen.queryByText(/impossible de charger cet établissement/i),
     ).not.toBeInTheDocument()
-    expect(screen.queryByText(/chargement/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: /chargement/i }),
+    ).not.toBeInTheDocument()
   })
 })
 

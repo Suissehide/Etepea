@@ -179,7 +179,9 @@ describe('etats de l ecran des membres', () => {
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByText(/chargement/i)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('status', { name: /chargement/i }),
+    ).toBeInTheDocument()
     expect(
       screen.queryByText(/impossible de charger les membres/i),
     ).not.toBeInTheDocument()
@@ -206,7 +208,9 @@ describe('etats de l ecran des membres', () => {
     expect(
       screen.queryByText(/aucun membre pour le moment/i),
     ).not.toBeInTheDocument()
-    expect(screen.queryByText(/^chargement/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: /chargement/i }),
+    ).not.toBeInTheDocument()
   })
 
   it('affiche un etat vide distinct quand la liste est vide', async () => {
