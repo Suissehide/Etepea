@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Etiquette } from '@/components/table/etiquette.tsx'
-import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
+import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'
 import { useEstablishmentGrantsQuery } from '@/queries/useGrants.ts'
@@ -80,7 +80,7 @@ function GrantsAdmin() {
           Accès temporaires
         </h1>
 
-        {etat === 'pending' && <SqueletteLignes />}
+        {etat === 'pending' && <SqueletteTableau />}
 
         {(etat === 'error' || etat === 'empty') && (
           <div className="flex-1 flex items-center justify-center text-text-light">

@@ -25,7 +25,7 @@ import {
   PopupHeader,
   PopupTitle,
 } from '@/components/ui/popup.tsx'
-import { SqueletteContenu } from '@/components/ui/skeleton.tsx'
+import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
 import { queryState } from '@/libs/queryState.ts'
 import {
   useSuperAdminEstablishmentActivityLogQuery,
@@ -105,7 +105,7 @@ function SuperAdminEstablishmentDetail() {
   if (etat === 'pending') {
     return (
       <DashboardLayout>
-        <SqueletteContenu />
+        <SqueletteLignes />
       </DashboardLayout>
     )
   }

@@ -11,7 +11,7 @@ import type { Filtre } from '@/components/custom/indicators/statut.ts'
 import { PERIOD_FORMAT } from '@/components/custom/periodPicker.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
-import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
+import { SqueletteSections } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useServiceName } from '@/hooks/useServiceName.ts'
 import { slugify, telecharger, telechargerCsv } from '@/libs/csv.ts'
@@ -134,7 +134,7 @@ function IndicatorSetPage() {
             </p>
           )}
 
-          {etat === 'pending' && <SqueletteLignes />}
+          {etat === 'pending' && <SqueletteSections />}
 
           {(etat === 'error' || etat === 'empty') && (
             <div className="flex flex-col gap-2">

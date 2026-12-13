@@ -6,77 +6,37 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>Etepea</title>
     <style>
-      /* Squelette affiché avant le JS, même dessin que SqueletteApplication (skeleton.tsx). */
-      .sq { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: #fff; font-family: system-ui, sans-serif; }
-      .sq-b { background: #e2e8f0; border-radius: 6px; animation: sq-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+      /* Avant le JS : squelette de l'agenda (page d'accueil), recopie de SqueletteApplication (skeleton.tsx). */
+      .sq, .sq span, .sq i { display: flex; box-sizing: border-box; }
+      .sq { flex-direction: column; height: 100dvh; overflow: hidden; background: #fff; }
+      .sq-b { flex-shrink: 0; background: #e2e8f0; border-radius: 6px; animation: sq-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
       @keyframes sq-pulse { 50% { opacity: 0.5; } }
-      .sq-tete, .sq-barre { display: flex; align-items: center; flex-shrink: 0; gap: 8px; padding: 0 12px; }
-      .sq-tete { height: 56px; border-bottom: 1px solid #e2e8f0; }
-      .sq-barre { height: 64px; border-top: 1px solid #e2e8f0; justify-content: space-around; }
-      .sq-corps { display: flex; flex: 1; min-height: 0; }
-      .sq-rail, .sq-panneau { display: none; flex-shrink: 0; flex-direction: column; border-right: 1px solid #e2e8f0; }
-      .sq-rail { width: 76px; align-items: center; gap: 12px; padding: 16px 0; }
-      .sq-panneau { width: 272px; gap: 12px; padding: 20px; background: #f8fafc; }
-      .sq-contenu { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 20px; padding: 12px; }
-      .sq-ligne { display: flex; gap: 8px; }
-      .sq-large { display: none; }
-      .sq-liste { display: flex; flex-direction: column; gap: 12px; }
+      .sq-col { flex-direction: column; }
+      .sq-rang { align-items: center; gap: 8px; }
+      .sq-tete { height: 56px; flex-shrink: 0; align-items: center; gap: 8px; padding: 0 8px; border-bottom: 1px solid #e2e8f0; }
+      .sq-bas { height: 64px; flex-shrink: 0; align-items: center; justify-content: space-around; padding: 0 4px; border-top: 1px solid #e2e8f0; }
+      .sq-corps { flex: 1; min-height: 0; }
+      .sq .sq-rail, .sq .sq-panneau { display: none; flex-shrink: 0; flex-direction: column; border-right: 1px solid #e2e8f0; }
+      .sq-rail { width: 76px; align-items: center; gap: 6px; padding: 12px 0; }
+      .sq-item { width: 60px; height: 60px; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+      .sq-panneau { width: 272px; gap: 12px; padding: 16px 12px 0; overflow: hidden; background: #f8fafc; }
+      .sq-cal { display: grid !important; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+      .sq-contenu { flex: 1; min-width: 0; flex-direction: column; overflow: hidden; padding: 12px; }
+      .sq-tableau { flex: 1; min-height: 0; flex-direction: column; overflow: hidden; margin-top: 16px; border: 1px solid #cbd5e1; border-radius: 8px; }
+      .sq-ligne { height: 41px; flex-shrink: 0; align-items: center; gap: 24px; padding: 0 16px; border-bottom: 1px solid #e2e8f0; }
+      .sq-entete { height: 40px; }
+      .sq-cel { flex: 1; min-width: 0; }
+      .sq-entete .sq-b { flex: 1; }
       @media (min-width: 768px) {
-        .sq-tete, .sq-barre { display: none; }
-        .sq-rail, .sq-panneau, .sq-large { display: flex; }
+        .sq .sq-tete, .sq .sq-bas { display: none; }
+        .sq .sq-rail, .sq .sq-panneau { display: flex; }
         .sq-contenu { padding: 20px 24px; }
+        .sq-pousse { margin-left: auto; }
       }
     </style>
   </head>
   <body>
-    <div id="root">
-      <div class="sq" role="status" aria-label="Chargement">
-        <div class="sq-tete">
-          <div class="sq-b" style="width: 32px; height: 32px"></div>
-          <div class="sq-b" style="width: 128px; height: 16px"></div>
-          <div class="sq-b" style="width: 32px; height: 32px; margin-left: auto; border-radius: 50%"></div>
-        </div>
-        <div class="sq-corps">
-          <div class="sq-rail">
-            <div class="sq-b" style="width: 40px; height: 40px; border-radius: 12px"></div>
-            <div class="sq-b" style="width: 40px; height: 40px; border-radius: 12px"></div>
-            <div class="sq-b" style="width: 40px; height: 40px; border-radius: 12px"></div>
-            <div class="sq-b" style="width: 40px; height: 40px; border-radius: 12px"></div>
-            <div class="sq-b" style="width: 40px; height: 40px; border-radius: 12px"></div>
-          </div>
-          <div class="sq-panneau">
-            <div class="sq-b" style="width: 128px; height: 24px"></div>
-            <div class="sq-b" style="height: 36px"></div>
-            <div class="sq-b" style="width: 160px; height: 16px"></div>
-            <div class="sq-b" style="width: 160px; height: 16px"></div>
-            <div class="sq-b" style="width: 160px; height: 16px"></div>
-            <div class="sq-b" style="width: 160px; height: 16px"></div>
-          </div>
-          <div class="sq-contenu">
-            <div class="sq-b" style="width: 192px; height: 28px"></div>
-            <div class="sq-ligne">
-              <div class="sq-b" style="width: 192px; height: 36px"></div>
-              <div class="sq-b" style="width: 96px; height: 36px"></div>
-              <div class="sq-b sq-large" style="width: 128px; height: 36px; margin-left: auto"></div>
-            </div>
-            <div class="sq-liste">
-              <div class="sq-b" style="height: 40px"></div>
-              <div class="sq-b" style="height: 40px; width: 91.6%"></div>
-              <div class="sq-b" style="height: 40px; width: 83.3%"></div>
-              <div class="sq-b" style="height: 40px"></div>
-              <div class="sq-b" style="height: 40px; width: 75%"></div>
-              <div class="sq-b" style="height: 40px"></div>
-            </div>
-          </div>
-        </div>
-        <div class="sq-barre">
-          <div class="sq-b" style="width: 32px; height: 32px"></div>
-          <div class="sq-b" style="width: 32px; height: 32px"></div>
-          <div class="sq-b" style="width: 32px; height: 32px"></div>
-          <div class="sq-b" style="width: 32px; height: 32px"></div>
-        </div>
-      </div>
-    </div>
+    <div id="root"><div class="sq" role="status" aria-label="Chargement"><span class="sq-tete"><i class="sq-b" style="width:40px;height:40px;border-radius:8px"></i><i class="sq-b" style="width:28px;height:28px"></i><i class="sq-b" style="width:112px;height:16px"></i><i class="sq-b" style="width:40px;height:40px;border-radius:10px;margin-left:auto"></i><i class="sq-b" style="width:40px;height:40px;border-radius:12px"></i></span><span class="sq-corps"><span class="sq-rail"><i class="sq-b" style="width:36px;height:36px;margin-bottom:4px"></i><i class="sq-b" style="width:44px;height:44px;border-radius:12px;margin-bottom:8px"></i><span class="sq-item"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-item"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-item"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-item"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-item"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-item"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span style="flex:1"></span><i class="sq-b" style="width:40px;height:40px;border-radius:10px"></i><i class="sq-b" style="width:40px;height:40px;border-radius:10px"></i><i class="sq-b" style="width:40px;height:40px;border-radius:12px;margin-top:4px"></i></span><span class="sq-panneau"><span class="sq-col" style="gap:6px;padding-left:4px"><i class="sq-b" style="width:96px;height:20px"></i><i class="sq-b" style="width:176px;height:12px"></i></span><span class="sq-col" style="gap:8px"><i class="sq-b" style="height:36px"></i><i class="sq-b" style="height:36px"></i></span><span class="sq-col" style="gap:8px;padding-top:8px"><i class="sq-b" style="width:112px;height:16px"></i><span class="sq-cal"><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i><i class="sq-b" style="height:24px"></i></span></span><span class="sq-col" style="gap:10px;padding-top:8px"><i class="sq-b" style="width:96px;height:16px"></i><span class="sq-rang"><i class="sq-b" style="width:16px;height:16px;border-radius:4px"></i><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-rang"><i class="sq-b" style="width:16px;height:16px;border-radius:4px"></i><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-rang"><i class="sq-b" style="width:16px;height:16px;border-radius:4px"></i><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-rang"><i class="sq-b" style="width:16px;height:16px;border-radius:4px"></i><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-rang"><i class="sq-b" style="width:16px;height:16px;border-radius:4px"></i><i class="sq-b" style="width:58%;height:14px"></i></span></span><i class="sq-b" style="height:96px;border-radius:10px;margin-top:auto;margin-bottom:16px;flex-shrink:0"></i></span><span class="sq-contenu"><span class="sq-rang" style="flex-wrap:wrap;gap:8px"><i class="sq-b" style="width:36px;height:36px"></i><i class="sq-b" style="width:96px;height:36px"></i><i class="sq-b" style="width:36px;height:36px"></i><i class="sq-b" style="width:224px;height:24px"></i><i class="sq-b sq-pousse" style="width:112px;height:36px"></i><i class="sq-b" style="width:128px;height:36px"></i></span><span class="sq-tableau"><span class="sq-ligne sq-entete"><span class="sq-cel"><i class="sq-b" style="height:12px"></i></span><span class="sq-cel"><i class="sq-b" style="height:12px"></i></span><span class="sq-cel"><i class="sq-b" style="height:12px"></i></span><span class="sq-cel"><i class="sq-b" style="height:12px"></i></span><span class="sq-cel"><i class="sq-b" style="height:12px"></i></span><span class="sq-cel"><i class="sq-b" style="height:12px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span></span><span class="sq-ligne"><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:66%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:42%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:58%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:75%;height:14px"></i></span><span class="sq-cel"><i class="sq-b" style="width:50%;height:14px"></i></span></span></span></span></span><span class="sq-bas"><span class="sq-col" style="align-items:center;gap:6px"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-col" style="align-items:center;gap:6px"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-col" style="align-items:center;gap:6px"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-col" style="align-items:center;gap:6px"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-col" style="align-items:center;gap:6px"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span><span class="sq-col" style="align-items:center;gap:6px"><i class="sq-b" style="width:20px;height:20px"></i><i class="sq-b" style="width:40px;height:8px"></i></span></span></div></div>
     <script src="./src/main.tsx" type="module"></script>
   </body>
 </html>

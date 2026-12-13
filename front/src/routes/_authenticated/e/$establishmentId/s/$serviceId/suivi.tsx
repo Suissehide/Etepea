@@ -25,7 +25,7 @@ import {
   PopoverRoot,
 } from '@/components/ui/popover.tsx'
 import { Select } from '@/components/ui/select.tsx'
-import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
+import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { useCan } from '@/hooks/useCan.ts'
 import { hexToRGBA } from '@/libs/color.ts'
 import {
@@ -429,7 +429,7 @@ function SuiviPage() {
 
         <div className="flex-1 min-h-0 flex flex-col">
           {isPending ? (
-            <SqueletteLignes />
+            <SqueletteTableau colonnes={12} />
           ) : !trackingPathways || trackingPathways.length === 0 ? (
             <div className="text-center text-text-light text-sm">
               Aucun parcours ce mois-ci.

@@ -6,7 +6,7 @@ import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.t
 import CreateMemberAccountForm from '@/components/custom/popup/createMemberAccountForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
-import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
+import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'
 import { useMemberMutations, useMembersQuery } from '@/queries/useMembers.ts'
@@ -132,7 +132,7 @@ function MemberSettings() {
           <CreateMemberAccountForm />
         </div>
 
-        {etat === 'pending' && <SqueletteLignes />}
+        {etat === 'pending' && <SqueletteTableau />}
 
         {(etat === 'error' || etat === 'empty') && (
           <div className="flex-1 flex items-center justify-center text-text-light">

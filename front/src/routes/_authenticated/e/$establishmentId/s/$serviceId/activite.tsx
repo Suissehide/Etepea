@@ -12,7 +12,7 @@ import { Seances } from '@/components/custom/pilotage/seances.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Select } from '@/components/ui/select.tsx'
-import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
+import { SqueletteCartes } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useServiceName } from '@/hooks/useServiceName.ts'
 import { activityCsv } from '@/libs/activityCsv.ts'
@@ -122,7 +122,7 @@ function ActivitePage() {
             </div>
           </div>
 
-          {etat === 'pending' && <SqueletteLignes />}
+          {etat === 'pending' && <SqueletteCartes />}
           {etat === 'error' && (
             <div className="flex flex-col gap-2">
               <p role="alert" className="text-text-light">

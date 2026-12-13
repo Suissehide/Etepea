@@ -7,7 +7,10 @@ import ReactDOM from 'react-dom/client'
 
 import { registerStaleTenantHandler } from './api/fetchWithAuth.ts'
 import RootLayout from './components/root.layout.tsx'
-import { SqueletteApplication } from './components/ui/skeleton.tsx'
+import {
+  SqueletteApplication,
+  SqueletteRoute,
+} from './components/ui/skeleton.tsx'
 import {
   createTenantQueryClient,
   useTenantQueryClient,
@@ -53,7 +56,7 @@ const router = createRouter({
   },
   defaultPreload: 'intent',
   // Chaque écran rend sa propre coquille : le squelette d'attente la dessine entière.
-  defaultPendingComponent: SqueletteApplication,
+  defaultPendingComponent: SqueletteRoute,
   defaultPendingMs: 150,
 })
 

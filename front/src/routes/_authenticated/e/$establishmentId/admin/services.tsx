@@ -15,7 +15,7 @@ import {
   PopupHeader,
   PopupTitle,
 } from '@/components/ui/popup.tsx'
-import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
+import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'
 import {
@@ -128,7 +128,7 @@ function ServicesAdmin() {
           <CreateServiceForm />
         </div>
 
-        {etat === 'pending' && <SqueletteLignes />}
+        {etat === 'pending' && <SqueletteTableau />}
 
         {(etat === 'error' || etat === 'empty') && (
           <div className="flex-1 flex items-center justify-center text-text-light">
