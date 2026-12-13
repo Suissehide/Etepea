@@ -77,6 +77,7 @@ function PatientList() {
     isError: isCategoriesError,
     refetch: refetchCategories,
   } = useServiceFieldCategoriesQuery()
+  const champsEnCours = isFieldsPending || isCategoriesPending
   const canReadClinical = useCan('clinical:read')
   const [storedFilters] = useState(() =>
     safeParse<{
@@ -246,106 +247,103 @@ function PatientList() {
               </Button>
             </div>
           )}
-          {(isFieldsPending || isCategoriesPending) && <SqueletteLignes />}
+          {champsEnCours && <SqueletteLignes />}
           {/* Monté une fois champs et catégories connus : ReactTable lit visibilité et filtres sauvés au montage. */}
-          {!isFieldsPending &&
-            !isCategoriesPending &&
-            !isFieldsError &&
-            !isCategoriesError && (
-              <ReactTable<PatientWithTags>
-                key={tableId}
-                data={filteredPatients}
-                columns={columns}
-                filterId={tableId}
-                pagination
-                isLoading={isPending}
-                isRowMuted={(patient) => Boolean(patient.exitDate)}
-                onRowClick={(patient) => handleRedirectPatient(patient.id)}
-                emptyState={
-                  errorsOnly && byTagsAndStatus.length > 0 ? (
-                    <div className="flex flex-col items-center gap-2">
-                      <span>Aucun patient en erreur</span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setErrorsOnly(false)}
-                      >
-                        Afficher tous les patients
-                      </Button>
-                    </div>
-                  ) : undefined
-                }
-                toolbar={
-                  <>
-                    <Input
-                      id="patient-search"
-                      iconLeft={<Search className="w-4 h-4" />}
-                      type="text"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      onClear={() => setSearchTerm('')}
-                      placeholder="Nom, prénom..."
-                      className="w-72 rounded-lg"
-                    />
-                    <ToggleGroup
-                      className={SEGMENTS}
-                      value={status}
-                      onValueChange={(v) => v && setStatus(v as Status)}
-                    >
-                      {(Object.keys(STATUSES) as Status[]).map((key) => (
-                        <ToggleGroupItem
-                          key={key}
-                          value={key}
-                          className={cn(SEGMENT, 'h-[30px]')}
-                        >
-                          {STATUSES[key]}
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                    {tagFilters.length > 0 && (
-                      <DropdownFilter
-                        filters={tagFilters}
-                        onFilterChange={handleTagChange}
-                        triggerLabel={
-                          selectedTags.length
-                            ? `Parcours · ${selectedTags.length}`
-                            : 'Parcours'
-                        }
-                        TriggerIcon={RouteIcon}
-                        headerAction={
-                          selectedTags.length
-                            ? {
-                                label: 'Tout effacer',
-                                icon: RotateCcw,
-                                onSelect: () => setSelectedTags([]),
-                              }
-                            : undefined
-                        }
-                      />
-                    )}
+          {!champsEnCours && !isFieldsError && !isCategoriesError && (
+            <ReactTable<PatientWithTags>
+              key={tableId}
+              data={filteredPatients}
+              columns={columns}
+              filterId={tableId}
+              pagination
+              isLoading={isPending}
+              isRowMuted={(patient) => Boolean(patient.exitDate)}
+              onRowClick={(patient) => handleRedirectPatient(patient.id)}
+              emptyState={
+                errorsOnly && byTagsAndStatus.length > 0 ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <span>Aucun patient en erreur</span>
                     <Button
-                      variant={errorsOnly ? 'default' : 'outline'}
-                      aria-pressed={errorsOnly}
-                      className="font-normal rounded-lg"
-                      onClick={() => setErrorsOnly((v) => !v)}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setErrorsOnly(false)}
                     >
-                      <AlertTriangle className="w-4 h-4" />
-                      Erreurs · {errorCount}
+                      Afficher tous les patients
                     </Button>
-                  </>
-                }
-                toolbarEnd={
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={handleExport}
-                    isLoading={isExporting}
+                  </div>
+                ) : undefined
+              }
+              toolbar={
+                <>
+                  <Input
+                    id="patient-search"
+                    iconLeft={<Search className="w-4 h-4" />}
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onClear={() => setSearchTerm('')}
+                    placeholder="Nom, prénom..."
+                    className="w-72 rounded-lg"
+                  />
+                  <ToggleGroup
+                    className={SEGMENTS}
+                    value={status}
+                    onValueChange={(v) => v && setStatus(v as Status)}
                   >
-                    <Download className="w-4 h-4" />
+                    {(Object.keys(STATUSES) as Status[]).map((key) => (
+                      <ToggleGroupItem
+                        key={key}
+                        value={key}
+                        className={cn(SEGMENT, 'h-[30px]')}
+                      >
+                        {STATUSES[key]}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                  {tagFilters.length > 0 && (
+                    <DropdownFilter
+                      filters={tagFilters}
+                      onFilterChange={handleTagChange}
+                      triggerLabel={
+                        selectedTags.length
+                          ? `Parcours · ${selectedTags.length}`
+                          : 'Parcours'
+                      }
+                      TriggerIcon={RouteIcon}
+                      headerAction={
+                        selectedTags.length
+                          ? {
+                              label: 'Tout effacer',
+                              icon: RotateCcw,
+                              onSelect: () => setSelectedTags([]),
+                            }
+                          : undefined
+                      }
+                    />
+                  )}
+                  <Button
+                    variant={errorsOnly ? 'default' : 'outline'}
+                    aria-pressed={errorsOnly}
+                    className="font-normal rounded-lg"
+                    onClick={() => setErrorsOnly((v) => !v)}
+                  >
+                    <AlertTriangle className="w-4 h-4" />
+                    Erreurs · {errorCount}
                   </Button>
-                }
-              />
-            )}
+                </>
+              }
+              toolbarEnd={
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={handleExport}
+                  isLoading={isExporting}
+                >
+                  <Download className="w-4 h-4" />
+                </Button>
+              }
+            />
+          )}
         </div>
       </div>
     </DashboardLayout>

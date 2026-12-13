@@ -5,7 +5,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn('rounded-md bg-muted animate-pulse', className)}
+      className={cn('rounded-md bg-border animate-pulse', className)}
     />
   )
 }
@@ -38,10 +38,10 @@ export function SqueletteContenu() {
       className="flex flex-1 flex-col gap-5"
     >
       <Skeleton className="h-7 w-48" />
-      <div className="flex flex-wrap gap-2">
-        <Skeleton className="h-9 w-56" />
-        <Skeleton className="h-9 w-28" />
-        <Skeleton className="ml-auto h-9 w-32" />
+      <div className="flex gap-2">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-9 w-24" />
+        <Skeleton className="ml-auto hidden h-9 w-32 md:block" />
       </div>
       <div className="flex flex-col gap-3">
         {[0, 1, 2, 3, 4, 5].map((n) => (

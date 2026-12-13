@@ -8,7 +8,7 @@
     <style>
       /* Squelette affiché avant le JS, même dessin que SqueletteApplication (skeleton.tsx). */
       .sq { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: #fff; font-family: system-ui, sans-serif; }
-      .sq-b { background: #f1f5f9; border-radius: 6px; animation: sq-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+      .sq-b { background: #e2e8f0; border-radius: 6px; animation: sq-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
       @keyframes sq-pulse { 50% { opacity: 0.5; } }
       .sq-tete, .sq-barre { display: flex; align-items: center; flex-shrink: 0; gap: 8px; padding: 0 12px; }
       .sq-tete { height: 56px; border-bottom: 1px solid #e2e8f0; }
@@ -18,11 +18,12 @@
       .sq-rail { width: 76px; align-items: center; gap: 12px; padding: 16px 0; }
       .sq-panneau { width: 272px; gap: 12px; padding: 20px; background: #f8fafc; }
       .sq-contenu { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 20px; padding: 12px; }
-      .sq-ligne { display: flex; flex-wrap: wrap; gap: 8px; }
+      .sq-ligne { display: flex; gap: 8px; }
+      .sq-large { display: none; }
       .sq-liste { display: flex; flex-direction: column; gap: 12px; }
       @media (min-width: 768px) {
         .sq-tete, .sq-barre { display: none; }
-        .sq-rail, .sq-panneau { display: flex; }
+        .sq-rail, .sq-panneau, .sq-large { display: flex; }
         .sq-contenu { padding: 20px 24px; }
       }
     </style>
@@ -54,9 +55,9 @@
           <div class="sq-contenu">
             <div class="sq-b" style="width: 192px; height: 28px"></div>
             <div class="sq-ligne">
-              <div class="sq-b" style="width: 224px; height: 36px"></div>
-              <div class="sq-b" style="width: 112px; height: 36px"></div>
-              <div class="sq-b" style="width: 128px; height: 36px; margin-left: auto"></div>
+              <div class="sq-b" style="width: 192px; height: 36px"></div>
+              <div class="sq-b" style="width: 96px; height: 36px"></div>
+              <div class="sq-b sq-large" style="width: 128px; height: 36px; margin-left: auto"></div>
             </div>
             <div class="sq-liste">
               <div class="sq-b" style="height: 40px"></div>
