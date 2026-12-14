@@ -292,12 +292,13 @@ function WeekBlock({
         )}
         {weekData.days.map((day, dayIdx) => (
           <View key={DAY_NAMES[dayIdx]} style={styles.dayColumn}>
-            {hours.map((minute) => (
-              <View
-                key={minute}
-                style={[styles.hourLine, { top: topOf(minute) }]}
-              />
-            ))}
+            {!hideTimeAxis &&
+              hours.map((minute) => (
+                <View
+                  key={minute}
+                  style={[styles.hourLine, { top: topOf(minute) }]}
+                />
+              ))}
             {axis.bands.map((band) => (
               <View key={band.top} style={[styles.gapBand, { top: band.top }]}>
                 <Hatch />
