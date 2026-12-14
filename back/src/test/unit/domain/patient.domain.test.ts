@@ -844,4 +844,17 @@ describe('PatientDomain – date « au plus tôt » en mode cycle', () => {
     expect(result.failedEnrollments).toEqual([])
     expect(created.map((a) => a.slotID)).toEqual(['pw-dec-0'])
   })
+
+  it("tient compte de l'heure de la date choisie", async () => {
+    const { domain, container } = buildDomain()
+    const at = (hour: number) => new Date(2026, 11, 3, hour)
+    container.pathwayRepository.findByTemplateTagWithFutureSlots.mockResolvedValue(
+      [cycle('pw-matin', at(9), [at(9)]), cycle('pw-aprem', at(14), [at(14)])],
+    )
+
+    const [preview] = await domain.previewEnrollments([
+      { tag: 'GROUPE', timeOfDay: 'ALL_DAY', startDate: at(12) },
+    ])
+    expect(preview?.startDate).toEqual(at(14))
+  })
 })

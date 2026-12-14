@@ -72,7 +72,7 @@ export function AddPatientToPathwayForm({
         </Button>
       </PopupTrigger>
 
-      <PopupContent className="w-[860px] max-w-[95vw]">
+      <PopupContent className="w-[960px] max-w-[95vw]">
         <PopupHeader className="py-4">
           <PopupTitle icon={Route} className="font-bold text-xl">
             <span className="flex flex-col">

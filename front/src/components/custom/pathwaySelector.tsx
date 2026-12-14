@@ -30,10 +30,11 @@ import type {
 } from '../../types/patient.ts'
 import { DatePicker } from '../ui/datePicker.tsx'
 import { FormField } from '../ui/formField.tsx'
-import { Input } from '../ui/input.tsx'
+import { TextArea } from '../ui/input.tsx'
 import { Label } from '../ui/label.tsx'
 import { Select } from '../ui/select.tsx'
 import { Switch } from '../ui/switch.tsx'
+import { TimePicker } from '../ui/timePicker.tsx'
 
 const DURATION_OPTIONS = SLOT_DURATIONS.map((d) => ({
   value: String(d),
@@ -47,6 +48,9 @@ const PERIOD_TO_TIME_OF_DAY: Record<PathwayPeriod, TimeOfDay> = {
   afternoon: 'AFTERNOON',
   fullday: 'ALL_DAY',
 }
+
+// Heure « au plus tôt » proposée tant qu'aucune n'est choisie.
+const DEFAULT_START_HOUR = 6
 
 const PERIOD_OPTIONS: { value: PathwayPeriod; label: string }[] = [
   { value: 'morning', label: 'Matin' },
@@ -122,6 +126,11 @@ export function usePathwaySelector(patientID?: string) {
         startDate: null,
       }
     })
+    // Notes obligatoires : leur panneau s'ouvre, sinon le champ resterait caché.
+    const required = newPathways.find((p) => p.transmissionNotesRequired)
+    if (required && canWriteClinical) {
+      setExpandedPathwayId(required.id)
+    }
     // Les principaux restent en tête, les optionnels partent de leur début.
     setAddedPathways((prev) =>
       [...prev, ...newPathways].sort(
@@ -326,6 +335,12 @@ function PathwayItem({
   onDragEnd,
 }: PathwayItemProps) {
   const [datePickerOpen, setDatePickerOpen] = useState(false)
+  const startDate = pathway.startDate
+    ? dayjs.utc(pathway.startDate)
+    : dayjs
+        .utc(preview?.from ?? dayjs.utc())
+        .startOf('day')
+        .hour(DEFAULT_START_HOUR)
   const blocked = !!preview && !preview.startDate
   // Le back n'écrit la note que pour qui a ce droit.
   const canWriteClinical = useCan('clinical:write')
@@ -346,7 +361,7 @@ function PathwayItem({
         isDragged && 'opacity-50',
       )}
     >
-      <div className="grid grid-cols-[28px_22px_minmax(0,1fr)_170px_190px_84px] items-end gap-2.5 p-3 pl-2">
+      <div className="grid grid-cols-[28px_22px_minmax(0,1fr)_272px_190px_84px] items-end gap-2.5 p-3 pl-2">
         <span className="self-center flex flex-col items-center text-text-light">
           <button
             type="button"
@@ -415,21 +430,43 @@ function PathwayItem({
 
         <div className="flex flex-col gap-1">
           <span className={SMALL_CAPS}>Au plus tôt le</span>
-          <DatePicker
-            aria-label="Au plus tôt le"
-            className="h-[34px]"
-            open={datePickerOpen}
-            onOpen={() => setDatePickerOpen(true)}
-            onClose={() => setDatePickerOpen(false)}
-            value={dayjs.utc(
-              pathway.startDate ?? preview?.from ?? dayjs.utc().startOf('day'),
-            )}
-            onChange={(date) => {
-              if (date?.isValid()) {
-                onUpdate({ startDate: date.toISOString() })
-              }
-            }}
-          />
+          <div className="flex gap-1.5">
+            <DatePicker
+              aria-label="Au plus tôt le"
+              className="h-[34px]"
+              open={datePickerOpen}
+              onOpen={() => setDatePickerOpen(true)}
+              onClose={() => setDatePickerOpen(false)}
+              value={startDate}
+              onChange={(date) => {
+                if (date?.isValid()) {
+                  onUpdate({
+                    startDate: date
+                      .hour(startDate.hour())
+                      .minute(startDate.minute())
+                      .toISOString(),
+                  })
+                }
+              }}
+            />
+            <div className="w-[104px] shrink-0">
+              <TimePicker
+                aria-label="À partir de"
+                className="h-[34px]"
+                value={startDate}
+                onChange={(time) => {
+                  if (time?.isValid()) {
+                    onUpdate({
+                      startDate: startDate
+                        .hour(time.hour())
+                        .minute(time.minute())
+                        .toISOString(),
+                    })
+                  }
+                }}
+              />
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-col gap-1">
@@ -473,23 +510,6 @@ function PathwayItem({
           >
             Choisir une autre date
           </button>
-        </div>
-      )}
-
-      {canWriteClinical && (
-        <div className="flex flex-col gap-1 mx-3 mb-3 ml-[68px]">
-          <Label htmlFor={`transmission-${pathway.id}`} className="text-[13px]">
-            Notes de transmission
-            {pathway.transmissionNotesRequired && (
-              <span className="text-red-600"> *</span>
-            )}
-          </Label>
-          <Input
-            id={`transmission-${pathway.id}`}
-            type="text"
-            value={pathway.transmissionNotes}
-            onChange={(e) => onUpdate({ transmissionNotes: e.target.value })}
-          />
         </div>
       )}
 
@@ -583,6 +603,24 @@ function PathwayItem({
               />
             </FormField>
           </div>
+          {canWriteClinical && (
+            <FormField>
+              <Label htmlFor={`transmission-${pathway.id}`}>
+                Notes de transmission
+                {pathway.transmissionNotesRequired && (
+                  <span className="text-red-600"> *</span>
+                )}
+              </Label>
+              <TextArea
+                id={`transmission-${pathway.id}`}
+                rows={3}
+                value={pathway.transmissionNotes}
+                onChange={(e) =>
+                  onUpdate({ transmissionNotes: e.target.value })
+                }
+              />
+            </FormField>
+          )}
         </div>
       )}
     </li>

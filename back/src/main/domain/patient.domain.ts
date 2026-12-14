@@ -72,6 +72,16 @@ type PrincipalSpan = { start?: Date; end?: Date }
 type SlotDuration = (slot: SlotWithSettingsAndAppointmentsRepo) => number
 type PatientAppointments = { appointment: Interval }[]
 const GAP_SEARCH_DAYS = 14
+
+// Date choisie : son heure compte. Date calculée : toute la journée.
+const earliestSlotStart = (startDate: Date, chosen?: Date): Date => {
+  if (chosen) {
+    return startDate
+  }
+  const day = new Date(startDate)
+  day.setHours(0, 0, 0, 0)
+  return day
+}
 // Un échec d'inscription devient un échec partiel affiché à l'écran. Seul un Boom porte un message
 // écrit par notre code ; pour toute autre erreur, seule sa classe va au journal et la réponse reçoit
 // un texte générique (un message Prisma recopie les arguments).
@@ -503,8 +513,7 @@ class PatientDomain implements PatientDomainInterface {
         ),
       )
     }
-    const startOfDay = new Date(startDate)
-    startOfDay.setHours(0, 0, 0, 0)
+    const startOfDay = earliestSlotStart(startDate, enrollment.startDate)
     return pathways.find((pathway) =>
       pathway.slots
         .filter((slot) => new Date(slot.startDate) >= startOfDay)
@@ -566,8 +575,7 @@ class PatientDomain implements PatientDomainInterface {
     startDate: Date,
     bounded: boolean,
   ): PathwayWithSlotsRepo | 'gap' | undefined {
-    const startOfDay = new Date(startDate)
-    startOfDay.setHours(0, 0, 0, 0)
+    const startOfDay = earliestSlotStart(startDate, enrollment.startDate)
     const available = (slot: SlotWithSettingsAndAppointmentsRepo) =>
       this.isSlotAvailable(
         slot,
@@ -691,8 +699,7 @@ class PatientDomain implements PatientDomainInterface {
       enrollment.tag,
       startDate,
     )
-    const startOfDay = new Date(startDate)
-    startOfDay.setHours(0, 0, 0, 0)
+    const startOfDay = earliestSlotStart(startDate, enrollment.startDate)
     const firstSlotTime = (pathway: PathwayWithSlotsRepo) =>
       Math.min(
         ...pathway.slots.map((slot) => new Date(slot.startDate).getTime()),
@@ -876,7 +883,8 @@ class PatientDomain implements PatientDomainInterface {
           )
         : null
       const { preview, end } = await this.previewEnrollment(
-        { ...enrollment, startDate },
+        enrollment,
+        startDate,
         patientID ?? null,
         appointments,
         prerequisiteEnds,
@@ -973,7 +981,8 @@ class PatientDomain implements PatientDomainInterface {
   }
 
   private async previewEnrollment(
-    enrollment: PathwayEnrollmentInput & { startDate: Date },
+    enrollment: PathwayEnrollmentInput,
+    startDate: Date,
     patientID: string | null,
     appointments: PatientAppointments,
     prerequisiteEnds: Map<string, Date>,
@@ -984,7 +993,7 @@ class PatientDomain implements PatientDomainInterface {
       patientID,
       appointments,
       enrollment,
-      enrollment.startDate,
+      startDate,
       notAfter,
       allowGaps,
       { prerequisiteEnds },
@@ -1001,13 +1010,12 @@ class PatientDomain implements PatientDomainInterface {
         preview: {
           tag: enrollment.tag,
           startDate: null,
-          from: enrollment.startDate,
+          from: startDate,
           reason: found.failure.reason,
         },
       }
     }
-    const startOfDay = new Date(enrollment.startDate)
-    startOfDay.setHours(0, 0, 0, 0)
+    const startOfDay = earliestSlotStart(startDate, enrollment.startDate)
     const slots = [...found.pathway.slots]
       .sort(
         (a, b) =>
@@ -1041,7 +1049,7 @@ class PatientDomain implements PatientDomainInterface {
       preview: {
         tag: enrollment.tag,
         startDate: taken[0] ? new Date(taken[0].startDate) : null,
-        from: enrollment.startDate,
+        from: startDate,
       },
       end: taken.length ? new Date(end) : undefined,
     }
@@ -1444,8 +1452,10 @@ class PatientDomain implements PatientDomainInterface {
     // existants du patient (le parcours a été choisi parce qu'au moins un de
     // ses slots convient, pas forcément le premier).
     if (firstAppointmentOnly && enrollmentDate) {
-      const startOfDay = new Date(enrollmentDate)
-      startOfDay.setHours(0, 0, 0, 0)
+      const startOfDay = earliestSlotStart(
+        enrollmentDate,
+        pathwayTemplate.startDate,
+      )
       slots = slots.filter(
         (slot) =>
           new Date(slot.startDate) >= startOfDay &&
