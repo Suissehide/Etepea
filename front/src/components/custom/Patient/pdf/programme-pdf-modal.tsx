@@ -133,7 +133,7 @@ export default function ProgrammePDFModal({
   )
 
   const [portee, setPortee] = useState<PorteeRdv>('a-venir')
-  const [hideTimeAxis, setHideTimeAxis] = useState(true)
+  const [showTimeAxis, setShowTimeAxis] = useState(false)
 
   const patientSlots = useMemo(
     () => (patient ? creneauxDuProgramme(slots, patient.id, portee) : []),
@@ -182,7 +182,7 @@ export default function ProgrammePDFModal({
           serviceName={serviceName}
           forbiddenWeekStarts={forbiddenWeekStarts}
           noticeByThematicId={noticeByThematicId}
-          hideTimeAxis={hideTimeAxis}
+          hideTimeAxis={!showTimeAxis}
           sources={sources}
         />
       ) : null,
@@ -195,7 +195,7 @@ export default function ProgrammePDFModal({
       serviceName,
       forbiddenWeekStarts,
       noticeByThematicId,
-      hideTimeAxis,
+      showTimeAxis,
       sources,
     ],
   )
@@ -222,10 +222,10 @@ export default function ProgrammePDFModal({
             <label className="flex items-center gap-2 text-sm whitespace-nowrap">
               <input
                 type="checkbox"
-                checked={hideTimeAxis}
-                onChange={(event) => setHideTimeAxis(event.target.checked)}
+                checked={showTimeAxis}
+                onChange={(event) => setShowTimeAxis(event.target.checked)}
               />
-              Masquer la colonne des horaires
+              Afficher l'échelle horaire
             </label>
             {availableDesigns.length > 1 && (
               <div className="w-56">
