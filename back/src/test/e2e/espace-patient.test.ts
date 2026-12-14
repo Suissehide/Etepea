@@ -1,0 +1,430 @@
+import type { Mail } from '../../main/types/infra/mail/mailer.interface'
+import { buildTestApp, type TestApp } from './setup/app'
+import { futur } from './setup/dates'
+import { testDb, truncateAll } from './setup/db'
+import {
+  createEstablishment,
+  createService,
+  createUser,
+  roleIdOf,
+  signIn,
+  tenantUrl,
+} from './setup/fixtures'
+
+type Cookies = Record<string, string>
+
+describe('espace patient', () => {
+  let t: TestApp
+  let sent: { kind: string; mail: Mail }[]
+  let estId: string
+  let serviceId: string
+  let coordinateur: Cookies
+  let lecture: Cookies
+  let patientA: string
+  let patientB: string
+  let apA: string
+  let apB: string
+  let apInterne: string
+
+  const portal = (path: string) =>
+    tenantUrl(estId, serviceId, `/patient-portal${path}`)
+
+  const lastMail = (kind: string): Mail => {
+    const found = [...sent].reverse().find((s) => s.kind === kind)
+    if (!found) {
+      throw new Error(`aucun e-mail ${kind}`)
+    }
+    return found.mail
+  }
+  const tokenOf = (mail: Mail) => {
+    const match = /\/i#([\w-]+)/.exec(mail.text)
+    if (!match?.[1]) {
+      throw new Error('aucun lien')
+    }
+    return match[1]
+  }
+  const codeOf = (mail: Mail) => /(\d{6})/.exec(mail.subject)?.[1] ?? ''
+
+  const cookiesOf = (res: {
+    cookies: { name: string; value: string }[]
+  }): Cookies =>
+    Object.fromEntries(res.cookies.map((c) => [c.name, c.value]))
+
+  // Une session par patient pour tout le fichier : la saisie du code est limitée à 10 par minute.
+  const sessions = new Map<string, Cookies>()
+  const connecter = async (patientId: string): Promise<Cookies> => {
+    const deja = sessions.get(patientId)
+    if (deja) {
+      return deja
+    }
+    const invite = await t.app.inject({
+      method: 'POST',
+      url: portal(`/${patientId}/invite`),
+      cookies: coordinateur,
+      payload: {},
+    })
+    expect(invite.statusCode).toBe(200)
+    const token = tokenOf(lastMail('patient-invitation'))
+    const start = await t.app.inject({
+      method: 'POST',
+      url: '/patient/auth/link',
+      payload: { token },
+    })
+    expect(start.statusCode).toBe(200)
+    const code = codeOf(lastMail('patient-code'))
+    const res = await t.app.inject({
+      method: 'POST',
+      url: '/patient/auth/code',
+      payload: { token, code },
+    })
+    expect(res.statusCode).toBe(200)
+    const cookies = cookiesOf(res)
+    await t.app.inject({
+      method: 'POST',
+      url: '/patient/me/terms',
+      cookies,
+      payload: { version: 'v1' },
+    })
+    sessions.set(patientId, cookies)
+    return cookies
+  }
+
+  beforeAll(async () => {
+    t = await buildTestApp()
+    jest.spyOn(t.instances.mailer, 'send').mockImplementation((kind, mail) => {
+      sent.push({ kind, mail })
+    })
+    await truncateAll()
+    const est = await createEstablishment()
+    estId = est.id
+    const service = await createService(est.id, 'Cardio')
+    serviceId = service.id
+    const coordRole = await roleIdOf(serviceId, 'COORDINATEUR')
+    await testDb.serviceRoleDef.update({
+      where: { id: coordRole },
+      data: { permissions: { push: 'patient-portal:manage' } },
+    })
+    for (const [email, role] of [
+      ['coord@test.fr', 'COORDINATEUR'],
+      ['lecture@test.fr', 'LECTURE'],
+    ] as const) {
+      await createUser({
+        email,
+        memberships: [
+          { establishmentId: est.id, services: [{ serviceId, role }] },
+        ],
+      })
+    }
+    coordinateur = await signIn(t.app, 'coord@test.fr')
+    lecture = await signIn(t.app, 'lecture@test.fr')
+
+    const patient = async (firstName: string, email: string) => {
+      const p = await testDb.patient.create({
+        data: {
+          establishmentId: est.id,
+          firstName,
+          lastName: 'Durand',
+          email,
+          createDate: new Date(),
+        },
+      })
+      await testDb.patientServiceFile.create({
+        data: { patientId: p.id, serviceId, establishmentId: est.id },
+      })
+      return p.id
+    }
+    patientA = await patient('Michel', 'michel@test.fr')
+    patientB = await patient('Claire', 'claire@test.fr')
+
+    const thematique = await testDb.thematic.create({
+      data: { establishmentId: est.id, serviceId, name: 'Activité physique' },
+    })
+    const interne = await testDb.thematic.create({
+      data: {
+        establishmentId: est.id,
+        serviceId,
+        name: 'Staff',
+        internal: true,
+      },
+    })
+    const seance = async (thematicId: string, jours: number) => {
+      const slot = await testDb.slot.create({
+        data: {
+          establishmentId: est.id,
+          serviceId,
+          startDate: futur(jours, '10:00'),
+          endDate: futur(jours, '11:15'),
+          isIndividual: false,
+          color: '#000000',
+          thematicId,
+        },
+      })
+      return testDb.appointment.create({
+        data: {
+          establishmentId: est.id,
+          serviceId,
+          slotID: slot.id,
+          startDate: futur(jours, '10:00'),
+          endDate: futur(jours, '11:15'),
+        },
+      })
+    }
+    const atelier = await seance(thematique.id, 5)
+    const inscrire = async (appointmentId: string, patientId: string) =>
+      (
+        await testDb.appointmentPatient.create({
+          data: {
+            establishmentId: est.id,
+            serviceId,
+            appointmentId,
+            patientId,
+            transmissionNotes: 'note interne',
+          },
+        })
+      ).id
+    // A et B dans le même atelier.
+    apA = await inscrire(atelier.id, patientA)
+    apB = await inscrire(atelier.id, patientB)
+    apInterne = await inscrire((await seance(interne.id, 6)).id, patientA)
+  })
+
+  beforeEach(() => {
+    sent = []
+  })
+
+  afterAll(async () => {
+    await t.close()
+    await testDb.$disconnect()
+  })
+
+  it('refuse l invitation sans le droit dedie', async () => {
+    const res = await t.app.inject({
+      method: 'POST',
+      url: portal(`/${patientA}/invite`),
+      cookies: lecture,
+      payload: {},
+    })
+    expect(res.statusCode).toBeGreaterThanOrEqual(403)
+    expect(sent).toHaveLength(0)
+  })
+
+  it('envoie une invitation neutre, sans service ni etablissement', async () => {
+    await t.app.inject({
+      method: 'POST',
+      url: portal(`/${patientA}/invite`),
+      cookies: coordinateur,
+      payload: {},
+    })
+    const mail = lastMail('patient-invitation')
+    expect(mail.to).toBe('michel@test.fr')
+    expect(mail.text).not.toMatch(/Cardio|Etab/)
+    const status = await t.app.inject({
+      method: 'GET',
+      url: portal(`/${patientA}`),
+      cookies: lecture,
+    })
+    expect(status.json().account.invitationPending).toBe(true)
+  })
+
+  it('refuse un mauvais code et bloque apres cinq essais', async () => {
+    await t.app.inject({
+      method: 'POST',
+      url: portal(`/${patientB}/invite`),
+      cookies: coordinateur,
+      payload: {},
+    })
+    const token = tokenOf(lastMail('patient-invitation'))
+    await t.app.inject({
+      method: 'POST',
+      url: '/patient/auth/link',
+      payload: { token },
+    })
+    const bon = codeOf(lastMail('patient-code'))
+    const faux = bon === '000000' ? '111111' : '000000'
+    for (let i = 0; i < 5; i++) {
+      const res = await t.app.inject({
+        method: 'POST',
+        url: '/patient/auth/code',
+        payload: { token, code: faux },
+      })
+      expect(res.statusCode).toBe(401)
+    }
+    const apres = await t.app.inject({
+      method: 'POST',
+      url: '/patient/auth/code',
+      payload: { token, code: bon },
+    })
+    expect(apres.statusCode).toBe(401)
+  })
+
+  it('exige l accord sur les conditions avant les donnees', async () => {
+    await t.app.inject({
+      method: 'POST',
+      url: portal(`/${patientA}/invite`),
+      cookies: coordinateur,
+      payload: {},
+    })
+    const token = tokenOf(lastMail('patient-invitation'))
+    await t.app.inject({
+      method: 'POST',
+      url: '/patient/auth/link',
+      payload: { token },
+    })
+    const res = await t.app.inject({
+      method: 'POST',
+      url: '/patient/auth/code',
+      payload: { token, code: codeOf(lastMail('patient-code')) },
+    })
+    const cookies = cookiesOf(res)
+    expect(Object.keys(cookies).sort()).toEqual([
+      'patient_access_token',
+      'patient_refresh_token',
+    ])
+    const avant = await t.app.inject({
+      method: 'GET',
+      url: '/patient/appointments',
+      cookies,
+    })
+    expect(avant.statusCode).toBe(403)
+  })
+
+  it('ne rend que les seances du patient, sans note ni seance interne', async () => {
+    const a = await connecter(patientA)
+    const res = await t.app.inject({
+      method: 'GET',
+      url: '/patient/appointments',
+      cookies: a,
+    })
+    expect(res.statusCode).toBe(200)
+    const list = res.json()
+    expect(list.map((x: { id: string }) => x.id)).toEqual([apA])
+    expect(list[0].title).toBe('Activité physique')
+    expect(res.body).not.toContain('note interne')
+    expect(res.body).not.toContain(apB)
+    expect(res.body).not.toContain(apInterne)
+  })
+
+  it('cloisonne les sessions patient et soignant dans les deux sens', async () => {
+    const a = await connecter(patientA)
+    const soignantAvecJetonPatient = await t.app.inject({
+      method: 'GET',
+      url: '/me',
+      cookies: { access_token: a.patient_access_token as string },
+    })
+    expect(soignantAvecJetonPatient.statusCode).toBe(401)
+    const patientAvecJetonSoignant = await t.app.inject({
+      method: 'GET',
+      url: '/patient/me',
+      cookies: {
+        patient_access_token: coordinateur.access_token as string,
+      },
+    })
+    expect(patientAvecJetonSoignant.statusCode).toBe(401)
+    const tenantAvecPatient = await t.app.inject({
+      method: 'GET',
+      url: portal(`/${patientA}`),
+      cookies: a,
+    })
+    expect(tenantAvecPatient.statusCode).toBe(401)
+  })
+
+  it('annonce une absence, cree la tache, refuse celle d un autre patient', async () => {
+    const b = await connecter(patientB)
+    const intrus = await t.app.inject({
+      method: 'POST',
+      url: `/patient/appointments/${apA}/absence`,
+      cookies: b,
+      payload: { serviceId },
+    })
+    expect(intrus.statusCode).toBe(404)
+
+    const a = await connecter(patientA)
+    const res = await t.app.inject({
+      method: 'POST',
+      url: `/patient/appointments/${apA}/absence`,
+      cookies: a,
+      payload: { serviceId, note: 'Dentiste' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().absenceAnnouncedAt).not.toBeNull()
+    const tache = await testDb.task.findFirstOrThrow({
+      where: { patientId: patientA },
+    })
+    expect(tache.text).toContain('Dentiste')
+    const ligne = await testDb.appointmentPatient.findUniqueOrThrow({
+      where: { id: apB },
+    })
+    expect(ligne.absenceAnnouncedAt).toBeNull()
+  })
+
+  it('remet un document lisible du seul patient, et trace sa lecture', async () => {
+    const partage = await t.app.inject({
+      method: 'POST',
+      url: portal(`/${patientA}/documents`),
+      cookies: coordinateur,
+      payload: {
+        title: 'Mon programme',
+        fileName: 'programme.pdf',
+        mimeType: 'application/pdf',
+        base64: Buffer.from('%PDF-1.4 test').toString('base64'),
+      },
+    })
+    expect(partage.statusCode).toBe(201)
+    const documentId = partage.json().id
+
+    const b = await connecter(patientB)
+    const vuParB = await t.app.inject({
+      method: 'GET',
+      url: '/patient/documents',
+      cookies: b,
+    })
+    expect(vuParB.json()).toEqual([])
+    const fichierParB = await t.app.inject({
+      method: 'GET',
+      url: `/patient/documents/${serviceId}/${documentId}/file`,
+      cookies: b,
+    })
+    expect(fichierParB.statusCode).toBe(404)
+
+    const a = await connecter(patientA)
+    const fichier = await t.app.inject({
+      method: 'GET',
+      url: `/patient/documents/${serviceId}/${documentId}/file`,
+      cookies: a,
+    })
+    expect(fichier.statusCode).toBe(200)
+    expect(fichier.body).toBe('%PDF-1.4 test')
+    const status = await t.app.inject({
+      method: 'GET',
+      url: portal(`/${patientA}`),
+      cookies: coordinateur,
+    })
+    expect(status.json().documents[0].readAt).not.toBeNull()
+  })
+
+  it('coupe la session en cours a la revocation', async () => {
+    const a = await connecter(patientA)
+    const revoque = await t.app.inject({
+      method: 'POST',
+      url: portal(`/${patientA}/revoke`),
+      cookies: coordinateur,
+    })
+    expect(revoque.statusCode).toBe(200)
+    const apres = await t.app.inject({
+      method: 'GET',
+      url: '/patient/me',
+      cookies: a,
+    })
+    expect(apres.statusCode).toBe(401)
+  })
+
+  it('repond pareil a une demande de lien pour une adresse inconnue', async () => {
+    const res = await t.app.inject({
+      method: 'POST',
+      url: '/patient/auth/request',
+      payload: { email: 'inconnu@test.fr' },
+    })
+    expect(res.statusCode).toBe(204)
+    expect(sent).toHaveLength(0)
+  })
+})

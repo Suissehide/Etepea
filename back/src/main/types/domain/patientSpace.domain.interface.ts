@@ -1,0 +1,122 @@
+import type {
+  PatientAccountEntity,
+  PatientDocumentFile,
+  PatientDocumentSummary,
+  PatientPortalLogEntity,
+} from '../infra/orm/repositories/patientSpace.repository.interface'
+
+export type PatientJwtPayload = {
+  sub: string
+  tv: number
+}
+
+export type PatientTokens = { accessToken: string; refreshToken: string }
+
+export type PatientServiceInfo = {
+  id: string
+  name: string
+  phone: string | null
+  hours: string | null
+  absenceDelayHours: number
+}
+
+export type PatientLoginStart = {
+  maskedEmail: string
+  establishmentName: string
+  service: PatientServiceInfo | null
+}
+
+export type PatientMe = {
+  firstName: string
+  lastName: string
+  maskedEmail: string
+  termsAcceptedAt: Date | null
+  termsVersion: string | null
+  establishmentName: string
+  services: PatientServiceInfo[]
+}
+
+export type PatientAppointment = {
+  id: string
+  serviceId: string
+  startDate: Date
+  endDate: Date
+  type: string | null
+  title: string
+  location: string | null
+  isIndividual: boolean
+  absenceAnnouncedAt: Date | null
+  canAnnounceAbsence: boolean
+}
+
+export type PatientPortalStatus = {
+  account: {
+    email: string
+    createdAt: Date
+    revokedAt: Date | null
+    lastLoginAt: Date | null
+    termsAcceptedAt: Date | null
+    termsVersion: string | null
+    invitationPending: boolean
+  } | null
+  logs: PatientPortalLogEntity[]
+  documents: PatientDocumentSummary[]
+  patientEmail: string | null
+}
+
+export interface PatientSpaceDomainInterface {
+  // Connexion.
+  requestLink(email: string): Promise<void>
+  startLogin(token: string): Promise<PatientLoginStart>
+  verifyCode(
+    token: string,
+    code: string,
+  ): Promise<PatientTokens & { me: PatientMe }>
+  refresh(refreshToken: string): Promise<PatientTokens & { me: PatientMe }>
+  authenticate(accessToken: string): Promise<PatientAccountEntity>
+  signOut(account: PatientAccountEntity): Promise<void>
+
+  // Espace du patient connecté.
+  me(account: PatientAccountEntity): Promise<PatientMe>
+  acceptTerms(
+    account: PatientAccountEntity,
+    version: string,
+  ): Promise<PatientMe>
+  renounce(account: PatientAccountEntity): Promise<void>
+  appointments(account: PatientAccountEntity): Promise<PatientAppointment[]>
+  announceAbsence(
+    account: PatientAccountEntity,
+    input: { serviceId: string; appointmentId: string; note: string | null },
+  ): Promise<PatientAppointment>
+  documents(account: PatientAccountEntity): Promise<PatientDocumentSummary[]>
+  documentFile(
+    account: PatientAccountEntity,
+    serviceId: string,
+    documentId: string,
+  ): Promise<PatientDocumentFile>
+
+  // Côté soignant, sous le tenant de la requête.
+  portalStatus(patientId: string): Promise<PatientPortalStatus>
+  invite(
+    patientId: string,
+    input: { email?: string; createdBy: string },
+  ): Promise<{ link: string; status: PatientPortalStatus }>
+  revoke(patientId: string): Promise<PatientPortalStatus>
+  shareDocument(
+    patientId: string,
+    input: {
+      title: string
+      fileName: string
+      mimeType: string
+      base64: string
+      sharedBy: string
+    },
+  ): Promise<PatientDocumentSummary>
+  deleteDocument(patientId: string, documentId: string): Promise<void>
+  settings(): Promise<PatientServiceInfo>
+  updateSettings(input: {
+    phone: string | null
+    hours: string | null
+    absenceDelayHours: number
+  }): Promise<PatientServiceInfo>
+}

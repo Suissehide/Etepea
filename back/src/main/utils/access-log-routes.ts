@@ -31,6 +31,8 @@ export const LOGGED_PATIENT_ROUTES: Record<string, AccessAction> = {
 
 // Chaque exemption porte sa raison : le défaut est de journaliser.
 export const EXEMPTED_PATIENT_ROUTES: Record<string, string> = {
+  '/e/:establishmentId/s/:serviceId/patient-portal/:patientID':
+    "etat de l'acces a l'espace patient (dates, journal de connexion, titres des documents remis) : ni identite ni contenu du dossier",
   '/e/:establishmentId/s/:serviceId/patient/:patientID/pathways':
     "appelee par l'ecran du dossier en meme temps que l'ouverture : la journaliser doublerait chaque ligne sans rien apprendre",
   '/e/:establishmentId/s/:serviceId/patient/:patientID/pathway/:pathwayID/appointments-count':

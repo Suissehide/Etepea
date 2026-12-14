@@ -7,6 +7,7 @@ import fastifyGracefulShutdown from 'fastify-graceful-shutdown'
 import fastifyPlugin from 'fastify-plugin'
 
 import { DEMO_REQUEST_URL } from '../routes/demoRequest'
+import { PATIENT_PREFIX } from '../routes/patientSpace'
 import { registerPlugin } from '../util/fastify-plugin.registerer'
 import { awilixPlugin } from './awilix.plugin'
 import { cookiePlugin } from './cookie.plugin'
@@ -45,12 +46,17 @@ const plugins: FastifyPluginAsync = fastifyPlugin(
       // Ne jamais refléter une origine arbitraire avec credentials: on retombe
       // sur l'URL du front (toujours définie) si CORS_ORIGIN est absent.
       // Le site vitrine n'a droit qu'à la demande de démo, sans cookies.
+      // L'espace patient n'a droit qu'aux routes /patient, et elles à lui seul.
       delegator: (request, callback) => {
         const fromSite = request.url === DEMO_REQUEST_URL
+        const fromPatient = request.url.startsWith(`${PATIENT_PREFIX}/`)
+        const frontOrigin = config.corsOrigin ?? config.frontUrl
         callback(null, {
           origin: fromSite
             ? (config.siteUrl ?? false)
-            : (config.corsOrigin ?? config.frontUrl),
+            : fromPatient
+              ? config.patientUrl
+              : frontOrigin,
           credentials: !fromSite,
           methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
         })

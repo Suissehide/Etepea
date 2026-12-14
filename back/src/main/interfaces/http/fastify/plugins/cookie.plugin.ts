@@ -58,6 +58,10 @@ const cookiePreHandler = async function (
   } catch {
     throw Boom.unauthorized('Invalid cookie')
   }
+  // Un jeton patient porte l'audience `patient` : jamais une session soignant.
+  if ('aud' in request.user) {
+    throw Boom.unauthorized('Invalid cookie')
+  }
 
   // Une signature valide ne prouve pas que le compte existe encore : sans ce
   // contrôle, un utilisateur supprimé garde l'accès jusqu'à expiration du

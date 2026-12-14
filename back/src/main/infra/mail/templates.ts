@@ -121,3 +121,52 @@ export const demoRequestMail = (
     }),
   }
 }
+
+// Espace patient : ni le nom du service, ni l'établissement, ni un soin. Le lien porte le jeton en
+// fragment, le code part seul.
+export const patientInvitationMail = ({
+  to,
+  link,
+}: {
+  to: string
+  link: string
+}): Mail => {
+  const intro = 'Votre espace patient Etepea est prêt.'
+  const validity =
+    "Ce lien est personnel. Un code vous sera envoyé à l'ouverture pour confirmer qu'il s'agit bien de vous."
+  return {
+    to,
+    subject: 'Votre espace Etepea est prêt',
+    text: `${intro}\n\nOuvrez ce lien pour y accéder :\n${link}\n\n${validity}`,
+    html: layout({
+      preheader: 'Ouvrez ce lien pour accéder à votre espace.',
+      title: 'Votre espace est prêt',
+      paragraphs: [escapeHtml(intro)],
+      action: { link, label: 'Ouvrir mon espace' },
+      note: escapeHtml(validity),
+    }),
+  }
+}
+
+export const patientCodeMail = ({
+  to,
+  code,
+}: {
+  to: string
+  code: string
+}): Mail => {
+  const intro = `Votre code de connexion Etepea : ${code}`
+  const validity =
+    "Il est valable 10 minutes. Si vous n'avez rien demandé, ignorez cet e-mail."
+  return {
+    to,
+    subject: `Votre code Etepea : ${code}`,
+    text: `${intro}\n\n${validity}`,
+    html: layout({
+      preheader: validity,
+      title: code,
+      paragraphs: [escapeHtml('Votre code de connexion Etepea.')],
+      note: escapeHtml(validity),
+    }),
+  }
+}

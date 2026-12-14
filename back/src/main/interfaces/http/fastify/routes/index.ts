@@ -10,6 +10,7 @@ import {
   legacyAppointmentIngestRouter,
 } from './legacyAppointment'
 import { meRouter } from './me'
+import { PATIENT_PREFIX, patientSpaceRouter } from './patientSpace'
 import {
   assertSuperAdminShapedRoute,
   SUPER_ADMIN_PREFIX,
@@ -58,7 +59,12 @@ const routes: FastifyPluginAsyncZod = async (fastify) => {
     // `enterWith` ne referme pas sa portée : sans ce clear, une requête hériterait du tenant de la précédente.
     tenantContext.clear()
     const url = request.routeOptions.url ?? request.url
-    if (PUBLIC_ROUTES.has(url) || url.startsWith('/auth/')) {
+    // L'espace patient a sa propre garde, sur ses propres cookies (routes/patientSpace.ts).
+    if (
+      PUBLIC_ROUTES.has(url) ||
+      url.startsWith('/auth/') ||
+      url.startsWith(`${PATIENT_PREFIX}/`)
+    ) {
       return
     }
     await fastify.verifySessionCookie.call(fastify, request, reply)
@@ -75,6 +81,7 @@ const routes: FastifyPluginAsyncZod = async (fastify) => {
   })
   await fastify.register(authRouter, { prefix: '/auth' })
   await fastify.register(meRouter, { prefix: '/me' })
+  await fastify.register(patientSpaceRouter, { prefix: PATIENT_PREFIX })
   await fastify.register(tenantRoutes, { prefix: TENANT_PREFIX })
   await fastify.register(establishmentAdminRoutes, {
     prefix: '/e/:establishmentId/admin',
