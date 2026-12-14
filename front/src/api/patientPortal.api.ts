@@ -4,7 +4,6 @@ import { fetchWithAuth } from './fetchWithAuth.ts'
 
 export type PortalDocument = {
   id: string
-  serviceId: string
   title: string
   fileName: string
   mimeType: string
