@@ -30,6 +30,7 @@ import {
 import { useLocationKinds, useLocationQueries } from '@/queries/useLocation.ts'
 import { usePlanningCycleQueries } from '@/queries/usePlanningCycle.ts'
 import { useSlotsInRangeQuery } from '@/queries/useSlot.ts'
+import { useOccupationSallesStore } from '@/store/useOccupationSallesStore.ts'
 import { PLANNING_EDIT_KEYS } from '@/utils/permissions.ts'
 import { resolveTenantContext } from '@/utils/tenantContext.ts'
 import { libelleSemaineDu } from '@/utils/weekCycle.ts'
@@ -83,7 +84,13 @@ const jourOuvre = (jour: Dayjs, sens: 1 | -1): Dayjs =>
 function OccupationSallesPage() {
   const aujourdhui = jourOuvre(dayjs.utc().startOf('day'), 1)
   const [vue, setVue] = useState<Vue>('jour')
-  const [jour, setJour] = useState(aujourdhui)
+  const jourChoisi = useOccupationSallesStore((state) => state.jour)
+  const enregistrerJour = useOccupationSallesStore((state) => state.setJour)
+  const jour = jourOuvre(dayjs.utc(jourChoisi), 1)
+  const setJour = (j: Dayjs | ((j: Dayjs) => Dayjs)) =>
+    enregistrerJour(
+      (typeof j === 'function' ? j(jour) : j).format('YYYY-MM-DD'),
+    )
   const [type, setType] = useState<string>('toutes')
   const [masquerVides, setMasquerVides] = useState(true)
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
@@ -135,7 +142,7 @@ function OccupationSallesPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout components={['occupation']}>
       <div className="relative flex-1 min-h-0 w-full">
         <div className="flex max-w-[1320px] flex-col gap-3.5">
           <div className="flex flex-col gap-1">
