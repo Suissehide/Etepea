@@ -793,7 +793,9 @@ function useSlotSearch({
   // Sous-thématique cherchée : créneaux de ses thématiques, découpés à sa durée.
   subThematic?: SubThematic
 }) {
-  const [searchMode, setSearchMode] = useState<SearchMode>(readSearchMode)
+  const [chosenMode, setSearchMode] = useState<SearchMode>(readSearchMode)
+  const canSearchPathways = useCan('appointment:search-pathways')
+  const searchMode = canSearchPathways ? chosenMode : 'theme'
   const [pathwayIDs, setPathwayIDs] = useState<string[]>([])
   const [allPathwaysOnly, setAllPathwaysOnly] = useState(false)
   const { pathwayTemplates } = usePathwayTemplateQueries()
@@ -878,6 +880,7 @@ function useSlotSearch({
   return {
     thematicOf,
     isReady,
+    canSearchPathways,
     searchMode,
     byPathway,
     pathwayIDs,
@@ -1430,10 +1433,12 @@ function AddPatientToSlotContent({
 
       {step === 1 && (
         <PopupBody className="flex flex-col pt-5 pb-0">
-          <SearchModeToggle
-            value={search.searchMode}
-            onChange={search.handleSearchModeChange}
-          />
+          {search.canSearchPathways && (
+            <SearchModeToggle
+              value={search.searchMode}
+              onChange={search.handleSearchModeChange}
+            />
+          )}
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_150px] gap-3">
             <form.AppField name="patientID">
               {(field) => (

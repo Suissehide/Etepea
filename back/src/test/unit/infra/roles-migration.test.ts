@@ -35,6 +35,11 @@ const PLANNING_EN_DETAIL = join(
   '../../../../prisma/migrations/20261208160000_planning_en_detail/migration.sql',
 )
 
+const RECHERCHE_PARCOURS = join(
+  __dirname,
+  '../../../../prisma/migrations/20261214200000_recherche_par_parcours/migration.sql',
+)
+
 // Clés ajoutées par une migration : [ajoutée, condition].
 const ajoutsConditionnels = (fichier = RACCOURCI): [string, string][] =>
   [
@@ -74,7 +79,10 @@ describe('migration roles_configurables', () => {
         ...(ajoutes(preset) ? ['dashboard:write'] : []),
       ]
       const apres = parsePermissions(
-        rejoue(rejoue(avant, RACCOURCI), PLANNING_EN_DETAIL),
+        rejoue(
+          rejoue(rejoue(avant, RACCOURCI), PLANNING_EN_DETAIL),
+          RECHERCHE_PARCOURS,
+        ),
       )
       expect([...apres].sort()).toEqual([...perms].sort())
     })

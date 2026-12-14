@@ -97,6 +97,10 @@ export const ROLE_LAYOUT: readonly PermissionSection[] = [
             ['Créer et modifier', 'appointment:write'],
           ),
           toggle('Bouton « Nouveau rendez-vous »', 'appointment:shortcut'),
+          toggle(
+            'Chercher par « Un ou plusieurs parcours »',
+            'appointment:search-pathways',
+          ),
           toggle('Exporter en PDF', 'pdf:export'),
         ],
       },

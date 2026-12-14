@@ -69,6 +69,8 @@ export const SERVICE_PERMISSION_KEYS = [
   'suivi:read',
   // Bouton « Nouveau rendez-vous » du panneau ; créer ailleurs reste `appointment:create`.
   'appointment:shortcut',
+  // Chercher « Un ou plusieurs parcours » dans « Nouveau rendez-vous » ; sans elle, par thématique seulement.
+  'appointment:search-pathways',
   // Cycle de semaines du Planning (S1, S2…), distinct des modèles de parcours.
   'planning-cycle:write',
 ] as const
@@ -156,6 +158,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     'patient:create',
     'appointment:create',
     'appointment:shortcut',
+    'appointment:search-pathways',
     'patient:write',
     'patient:delete',
     'clinical:read',
@@ -177,6 +180,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     'patient:create',
     'appointment:create',
     'appointment:shortcut',
+    'appointment:search-pathways',
     'patient:write',
     'clinical:read',
     'clinical:write',
@@ -190,6 +194,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     'patient:create',
     'appointment:create',
     'appointment:shortcut',
+    'appointment:search-pathways',
     'patient:write',
     'appointment:write',
     'pdf:export',
