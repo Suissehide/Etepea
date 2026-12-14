@@ -49,6 +49,7 @@ export const useGrantableRoles = () => {
 // `combine` stable : l'objet rendu ne change que si une liste change (pas de colonnes neuves à chaque rendu).
 export const useRolesByService = (
   serviceIds: string[],
+  staleTime?: number,
 ): Record<string, Role[]> => {
   const ids = serviceIds.join('|')
   const combine = useCallback(
@@ -66,6 +67,7 @@ export const useRolesByService = (
       queryKey: [ROLE.GET_FOR_SERVICE, serviceId],
       queryFn: () => RolesApi.getForService(serviceId),
       retry: 0,
+      staleTime,
     })),
     combine,
   })

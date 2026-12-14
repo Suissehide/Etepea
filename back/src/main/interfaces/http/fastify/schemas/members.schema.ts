@@ -35,6 +35,8 @@ export const memberResponseSchema = z.object({
     deactivatedAt: z.coerce.date().nullable(),
     invitationStatus: invitationStatusSchema,
     invitationResendableAt: z.coerce.date().nullable(),
+    // Connecté au moins une fois, puis plus depuis INACTIVITE_MOIS (contrôles de l'admin, MDS-60).
+    dormant: z.boolean(),
   }),
   serviceMemberships: z.array(
     z.object({
@@ -73,10 +75,24 @@ export const projectUserStatus = <T extends UserWithLogin>(
 export const neverLoggedIn = (users: UserWithLogin[]) =>
   users.filter((user) => user.lastLoginAt === null).map((user) => user.id)
 
+export const INACTIVITE_MOIS = 6
+
+const estDormant = (lastLoginAt: Date | null, maintenant = new Date()) => {
+  const seuil = new Date(maintenant)
+  seuil.setMonth(seuil.getMonth() - INACTIVITE_MOIS)
+  return lastLoginAt !== null && lastLoginAt < seuil
+}
+
 export const projectMember = <T extends { user: UserWithLogin }>(
   row: T,
   links: ReadonlyMap<string, InvitationLinkState>,
-) => ({ ...row, user: projectUserStatus(row.user, links) })
+) => ({
+  ...row,
+  user: {
+    ...projectUserStatus(row.user, links),
+    dormant: estDormant(row.user.lastLoginAt),
+  },
+})
 
 export const updateMemberSchema = z.object({
   role: establishmentRoleSchema.optional(),

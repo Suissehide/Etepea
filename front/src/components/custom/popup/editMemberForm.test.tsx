@@ -63,6 +63,7 @@ const memberFixture: Member = {
     deactivatedAt: null,
     invitationStatus: null,
     invitationResendableAt: null,
+    dormant: false,
   },
   serviceMemberships: [
     { serviceId: 'svcA', roleId: R('svcA', 'COORDINATEUR') },
