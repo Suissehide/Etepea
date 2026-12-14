@@ -11,8 +11,11 @@ import {
   getLocationByIdParamsSchema,
   type ListLocationsQuery,
   listLocationsQuerySchema,
+  locationKindsSchema,
   locationResponseSchema,
   locationsResponseSchema,
+  type PutLocationKindsBody,
+  putLocationKindsSchema,
   type UpdateLocationBody,
   type UpdateLocationParams,
   updateLocationByIdSchema,
@@ -38,6 +41,15 @@ const locationReadRouter: FastifyPluginAsync = (fastify) => {
     (request) => {
       return locationDomain.findAll(request.query.archived)
     },
+  )
+
+  fastify.get(
+    '/kinds',
+    {
+      schema: { response: { 200: locationKindsSchema } },
+      config: { permission: 'referentials:read' },
+    },
+    () => locationDomain.findKinds(),
   )
 
   // Read by ID
@@ -89,6 +101,19 @@ const locationWriteRouter: FastifyPluginAsync = (fastify) => {
       reply.code(201)
       return location
     },
+  )
+
+  // Remplace la liste des types de salle du service.
+  fastify.put<{ Body: PutLocationKindsBody }>(
+    '/kinds',
+    {
+      schema: {
+        body: putLocationKindsSchema,
+        response: { 200: locationKindsSchema },
+      },
+      config: { permission: 'locations:write' },
+    },
+    (request) => locationDomain.saveKinds(request.body.kinds),
   )
 
   // Update

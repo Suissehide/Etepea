@@ -1,20 +1,23 @@
 import { useState } from 'react'
 
-import { LOCATION_KIND_OPTIONS } from '../../../constants/location.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
-import { useLocationMutations } from '../../../queries/useLocation.ts'
-import type { Location, LocationKind } from '../../../types/location.ts'
+import {
+  useLocationKinds,
+  useLocationMutations,
+} from '../../../queries/useLocation.ts'
+import type { Location } from '../../../types/location.ts'
 import { EditSheet } from './editSheet.tsx'
 
 // Monté à chaque ouverture (clé côté page) : le formulaire part de la salle telle qu'elle est.
 function LocationSheet({ location }: { location: Location }) {
   const [open, setOpen] = useState(true)
   const { updateLocation } = useLocationMutations()
+  const { kinds } = useLocationKinds()
 
   const form = useAppForm({
     defaultValues: {
       name: location.name,
-      kind: (location.kind ?? '') as LocationKind | '',
+      kind: location.kind ?? '',
       capacity: location.capacity ?? undefined,
     },
     onSubmit: ({ value }) => {
@@ -56,9 +59,9 @@ function LocationSheet({ location }: { location: Location }) {
         {(field) => (
           <field.Select
             label="Type"
-            options={LOCATION_KIND_OPTIONS}
+            options={kinds.map((k) => ({ value: k, label: k }))}
             placeholder="Aucun type"
-            description="Plateau technique, salle de groupe, atelier, bureau de consultation : sert au filtre de l'occupation des salles."
+            description="Sert au filtre de l'occupation des salles. La liste se règle depuis « Types de salle »."
           />
         )}
       </form.AppField>

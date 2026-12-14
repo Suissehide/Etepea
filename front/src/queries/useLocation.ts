@@ -223,3 +223,29 @@ export const useLocationMutations = () => {
     deleteForeverLocation,
   }
 }
+
+export const useLocationKinds = () => {
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+  const { data: kinds = [] } = useQuery({
+    queryKey: [LOCATION.GET_KINDS],
+    queryFn: LocationApi.getKinds,
+  })
+
+  const saveKinds = useMutation({
+    mutationKey: [LOCATION.SAVE_KINDS],
+    mutationFn: LocationApi.saveKinds,
+    onSuccess: (saved) => {
+      queryClient.setQueryData([LOCATION.GET_KINDS], saved)
+      toast({
+        title: 'Types de salle enregistrés',
+        severity: TOAST_SEVERITY.SUCCESS,
+      })
+    },
+    // Un renommage ou un retrait change le type porté par les salles.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: [LOCATION.GET_ALL] }),
+  })
+
+  return { kinds, saveKinds }
+}

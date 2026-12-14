@@ -203,6 +203,8 @@ export const LOCATION = {
   ARCHIVE: 'archive_location',
   RESTORE: 'restore_location',
   DELETE_FOREVER: 'delete_forever_location',
+  GET_KINDS: 'get_location_kinds',
+  SAVE_KINDS: 'save_location_kinds',
 }
 
 export const APPOINTMENT = {

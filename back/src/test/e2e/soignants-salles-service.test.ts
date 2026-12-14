@@ -98,14 +98,30 @@ describe('soignants et salles a l echelle du service', () => {
       coordA,
       'PATCH',
       tenantUrl(E, A, `/location/${salle.json().id}`),
-      { kind: 'ATELIER', capacity: 8 },
+      { kind: 'Atelier', capacity: 8 },
     )
     expect(typee.statusCode).toBe(200)
     expect(typee.json()).toMatchObject({
       name: 'Salle d education 1',
-      kind: 'ATELIER',
+      kind: 'Atelier',
       capacity: 8,
     })
+
+    // Renommer un type suit sur les salles ; retirer un type le vide.
+    const urlTypes = tenantUrl(E, A, '/location/kinds')
+    expect((await call(coordA, 'GET', urlTypes)).json()).toContain('Atelier')
+    const types = await call(coordA, 'PUT', urlTypes, {
+      kinds: [{ name: 'Atelier cuisine', from: 'Atelier' }, { name: 'Gym' }],
+    })
+    expect(types.json()).toEqual(['Atelier cuisine', 'Gym'])
+    const lue = () =>
+      call(coordA, 'GET', tenantUrl(E, A, `/location/${salle.json().id}`))
+    expect((await lue()).json().kind).toBe('Atelier cuisine')
+    await call(coordA, 'PUT', urlTypes, { kinds: [{ name: 'Gym' }] })
+    expect((await lue()).json().kind).toBeNull()
+    expect(
+      (await call(intervenantA, 'PUT', urlTypes, { kinds: [] })).statusCode,
+    ).toBe(403)
 
     const renomme = await call(
       coordA,

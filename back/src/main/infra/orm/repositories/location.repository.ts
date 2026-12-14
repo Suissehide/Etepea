@@ -133,6 +133,62 @@ class LocationRepository implements LocationRepositoryInterface {
       throw Boom.notFound(`Location introuvable ou non archivé`)
     }
   }
+
+  private get service() {
+    const { serviceId, establishmentId } = this.scope
+    return { id_establishmentId: { id: serviceId, establishmentId } }
+  }
+
+  async findKinds(): Promise<string[]> {
+    const { locationKinds } = await this.prisma.service.findUniqueOrThrow({
+      where: this.service,
+      select: { locationKinds: true },
+    })
+    return locationKinds
+  }
+
+  async saveKinds(kinds: { name: string; from?: string }[]): Promise<string[]> {
+    const avant = await this.findKinds()
+    const gardes = new Set(kinds.map((k) => k.from ?? k.name))
+    const renommes = kinds.filter(
+      (k) => k.from && k.from !== k.name && avant.includes(k.from),
+    )
+    // Les salles se lisent avant d'écrire : un échange de noms A ↔ B ne mélange rien.
+    const salles = await Promise.all(
+      renommes.map((k) =>
+        this.prisma.location.findMany({
+          where: { ...this.scope, kind: k.from },
+          select: { id: true },
+        }),
+      ),
+    )
+    const { locationKinds } = (
+      await this.prisma.$transaction([
+        this.prisma.location.updateMany({
+          where: {
+            ...this.scope,
+            kind: { in: avant.filter((n) => !gardes.has(n)) },
+          },
+          data: { kind: null },
+        }),
+        ...renommes.map((k, i) =>
+          this.prisma.location.updateMany({
+            where: {
+              ...this.scope,
+              id: { in: (salles[i] ?? []).map((s) => s.id) },
+            },
+            data: { kind: k.name },
+          }),
+        ),
+        this.prisma.service.update({
+          where: this.service,
+          data: { locationKinds: kinds.map((k) => k.name) },
+          select: { locationKinds: true },
+        }),
+      ])
+    ).at(-1) as { locationKinds: string[] }
+    return locationKinds
+  }
 }
 
 export { LocationRepository }

@@ -37,13 +37,6 @@ enum AppointmentStatus {
 }
 
 // Type de salle : sert au filtre de l'occupation des salles.
-enum LocationKind {
-  PLATEAU
-  GROUPE
-  ATELIER
-  CONSULTATION
-}
-
 enum ThematicRole {
   DIAGNOSTIC_EDUCATIF
   REACTUALISATION
@@ -82,6 +75,8 @@ model Service {
   infoEnabled        Boolean   @default(false)
   infoTitle          String?
   infoText           String?
+  // Types de salle proposés dans ce service ; une salle en porte le nom (Location.kind).
+  locationKinds      String[]  @default(["Plateau technique", "Salle de groupe", "Atelier", "Bureau de consultation"])
 
   establishment       Establishment            @relation(fields: [establishmentId], references: [id])
   memberships         ServiceMembership[]
@@ -492,7 +487,7 @@ model Location {
   establishmentId String
   serviceId       String
   name            String
-  kind            LocationKind?
+  kind            String?
   // Patients accueillis ; sans elle l'occupation se calcule en temps seulement.
   capacity        Int?
 

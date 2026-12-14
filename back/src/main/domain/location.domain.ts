@@ -37,6 +37,14 @@ class LocationDomain implements LocationDomainInterface {
   deleteForever(locationID: string): Promise<void> {
     return this.locationRepository.deleteForever(locationID)
   }
+
+  findKinds(): Promise<string[]> {
+    return this.locationRepository.findKinds()
+  }
+
+  saveKinds(kinds: { name: string; from?: string }[]): Promise<string[]> {
+    return this.locationRepository.saveKinds(kinds)
+  }
 }
 
 export { LocationDomain }

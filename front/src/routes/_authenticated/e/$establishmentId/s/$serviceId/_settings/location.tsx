@@ -1,18 +1,21 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
+import { Search, Tags } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { getLocationColumns } from '@/columns/location.column.tsx'
 import AddLocationForm from '@/components/custom/popup/addLocationForm.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
+import LocationKindsSheet from '@/components/custom/sheet/locationKindsSheet.tsx'
 import LocationSheet from '@/components/custom/sheet/locationSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Page, PageEntete } from '@/components/ui/page.tsx'
 import { can, useCan } from '@/hooks/useCan.ts'
 import {
+  useLocationKinds,
   useLocationMutations,
   useLocationQueries,
 } from '@/queries/useLocation.ts'
@@ -48,6 +51,8 @@ function LocationSettings() {
   const [editing, setEditing] = useState<{ location: Location; key: number }>()
 
   const [searchTerm, setSearchTerm] = useState('')
+  const { kinds } = useLocationKinds()
+  const [typesOuverts, setTypesOuverts] = useState(false)
 
   const sortedLocations = useMemo(() => {
     const term = searchTerm.trim().toLowerCase()
@@ -65,8 +70,9 @@ function LocationSettings() {
         onDeleteForever: (id) => setPurgeTargetId(id),
         archived: showArchived,
         canManage,
+        kinds,
       }),
-    [canManage, showArchived, restoreLocation],
+    [canManage, showArchived, restoreLocation, kinds],
   )
 
   return (
@@ -90,7 +96,13 @@ function LocationSettings() {
               label="Salles à afficher"
             />
             {canManage && !showArchived && (
-              <AddLocationForm onShowExisting={setSearchTerm} />
+              <>
+                <Button variant="outline" onClick={() => setTypesOuverts(true)}>
+                  <Tags className="w-4 h-4" />
+                  Types de salle
+                </Button>
+                <AddLocationForm onShowExisting={setSearchTerm} />
+              </>
             )}
           </div>
         </PageEntete>
@@ -106,6 +118,10 @@ function LocationSettings() {
               : undefined
           }
         />
+
+        {typesOuverts && (
+          <LocationKindsSheet onClose={() => setTypesOuverts(false)} />
+        )}
 
         {editing && (
           <LocationSheet key={editing.key} location={editing.location} />

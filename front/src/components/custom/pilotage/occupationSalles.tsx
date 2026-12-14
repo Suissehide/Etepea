@@ -9,7 +9,7 @@ import {
   TooltipRoot,
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx'
-import { LOCATION_KINDS } from '@/constants/location.constant.ts'
+import { tonDuType } from '@/constants/location.constant.ts'
 import { pourcent } from '@/libs/activityCsv.ts'
 import { getContrastTextColor } from '@/libs/color.ts'
 import {
@@ -30,6 +30,7 @@ import {
   getSlotCapacity,
 } from '@/libs/slotAvailability.ts'
 import { cn } from '@/libs/utils.ts'
+import { useLocationKinds } from '@/queries/useLocation.ts'
 import type { Location } from '@/types/location.ts'
 import type { Slot } from '@/types/slot.ts'
 
@@ -40,9 +41,10 @@ const rouge = (p: number) =>
 const teinte = (taux: number) => rouge(Math.round(5 + taux * 35))
 
 function TypeSalle({ salle }: { salle: Location }) {
+  const { kinds } = useLocationKinds()
   return salle.kind ? (
-    <Etiquette ton={LOCATION_KINDS[salle.kind].ton} className="px-1.5 py-0">
-      {LOCATION_KINDS[salle.kind].court}
+    <Etiquette ton={tonDuType(kinds, salle.kind)} className="px-1.5 py-0">
+      {salle.kind}
     </Etiquette>
   ) : null
 }

@@ -18,10 +18,6 @@ import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { SqueletteCartes } from '@/components/ui/skeleton.tsx'
 import { Switch } from '@/components/ui/switch.tsx'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
-import {
-  LOCATION_KIND_VALUES,
-  LOCATION_KINDS,
-} from '@/constants/location.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
 import {
   creneauxDuJour,
@@ -31,10 +27,9 @@ import {
   type Plage,
   plageOuverture,
 } from '@/libs/occupationSalles.ts'
-import { useLocationQueries } from '@/queries/useLocation.ts'
+import { useLocationKinds, useLocationQueries } from '@/queries/useLocation.ts'
 import { usePlanningCycleQueries } from '@/queries/usePlanningCycle.ts'
 import { useSlotsInRangeQuery } from '@/queries/useSlot.ts'
-import type { LocationKind } from '@/types/location.ts'
 import { PLANNING_EDIT_KEYS } from '@/utils/permissions.ts'
 import { resolveTenantContext } from '@/utils/tenantContext.ts'
 import { libelleSemaineDu } from '@/utils/weekCycle.ts'
@@ -89,7 +84,7 @@ function OccupationSallesPage() {
   const aujourdhui = jourOuvre(dayjs.utc().startOf('day'), 1)
   const [vue, setVue] = useState<Vue>('jour')
   const [jour, setJour] = useState(aujourdhui)
-  const [type, setType] = useState<LocationKind | 'toutes'>('toutes')
+  const [type, setType] = useState<string>('toutes')
   const [masquerVides, setMasquerVides] = useState(true)
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
 
@@ -220,30 +215,31 @@ function Filtres({
   masquerVides,
   setMasquerVides,
 }: {
-  type: LocationKind | 'toutes'
-  setType: (type: LocationKind | 'toutes') => void
+  type: string
+  setType: (type: string) => void
   /** Absent : l'interrupteur n'a pas lieu d'être (vue semaine). */
   masquerVides?: boolean
   setMasquerVides: (masquer: boolean) => void
 }) {
+  const { kinds } = useLocationKinds()
   return (
     <>
       <span className="text-[13px] text-text-light">Type</span>
       <ToggleGroup
         className={SEGMENTS}
         value={type}
-        onValueChange={(t) => t && setType(t as LocationKind | 'toutes')}
+        onValueChange={(t) => t && setType(t)}
       >
         <ToggleGroupItem value="toutes" className={`${SEGMENT} h-[30px]`}>
           Toutes
         </ToggleGroupItem>
-        {LOCATION_KIND_VALUES.map((kind) => (
+        {kinds.map((kind) => (
           <ToggleGroupItem
             key={kind}
             value={kind}
             className={`${SEGMENT} h-[30px]`}
           >
-            {LOCATION_KINDS[kind].court}
+            {kind}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

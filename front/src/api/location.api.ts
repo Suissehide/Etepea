@@ -3,6 +3,7 @@ import { handleHttpError, messageDuServeur } from '../libs/httpErrorHandler.ts'
 import type {
   CreateLocationParams,
   Location,
+  LocationKindEdit,
   UpdateLocationParams,
 } from '../types/location.ts'
 import { fetchWithAuth } from './fetchWithAuth.ts'
@@ -20,6 +21,34 @@ export const LocationApi = {
         response,
         {},
         'Impossible de récupérer la liste des salles',
+      )
+    }
+    return response.json()
+  },
+
+  getKinds: async (): Promise<string[]> => {
+    const response = await fetchWithAuth(`${tenantApiUrl()}/location/kinds`)
+    if (!response.ok) {
+      handleHttpError(
+        response,
+        {},
+        'Impossible de récupérer les types de salle',
+      )
+    }
+    return response.json()
+  },
+
+  saveKinds: async (kinds: LocationKindEdit[]): Promise<string[]> => {
+    const response = await fetchWithAuth(`${tenantApiUrl()}/location/kinds`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kinds }),
+    })
+    if (!response.ok) {
+      handleHttpError(
+        response,
+        {},
+        'Impossible d’enregistrer les types de salle',
       )
     }
     return response.json()

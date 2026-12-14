@@ -2,7 +2,7 @@ import { z } from 'zod/v4'
 
 import { cuid } from './id.schema'
 
-const locationKind = z.enum(['PLATEAU', 'GROUPE', 'ATELIER', 'CONSULTATION'])
+const locationKind = z.string().trim().min(1).max(60)
 
 const locationEntity = {
   name: z.string().min(1),
@@ -44,6 +44,18 @@ export const updateLocationByIdSchema = {
   body: updateLocationSchema,
 }
 
+export const locationKindsSchema = z.array(locationKind)
+
+// `from` : le nom d'avant, pour renommer le type sur les salles qui le portent.
+export const putLocationKindsSchema = z.object({
+  kinds: z
+    .array(z.object({ name: locationKind, from: z.string().optional() }))
+    .refine((k) => new Set(k.map((x) => x.name)).size === k.length, {
+      message: 'Deux types portent le même nom',
+    }),
+})
+
+export type PutLocationKindsBody = z.infer<typeof putLocationKindsSchema>
 export type ListLocationsQuery = z.infer<typeof listLocationsQuerySchema>
 export type GetLocationByIdParams = z.infer<typeof getLocationByIdParamsSchema>
 export type CreateLocationBody = z.infer<typeof createLocationSchema>
