@@ -8,10 +8,16 @@ import {
   isSlotVisible,
 } from './slotAvailability.ts'
 
-// ponytail: plage d'ouverture fixe, 8 h – 17 h ; en faire un réglage du service le jour où un service ouvre autrement.
-export const OUVERTURE = { debut: 8 * 60, fin: 17 * 60 }
-const MINUTES_OUVERTES = OUVERTURE.fin - OUVERTURE.debut
 export const JOURS_OUVRES = 5
+
+/** Plage d'ouverture, en minutes depuis minuit. */
+export type Plage = { debut: number; fin: number }
+
+// Sans aucun créneau, une journée de service ordinaire.
+const PLAGE_PAR_DEFAUT: Plage = { debut: 8 * 60, fin: 17 * 60 }
+
+// `day()` : 0 le dimanche, 6 le samedi.
+const enSemaine = (slot: Slot) => dayjs.utc(slot.startDate).day() % 6 !== 0
 
 export type Cellule = {
   /** Minutes de la plage d'ouverture où la salle accueille un créneau. */
@@ -40,6 +46,27 @@ export const bornesCreneau = (slot: Slot) => ({
   fin: minuteDuJour(dayjs.utc(slot.endDate)),
 })
 
+/**
+ * Du premier début au dernier fin des créneaux en salle de la semaine, à l'heure pleine : la même
+ * plage pour toutes les salles et tous les jours, sinon les taux ne se comparent plus.
+ */
+export function plageOuverture(slots: Slot[]): Plage {
+  const bornes = slots
+    .filter((s) => s.locationID && isSlotVisible(s) && enSemaine(s))
+    .map(bornesCreneau)
+  if (bornes.length === 0) {
+    return PLAGE_PAR_DEFAUT
+  }
+  return {
+    debut: Math.floor(Math.min(...bornes.map((b) => b.debut)) / 60) * 60,
+    fin: Math.ceil(Math.max(...bornes.map((b) => b.fin)) / 60) * 60,
+  }
+}
+
+/** « 8 h – 17 h » */
+export const libellePlage = (plage: Plage) =>
+  `${plage.debut / 60} h – ${plage.fin / 60} h`
+
 export const estComplet = (slot: Slot) =>
   !slot.isIndividual && getBookedPatientCount(slot) >= getSlotCapacity(slot)
 
@@ -50,12 +77,12 @@ export const depasseLaSalle = (slot: Slot, salle?: Location) =>
   getSlotCapacity(slot) > salle.capacity
 
 // Les créneaux d'une salle se chevauchent parfois : on compte leur union, bornée à l'ouverture.
-function minutesOccupees(creneaux: Slot[]): number {
+function minutesOccupees(creneaux: Slot[], plage: Plage): number {
   const intervalles = creneaux
     .map(bornesCreneau)
     .map(({ debut, fin }) => ({
-      debut: Math.max(debut, OUVERTURE.debut),
-      fin: Math.min(fin, OUVERTURE.fin),
+      debut: Math.max(debut, plage.debut),
+      fin: Math.min(fin, plage.fin),
     }))
     .filter(({ debut, fin }) => fin > debut)
     .sort((a, b) => a.debut - b.debut)
@@ -68,12 +95,12 @@ function minutesOccupees(creneaux: Slot[]): number {
   return total
 }
 
-function cellule(creneaux: Slot[], jours = 1): Cellule {
+function cellule(creneaux: Slot[], plage: Plage): Cellule {
   const collectifs = creneaux.filter((slot) => !slot.isIndividual)
-  const minutes = minutesOccupees(creneaux)
+  const minutes = minutesOccupees(creneaux, plage)
   return {
     minutes,
-    taux: minutes / (MINUTES_OUVERTES * jours),
+    taux: minutes / (plage.fin - plage.debut),
     creneaux: creneaux.length,
     inscrits: collectifs.reduce((t, s) => t + getBookedPatientCount(s), 0),
     places: collectifs.reduce((t, s) => t + getSlotCapacity(s), 0),
@@ -81,12 +108,12 @@ function cellule(creneaux: Slot[], jours = 1): Cellule {
   }
 }
 
-const cumul = (cellules: Cellule[]): Cellule => {
+const cumul = (cellules: Cellule[], plage: Plage): Cellule => {
   const somme = (cle: keyof Cellule) => cellules.reduce((t, c) => t + c[cle], 0)
   const minutes = somme('minutes')
   return {
     minutes,
-    taux: minutes / (MINUTES_OUVERTES * cellules.length),
+    taux: minutes / ((plage.fin - plage.debut) * cellules.length),
     creneaux: somme('creneaux'),
     inscrits: somme('inscrits'),
     places: somme('places'),
@@ -116,17 +143,23 @@ export function occupationSemaine(
   slots: Slot[],
   salles: Location[],
   lundi: Dayjs,
+  plage: Plage,
 ): LigneSalle[] {
   return salles.map((salle) => {
     const jours = Array.from({ length: JOURS_OUVRES }, (_, i) =>
-      cellule(creneauxDuJour(slots, salle.id, lundi.add(i, 'day'))),
+      cellule(creneauxDuJour(slots, salle.id, lundi.add(i, 'day')), plage),
     )
-    return { salle, jours, semaine: cumul(jours) }
+    return { salle, jours, semaine: cumul(jours, plage) }
   })
 }
 
-export function occupationJour(slots: Slot[], salleID: string, jour: Dayjs) {
-  return cellule(creneauxDuJour(slots, salleID, jour))
+export function occupationJour(
+  slots: Slot[],
+  salleID: string,
+  jour: Dayjs,
+  plage: Plage,
+) {
+  return cellule(creneauxDuJour(slots, salleID, jour), plage)
 }
 
 /** Les quatre chiffres en tête de la semaine. */

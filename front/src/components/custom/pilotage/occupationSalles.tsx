@@ -20,8 +20,9 @@ import {
   duree,
   estComplet,
   type LigneSalle,
-  OUVERTURE,
+  libellePlage,
   occupationJour,
+  type Plage,
   resume,
 } from '@/libs/occupationSalles.ts'
 import {
@@ -37,8 +38,6 @@ const rouge = (p: number) =>
 
 // Même principe que la carte des absences : la teinte suit le taux, le pourcentage reste écrit.
 const teinte = (taux: number) => rouge(Math.round(5 + taux * 35))
-
-const plage = `${OUVERTURE.debut / 60} h – ${OUVERTURE.fin / 60} h`
 
 function TypeSalle({ salle }: { salle: Location }) {
   return salle.kind ? (
@@ -82,10 +81,12 @@ const creneaux = (n: number) => `${n} créneau${n > 1 ? 'x' : ''}`
 function Case({
   c,
   libelle,
+  plage,
   onOuvrir,
 }: {
   c: Cellule
   libelle: string
+  plage: Plage
   onOuvrir: () => void
 }) {
   if (c.creneaux === 0) {
@@ -118,8 +119,8 @@ function Case({
       <TooltipContent className="border-0 bg-foreground px-3 py-2.5 text-xs leading-normal text-white">
         <b>{libelle}</b>
         <br />
-        {duree(c.minutes)} occupées sur {duree(OUVERTURE.fin - OUVERTURE.debut)}{' '}
-        ({plage})
+        {duree(c.minutes)} occupées sur {duree(plage.fin - plage.debut)} (
+        {libellePlage(plage)})
         <br />
         {creneaux(c.creneaux)}
         {c.places > 0 && `, ${c.inscrits} inscrits pour ${c.places} places`}
@@ -141,10 +142,12 @@ function Case({
 export function SemaineSalles({
   lignes,
   lundi,
+  plage,
   onOuvrirJour,
 }: {
   lignes: LigneSalle[]
   lundi: Dayjs
+  plage: Plage
   onOuvrirJour: (jour: Dayjs) => void
 }) {
   const r = resume(lignes)
@@ -156,7 +159,7 @@ export function SemaineSalles({
         <Chiffre
           titre="Occupation moyenne"
           valeur={pourcent(r.moyenne)}
-          detail={`des salles utilisées, ${plage}`}
+          detail={`des salles utilisées, ${libellePlage(plage)}`}
         />
         <Chiffre
           titre="Salle la plus chargée"
@@ -235,6 +238,7 @@ export function SemaineSalles({
                         <Case
                           c={c}
                           libelle={`${l.salle.name}, ${jour.format('dddd DD')}`}
+                          plage={plage}
                           onOuvrir={() => onOuvrirJour(jour)}
                         />
                       </td>
@@ -255,16 +259,20 @@ export function SemaineSalles({
 
 const HAUTEUR = 600
 const LARGEUR_COLONNE = 142
-const parMinute = HAUTEUR / (OUVERTURE.fin - OUVERTURE.debut)
-const heures = Array.from(
-  { length: (OUVERTURE.fin - OUVERTURE.debut) / 60 - 1 },
-  (_, i) => OUVERTURE.debut / 60 + i + 1,
-)
+// Le haut de la grille et la hauteur d'une minute, d'après la plage affichée.
+const echelle = (plage: Plage) => ({
+  parMinute: HAUTEUR / (plage.fin - plage.debut),
+  heures: Array.from(
+    { length: (plage.fin - plage.debut) / 60 - 1 },
+    (_, i) => plage.debut / 60 + i + 1,
+  ),
+})
 
-function Carte({ slot }: { slot: Slot }) {
+function Carte({ slot, plage }: { slot: Slot; plage: Plage }) {
   const { debut, fin } = bornesCreneau(slot)
-  const haut = Math.max(debut, OUVERTURE.debut)
-  const bas = Math.min(fin, OUVERTURE.fin)
+  const { parMinute } = echelle(plage)
+  const haut = Math.max(debut, plage.debut)
+  const bas = Math.min(fin, plage.fin)
   if (bas <= haut) {
     return null
   }
@@ -276,7 +284,7 @@ function Carte({ slot }: { slot: Slot }) {
     <div
       className="absolute inset-x-[3px] flex flex-col gap-0.5 overflow-hidden rounded-md px-1.5 py-1"
       style={{
-        top: (haut - OUVERTURE.debut) * parMinute + 1.5,
+        top: (haut - plage.debut) * parMinute + 1.5,
         height: (bas - haut) * parMinute - 3,
         backgroundColor: couleur,
         color: getContrastTextColor(couleur),
@@ -312,13 +320,16 @@ export function JourSalles({
   slots,
   salles,
   jour,
+  plage,
   peutAjuster,
 }: {
   slots: Slot[]
   salles: Location[]
   jour: Dayjs
+  plage: Plage
   peutAjuster: boolean
 }) {
+  const { parMinute, heures } = echelle(plage)
   const depassements = salles.flatMap((salle) =>
     creneauxDuJour(slots, salle.id, jour)
       .filter((slot) => depasseLaSalle(slot, salle))
@@ -361,7 +372,7 @@ export function JourSalles({
           <div className="flex w-max min-w-full border-b border-border bg-surface-douce">
             <div className="w-12 shrink-0" />
             {salles.map((salle) => {
-              const taux = occupationJour(slots, salle.id, jour).taux
+              const taux = occupationJour(slots, salle.id, jour, plage).taux
               return (
                 <div
                   key={salle.id}
@@ -401,7 +412,7 @@ export function JourSalles({
                 <span
                   key={h}
                   className="absolute right-2 -translate-y-1/2 text-[11px] text-text-sidebar"
-                  style={{ top: (h * 60 - OUVERTURE.debut) * parMinute }}
+                  style={{ top: (h * 60 - plage.debut) * parMinute }}
                 >
                   {h}h
                 </span>
@@ -417,11 +428,11 @@ export function JourSalles({
                   <div
                     key={h}
                     className="absolute inset-x-0 border-t border-muted"
-                    style={{ top: (h * 60 - OUVERTURE.debut) * parMinute }}
+                    style={{ top: (h * 60 - plage.debut) * parMinute }}
                   />
                 ))}
                 {creneauxDuJour(slots, salle.id, jour).map((slot) => (
-                  <Carte key={slot.id} slot={slot} />
+                  <Carte key={slot.id} slot={slot} plage={plage} />
                 ))}
               </div>
             ))}

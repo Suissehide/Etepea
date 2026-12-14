@@ -26,8 +26,10 @@ import { can, useCan } from '@/hooks/useCan.ts'
 import {
   creneauxDuJour,
   JOURS_OUVRES,
-  OUVERTURE,
+  libellePlage,
   occupationSemaine,
+  type Plage,
+  plageOuverture,
 } from '@/libs/occupationSalles.ts'
 import { useLocationQueries } from '@/queries/useLocation.ts'
 import { usePlanningCycleQueries } from '@/queries/usePlanningCycle.ts'
@@ -59,7 +61,8 @@ const VUES = {
     pas: 7,
     unite: 'isoWeek',
     titre: 'Occupation des salles',
-    aide: `Part de la plage d'ouverture (${OUVERTURE.debut / 60} h – ${OUVERTURE.fin / 60} h) où la salle accueille un créneau.`,
+    aide: (plage: Plage) =>
+      `Part de la plage d'ouverture (${libellePlage(plage)}, du premier au dernier créneau de la semaine) où la salle accueille un créneau.`,
     precedent: 'Semaine précédente',
     suivant: 'Semaine suivante',
   },
@@ -67,7 +70,8 @@ const VUES = {
     pas: 1,
     unite: 'day',
     titre: 'Occupation des salles, jour',
-    aide: 'Une colonne par salle ; sur chaque créneau, inscrits / places.',
+    aide: () =>
+      'Une colonne par salle ; sur chaque créneau, inscrits / places.',
     precedent: 'Jour précédent',
     suivant: 'Jour suivant',
   },
@@ -83,17 +87,19 @@ const jourOuvre = (jour: Dayjs, sens: 1 | -1): Dayjs =>
 
 function OccupationSallesPage() {
   const aujourdhui = jourOuvre(dayjs.utc().startOf('day'), 1)
-  const [vue, setVue] = useState<Vue>('semaine')
+  const [vue, setVue] = useState<Vue>('jour')
   const [jour, setJour] = useState(aujourdhui)
   const [type, setType] = useState<LocationKind | 'toutes'>('toutes')
   const [masquerVides, setMasquerVides] = useState(true)
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
 
   const lundi = jour.isoWeekday(1)
-  const { slots, isPending: slotsEnCours } = useSlotsInRangeQuery({
-    from: lundi.format('YYYY-MM-DD'),
-    to: lundi.add(JOURS_OUVRES, 'day').format('YYYY-MM-DD'),
-  })
+  const { slots: slotsCharges, isPending: slotsEnCours } = useSlotsInRangeQuery(
+    {
+      from: lundi.format('YYYY-MM-DD'),
+      to: lundi.add(JOURS_OUVRES, 'day').format('YYYY-MM-DD'),
+    },
+  )
   const { locations, isPending: sallesEnCours } = useLocationQueries()
   const { planningCycle } = usePlanningCycleQueries()
   const peutAjuster = useCan(PLANNING_EDIT_KEYS)
@@ -101,10 +107,12 @@ function OccupationSallesPage() {
   const salles = (locations ?? []).filter(
     (salle) => type === 'toutes' || salle.kind === type,
   )
-  const lignes = occupationSemaine(slots ?? [], salles, lundi)
+  const slots = slotsCharges ?? []
+  const plage = plageOuverture(slots)
+  const lignes = occupationSemaine(slots, salles, lundi, plage)
   const sallesDuJour = salles.filter(
     (salle) =>
-      !masquerVides || creneauxDuJour(slots ?? [], salle.id, jour).length > 0,
+      !masquerVides || creneauxDuJour(slots, salle.id, jour).length > 0,
   )
 
   const v = VUES[vue]
@@ -139,7 +147,7 @@ function OccupationSallesPage() {
             <h1 className="text-2xl font-bold text-foreground">{v.titre}</h1>
             <p className="flex items-center gap-1.5 text-[13px] text-text-light">
               <Info aria-hidden className="size-3.5" />
-              {v.aide}
+              {v.aide(plage)}
             </p>
           </div>
 
@@ -185,6 +193,7 @@ function OccupationSallesPage() {
             <SemaineSalles
               lignes={lignes}
               lundi={lundi}
+              plage={plage}
               onOuvrirJour={(j) => {
                 setJour(j)
                 setVue('jour')
@@ -192,9 +201,10 @@ function OccupationSallesPage() {
             />
           ) : (
             <JourSalles
-              slots={slots ?? []}
+              slots={slots}
               salles={sallesDuJour}
               jour={jour}
+              plage={plage}
               peutAjuster={peutAjuster}
             />
           )}
