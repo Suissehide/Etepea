@@ -15,6 +15,7 @@ interface ProgrammePDFProps {
   serviceName: string
   forbiddenWeekStarts: string[]
   noticeByThematicId: Map<string, string>
+  hideTimeAxis?: boolean
   // Les octets des images deposees que ce design reclame. Sans eux, une image deposee ne sort
   // pas du PDF du patient — alors qu'elle s'affiche dans l'editeur.
   sources?: SourcesImages
@@ -29,6 +30,7 @@ export default function ProgrammePDF({
   serviceName,
   forbiddenWeekStarts,
   noticeByThematicId,
+  hideTimeAxis,
   sources,
 }: ProgrammePDFProps) {
   return (
@@ -41,6 +43,7 @@ export default function ProgrammePDF({
           patientId: patient.id,
           forbiddenWeekStarts,
           noticeByThematicId,
+          hideTimeAxis,
         },
         sources,
       )}

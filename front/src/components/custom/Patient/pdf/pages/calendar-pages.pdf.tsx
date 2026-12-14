@@ -87,6 +87,12 @@ const styles = StyleSheet.create({
   weekHeaderRow: {
     flexDirection: 'row',
   },
+  weekTitleCell: {
+    backgroundColor: '#e2e8f0',
+    padding: 4,
+    borderWidth: 0.5,
+    borderColor: '#e5e7eb',
+  },
   weekLabelCell: {
     width: LABEL_COLUMN_WIDTH,
     backgroundColor: '#e2e8f0',
@@ -209,7 +215,13 @@ const styles = StyleSheet.create({
 
 const DAY_NAMES = ['LUNDI', 'MARDI', 'MERCREDI', 'JEUDI', 'VENDREDI']
 
-function WeekBlock({ weekData }: { weekData: WeekData }) {
+function WeekBlock({
+  weekData,
+  hideTimeAxis,
+}: {
+  weekData: WeekData
+  hideTimeAxis?: boolean
+}) {
   const axis = buildTimeAxis({
     startMinute: weekData.startMinute,
     endMinute: weekData.endMinute,
@@ -225,10 +237,18 @@ function WeekBlock({ weekData }: { weekData: WeekData }) {
     // Sans `wrap={false}`, react-pdf coupe volontiers la page juste après la
     // ligne d'en-tête et laisse le titre du tableau orphelin en bas de page.
     <View style={styles.weekBlock} wrap={false}>
-      <View style={styles.weekHeaderRow}>
-        <View style={styles.weekLabelCell}>
+      {/* Sans colonne d'horaires, le titre passe au-dessus des jours. */}
+      {hideTimeAxis && (
+        <View style={styles.weekTitleCell}>
           <Text style={styles.weekLabelText}>{weekData.weekLabel}</Text>
         </View>
+      )}
+      <View style={styles.weekHeaderRow}>
+        {!hideTimeAxis && (
+          <View style={styles.weekLabelCell}>
+            <Text style={styles.weekLabelText}>{weekData.weekLabel}</Text>
+          </View>
+        )}
         {DAY_NAMES.map((name, i) => {
           const date = weekData.weekStart.add(i, 'day')
           return (
@@ -241,33 +261,35 @@ function WeekBlock({ weekData }: { weekData: WeekData }) {
       </View>
 
       <View style={[styles.timeBody, { height: bodyHeight }]}>
-        <View style={styles.timeAxis}>
-          {hours.map((minute) => (
-            <Text
-              key={minute}
-              style={[
-                styles.timeLabelText,
-                // Centré sur son trait, sans déborder de l'axe.
-                {
-                  top: Math.min(
-                    Math.max(topOf(minute) - TIME_LABEL_SIZE / 2, 1),
-                    bodyHeight - TIME_LABEL_SIZE - 3,
-                  ),
-                },
-              ]}
-            >
-              {formatMinute(minute)}
-            </Text>
-          ))}
-          {axis.bands.map((band) => (
-            <Text
-              key={band.top}
-              style={[styles.gapMark, { top: band.top + 2 }]}
-            >
-              ···
-            </Text>
-          ))}
-        </View>
+        {!hideTimeAxis && (
+          <View style={styles.timeAxis}>
+            {hours.map((minute) => (
+              <Text
+                key={minute}
+                style={[
+                  styles.timeLabelText,
+                  // Centré sur son trait, sans déborder de l'axe.
+                  {
+                    top: Math.min(
+                      Math.max(topOf(minute) - TIME_LABEL_SIZE / 2, 1),
+                      bodyHeight - TIME_LABEL_SIZE - 3,
+                    ),
+                  },
+                ]}
+              >
+                {formatMinute(minute)}
+              </Text>
+            ))}
+            {axis.bands.map((band) => (
+              <Text
+                key={band.top}
+                style={[styles.gapMark, { top: band.top + 2 }]}
+              >
+                ···
+              </Text>
+            ))}
+          </View>
+        )}
         {weekData.days.map((day, dayIdx) => (
           <View key={DAY_NAMES[dayIdx]} style={styles.dayColumn}>
             {hours.map((minute) => (
@@ -397,11 +419,13 @@ export default function CalendarPages({
   patientId,
   forbiddenWeekStarts,
   noticeByThematicId,
+  hideTimeAxis,
 }: {
   upcomingSlots: Slot[]
   patientId?: string
   forbiddenWeekStarts?: string[]
   noticeByThematicId?: Map<string, string>
+  hideTimeAxis?: boolean
 }) {
   const entries = buildCalendarEntries(
     upcomingSlots,
@@ -426,6 +450,7 @@ export default function CalendarPages({
             <WeekBlock
               key={entry.weekStart.format('YYYY-MM-DD')}
               weekData={entry}
+              hideTimeAxis={hideTimeAxis}
             />
           )
         }
