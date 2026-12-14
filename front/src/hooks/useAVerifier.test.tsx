@@ -53,6 +53,12 @@ vi.mock('@/api/members.api.ts', () => ({
           { serviceId: 'B', roleId: 'B-int', soignantIds: ['s1'] },
         ]),
         membre('seul', 'MEMBER', {}, []),
+        membre(
+          'invite-sans-service',
+          'MEMBER',
+          { invitationStatus: 'pending' },
+          [],
+        ),
       ]),
   },
 }))
@@ -98,7 +104,7 @@ describe('useAVerifier (MDS-60)', () => {
         'Un seul administrateur : personne pour débloquer son compte',
       'sans-coordinateur-B': 'Diabète : aucun coordinateur',
       'sans-soignant-A': 'SMR : 1 intervenant sans soignant rattaché',
-      invitations: '1 invitation sans réponse',
+      invitations: '2 invitations sans réponse',
       'liens-expires': "1 lien d'invitation expiré",
       'sans-service': '1 membre sans service',
       inactifs: '1 compte sans connexion depuis plus de 6 mois',
