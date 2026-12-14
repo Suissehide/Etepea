@@ -1,5 +1,6 @@
-import { Check, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
 
+import { CaseACocher } from '@/components/ui/caseACocher.tsx'
 import { APPOINTMENT_TYPE } from '@/constants/appointment.constant.ts'
 import type { InboxConvocation } from '@/queries/useInbox.ts'
 
@@ -30,19 +31,13 @@ export function ConvocationRow({
       data-convocation={c.id}
       className="flex gap-3 px-[18px] py-3 border-b border-muted bg-white"
     >
-      <label className="relative w-5 h-5 mt-0.5 shrink-0 inline-block cursor-pointer">
-        <input
-          type="checkbox"
-          checked={done}
-          onChange={onToggle}
-          disabled={!onToggle}
-          aria-label={`Convocation envoyée à ${name}`}
-          className={`cursor-pointer appearance-none w-5 h-5 rounded-md border-[1.5px] ${done ? 'bg-primary border-primary' : 'border-[#cbd5e1] bg-white'}`}
-        />
-        {done && (
-          <Check className="w-3.5 h-3.5 text-white absolute inset-0 m-auto pointer-events-none" />
-        )}
-      </label>
+      <CaseACocher
+        coche={done}
+        onChange={onToggle}
+        disabled={!onToggle}
+        aria-label={`Convocation envoyée à ${name}`}
+        className="mt-0.5"
+      />
       <div
         className={`flex-1 min-w-0 text-sm ${done ? 'line-through text-[#94a3b8]' : 'text-foreground'}`}
       >

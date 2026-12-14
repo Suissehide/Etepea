@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
+import { Page } from '@/components/ui/page.tsx'
 import {
   affectationsDe,
   MesSoignants,
@@ -80,7 +81,7 @@ function UserSettings() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
+      <Page ajusteEcran={false}>
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
@@ -255,7 +256,7 @@ function UserSettings() {
             </form>
           </div>
         </div>
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

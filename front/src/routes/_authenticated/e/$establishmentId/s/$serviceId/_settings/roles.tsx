@@ -14,6 +14,7 @@ import {
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { PageTitre } from '@/components/ui/page.tsx'
 import { SqueletteCartesRoles } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { cn } from '@/libs/utils.ts'
@@ -85,9 +86,7 @@ function RolesSettings() {
     <DashboardLayout>
       <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full overflow-hidden">
         <div className="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-border">
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Rôles
-          </h1>
+          <PageTitre>Rôles</PageTitre>
           <div className="flex flex-wrap items-center gap-3">
             <VueSupprimesToggle
               showDeleted={showDeleted}

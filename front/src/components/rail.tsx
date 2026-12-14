@@ -50,6 +50,7 @@ import {
   PopoverSeparator,
   PopoverTrigger,
 } from './ui/popover.tsx'
+import { Surtitre } from './ui/surtitre.tsx'
 
 // Rail d'icones (maquette 26b, 2026-12-04) : remplace la barre du haut. Les sections viennent de
 // la table `NAVIGATION` de l'echelle de la ROUTE (`useCurrentScale`, jamais le store), filtrees
@@ -350,7 +351,7 @@ export function BadgeDuService() {
         )}
         {groupes.map((groupe) => (
           <div key={groupe.id} className="flex flex-col">
-            <p className="flex items-center gap-2 px-2 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
+            <Surtitre className="flex items-center gap-2 px-2 pt-2 pb-1">
               <span className="truncate">{groupe.titre}</span>
               {user?.establishments.find((e) => e.id === groupe.id)?.origine ===
                 'octroi' && (
@@ -358,7 +359,7 @@ export function BadgeDuService() {
                   Accès temporaire
                 </span>
               )}
-            </p>
+            </Surtitre>
             {groupe.destinations.map((destination) => {
               if (destination.kind !== 'service') {
                 return null
@@ -494,9 +495,9 @@ export function SommaireFlottant({
             famille.items.length > 0 && (
               <div key={famille.nom ?? `famille-${index}`}>
                 {famille.nom && (
-                  <p className="px-2 pt-2.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
+                  <Surtitre className="px-2 pt-2.5 pb-1">
                     {famille.nom}
-                  </p>
+                  </Surtitre>
                 )}
                 {famille.items.map((item) => (
                   <PopoverClose asChild key={cle(item)}>

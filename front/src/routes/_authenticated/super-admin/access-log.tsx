@@ -6,8 +6,10 @@ import { getSuperAdminAccessLogColumns } from '@/columns/superAdminAccessLog.col
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { ReactTable } from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { EtatVide } from '@/components/ui/etatVide.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
+import { Page, PageTitre } from '@/components/ui/page.tsx'
 import { Select } from '@/components/ui/select.tsx'
 import {
   SANS_ETABLISSEMENT,
@@ -178,10 +180,8 @@ function SuperAdminAccessLogPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
-        <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-          Journaux
-        </h1>
+      <Page>
+        <PageTitre>Journaux</PageTitre>
 
         <div className="w-64">
           <Label htmlFor="super-admin-access-log-source">Journal</Label>
@@ -215,11 +215,7 @@ function SuperAdminAccessLogPage() {
             }}
             filterId="super-admin-access-log"
             isLoading={isPending}
-            emptyState={
-              <div className="py-8 text-center text-text-light text-sm">
-                Aucune entrée trouvée
-              </div>
-            }
+            emptyState={<EtatVide>Aucune entrée trouvée</EtatVide>}
             customHeader={() => (
               <div className="flex items-center gap-3 flex-wrap mb-3">
                 <div>
@@ -275,7 +271,7 @@ function SuperAdminAccessLogPage() {
             )}
           />
         )}
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

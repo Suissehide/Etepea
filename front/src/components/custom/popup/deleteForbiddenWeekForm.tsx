@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 import { CalendarCheck } from 'lucide-react'
-import { Dialog } from 'radix-ui'
 
+import { PopupTeteIcone } from '@/components/ui/pastilleIcone.tsx'
 import { Button } from '../../ui/button.tsx'
 import { Popup, PopupContent, PopupFooter } from '../../ui/popup.tsx'
 
@@ -32,19 +32,11 @@ export function DeleteForbiddenWeekForm({
   return (
     <Popup modal open={open} onOpenChange={setOpen}>
       <PopupContent className="w-[440px] rounded-xl">
-        <div className="flex items-center gap-3.5 border-b border-border px-5 py-[18px] pr-14">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#dbe6fd]">
-            <CalendarCheck size={18} className="text-primary" />
-          </span>
-          <div className="flex flex-col gap-0.5">
-            <Dialog.Title className="m-0 text-lg font-bold text-foreground">
-              Retirer l'interdiction
-            </Dialog.Title>
-            <span className="text-[13px] text-text-light">
-              Des créneaux pourront de nouveau y être planifiés.
-            </span>
-          </div>
-        </div>
+        <PopupTeteIcone
+          icone={CalendarCheck}
+          titre="Retirer l'interdiction"
+          description="Des créneaux pourront de nouveau y être planifiés."
+        />
 
         <div className="px-5 py-[18px]">
           <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2.5">

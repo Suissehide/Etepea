@@ -8,6 +8,7 @@ import RenamePdfDesignForm from '@/components/custom/popup/renamePdfDesignForm.t
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { PageEntete } from '@/components/ui/page.tsx'
 import {
   usePdfDesignPresetMutations,
   usePdfDesignPresetQueries,
@@ -56,10 +57,7 @@ function SuperAdminPdfPresets() {
   return (
     <DashboardLayout>
       <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-6">
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Documents patient
-          </h1>
+        <PageEntete titre="Documents patient">
           <div className="flex items-center gap-3">
             {!montrerSupprimes && (
               <Button
@@ -77,7 +75,7 @@ function SuperAdminPdfPresets() {
               label="Modèles à afficher"
             />
           </div>
-        </div>
+        </PageEntete>
 
         <p className="text-sm text-text-light">
           Ces modèles sont proposés à tous les services, qui les dupliquent pour

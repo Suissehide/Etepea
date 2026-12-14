@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { AccountSearchPanel } from '@/components/custom/superAdmin/accountSearchPanel.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
+import { Page, PageTitre } from '@/components/ui/page.tsx'
 
 // « la recherche d'un compte, qui répond à
 // "untel ne voit plus ses patients", avec réémission de lien ». Écran hors
@@ -15,12 +16,10 @@ export const Route = createFileRoute('/_authenticated/super-admin/users')({
 function SuperAdminUsers() {
   return (
     <DashboardLayout>
-      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
-        <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-          Rechercher un compte
-        </h1>
+      <Page ajusteEcran={false}>
+        <PageTitre>Rechercher un compte</PageTitre>
         <AccountSearchPanel />
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

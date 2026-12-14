@@ -17,6 +17,7 @@ import {
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { EtatVide } from '@/components/ui/etatVide.tsx'
 import {
   Popup,
   PopupBody,
@@ -113,7 +114,7 @@ function SuperAdminEstablishmentDetail() {
   if (etat === 'error' || etat === 'empty' || !establishment) {
     return (
       <DashboardLayout>
-        <div className="flex-1 flex flex-col items-center justify-center gap-3 text-text-light">
+        <EtatVide variante="zone">
           <p>
             Impossible de charger cet établissement. Vérifiez l'identifiant ou
             réessayez.
@@ -125,7 +126,7 @@ function SuperAdminEstablishmentDetail() {
             <ArrowLeft className="w-4 h-4" />
             Retour à la liste
           </Button>
-        </div>
+        </EtatVide>
       </DashboardLayout>
     )
   }

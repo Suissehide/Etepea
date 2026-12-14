@@ -1,8 +1,10 @@
 import type { Column, RowData, Table } from '@tanstack/react-table'
-import { Check, Columns3 } from 'lucide-react'
+import { Columns3 } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { Fragment } from 'react'
 
+import { CocheMenu } from '@/components/ui/caseACocher.tsx'
+import { classeSurtitre } from '@/components/ui/surtitre.tsx'
 import { Button } from '../ui/button.tsx'
 import type { Features } from './features.ts'
 
@@ -61,7 +63,9 @@ export function ColumnPicker<TData extends RowData>({
                     {index > 0 && (
                       <DropdownMenu.Separator className="my-2 h-px bg-border" />
                     )}
-                    <DropdownMenu.Label className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-text-light select-none">
+                    <DropdownMenu.Label
+                      className={`px-3 py-1 ${classeSurtitre('menu')}`}
+                    >
                       {group}
                     </DropdownMenu.Label>
                   </>
@@ -72,15 +76,7 @@ export function ColumnPicker<TData extends RowData>({
                   onSelect={(e) => e.preventDefault()}
                   className="flex items-center gap-2 px-3 py-2 rounded cursor-pointer outline-none hover:bg-primary/20"
                 >
-                  <div className="w-4 h-4 border border-primary rounded flex items-center justify-center">
-                    {visible && (
-                      <Check
-                        size={12}
-                        strokeWidth={3}
-                        className="text-primary"
-                      />
-                    )}
-                  </div>
+                  <CocheMenu coche={visible} />
                   <span className="flex-1 text-sm select-none">{label}</span>
                 </DropdownMenu.CheckboxItem>
               </Fragment>

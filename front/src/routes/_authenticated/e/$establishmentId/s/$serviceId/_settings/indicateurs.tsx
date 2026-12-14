@@ -39,6 +39,7 @@ import { Tag } from '@/components/settings/tag.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
+import { Page } from '@/components/ui/page.tsx'
 import {
   Popup,
   PopupBody,
@@ -300,7 +301,7 @@ function IndicateursSettings() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-5">
+      <Page className="gap-5">
         <SettingsPageHeader
           title="Indicateurs"
           subtitle="Jeux d'indicateurs consultés dans Pilotage."
@@ -421,7 +422,7 @@ function IndicateursSettings() {
               : "L'indicateur quitte le jeu. Il reste restaurable depuis « Supprimés », avec ses réponses."
           }
         />
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

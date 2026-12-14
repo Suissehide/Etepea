@@ -3,8 +3,10 @@ import { LayoutTemplate } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import DashboardLayout from '@/components/dashboard.layout.tsx'
+import { EtatVide } from '@/components/ui/etatVide.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
+import { Page, PageTitre } from '@/components/ui/page.tsx'
 import { Switch } from '@/components/ui/switch.tsx'
 import { DIAGNOSTIC_SECTIONS } from '@/constants/diagnosticEducatif.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
@@ -61,19 +63,16 @@ function DiagnosticTemplateSettings() {
 
   return (
     <DashboardLayout components={['diagnosticTemplate']}>
-      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
+      <Page ajusteEcran={false}>
         <div className="flex-1 flex flex-col justify-between">
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Templates de diagnostic éducatif
-          </h1>
+          <PageTitre>Templates de diagnostic éducatif</PageTitre>
 
           {!editing && (
-            <div className="flex-1 flex flex-col items-center justify-center gap-3 text-text-light">
-              <LayoutTemplate className="h-7 w-7" />
+            <EtatVide variante="zone" icone={LayoutTemplate}>
               <p className="text-sm">
                 Sélectionnez ou créez un template dans la barre latérale
               </p>
-            </div>
+            </EtatVide>
           )}
 
           {editing && (
@@ -126,7 +125,7 @@ function DiagnosticTemplateSettings() {
             </div>
           )}
         </div>
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

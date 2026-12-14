@@ -1,5 +1,6 @@
-import { Calendar, Check, Trash2, User } from 'lucide-react'
+import { Calendar, Trash2, User } from 'lucide-react'
 
+import { CaseACocher } from '@/components/ui/caseACocher.tsx'
 import type { InboxTask } from '@/queries/useInbox.ts'
 import { useServiceMembers, useServiceSoignants } from '@/queries/useInbox.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
@@ -78,19 +79,13 @@ export function TaskRow({
       data-highlighted={highlighted}
       className={`flex gap-3 px-[18px] py-3 border-b border-muted transition-colors duration-700 ${highlighted ? 'bg-[#f0fdfa]' : 'bg-white'}`}
     >
-      <label className="relative w-5 h-5 mt-0.5 shrink-0 inline-block cursor-pointer">
-        <input
-          type="checkbox"
-          checked={done}
-          onChange={onToggle}
-          disabled={!onToggle}
-          aria-label={task.text}
-          className={`cursor-pointer appearance-none w-5 h-5 rounded-md border-[1.5px] ${done ? 'bg-primary border-primary' : 'border-[#cbd5e1] bg-white'}`}
-        />
-        {done && (
-          <Check className="w-3.5 h-3.5 text-white absolute inset-0 m-auto pointer-events-none" />
-        )}
-      </label>
+      <CaseACocher
+        coche={done}
+        onChange={onToggle}
+        disabled={!onToggle}
+        aria-label={task.text}
+        className="mt-0.5"
+      />
       <div className="flex-1 min-w-0">
         <TaskText text={task.text} done={done} onEdit={onEdit} />
         {!done && (

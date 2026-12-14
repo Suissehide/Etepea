@@ -7,6 +7,7 @@ import InviteServiceMemberForm from '@/components/custom/popup/inviteServiceMemb
 import { nomDuCompte } from '@/components/custom/sheet/soignantSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
+import { Page, PageEntete } from '@/components/ui/page.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useGrantableRoles } from '@/queries/useRoles.ts'
 import {
@@ -72,13 +73,10 @@ function ServiceMembers() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Membres du service
-          </h1>
+      <Page>
+        <PageEntete titre="Membres du service">
           <InviteServiceMemberForm />
-        </div>
+        </PageEntete>
         <ReactTable<ServiceMember>
           data={sorted}
           columns={columns}
@@ -107,7 +105,7 @@ function ServiceMembers() {
               : undefined
           }
         />
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

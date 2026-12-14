@@ -7,6 +7,8 @@ import RenameServiceForm from '@/components/custom/popup/renameServiceForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { EtatVide } from '@/components/ui/etatVide.tsx'
+import { Page, PageEntete } from '@/components/ui/page.tsx'
 import {
   Popup,
   PopupBody,
@@ -120,20 +122,17 @@ function ServicesAdmin() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Services
-          </h1>
+      <Page>
+        <PageEntete titre="Services">
           <CreateServiceForm />
-        </div>
+        </PageEntete>
 
         {etat === 'pending' && <SqueletteTableau />}
 
         {(etat === 'error' || etat === 'empty') && (
-          <div className="flex-1 flex items-center justify-center text-text-light">
+          <EtatVide variante="zone">
             Impossible de charger les services. Réessayez plus tard.
-          </div>
+          </EtatVide>
         )}
 
         {etat === 'ready' && services && (
@@ -141,11 +140,7 @@ function ServicesAdmin() {
             data={services}
             columns={columns}
             filterId="service-admin"
-            emptyState={
-              <div className="text-sm text-text-light py-6 text-center">
-                Aucun service pour le moment.
-              </div>
-            }
+            emptyState={<EtatVide>Aucun service pour le moment.</EtatVide>}
           />
         )}
 
@@ -211,7 +206,7 @@ function ServicesAdmin() {
             </PopupFooter>
           </PopupContent>
         </Popup>
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

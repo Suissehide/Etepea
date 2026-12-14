@@ -1,10 +1,11 @@
 import { cva, type VariantProps } from 'class-variance-authority'
-import { FilePlus, type LucideIcon, X } from 'lucide-react'
+import { type LucideIcon, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import React from 'react'
 
 import { cn } from '../../libs/utils.ts'
 import { type ButtonProps, buttonVariants } from './button.tsx'
+import { IconeHalo } from './pastilleIcone.tsx'
 
 const popupVariants = cva(
   `fixed z-100 top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] bg-primary-foreground border border-border
@@ -118,17 +119,7 @@ const PopupTitle = React.forwardRef<
     )}
     {...props}
   >
-    <div className="pl-2 relative flex justify-center items-center before:z-[-1] before:absolute before:bg-primary/30 before:rounded-full before:w-6.5 before:h-6.5 after:z-[-1] after:absolute after:bg-primary/10 after:rounded-full after:w-9.5 after:h-9.5">
-      {Icon ? (
-        <Icon className="h-4 w-4 text-primary z-1" />
-      ) : (
-        <FilePlus
-          fill="#2563eb"
-          strokeWidth={1}
-          className="h-4 w-4 text-card z-1"
-        />
-      )}
-    </div>
+    <IconeHalo icone={Icon} />
     {children}
   </Dialog.Title>
 ))

@@ -9,9 +9,9 @@ import {
   RotateCcw,
   Save,
 } from 'lucide-react'
-import { Dialog } from 'radix-ui'
 import { useEffect, useState } from 'react'
 
+import { PopupTeteIcone } from '@/components/ui/pastilleIcone.tsx'
 import { cn } from '../../../libs/utils.ts'
 import { useForbiddenWeekQueries } from '../../../queries/useForbiddenWeek.ts'
 import type { PlanningCycle } from '../../../types/planningCycle.ts'
@@ -88,20 +88,11 @@ export function PlanningCycleForm({
   return (
     <Popup modal open={open} onOpenChange={setOpen}>
       <PopupContent className="w-[560px] rounded-xl">
-        <div className="flex items-center gap-3.5 border-b border-border px-5 py-[18px] pr-14">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#dbe6fd]">
-            <Repeat size={18} className="text-primary" />
-          </span>
-          <div className="flex flex-col gap-0.5">
-            <Dialog.Title className="m-0 text-lg font-bold text-foreground">
-              Cycle de semaines
-            </Dialog.Title>
-            <span className="text-[13px] text-text-light">
-              Le planning affiche S1, S2… au lieu du numéro de semaine de
-              l’année.
-            </span>
-          </div>
-        </div>
+        <PopupTeteIcone
+          icone={Repeat}
+          titre="Cycle de semaines"
+          description="Le planning affiche S1, S2… au lieu du numéro de semaine de l’année."
+        />
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-[18px]">
           <div className="grid grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2">

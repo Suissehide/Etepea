@@ -20,6 +20,7 @@ import AddAppointmentForm from '@/components/custom/popup/addAppointmentForm.tsx
 import AppointmentSheet from '@/components/custom/sheet/appointmentSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { Page } from '@/components/ui/page.tsx'
 import { SLOT } from '@/constants/process.constant.ts'
 import { NO_SOIGNANT_KEY } from '@/constants/soignant.constant.ts'
 import { useCan } from '@/hooks/useCan.ts'
@@ -288,7 +289,7 @@ function Dashboard() {
 
   return (
     <DashboardLayout components={['semaine']}>
-      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
+      <Page ajusteEcran={false}>
         <div className="flex flex-col h-full">
           <div className="flex-1 min-h-0 overflow-hidden">
             <Calendar
@@ -411,7 +412,7 @@ function Dashboard() {
             onClose={() => setExportOpen(false)}
           />
         )}
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

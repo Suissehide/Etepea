@@ -81,6 +81,7 @@ import EventTemplateSheet from '@/components/custom/sheet/eventTemplateSheet.tsx
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { FiltresRegroupes } from '@/components/ui/dropdownFilter.tsx'
+import { PageTitre } from '@/components/ui/page.tsx'
 import {
   PopoverAnchor,
   PopoverArrow,
@@ -88,6 +89,7 @@ import {
   PopoverContent,
   PopoverRoot,
 } from '@/components/ui/popover.tsx'
+import { Surtitre } from '@/components/ui/surtitre.tsx'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 import { NO_SOIGNANT_KEY } from '@/constants/soignant.constant.ts'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
@@ -1138,9 +1140,7 @@ function Planning() {
     >
       <div className="relative flex-1 bg-background rounded-lg flex flex-col w-full">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3.5">
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Planning
-          </h1>
+          <PageTitre>Planning</PageTitre>
 
           {!editMode && (
             <>
@@ -1901,9 +1901,7 @@ function PathwayDeletePopover({
         <div className="px-4 pt-4 pb-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-text-light">
-                Supprimer le parcours
-              </p>
+              <Surtitre variante="menu">Supprimer le parcours</Surtitre>
               <p className="mt-1 text-sm font-medium text-text-dark leading-snug line-clamp-2">
                 {target?.title}
               </p>

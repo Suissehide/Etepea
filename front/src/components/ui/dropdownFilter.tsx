@@ -1,5 +1,4 @@
 import {
-  Check,
   ChevronDown,
   ChevronRight,
   Filter,
@@ -10,6 +9,9 @@ import { Fragment, type ReactNode } from 'react'
 
 import { cn } from '../../libs/utils.ts'
 import { Button } from './button'
+import { CocheMenu } from './caseACocher.tsx'
+import { Compteur } from './compteur.tsx'
+import { classeSurtitre } from './surtitre.tsx'
 
 export type DropdownFilterItem = {
   id: string
@@ -83,7 +85,9 @@ const DropdownFilter = ({
                 {index > 0 && (
                   <DropdownMenu.Separator className="my-2 h-px bg-border" />
                 )}
-                <DropdownMenu.Label className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-text-light select-none">
+                <DropdownMenu.Label
+                  className={`px-3 py-1 ${classeSurtitre('menu')}`}
+                >
                   {filter.group}
                 </DropdownMenu.Label>
               </>
@@ -98,11 +102,7 @@ const DropdownFilter = ({
                 'hover:bg-primary/20',
               )}
             >
-              <div className="w-4 h-4 border border-primary rounded flex items-center justify-center">
-                {filter.checked && (
-                  <Check size={12} strokeWidth={3} className="text-primary" />
-                )}
-              </div>
+              <CocheMenu coche={!!filter.checked} />
               {filter.color && (
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -131,11 +131,7 @@ const DropdownFilter = ({
         >
           <TriggerIcon size={14} />
           <span className="flex-1">{triggerLabel}</span>
-          {actif && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-[5px] text-xs font-bold text-white">
-              {compteur}
-            </span>
-          )}
+          {actif && <Compteur valeur={compteur} />}
           <ChevronRight size={14} className="text-text-light" />
         </DropdownMenu.SubTrigger>
         <DropdownMenu.Portal>
@@ -177,11 +173,7 @@ const DropdownFilter = ({
           >
             <TriggerIcon size={16} />
             {triggerLabel}
-            {actif && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-[5px] text-xs font-bold text-white">
-                {compteur}
-              </span>
-            )}
+            {actif && <Compteur valeur={compteur} />}
             <ChevronDown size={14} className="text-text-light" />
           </Button>
         )}
@@ -223,11 +215,7 @@ export const FiltresRegroupes = ({
       >
         <Filter size={16} />
         Filtres
-        {actifs > 0 && (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-[5px] text-xs font-bold text-white">
-            {actifs}
-          </span>
-        )}
+        {actifs > 0 && <Compteur valeur={actifs} />}
         <ChevronDown size={14} className="text-text-light" />
       </Button>
     </DropdownMenu.Trigger>

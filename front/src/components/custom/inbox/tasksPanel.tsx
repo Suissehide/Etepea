@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, ListTodo } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { EtatVide } from '@/components/ui/etatVide.tsx'
 import { useCurrentScale } from '@/navigation/navigation.ts'
 import {
   byAppointmentDate,
@@ -212,9 +213,9 @@ export function TasksPanel({
       {convocationsMode ? (
         <div className="flex-1 overflow-y-auto">
           {visibleConvocations.length === 0 ? (
-            <p className="px-[18px] py-8 text-center text-sm text-text-light">
+            <EtatVide className="px-[18px]">
               Aucune convocation à envoyer
-            </p>
+            </EtatVide>
           ) : (
             visibleConvocations
               .slice(0, shown)
@@ -261,9 +262,7 @@ export function TasksPanel({
         )}
         <div className="flex-1 overflow-y-auto">
           {open.length === 0 ? (
-            <p className="px-[18px] py-8 text-center text-sm text-text-light">
-              Aucune tâche en cours
-            </p>
+            <EtatVide className="px-[18px]">Aucune tâche en cours</EtatVide>
           ) : (
             open.map(row)
           )}

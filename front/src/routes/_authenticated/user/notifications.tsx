@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 
+import { Page } from '@/components/ui/page.tsx'
 import DashboardLayout from '../../../components/dashboard.layout.tsx'
 import { NotificationPrefs } from '../../../components/settings/notificationPrefs.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -14,7 +15,7 @@ function UserNotifications() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4">
+      <Page ajusteEcran={false}>
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
@@ -30,7 +31,7 @@ function UserNotifications() {
         <div className="mt-4">
           <NotificationPrefs />
         </div>
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

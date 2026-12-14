@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button.tsx'
 import { ColorPicker } from '@/components/ui/colorPicker.tsx'
 import { Input, TextArea } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
+import { Surtitre } from '@/components/ui/surtitre.tsx'
 import { Switch } from '@/components/ui/switch.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useServiceName } from '@/hooks/useServiceName.ts'
@@ -194,9 +195,7 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
           </Button>
         </form>
         <div className="lg:w-[340px] flex flex-col gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
-            Aperçu
-          </p>
+          <Surtitre>Aperçu</Surtitre>
           <div className="rounded-xl border border-border bg-surface-douce p-4">
             {texte.trim() ? (
               <CarteInfos titre={titre} texte={texte} />

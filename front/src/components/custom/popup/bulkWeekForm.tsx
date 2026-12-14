@@ -6,9 +6,9 @@ import {
   ChevronRight,
   Copy,
 } from 'lucide-react'
-import { Dialog } from 'radix-ui'
 import { useEffect, useState } from 'react'
 
+import { PopupTeteIcone } from '@/components/ui/pastilleIcone.tsx'
 import { cn } from '../../../libs/utils.ts'
 import type { ForbiddenWeek } from '../../../types/forbiddenWeek.ts'
 import type { PlanningCycle } from '../../../types/planningCycle.ts'
@@ -196,19 +196,15 @@ export function BulkWeekForm(props: BulkWeekFormProps) {
   return (
     <Popup modal open={open} onOpenChange={setOpen}>
       <PopupContent className="w-[520px] rounded-xl">
-        <div className="flex items-center gap-3.5 border-b border-border px-5 py-[18px] pr-14">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#dbe6fd]">
-            <Icon size={18} className="text-primary" />
-          </span>
-          <div className="flex flex-col gap-0.5">
-            <Dialog.Title className="m-0 text-lg font-bold text-foreground">
+        <PopupTeteIcone
+          icone={Icon}
+          titre={
+            <>
               {verb} {slots(count)}
-            </Dialog.Title>
-            <span className="text-[13px] text-text-light">
-              Ils gardent leur jour et leur horaire.
-            </span>
-          </div>
-        </div>
+            </>
+          }
+          description="Ils gardent leur jour et leur horaire."
+        />
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-[18px]">
           <div className="grid grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2">

@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Etiquette } from '@/components/table/etiquette.tsx'
+import { EtatVide } from '@/components/ui/etatVide.tsx'
 import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'
@@ -83,9 +84,9 @@ function GrantsAdmin() {
         {etat === 'pending' && <SqueletteTableau />}
 
         {(etat === 'error' || etat === 'empty') && (
-          <div className="flex-1 flex items-center justify-center text-text-light">
+          <EtatVide variante="zone">
             Impossible de charger les accès temporaires. Réessayez plus tard.
-          </div>
+          </EtatVide>
         )}
 
         {etat === 'ready' && (

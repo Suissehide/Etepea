@@ -21,6 +21,8 @@ import {
 import { Dialog } from 'radix-ui'
 import { Fragment, useCallback, useMemo, useState } from 'react'
 
+import { PastilleIcone } from '@/components/ui/pastilleIcone.tsx'
+import { Surtitre } from '@/components/ui/surtitre.tsx'
 import { NO_SOIGNANT_KEY } from '../../../../constants/soignant.constant.ts'
 import { cn } from '../../../../libs/utils.ts'
 import { useForbiddenWeekQueries } from '../../../../queries/useForbiddenWeek.ts'
@@ -426,9 +428,7 @@ export default function PlanningExportModal({
           className="fixed top-1/2 left-1/2 z-150 flex h-[90vh] w-[90vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl bg-background shadow-xl"
         >
           <div className="flex h-16 shrink-0 items-center gap-3.5 border-b border-border px-5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#dbe6fd]">
-              <FileDown size={18} className="text-primary" />
-            </span>
+            <PastilleIcone icone={FileDown} />
             <div className="flex flex-1 flex-col gap-0.5">
               <Dialog.Title className="m-0 text-lg font-bold text-foreground">
                 Exporter le planning
@@ -1154,9 +1154,13 @@ function FilterPicker({
                 {startsGroup && (
                   <>
                     {index > 0 && <div className="my-1 h-px bg-border" />}
-                    <div className="px-2 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-light">
+                    <Surtitre
+                      as="div"
+                      variante="menu"
+                      className="px-2 pt-1.5 pb-1"
+                    >
                       {item.group}
-                    </div>
+                    </Surtitre>
                   </>
                 )}
                 <button

@@ -34,6 +34,7 @@ import { Tag } from '@/components/settings/tag.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
+import { Page } from '@/components/ui/page.tsx'
 import {
   Popup,
   PopupBody,
@@ -43,6 +44,7 @@ import {
   PopupTitle,
   PopupTrigger,
 } from '@/components/ui/popup.tsx'
+import { Surtitre } from '@/components/ui/surtitre.tsx'
 import {
   SERVICE_FIELD_TYPE_ICONS,
   SERVICE_FIELD_TYPE_LABELS,
@@ -268,9 +270,7 @@ function Sommaire({
   const champGlisse = dragged?.kind === 'field'
   return (
     <nav aria-label="Catégories" className="flex flex-col gap-0.5 lg:w-[240px]">
-      <p className="px-2.5 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
-        Catégories
-      </p>
+      <Surtitre className="px-2.5 pb-1.5">Catégories</Surtitre>
       {categories.map((c) => {
         const cible =
           dropTargetId === c.id && !c.archived && dragged?.id !== c.id
@@ -644,7 +644,7 @@ function FichePatientSettings() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-5">
+      <Page className="gap-5">
         <SettingsPageHeader
           title="Fiche patient"
           subtitle="Champs remplis sur la fiche de chaque patient du service."
@@ -756,7 +756,7 @@ function FichePatientSettings() {
           title="Supprimer la catégorie"
           description="Ses champs doivent déjà être déplacés ou supprimés. Elle se restaure depuis le filtre « Supprimés »."
         />
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

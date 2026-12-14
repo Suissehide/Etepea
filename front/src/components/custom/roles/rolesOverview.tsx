@@ -1,6 +1,7 @@
 import { Check, ChevronRight } from 'lucide-react'
 import { Fragment } from 'react'
 
+import { classeSurtitre } from '@/components/ui/surtitre.tsx'
 import {
   levelOf,
   NO_LEVEL,
@@ -64,7 +65,7 @@ export function RolesOverview({
                 <tr>
                   <td
                     colSpan={roles.length + 1}
-                    className="px-3 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]"
+                    className={`px-3 pt-4 pb-1.5 ${classeSurtitre()}`}
                   >
                     <span className="sticky left-3">{section.title}</span>
                   </td>

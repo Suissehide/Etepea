@@ -6,6 +6,8 @@ import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.t
 import CreateMemberAccountForm from '@/components/custom/popup/createMemberAccountForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
+import { EtatVide } from '@/components/ui/etatVide.tsx'
+import { Page, PageEntete } from '@/components/ui/page.tsx'
 import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'
@@ -124,20 +126,17 @@ function MemberSettings() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Membres de l'établissement
-          </h1>
+      <Page>
+        <PageEntete titre="Membres de l'établissement">
           <CreateMemberAccountForm />
-        </div>
+        </PageEntete>
 
         {etat === 'pending' && <SqueletteTableau />}
 
         {(etat === 'error' || etat === 'empty') && (
-          <div className="flex-1 flex items-center justify-center text-text-light">
+          <EtatVide variante="zone">
             Impossible de charger les membres. Réessayez plus tard.
-          </div>
+          </EtatVide>
         )}
 
         {etat === 'ready' && (
@@ -145,11 +144,7 @@ function MemberSettings() {
             data={sortedMembers}
             columns={columns}
             filterId="member"
-            emptyState={
-              <div className="text-sm text-text-light py-6 text-center">
-                Aucun membre pour le moment.
-              </div>
-            }
+            emptyState={<EtatVide>Aucun membre pour le moment.</EtatVide>}
           />
         )}
 
@@ -174,7 +169,7 @@ function MemberSettings() {
               : undefined
           }
         />
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

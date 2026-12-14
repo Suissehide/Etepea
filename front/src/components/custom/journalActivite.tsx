@@ -14,7 +14,9 @@ import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { ReactTable } from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import DropdownFilter from '@/components/ui/dropdownFilter.tsx'
+import { EtatVide } from '@/components/ui/etatVide.tsx'
 import { Input } from '@/components/ui/input.tsx'
+import { Page, PageTitre } from '@/components/ui/page.tsx'
 import { Select } from '@/components/ui/select.tsx'
 import {
   ACTION_LABELS,
@@ -268,7 +270,7 @@ export function JournalActivite({ services, actionsInitiales }: Props) {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
+      <Page>
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
@@ -280,9 +282,7 @@ export function JournalActivite({ services, actionsInitiales }: Props) {
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Journal d'activité
-          </h1>
+          <PageTitre>Journal d'activité</PageTitre>
         </div>
 
         <ReactTable<ActivityLog>
@@ -295,11 +295,7 @@ export function JournalActivite({ services, actionsInitiales }: Props) {
           }}
           filterId="activity-log"
           isLoading={isPending}
-          emptyState={
-            <div className="py-8 text-center text-text-light text-sm">
-              Aucune activité trouvée
-            </div>
-          }
+          emptyState={<EtatVide>Aucune activité trouvée</EtatVide>}
           customHeader={() => (
             <div className="flex items-center gap-3 flex-wrap mb-3">
               <Input
@@ -354,7 +350,7 @@ export function JournalActivite({ services, actionsInitiales }: Props) {
             </div>
           )}
         />
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

@@ -20,6 +20,7 @@ import ReactTable from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import DropdownFilter from '@/components/ui/dropdownFilter.tsx'
 import { Input } from '@/components/ui/input.tsx'
+import { Page } from '@/components/ui/page.tsx'
 import { SqueletteListePatients } from '@/components/ui/skeleton.tsx'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 import { useCan } from '@/hooks/useCan.ts'
@@ -209,7 +210,7 @@ function PatientList() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
+      <Page>
         <div className="min-h-9 flex items-center gap-2">
           <Button
             variant="outline"
@@ -345,7 +346,7 @@ function PatientList() {
             />
           )}
         </div>
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

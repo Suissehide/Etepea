@@ -16,6 +16,7 @@ import SidebarDiagnosticTemplate from './custom/sidebar/diagnosticTemplate.sideb
 import SidebarPathway from './custom/sidebar/pathway.sidebar.tsx'
 import { cle, useNavigation } from './rail.tsx'
 import { Button } from './ui/button.tsx'
+import { classeSurtitre, Surtitre } from './ui/surtitre.tsx'
 
 const CONTENUS: Record<string, () => JSX.Element> = {
   agenda: () => <PanneauAgenda page="agenda" />,
@@ -33,8 +34,7 @@ const OPTIONS: Record<string, Option[]> = {
   planning: ['verrouillesPlanning'],
 }
 
-const TITRE_FAMILLE =
-  'px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]'
+const TITRE_FAMILLE = `px-3 pt-4 pb-1 ${classeSurtitre()}`
 
 // Actions rapides, en tete du panneau sur toutes les sections du service.
 function ActionsRapides() {
@@ -148,9 +148,7 @@ function PeriodeDuPilotage() {
   const setPeriode = usePilotagePeriodeStore((state) => state.setPeriode)
   return (
     <div className="flex flex-col gap-2 pt-3 border-t border-border">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
-        Période
-      </p>
+      <Surtitre>Période</Surtitre>
       <div className="flex flex-col items-start gap-2">
         <PeriodPicker periode={periode} onChange={setPeriode} presets />
       </div>

@@ -11,6 +11,8 @@ import { getAccessLogColumns } from '@/columns/accessLog.column.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { ReactTable } from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { EtatVide } from '@/components/ui/etatVide.tsx'
+import { Page, PageTitre } from '@/components/ui/page.tsx'
 import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'
@@ -70,7 +72,7 @@ function PatientAccessLogPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
+      <Page>
         <div className="flex items-center gap-3">
           <Button
             asChild
@@ -85,17 +87,15 @@ function PatientAccessLogPage() {
               <ArrowLeft className="w-4 h-4" />
             </Link>
           </Button>
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Consultations du dossier
-          </h1>
+          <PageTitre>Consultations du dossier</PageTitre>
         </div>
 
         {etat === 'pending' && <SqueletteTableau />}
 
         {(etat === 'error' || etat === 'empty') && (
-          <div className="flex-1 flex items-center justify-center text-text-light">
+          <EtatVide variante="zone">
             Impossible de charger le journal des accès. Réessayez plus tard.
-          </div>
+          </EtatVide>
         )}
 
         {etat === 'ready' && data && (
@@ -109,13 +109,11 @@ function PatientAccessLogPage() {
             }}
             filterId="patient-access-log"
             emptyState={
-              <div className="text-sm text-text-light py-6 text-center">
-                Aucun accès enregistré pour ce dossier.
-              </div>
+              <EtatVide>Aucun accès enregistré pour ce dossier.</EtatVide>
             }
           />
         )}
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

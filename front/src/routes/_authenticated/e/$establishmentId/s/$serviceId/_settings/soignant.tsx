@@ -10,6 +10,7 @@ import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import ReactTable from '@/components/table/reactTable.tsx'
 import { Input } from '@/components/ui/input.tsx'
+import { Page, PageEntete } from '@/components/ui/page.tsx'
 import { can, useCan } from '@/hooks/useCan.ts'
 import { useRolesQuery } from '@/queries/useRoles.ts'
 import { useServiceMembersQuery } from '@/queries/useServiceMembers.ts'
@@ -103,11 +104,8 @@ function SoignantSettings() {
 
   return (
     <DashboardLayout>
-      <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full gap-4">
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <h1 className="h-9 flex items-center text-text-dark text-xl font-semibold">
-            Soignants
-          </h1>
+      <Page>
+        <PageEntete titre="Soignants">
           <div className="flex flex-wrap items-center gap-3">
             <Input
               iconLeft={<Search className="w-4 h-4" />}
@@ -127,7 +125,7 @@ function SoignantSettings() {
               <AddSoignantForm onShowExisting={setSearchTerm} />
             )}
           </div>
-        </div>
+        </PageEntete>
 
         <ReactTable<Soignant>
           data={sortedSoignants}
@@ -172,7 +170,7 @@ function SoignantSettings() {
           confirmLabel="Supprimer définitivement"
           confirmLoadingLabel="Suppression..."
         />
-      </div>
+      </Page>
     </DashboardLayout>
   )
 }

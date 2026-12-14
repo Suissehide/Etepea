@@ -1,6 +1,7 @@
 import { Check, Copy, Eye, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
+import { Surtitre } from '@/components/ui/surtitre.tsx'
 import {
   changedRows,
   ROLE_LAYOUT,
@@ -125,9 +126,9 @@ export function RoleEditor({
       <div className="@container flex-1 min-h-0 overflow-y-auto bg-surface-douce px-6 pb-5">
         {ROLE_LAYOUT.map((section) => (
           <div key={section.title}>
-            <h2 className="mt-4 mb-2 text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
+            <Surtitre as="h2" className="mt-4 mb-2">
               {section.title}
-            </h2>
+            </Surtitre>
             <div className="@3xl:columns-2 gap-3.5">
               {section.cards.map((card) => (
                 <PermissionCard
