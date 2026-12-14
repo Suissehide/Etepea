@@ -228,11 +228,11 @@ function ContenuCalendrier() {
   )
 }
 
-function ContenuPatients() {
+// Liste des patients sous son titre : filtres, export, tableau. ReactTable porte les filtres, ils manquent tant qu'il n'est pas monté.
+export function SqueletteListePatients() {
   return (
-    <>
-      <Titre />
-      <div className="mt-5 flex shrink-0 flex-wrap gap-2">
+    <Chargement className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 flex-wrap gap-2">
         <Skeleton className="h-9 w-full md:w-72" />
         <Skeleton className="h-9 w-40" />
         <Skeleton className="h-9 w-24" />
@@ -243,6 +243,17 @@ function ContenuPatients() {
         <Skeleton className="size-7" />
       </div>
       <SqueletteTableau className="mt-4" />
+    </Chargement>
+  )
+}
+
+function ContenuPatients() {
+  return (
+    <>
+      <Titre />
+      <div className="mt-5 flex min-h-0 flex-1 flex-col">
+        <SqueletteListePatients />
+      </div>
     </>
   )
 }
@@ -550,6 +561,22 @@ export function SqueletteApplication({
         ))}
       </div>
     </Chargement>
+  )
+}
+
+// En développement, `?squelette` dans l'URL superpose le squelette à l'écran pour comparer.
+export function ApercuSquelette() {
+  const chemin = useRouterState({ select: (s) => s.location.pathname })
+  const actif = useRouterState({
+    select: (s) => new URLSearchParams(s.location.searchStr).has('squelette'),
+  })
+  if (!actif) {
+    return null
+  }
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[9999] opacity-50">
+      <SqueletteApplication chemin={chemin} />
+    </div>
   )
 }
 

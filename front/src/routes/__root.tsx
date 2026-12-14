@@ -9,6 +9,7 @@ import { AlertTriangle } from 'lucide-react'
 import React from 'react'
 
 import { Button } from '../components/ui/button.tsx'
+import { ApercuSquelette } from '../components/ui/skeleton.tsx'
 import { environment } from '../constants/config.constant.ts'
 import type { AuthState } from '../types/auth.ts'
 
@@ -97,6 +98,7 @@ function Root() {
         </div>
       )}
       <Outlet />
+      {environment === 'development' && <ApercuSquelette />}
       <React.Suspense>
         <TanStackRouterDevtools position="bottom-left" />
       </React.Suspense>

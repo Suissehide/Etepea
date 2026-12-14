@@ -5,6 +5,7 @@
     <link href="/src/assets/favicon.svg" rel="icon" type="image/svg+xml" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>Etepea</title>
+    <script src="/squelette.js"></script>
     <style>
       /* Avant le JS : squelette de l'agenda (page d'accueil), recopie de SqueletteApplication (skeleton.tsx). */
       .sq, .sq span, .sq i { display: flex; box-sizing: border-box; }
@@ -27,6 +28,8 @@
       .sq-entete { height: 40px; }
       .sq-cel { flex: 1; min-width: 0; }
       .sq-entete .sq-b { flex: 1; }
+      .sq-neutre .sq-panneau > *, .sq-neutre .sq-contenu > * { visibility: hidden; }
+      .sq-vide .sq { visibility: hidden; }
       @media (min-width: 768px) {
         .sq .sq-tete, .sq .sq-bas { display: none; }
         .sq .sq-rail, .sq .sq-panneau { display: flex; }

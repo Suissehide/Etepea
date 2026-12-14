@@ -20,7 +20,7 @@ import ReactTable from '@/components/table/reactTable.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import DropdownFilter from '@/components/ui/dropdownFilter.tsx'
 import { Input } from '@/components/ui/input.tsx'
-import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
+import { SqueletteListePatients } from '@/components/ui/skeleton.tsx'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
 import { useCan } from '@/hooks/useCan.ts'
 import { cn, safeParse } from '@/libs/utils.ts'
@@ -247,7 +247,7 @@ function PatientList() {
               </Button>
             </div>
           )}
-          {champsEnCours && <SqueletteTableau />}
+          {champsEnCours && <SqueletteListePatients />}
           {/* Monté une fois champs et catégories connus : ReactTable lit visibilité et filtres sauvés au montage. */}
           {!champsEnCours && !isFieldsError && !isCategoriesError && (
             <ReactTable<PatientWithTags>
