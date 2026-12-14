@@ -297,7 +297,12 @@ describe('etats de l ecran des services', () => {
         String(url).includes('impact-desactivation'),
       ),
     ).toBe(false)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // Le rail lit aussi membres et accès pour sa pastille « À vérifier » (MDS-60).
+    expect(
+      fetchMock.mock.calls.filter(([url]) =>
+        String(url).includes('/admin/services'),
+      ),
+    ).toHaveLength(1)
   })
 })
 

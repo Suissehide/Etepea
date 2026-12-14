@@ -8,6 +8,7 @@ import CreateServiceForm from '@/components/custom/popup/createServiceForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { Pastille } from '@/components/rail.tsx'
 import { PLATFORM_ACTIVITY_ACTION_LABELS } from '@/constants/superAdminAccessLog.constant.ts'
+import { nomDe, pluriel, useAVerifier } from '@/hooks/useAVerifier.ts'
 import { useActivityLogsQuery } from '@/queries/useActivityLog.ts'
 import { useEstablishmentGrantsQuery } from '@/queries/useGrants.ts'
 import { useMembersQuery } from '@/queries/useMembers.ts'
@@ -44,9 +45,6 @@ function ResumeEtablissement() {
   const enPoste = members?.filter((m) => m.user.deactivatedAt === null)
   const administrateurs = enPoste?.filter((m) => m.role === 'ADMIN').length
   const invites = enPoste?.filter((m) => m.user.invitationStatus !== null)
-  const sansService = enPoste?.filter(
-    (m) => m.role === 'MEMBER' && m.serviceMemberships.length === 0,
-  )
   const accesEnCours = grants?.filter(
     (g) => g.revokedAt === null && maintenant.isBefore(g.expiresAt),
   )
@@ -64,37 +62,7 @@ function ResumeEtablissement() {
       params: { establishmentId, serviceId },
     })
 
-  const aTraiter = [
-    ...(expirent ?? []).map((g) => ({
-      cle: g.id,
-      couleur: 'bg-a-saisir',
-      texte: `Accès temporaire de ${nomDe(g.grantedBy)} : expire ${dayjs(g.expiresAt).format('DD/MM')}`,
-      action: 'Prolonger',
-      to: '/e/$establishmentId/admin/grants' as Cible,
-    })),
-    ...(invites?.length
-      ? [
-          {
-            cle: 'invitations',
-            couleur: 'bg-primary',
-            texte: `${pluriel(invites.length, 'invitation')} sans réponse`,
-            action: 'Relancer',
-            to: '/e/$establishmentId/admin/members' as Cible,
-          },
-        ]
-      : []),
-    ...(sansService?.length
-      ? [
-          {
-            cle: 'sans-service',
-            couleur: 'bg-text-light',
-            texte: `${pluriel(sansService.length, 'membre')} sans service`,
-            action: 'Affecter',
-            to: '/e/$establishmentId/admin/members' as Cible,
-          },
-        ]
-      : []),
-  ]
+  const aTraiter = useAVerifier(establishmentId)
 
   return (
     <DashboardLayout>
@@ -214,7 +182,7 @@ function ResumeEtablissement() {
 
           <div className="w-full lg:w-[330px] shrink-0 flex flex-col gap-5">
             {aTraiter.length > 0 && (
-              <Encart titre="À traiter">
+              <Encart titre="À vérifier">
                 <ul className="flex flex-col gap-3">
                   {aTraiter.map((point) => (
                     <li
@@ -229,8 +197,7 @@ function ResumeEtablissement() {
                         {point.texte}
                       </span>
                       <Link
-                        to={point.to}
-                        params={{ establishmentId }}
+                        {...point.lien}
                         className="font-semibold text-primary hover:underline"
                       >
                         {point.action}
@@ -278,11 +245,6 @@ function ResumeEtablissement() {
     </DashboardLayout>
   )
 }
-
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
-
-const nomDe = (u: { firstName: string | null; lastName: string | null }) =>
-  `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || 'un compte'
 
 // Même lecture de l'heure que le journal (`activityLog.column.tsx`).
 const quand = (date: string) => {

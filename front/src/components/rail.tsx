@@ -17,6 +17,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { LogoMark } from '@/components/custom/logo'
 import { ClearButton } from '@/components/ui/clearButton.tsx'
+import { useAVerifier } from '../hooks/useAVerifier.ts'
 import { can, estCoordinateur } from '../hooks/useCan.ts'
 import { tenantKey } from '../hooks/useTenantSwitch.ts'
 import {
@@ -202,6 +203,17 @@ export const initiales = (nom: string) => {
   ).toUpperCase()
 }
 
+function PointAVerifier({ className }: { className: string }) {
+  return (
+    <span
+      title="Points de configuration à vérifier"
+      className={`w-2.5 h-2.5 rounded-full bg-a-saisir ring-2 ring-background shrink-0 ${className}`}
+    >
+      <span className="sr-only">Points de configuration à vérifier</span>
+    </span>
+  )
+}
+
 export function Pastille({
   id,
   nom,
@@ -276,6 +288,16 @@ export function BadgeDuService() {
   const { user, courant, itemActif } = useNavigation()
   const router = useRouter()
   const [recherche, setRecherche] = useState('')
+  // Pastille « À vérifier » (MDS-60) : l'établissement de la route, s'il est administré.
+  const etablissementCourant =
+    courant && courant.scale !== 'platform' ? courant.establishmentId : ''
+  const aVerifier =
+    useAVerifier(etablissementCourant, {
+      enabled: administeredEstablishments(user).some(
+        (e) => e.id === etablissementCourant,
+      ),
+      staleTime: 5 * 60_000,
+    }).length > 0
   const affiche = aAfficher(user, courant)
   if (!affiche) {
     return null
@@ -325,7 +347,10 @@ export function BadgeDuService() {
         aria-label={`Changer de service (actuellement : ${nom})`}
         title={nom}
       >
-        {pastille}
+        <span className="relative block">
+          {pastille}
+          {aVerifier && <PointAVerifier className="absolute -top-1 -right-1" />}
+        </span>
       </PopoverTrigger>
       <PopoverContent
         side="right"
@@ -415,6 +440,9 @@ export function BadgeDuService() {
                   ? `Administration · ${administre.name}`
                   : "Administration de l'établissement"}
               </span>
+              {aVerifier && administre.id === etablissementCourant && (
+                <PointAVerifier className="ml-auto" />
+              )}
             </Link>
           </PopoverClose>
         ))}
