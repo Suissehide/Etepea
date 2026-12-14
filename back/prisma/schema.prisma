@@ -36,6 +36,14 @@ enum AppointmentStatus {
   no
 }
 
+// Type de salle : sert au filtre de l'occupation des salles.
+enum LocationKind {
+  PLATEAU
+  GROUPE
+  ATELIER
+  CONSULTATION
+}
+
 enum ThematicRole {
   DIAGNOSTIC_EDUCATIF
   REACTUALISATION
@@ -484,6 +492,9 @@ model Location {
   establishmentId String
   serviceId       String
   name            String
+  kind            LocationKind?
+  // Patients accueillis ; sans elle l'occupation se calcule en temps seulement.
+  capacity        Int?
 
   // Archivage au lieu de suppression, comme Thematic : un DELETE vidait le
   // `locationID` de tous les creneaux modeles (onDelete: SetNull).

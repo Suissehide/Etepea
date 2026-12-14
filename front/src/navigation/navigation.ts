@@ -195,6 +195,13 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       description: 'Patients, sorties, absences et séances du service',
     },
     {
+      label: 'Occupation des salles',
+      to: '/e/$establishmentId/s/$serviceId/occupation-salles',
+      permission: 'activity:read',
+      group: 'Pilotage',
+      description: 'Salles chargées, places libres',
+    },
+    {
       label: "Jeux d'indicateurs",
       to: '/e/$establishmentId/s/$serviceId/indicateurs/$setId',
       permission: 'stats:read',

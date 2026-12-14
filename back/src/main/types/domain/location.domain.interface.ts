@@ -1,11 +1,15 @@
-import type { Location } from '../../../generated/client'
+import type { Location, LocationKind } from '../../../generated/client'
 
 export type LocationEntityDomain = Location
 export type LocationCreateEntityDomain = {
   name: string
+  kind?: LocationKind | null
+  capacity?: number | null
 }
 export type LocationUpdateEntityDomain = {
   name?: string
+  kind?: LocationKind | null
+  capacity?: number | null
   // `true` archive, `false` restaure.
   archived?: boolean
 }

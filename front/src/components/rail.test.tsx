@@ -335,7 +335,7 @@ describe('sections du rail', () => {
 
 describe('section Pilotage', () => {
   it.each(['/e/e1/s/s1/activite', '/e/e1/s/s1/indicateurs/ars'])(
-    'sur %s, la section Pilotage est active et son panneau liste Activite puis chaque jeu actif',
+    'sur %s, la section Pilotage est active et son panneau liste Activite, les salles puis chaque jeu actif',
     async (depart) => {
       await monter(depart, avecRoles('MEMBER', 'COORDINATEUR'))
 
@@ -352,6 +352,7 @@ describe('section Pilotage', () => {
             .map((lien) => lien.getAttribute('href')),
         ).toEqual([
           '/e/e1/s/s1/activite',
+          '/e/e1/s/s1/occupation-salles',
           '/e/e1/s/s1/indicateurs/ars',
           '/e/e1/s/s1/indicateurs/q',
         ])

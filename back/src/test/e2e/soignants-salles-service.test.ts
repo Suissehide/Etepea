@@ -92,6 +92,20 @@ describe('soignants et salles a l echelle du service', () => {
       name: 'Salle d education 1',
     })
     expect(salle.statusCode).toBe(201)
+    expect(salle.json()).toMatchObject({ kind: null, capacity: null })
+
+    const typee = await call(
+      coordA,
+      'PATCH',
+      tenantUrl(E, A, `/location/${salle.json().id}`),
+      { kind: 'ATELIER', capacity: 8 },
+    )
+    expect(typee.statusCode).toBe(200)
+    expect(typee.json()).toMatchObject({
+      name: 'Salle d education 1',
+      kind: 'ATELIER',
+      capacity: 8,
+    })
 
     const renomme = await call(
       coordA,

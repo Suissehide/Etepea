@@ -1,8 +1,10 @@
 import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash, Trash2, Undo2 } from 'lucide-react'
 
+import { Etiquette } from '../components/table/etiquette.tsx'
 import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
+import { LOCATION_KINDS } from '../constants/location.constant.ts'
 import type { Location } from '../types/location.ts'
 
 const columnHelper = createColumnHelper<Features, Location>()
@@ -32,6 +34,26 @@ export const getLocationColumns = ({
   const columns = [
     columnHelper.accessor('name', {
       header: 'Nom',
+    }),
+    columnHelper.accessor('kind', {
+      header: 'Type',
+      cell: ({ getValue }) => {
+        const kind = getValue()
+        return kind ? (
+          <Etiquette ton={LOCATION_KINDS[kind].ton}>
+            {LOCATION_KINDS[kind].court}
+          </Etiquette>
+        ) : null
+      },
+    }),
+    columnHelper.accessor('capacity', {
+      header: 'Capacité',
+      cell: ({ getValue }) => {
+        const capacity = getValue()
+        return capacity ? (
+          <span className="text-text-light">{capacity} places</span>
+        ) : null
+      },
     }),
   ]
 

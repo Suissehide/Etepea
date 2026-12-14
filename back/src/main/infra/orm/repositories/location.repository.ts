@@ -59,7 +59,12 @@ class LocationRepository implements LocationRepositoryInterface {
   ): Promise<LocationEntityRepo> {
     try {
       return await this.prisma.location.create({
-        data: { name: locationCreateParams.name, ...this.scope },
+        data: {
+          name: locationCreateParams.name,
+          kind: locationCreateParams.kind,
+          capacity: locationCreateParams.capacity,
+          ...this.scope,
+        },
       })
     } catch (err) {
       throw this.errorHandler.boomErrorFromPrismaError({
@@ -80,6 +85,8 @@ class LocationRepository implements LocationRepositoryInterface {
         },
         data: {
           name: locationUpdateParams.name,
+          kind: locationUpdateParams.kind,
+          capacity: locationUpdateParams.capacity,
           ...(locationUpdateParams.archived !== undefined && {
             archivedAt: locationUpdateParams.archived ? new Date() : null,
           }),

@@ -2,13 +2,19 @@ import { z } from 'zod/v4'
 
 import { cuid } from './id.schema'
 
+const locationKind = z.enum(['PLATEAU', 'GROUPE', 'ATELIER', 'CONSULTATION'])
+
 const locationEntity = {
   name: z.string().min(1),
+  kind: locationKind.nullable().optional(),
+  capacity: z.int().min(1).nullable().optional(),
 }
 
 export const locationResponseSchema = z.object({
   id: cuid(),
   name: z.string(),
+  kind: locationKind.nullish(),
+  capacity: z.int().nullish(),
 })
 
 export const locationsResponseSchema = z.array(locationResponseSchema)
@@ -26,6 +32,7 @@ export const createLocationSchema = z.object({
 })
 
 export const updateLocationSchema = z.object({
+  ...locationEntity,
   name: z.string().min(1).optional(),
   archived: z.boolean().optional(),
 })

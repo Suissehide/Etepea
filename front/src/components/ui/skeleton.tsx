@@ -482,6 +482,7 @@ export function dispositionDe(chemin: string): Disposition | 'connexion' {
     case 'suivi':
       return { panneau: 'actions', contenu: <ContenuSuivi /> }
     case 'activite':
+    case 'occupation-salles':
       return { panneau: 'pilotage', contenu: <ContenuActivite /> }
     case 'indicateurs':
       return id
