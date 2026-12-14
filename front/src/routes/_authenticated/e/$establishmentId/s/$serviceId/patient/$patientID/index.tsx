@@ -6,6 +6,7 @@ import EditPatient from '@/components/custom/Patient/edit/edit.patient.tsx'
 import { PatientMoreActions } from '@/components/custom/Patient/patientMoreActions.tsx'
 import ProgrammePDFModal from '@/components/custom/Patient/pdf/programme-pdf-modal.tsx'
 import DiagnosticPatient from '@/components/custom/Patient/view/diagnostic.patient.tsx'
+import EspacePatient from '@/components/custom/Patient/view/espacePatient.tsx'
 import OverviewPatient from '@/components/custom/Patient/view/overview.patient.tsx'
 import PlanningPatient from '@/components/custom/Patient/view/planning.patient.tsx'
 import { AddPatientToPathwayForm } from '@/components/custom/popup/addPatientToPathwayForm.tsx'
@@ -170,6 +171,7 @@ function PatientDetails() {
               <TabsTrigger value="information">Informations</TabsTrigger>
               <TabsTrigger value="planning">Planning</TabsTrigger>
               <TabsTrigger value="diagnostic">Diagnostic éducatif</TabsTrigger>
+              <TabsTrigger value="espace-patient">Espace patient</TabsTrigger>
             </TabsList>
 
             {patient && (
@@ -188,6 +190,9 @@ function PatientDetails() {
                 </TabsContent>
                 <TabsContent value="diagnostic">
                   <DiagnosticPatient patient={patient} />
+                </TabsContent>
+                <TabsContent value="espace-patient">
+                  <EspacePatient patientID={patientID} />
                 </TabsContent>
               </>
             )}

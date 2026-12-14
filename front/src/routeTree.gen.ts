@@ -55,6 +55,7 @@ import { Route as AuthenticatedEEstablishmentIdSServiceIdOccupationSallesRouteIm
 import { Route as AuthenticatedEEstablishmentIdSServiceIdSuiviRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId/suivi'
 import { Route as AuthenticatedEEstablishmentIdSServiceIdSettingsActivityLogRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId/_settings/activity-log'
 import { Route as AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId/_settings/diagnostic-template'
+import { Route as AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId/_settings/espace-patient'
 import { Route as AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId/_settings/fiche-patient'
 import { Route as AuthenticatedEEstablishmentIdSServiceIdSettingsIndicateursRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId/_settings/indicateurs'
 import { Route as AuthenticatedEEstablishmentIdSServiceIdSettingsInfosDuServiceRouteImport } from './routes/_authenticated/e/$establishmentId/s/$serviceId/_settings/infos-du-service'
@@ -339,6 +340,15 @@ const AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRoute =
         AuthenticatedEEstablishmentIdSServiceIdSettingsRoute,
     } as any,
   )
+const AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRoute =
+  AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRouteImport.update(
+    {
+      id: '/espace-patient',
+      path: '/espace-patient',
+      getParentRoute: () =>
+        AuthenticatedEEstablishmentIdSServiceIdSettingsRoute,
+    } as any,
+  )
 const AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRoute =
   AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRouteImport.update(
     {
@@ -500,6 +510,7 @@ export interface FileRoutesByFullPath {
   '/e/$establishmentId/s/$serviceId/': typeof AuthenticatedEEstablishmentIdSServiceIdIndexRoute
   '/e/$establishmentId/s/$serviceId/activity-log': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsActivityLogRoute
   '/e/$establishmentId/s/$serviceId/diagnostic-template': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRoute
+  '/e/$establishmentId/s/$serviceId/espace-patient': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRoute
   '/e/$establishmentId/s/$serviceId/fiche-patient': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRoute
   '/e/$establishmentId/s/$serviceId/indicateurs': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsIndicateursRoute
   '/e/$establishmentId/s/$serviceId/infos-du-service': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsInfosDuServiceRoute
@@ -559,6 +570,7 @@ export interface FileRoutesByTo {
   '/e/$establishmentId/s/$serviceId/suivi': typeof AuthenticatedEEstablishmentIdSServiceIdSuiviRoute
   '/e/$establishmentId/s/$serviceId/activity-log': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsActivityLogRoute
   '/e/$establishmentId/s/$serviceId/diagnostic-template': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRoute
+  '/e/$establishmentId/s/$serviceId/espace-patient': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRoute
   '/e/$establishmentId/s/$serviceId/fiche-patient': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRoute
   '/e/$establishmentId/s/$serviceId/indicateurs': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsIndicateursRoute
   '/e/$establishmentId/s/$serviceId/infos-du-service': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsInfosDuServiceRoute
@@ -624,6 +636,7 @@ export interface FileRoutesById {
   '/_authenticated/e/$establishmentId/s/$serviceId/': typeof AuthenticatedEEstablishmentIdSServiceIdIndexRoute
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/activity-log': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsActivityLogRoute
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/diagnostic-template': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRoute
+  '/_authenticated/e/$establishmentId/s/$serviceId/_settings/espace-patient': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRoute
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/fiche-patient': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRoute
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/indicateurs': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsIndicateursRoute
   '/_authenticated/e/$establishmentId/s/$serviceId/_settings/infos-du-service': typeof AuthenticatedEEstablishmentIdSServiceIdSettingsInfosDuServiceRoute
@@ -688,6 +701,7 @@ export interface FileRouteTypes {
     | '/e/$establishmentId/s/$serviceId/'
     | '/e/$establishmentId/s/$serviceId/activity-log'
     | '/e/$establishmentId/s/$serviceId/diagnostic-template'
+    | '/e/$establishmentId/s/$serviceId/espace-patient'
     | '/e/$establishmentId/s/$serviceId/fiche-patient'
     | '/e/$establishmentId/s/$serviceId/indicateurs'
     | '/e/$establishmentId/s/$serviceId/infos-du-service'
@@ -747,6 +761,7 @@ export interface FileRouteTypes {
     | '/e/$establishmentId/s/$serviceId/suivi'
     | '/e/$establishmentId/s/$serviceId/activity-log'
     | '/e/$establishmentId/s/$serviceId/diagnostic-template'
+    | '/e/$establishmentId/s/$serviceId/espace-patient'
     | '/e/$establishmentId/s/$serviceId/fiche-patient'
     | '/e/$establishmentId/s/$serviceId/indicateurs'
     | '/e/$establishmentId/s/$serviceId/infos-du-service'
@@ -811,6 +826,7 @@ export interface FileRouteTypes {
     | '/_authenticated/e/$establishmentId/s/$serviceId/'
     | '/_authenticated/e/$establishmentId/s/$serviceId/_settings/activity-log'
     | '/_authenticated/e/$establishmentId/s/$serviceId/_settings/diagnostic-template'
+    | '/_authenticated/e/$establishmentId/s/$serviceId/_settings/espace-patient'
     | '/_authenticated/e/$establishmentId/s/$serviceId/_settings/fiche-patient'
     | '/_authenticated/e/$establishmentId/s/$serviceId/_settings/indicateurs'
     | '/_authenticated/e/$establishmentId/s/$serviceId/_settings/infos-du-service'
@@ -1161,6 +1177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRouteImport
       parentRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsRoute
     }
+    '/_authenticated/e/$establishmentId/s/$serviceId/_settings/espace-patient': {
+      id: '/_authenticated/e/$establishmentId/s/$serviceId/_settings/espace-patient'
+      path: '/espace-patient'
+      fullPath: '/e/$establishmentId/s/$serviceId/espace-patient'
+      preLoaderRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRouteImport
+      parentRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsRoute
+    }
     '/_authenticated/e/$establishmentId/s/$serviceId/_settings/fiche-patient': {
       id: '/_authenticated/e/$establishmentId/s/$serviceId/_settings/fiche-patient'
       path: '/fiche-patient'
@@ -1337,6 +1360,7 @@ const AuthenticatedEEstablishmentIdAdminRouteWithChildren =
 interface AuthenticatedEEstablishmentIdSServiceIdSettingsRouteChildren {
   AuthenticatedEEstablishmentIdSServiceIdSettingsActivityLogRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsActivityLogRoute
   AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRoute
+  AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRoute
   AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRoute
   AuthenticatedEEstablishmentIdSServiceIdSettingsIndicateursRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsIndicateursRoute
   AuthenticatedEEstablishmentIdSServiceIdSettingsInfosDuServiceRoute: typeof AuthenticatedEEstablishmentIdSServiceIdSettingsInfosDuServiceRoute
@@ -1357,6 +1381,8 @@ const AuthenticatedEEstablishmentIdSServiceIdSettingsRouteChildren: Authenticate
       AuthenticatedEEstablishmentIdSServiceIdSettingsActivityLogRoute,
     AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRoute:
       AuthenticatedEEstablishmentIdSServiceIdSettingsDiagnosticTemplateRoute,
+    AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRoute:
+      AuthenticatedEEstablishmentIdSServiceIdSettingsEspacePatientRoute,
     AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRoute:
       AuthenticatedEEstablishmentIdSServiceIdSettingsFichePatientRoute,
     AuthenticatedEEstablishmentIdSServiceIdSettingsIndicateursRoute:
