@@ -167,7 +167,11 @@ export const useAVerifier = (
   })
   ajouter(
     enPoste.filter(
-      (m) => m.role === 'MEMBER' && m.serviceMemberships.length === 0,
+      // Une invitation en attente est déjà comptée plus haut.
+      (m) =>
+        m.role === 'MEMBER' &&
+        m.user.invitationStatus === null &&
+        m.serviceMemberships.length === 0,
     ).length,
     {
       cle: 'sans-service',
