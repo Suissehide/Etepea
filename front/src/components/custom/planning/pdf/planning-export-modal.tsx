@@ -32,12 +32,14 @@ import { useSoignantQueries } from '../../../../queries/useSoignant.ts'
 import type { Slot } from '../../../../types/slot.ts'
 import { Button } from '../../../ui/button.tsx'
 import { ClearButton } from '../../../ui/clearButton.tsx'
+import { Label } from '../../../ui/label.tsx'
 import {
   PopoverAnchor,
   PopoverContent,
   PopoverRoot,
   PopoverTrigger,
 } from '../../../ui/popover.tsx'
+import { Switch } from '../../../ui/switch.tsx'
 import { NO_LOCATION_KEY } from '../locationFilter.tsx'
 import { NO_PATHWAY_COLOR, NO_PATHWAY_KEY } from '../pathwayFilter.tsx'
 import ExportCustomPeriod, {
@@ -154,6 +156,8 @@ export default function PlanningExportModal({
     () => new Set(initialExcludedLocationIds),
   )
   const [showLocked, setShowLocked] = useState(false)
+  // Créneaux longs sortis de la grille, étiquette dans un creux de la journée (maquette 34g).
+  const [longSlotsInGaps, setLongSlotsInGaps] = useState(true)
   const [generating, setGenerating] = useState(false)
 
   const { pathwayTemplates } = usePathwayTemplateQueries()
@@ -294,8 +298,15 @@ export default function PlanningExportModal({
         period.weekCount,
         forbiddenWeekStarts,
         planningCycle,
+        { longSlotsInGaps },
       ),
-    [selectedSlots, period, forbiddenWeekStarts, planningCycle],
+    [
+      selectedSlots,
+      period,
+      forbiddenWeekStarts,
+      planningCycle,
+      longSlotsInGaps,
+    ],
   )
 
   // Rappelé en tête de chaque page : un planning filtré ne doit pas passer pour complet.
@@ -726,7 +737,7 @@ export default function PlanningExportModal({
             </aside>
 
             <div className="flex min-w-0 flex-col bg-muted">
-              <div className="flex h-12 shrink-0 items-center justify-center gap-2.5 border-b border-border bg-white">
+              <div className="relative flex h-12 shrink-0 items-center justify-center gap-2.5 border-b border-border bg-white">
                 <Button
                   variant="outline"
                   size="icon"
@@ -750,6 +761,22 @@ export default function PlanningExportModal({
                 >
                   <ChevronRight size={16} />
                 </Button>
+                <div
+                  className="absolute right-4 flex items-center gap-2"
+                  title="Un créneau de 2 h 30 ou plus, dans une journée chargée, garde une barre à ses heures et affiche son étiquette dans un creux de la journée."
+                >
+                  <Switch
+                    id="export-creneaux-longs"
+                    checked={longSlotsInGaps}
+                    onCheckedChange={setLongSlotsInGaps}
+                  />
+                  <Label
+                    htmlFor="export-creneaux-longs"
+                    className="text-sm font-normal text-text-dark"
+                  >
+                    Créneaux longs dans les creux
+                  </Label>
+                </div>
               </div>
               <div className="flex min-h-0 flex-1 items-center justify-center p-6 [container-type:size]">
                 {/* Une seule semaine : la barre maison et le calendrier pilotent la page. */}

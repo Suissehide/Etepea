@@ -42,6 +42,45 @@ describe('layoutDay', () => {
       ['d', 0, 1],
     ])
   })
+
+  // Maquette 34a : un créneau s'étire vers la droite tant que la place est libre sur sa durée.
+  it('étire un créneau sur les colonnes libres à sa droite, jamais sur une occupée', () => {
+    const spans = layoutDay([
+      slot('a', '09:00', '10:00'),
+      slot('b', '09:00', '12:00'),
+      slot('c', '09:00', '10:00'),
+      slot('d', '10:00', '11:00'),
+    ]).map(({ slot, lane, laneCount, span }) => [
+      slot.id,
+      lane,
+      laneCount,
+      span,
+    ])
+    expect(spans).toEqual([
+      ['a', 0, 3, 1],
+      ['b', 1, 3, 1],
+      ['c', 2, 3, 1],
+      // 10:00–11:00 : colonne 0 libérée par a, colonne 2 libre (c est fini) mais b occupe la 1.
+      ['d', 0, 3, 1],
+    ])
+    const seul = layoutDay([
+      slot('a', '09:00', '10:00'),
+      slot('b', '09:00', '10:00'),
+      slot('c', '11:00', '12:00'),
+    ])
+    expect(seul.map((p) => p.span)).toEqual([1, 1, 1])
+    const etire = layoutDay([
+      slot('long', '09:00', '12:00'),
+      slot('x', '09:00', '10:00'),
+      slot('y', '09:00', '10:00'),
+      slot('z', '10:30', '11:00'),
+    ])
+    // z (10:30) prend la colonne 1 libérée par x et s'étire sur la 2, libérée par y.
+    expect(etire.find((p) => p.slot.id === 'z')).toMatchObject({
+      lane: 1,
+      span: 2,
+    })
+  })
 })
 
 describe('innerHours', () => {

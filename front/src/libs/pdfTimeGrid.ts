@@ -11,6 +11,8 @@ export type PlacedSlot = {
   /** Colonne occupée parmi `laneCount` quand des créneaux se chevauchent. */
   lane: number
   laneCount: number
+  /** Colonnes occupées à partir de `lane` : un créneau s'étire tant que la place est libre. */
+  span: number
 }
 
 type SlotRange = (slot: Slot) => { start: string; end: string }
@@ -42,6 +44,7 @@ export function layoutDay(
         end: minuteOf(end),
         lane: 0,
         laneCount: 1,
+        span: 1,
       }
     })
     .sort((a, b) => a.start - b.start || byThematic(a.slot, b.slot))
@@ -68,7 +71,29 @@ export function layoutDay(
     group.push(placed)
   }
   closeGroup()
+  for (const placed of sorted) {
+    placed.span = spanOf(placed, sorted)
+  }
   return sorted
+}
+
+const overlaps = (a: PlacedSlot, b: PlacedSlot) =>
+  a.start < b.end && b.start < a.end
+
+/** Colonnes libres à droite du créneau sur toute sa durée, dans son groupe. */
+function spanOf(placed: PlacedSlot, all: PlacedSlot[]): number {
+  let span = 1
+  for (let lane = placed.lane + 1; lane < placed.laneCount; lane += 1) {
+    const occupied = all.some(
+      (other) =>
+        other !== placed && other.lane === lane && overlaps(other, placed),
+    )
+    if (occupied) {
+      break
+    }
+    span += 1
+  }
+  return span
 }
 
 /** Bornes de l'axe horaire : du premier début au dernier fin, `[0, 0]` sans créneau. */

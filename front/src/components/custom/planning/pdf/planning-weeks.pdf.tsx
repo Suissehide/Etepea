@@ -7,7 +7,7 @@ import {
   innerHours,
   type PlacedSlot,
 } from '../../../../libs/pdfTimeGrid.ts'
-import type { PlanningWeek } from './planning-pdf.utils.ts'
+import type { LongSlot, PlanningWeek } from './planning-pdf.utils.ts'
 
 const PAGE_PADDING = 22
 const DAY_HEADER_HEIGHT = 24
@@ -32,6 +32,8 @@ const SLOT_HORIZONTAL_CHROME = 7.5
 // que réserver une ligne de trop.
 const CHAR_WIDTH_RATIO = 0.55
 const TIME_LABEL_SIZE = 7
+// Bande réservée au bord droit d'un jour pour chaque barre de créneau long (maquette 34g).
+const STRIP_WIDTH = 9
 
 const DAY_NAMES = ['LUNDI', 'MARDI', 'MERCREDI', 'JEUDI', 'VENDREDI']
 
@@ -170,6 +172,21 @@ const styles = StyleSheet.create({
   slotTime: {
     fontSize: SLOT_FONT_SIZES.time,
   },
+  // Créneau long : sa barre à ses vraies heures et son étiquette dans un creux, encadrée en
+  // pointillés pour dire qu'elle n'est pas à cette heure-là.
+  longBar: {
+    position: 'absolute',
+    width: STRIP_WIDTH - 1.5,
+    borderWidth: 0.75,
+    borderStyle: 'dashed',
+    borderColor: '#475569',
+    opacity: 0.85,
+  },
+  longLabelBorder: {
+    borderWidth: 0.75,
+    borderStyle: 'dashed',
+    borderColor: '#475569',
+  },
   slotDetails: {
     fontSize: SLOT_FONT_SIZES.details,
     // `maxLines` posé par créneau : au-delà, troncature propre plutôt qu'un
@@ -178,27 +195,39 @@ const styles = StyleSheet.create({
   },
 })
 
-function estimateLines(text: string, fontSize: number, laneCount: number) {
-  const width = DAY_COLUMN_WIDTH / laneCount - SLOT_HORIZONTAL_CHROME
+function estimateLines(text: string, fontSize: number, columns: number) {
+  const width = DAY_COLUMN_WIDTH * columns - SLOT_HORIZONTAL_CHROME
   return Math.max(
     1,
     Math.ceil((text.length * fontSize * CHAR_WIDTH_RATIO) / width),
   )
 }
 
-function SlotBlock({ placed, height }: { placed: PlacedSlot; height: number }) {
+const slotColor = (slot: PlacedSlot['slot']) =>
+  slot.color ?? slot.pathway?.template?.color ?? DEFAULT_SLOT_COLOR
+
+function SlotBlock({
+  placed,
+  height,
+  dashed = false,
+}: {
+  placed: PlacedSlot
+  height: number
+  dashed?: boolean
+}) {
   const { slot } = placed
-  const background =
-    slot.color ?? slot.pathway?.template?.color ?? DEFAULT_SLOT_COLOR
+  const background = slotColor(slot)
   const color = getContrastTextColor(background)
   const soignants = slot.soignants?.map((soignant) => soignant.name).join(', ')
   const location = slot.location?.name
 
+  // Part de la largeur du jour occupée par le créneau.
+  const columns = placed.span / placed.laneCount
   // Au-delà de trois colonnes, l'horaire passe sur deux lignes.
   let free =
     height -
     SLOT_CHROME -
-    (placed.laneCount > 3 ? 2 : 1) * SLOT_LINE_HEIGHTS.time -
+    (columns < 1 / 3 ? 2 : 1) * SLOT_LINE_HEIGHTS.time -
     SLOT_LINE_HEIGHTS.thematic
   const takeLines = (wanted: number, lineHeight: number) => {
     const lines = Math.min(wanted, Math.floor(free / lineHeight))
@@ -210,14 +239,20 @@ function SlotBlock({ placed, height }: { placed: PlacedSlot; height: number }) {
   const soignantsLines = soignants ? takeLines(1, SLOT_LINE_HEIGHTS.details) : 0
   const locationLines = location
     ? takeLines(
-        estimateLines(location, SLOT_FONT_SIZES.details, placed.laneCount),
+        estimateLines(location, SLOT_FONT_SIZES.details, columns),
         SLOT_LINE_HEIGHTS.details,
       )
     : 0
   const thematicLines = 1 + Math.floor(free / SLOT_LINE_HEIGHTS.thematic)
 
   return (
-    <View style={[styles.slotBlock, { backgroundColor: background }]}>
+    <View
+      style={[
+        styles.slotBlock,
+        { backgroundColor: background },
+        dashed ? styles.longLabelBorder : {},
+      ]}
+    >
       <Text style={[styles.slotTime, { color }]}>
         {formatTimeRange(placed)}
       </Text>
@@ -234,6 +269,101 @@ function SlotBlock({ placed, height }: { placed: PlacedSlot; height: number }) {
           {location}
         </Text>
       )}
+    </View>
+  )
+}
+
+function DayColumn({
+  day,
+  longSlots,
+  hours,
+  topOf,
+  minuteHeight,
+}: {
+  day: PlacedSlot[]
+  longSlots: LongSlot[]
+  hours: number[]
+  topOf: (minute: number) => number
+  minuteHeight: number
+}) {
+  // Une bande par barre de créneau long qui se chevauche avec une autre, au bord droit du jour.
+  const reserved =
+    longSlots.reduce((count, long) => Math.max(count, long.strip + 1), 0) *
+    STRIP_WIDTH
+  return (
+    <View style={styles.dayColumn}>
+      {hours.map((minute) => (
+        <View key={minute} style={[styles.hourLine, { top: topOf(minute) }]} />
+      ))}
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: reserved,
+        }}
+      >
+        {day.map((placed) => {
+          const height = (placed.end - placed.start) * minuteHeight
+          return (
+            <View
+              key={placed.slot.id}
+              style={[
+                styles.slotFrame,
+                {
+                  top: topOf(placed.start),
+                  height,
+                  left: `${(placed.lane / placed.laneCount) * 100}%`,
+                  width: `${(100 * placed.span) / placed.laneCount}%`,
+                },
+              ]}
+            >
+              <SlotBlock placed={placed} height={height} />
+            </View>
+          )
+        })}
+        {longSlots.map((long) => {
+          const height = (long.labelEnd - long.labelStart) * minuteHeight
+          return (
+            <View
+              key={long.slot.id}
+              style={[
+                styles.slotFrame,
+                { top: topOf(long.labelStart), height, left: 0, width: '100%' },
+              ]}
+            >
+              {/* L'étiquette garde les vraies heures du créneau, pas celles du creux. */}
+              <SlotBlock
+                placed={{
+                  slot: long.slot,
+                  start: long.start,
+                  end: long.end,
+                  lane: 0,
+                  laneCount: 1,
+                  span: 1,
+                }}
+                height={height}
+                dashed
+              />
+            </View>
+          )
+        })}
+      </View>
+      {longSlots.map((long) => (
+        <View
+          key={`barre-${long.slot.id}`}
+          style={[
+            styles.longBar,
+            {
+              top: topOf(long.start) + 0.75,
+              height: (long.end - long.start) * minuteHeight - 1.5,
+              right: long.strip * STRIP_WIDTH + 0.75,
+              backgroundColor: slotColor(long.slot),
+            },
+          ]}
+        />
+      ))}
     </View>
   )
 }
@@ -269,7 +399,8 @@ function WeekPage({
         </View>
       )}
 
-      {week.days.every((day) => day.length === 0) ? (
+      {week.days.every((day) => day.length === 0) &&
+      week.longSlots.every((day) => day.length === 0) ? (
         // Sur une semaine fermée, la mention de fermeture dit déjà tout.
         !week.isClosed && (
           <Text style={styles.emptyMessage}>Aucun créneau cette semaine.</Text>
@@ -309,33 +440,14 @@ function WeekPage({
               ))}
             </View>
             {week.days.map((day, dayIndex) => (
-              <View key={DAY_NAMES[dayIndex]} style={styles.dayColumn}>
-                {hours.map((minute) => (
-                  <View
-                    key={minute}
-                    style={[styles.hourLine, { top: topOf(minute) }]}
-                  />
-                ))}
-                {day.map((placed) => {
-                  const height = (placed.end - placed.start) * minuteHeight
-                  return (
-                    <View
-                      key={placed.slot.id}
-                      style={[
-                        styles.slotFrame,
-                        {
-                          top: topOf(placed.start),
-                          height,
-                          left: `${(placed.lane / placed.laneCount) * 100}%`,
-                          width: `${100 / placed.laneCount}%`,
-                        },
-                      ]}
-                    >
-                      <SlotBlock placed={placed} height={height} />
-                    </View>
-                  )
-                })}
-              </View>
+              <DayColumn
+                key={DAY_NAMES[dayIndex]}
+                day={day}
+                longSlots={week.longSlots[dayIndex] ?? []}
+                hours={hours}
+                topOf={topOf}
+                minuteHeight={minuteHeight}
+              />
             ))}
           </View>
         </View>
