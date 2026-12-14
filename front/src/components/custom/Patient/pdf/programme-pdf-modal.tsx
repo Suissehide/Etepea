@@ -133,7 +133,7 @@ export default function ProgrammePDFModal({
   )
 
   const [portee, setPortee] = useState<PorteeRdv>('a-venir')
-  const [hideTimeAxis, setHideTimeAxis] = useState(false)
+  const [hideTimeAxis, setHideTimeAxis] = useState(true)
 
   const patientSlots = useMemo(
     () => (patient ? creneauxDuProgramme(slots, patient.id, portee) : []),
