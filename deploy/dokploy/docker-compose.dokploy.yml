@@ -54,7 +54,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  front:
+  soignant:
     build:
       # Racine du dépôt : l'image embarque soignant/ et ui/.
       context: ../..
@@ -64,7 +64,7 @@ services:
         VITE_ENVIRONMENT: ${VITE_ENVIRONMENT}
         NODE_VERSION: ${NODE_VERSION}
         NPM_VERSION: ${NPM_VERSION}
-    image: ${APP_IMAGE_NAME}-front:${VERSION:-latest}
+    image: ${APP_IMAGE_NAME}-soignant:${VERSION:-latest}
     environment:
       - VITE_API_BASE_URL=${VITE_API_BASE_URL}
       - VITE_ENVIRONMENT=${VITE_ENVIRONMENT}
