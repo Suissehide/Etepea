@@ -379,15 +379,15 @@ const fr = {
       sections: [
         [
           "Éditeur du site",
-          `Le site etepea.fr est édité par [À compléter : raison sociale], [À compléter : forme juridique] au capital de [À compléter] €, immatriculée sous le numéro SIREN [À compléter], dont le siège est situé [À compléter : adresse]. Contact : ${CONTACT_EMAIL}.`,
+          `Le site etepea.fr est édité par Léo Couffinhal, entrepreneur individuel (EI), immatriculé sous le numéro SIRET [À compléter], domicilié [À compléter : adresse]. Contact : ${CONTACT_EMAIL}.`,
         ],
         [
           "Directeur de la publication",
-          "[À compléter : prénom et nom du directeur de la publication].",
+          "Léo Couffinhal.",
         ],
         [
           "Hébergement",
-          "Le site est hébergé par [À compléter : nom de l'hébergeur, adresse et téléphone].",
+          "OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Téléphone : 1007. Site : [ovhcloud.com](https://www.ovhcloud.com).",
         ],
         [
           "Propriété intellectuelle",
@@ -708,15 +708,15 @@ const en: typeof fr = {
       sections: [
         [
           "Publisher",
-          `The etepea.fr website is published by [To complete: company name], [To complete: legal form] with a share capital of €[To complete], registered under SIREN number [To complete], with its registered office at [To complete: address]. Contact: ${CONTACT_EMAIL}.`,
+          `The etepea.fr website is published by Léo Couffinhal, sole trader (entrepreneur individuel), SIRET number [To complete], located at [To complete: address]. Contact: ${CONTACT_EMAIL}.`,
         ],
         [
           "Publication director",
-          "[To complete: name of the publication director].",
+          "Léo Couffinhal.",
         ],
         [
           "Hosting",
-          "The website is hosted by [To complete: hosting provider, address and phone number].",
+          "OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Phone: 1007. Website: [ovhcloud.com](https://www.ovhcloud.com).",
         ],
         [
           "Intellectual property",
