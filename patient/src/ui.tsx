@@ -27,10 +27,12 @@ export const Button = ({
 
 export const Page = ({
   title,
+  eyebrow,
   back,
   children,
 }: {
   title: string
+  eyebrow?: string
   back?: string
   children: ReactNode
 }) => (
@@ -43,6 +45,11 @@ export const Page = ({
       >
         ‹ Retour
       </button>
+    )}
+    {eyebrow && (
+      <p className="-mb-3 font-semibold text-primary text-sm uppercase tracking-wider">
+        {eyebrow}
+      </p>
     )}
     <h1 className="font-bold text-2xl">{title}</h1>
     {children}

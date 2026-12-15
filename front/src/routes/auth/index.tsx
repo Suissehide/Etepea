@@ -5,8 +5,12 @@ import {
   AuthLayout,
 } from '../../components/custom/authLayout.tsx'
 import { Button } from '../../components/ui/button.tsx'
+import { Surtitre } from '../../components/ui/surtitre.tsx'
 import { useAppForm } from '../../hooks/formConfig.tsx'
 import { useLogin } from '../../queries/useAuth.ts'
+
+// Sans adresse configurée, pas de lien : mieux qu'un lien vers un espace qui n'existe pas.
+const PATIENT_URL = import.meta.env.VITE_PATIENT_URL as string | undefined
 
 export const Route = createFileRoute('/auth/')({
   component: Index,
@@ -43,9 +47,12 @@ function Index() {
   return (
     <AuthLayout>
       <div className={`${AUTH_CARD_CLASS} sm:right-8`}>
-        <h2 className="text-left w-full text-2xl font-bold mb-8">
-          S'identifier
-        </h2>
+        <div className="w-full mb-8 flex flex-col gap-1">
+          <Surtitre>Espace professionnel</Surtitre>
+          <h2 className="text-left text-2xl font-bold">
+            Connexion des équipes de soins
+          </h2>
+        </div>
 
         <form
           onSubmit={async (e) => {
@@ -84,6 +91,17 @@ function Index() {
         <p className="text-sm text-text-light mt-4 text-center">
           Accès sur invitation de votre établissement.
         </p>
+        {PATIENT_URL && (
+          <p className="text-sm mt-4 pt-4 border-t border-border w-full text-center">
+            Vous êtes patient ?{' '}
+            <a
+              className="text-primary font-medium hover:underline"
+              href={PATIENT_URL}
+            >
+              Accéder à mon espace patient
+            </a>
+          </p>
+        )}
       </div>
     </AuthLayout>
   )

@@ -4,6 +4,8 @@ import { type FormEvent, useState } from 'react'
 import { post } from '../api'
 import { Button, Card, ErrorText, inputClass, Page } from '../ui'
 
+const PRO_URL = import.meta.env.VITE_PRO_URL as string | undefined
+
 export const Login = ({ notice }: { notice?: string }) => {
   const [email, setEmail] = useState('')
   const send = useMutation({
@@ -17,7 +19,7 @@ export const Login = ({ notice }: { notice?: string }) => {
 
   if (send.isSuccess) {
     return (
-      <Page title="Regardez vos e-mails">
+      <Page eyebrow="Espace patient" title="Regardez vos e-mails">
         <Card>
           <p>
             Si cette adresse correspond à un espace patient, vous allez recevoir
@@ -35,7 +37,7 @@ export const Login = ({ notice }: { notice?: string }) => {
   }
 
   return (
-    <Page title="Mon espace patient">
+    <Page eyebrow="Espace patient" title="Connexion patient">
       {notice && <Card className="border-warning bg-amber-50">{notice}</Card>}
       <p>
         Indiquez l'adresse e-mail donnée à votre équipe de soins. Nous vous
@@ -64,6 +66,14 @@ export const Login = ({ notice }: { notice?: string }) => {
           Recevoir mon lien
         </Button>
       </form>
+      {PRO_URL && (
+        <p className="border-border border-t pt-5 text-center text-muted-foreground">
+          Vous êtes soignant ?{' '}
+          <a className="font-medium text-primary underline" href={PRO_URL}>
+            Connexion des équipes de soins
+          </a>
+        </p>
+      )}
     </Page>
   )
 }
