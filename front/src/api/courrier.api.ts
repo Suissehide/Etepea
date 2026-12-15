@@ -43,7 +43,7 @@ export const CourrierApi = {
     ),
   documents: (patientID: string) =>
     json<PatientDocument[]>(
-      `${tenantApiUrl()}/patient/${patientID}/document`,
+      `${tenantApiUrl()}/patient/${patientID}/letter`,
       { method: 'GET' },
       'Impossible de récupérer les documents du patient',
     ),
@@ -54,7 +54,7 @@ export const CourrierApi = {
     patientID: string
   }) =>
     json<PatientDocument>(
-      `${tenantApiUrl()}/patient/${patientID}/document`,
+      `${tenantApiUrl()}/patient/${patientID}/letter`,
       { method: 'POST', body: JSON.stringify(body) },
       "Impossible d'enregistrer le courrier",
     ),

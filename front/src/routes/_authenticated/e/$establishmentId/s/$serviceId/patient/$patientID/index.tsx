@@ -191,7 +191,7 @@ function PatientDetails() {
                 <TabsTrigger value="objectifs">Objectifs</TabsTrigger>
               )}
               {canReadClinical && (
-                <TabsTrigger value="documents">Documents</TabsTrigger>
+                <TabsTrigger value="documents">Courriers</TabsTrigger>
               )}
               <TabsTrigger value="espace-patient">Espace patient</TabsTrigger>
             </TabsList>

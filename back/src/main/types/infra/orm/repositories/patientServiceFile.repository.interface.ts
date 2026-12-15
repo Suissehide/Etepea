@@ -15,7 +15,7 @@ export type PatientServiceFileUpsertEntityRepo = Omit<
   | 'createdAt'
   | 'diagnostics'
   | 'enrollmentIssues'
-  | 'documents'
+  | 'letters'
   | 'data'
   | 'clinicalData'
   | 'education'

@@ -70,7 +70,7 @@ class CourrierRepository implements CourrierRepositoryInterface {
   }
 
   findDocuments(patientId: string): Promise<PatientDocumentEntity[]> {
-    return this.prisma.patientDocument.findMany({
+    return this.prisma.patientLetter.findMany({
       where: { patientId, ...this.scope },
       orderBy: { createdAt: 'desc' },
     })
@@ -82,7 +82,7 @@ class CourrierRepository implements CourrierRepositoryInterface {
       authorName: string | null
     },
   ): Promise<PatientDocumentEntity> {
-    return this.prisma.patientDocument.create({
+    return this.prisma.patientLetter.create({
       data: { ...params, ...this.scope },
     })
   }

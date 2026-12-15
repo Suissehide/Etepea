@@ -46,9 +46,9 @@ export default function DocumentsPatient({ patient }: { patient: Patient }) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1fr_2fr] gap-4 pb-4">
       <section className="bg-white border border-border rounded-lg p-4 flex flex-col gap-3 self-start">
-        <h2 className="text-sm font-semibold">Documents</h2>
+        <h2 className="text-sm font-semibold">Courriers générés</h2>
         {documents.length === 0 && (
-          <p className="text-sm text-text-light">Aucun document.</p>
+          <p className="text-sm text-text-light">Aucun courrier.</p>
         )}
         <ul className="flex flex-col divide-y divide-border">
           {documents.map((d) => (
@@ -198,7 +198,7 @@ function NouveauCourrier({
         </Button>
       </div>
       <p className="text-xs text-text-light">
-        Le PDF est rangé dans Documents ; la génération est journalisée.
+        Le PDF est rangé dans les courriers ; la génération est journalisée.
       </p>
     </section>
   )

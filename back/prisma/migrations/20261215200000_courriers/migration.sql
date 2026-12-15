@@ -21,7 +21,7 @@ CREATE TABLE "LetterTemplate" (
 );
 
 -- CreateTable
-CREATE TABLE "PatientDocument" (
+CREATE TABLE "PatientLetter" (
     "id" TEXT NOT NULL,
     "establishmentId" TEXT NOT NULL,
     "serviceId" TEXT NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE "PatientDocument" (
     "authorName" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "PatientDocument_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "PatientLetter_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -42,14 +42,14 @@ CREATE INDEX "LetterTemplate_serviceId_idx" ON "LetterTemplate"("serviceId");
 CREATE UNIQUE INDEX "LetterTemplate_id_serviceId_key" ON "LetterTemplate"("id", "serviceId");
 
 -- CreateIndex
-CREATE INDEX "PatientDocument_serviceId_idx" ON "PatientDocument"("serviceId");
+CREATE INDEX "PatientLetter_serviceId_idx" ON "PatientLetter"("serviceId");
 
 -- CreateIndex
-CREATE INDEX "PatientDocument_patientId_idx" ON "PatientDocument"("patientId");
+CREATE INDEX "PatientLetter_patientId_idx" ON "PatientLetter"("patientId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "PatientDocument_id_serviceId_key" ON "PatientDocument"("id", "serviceId");
+CREATE UNIQUE INDEX "PatientLetter_id_serviceId_key" ON "PatientLetter"("id", "serviceId");
 
 -- AddForeignKey
-ALTER TABLE "PatientDocument" ADD CONSTRAINT "PatientDocument_patientId_serviceId_fkey" FOREIGN KEY ("patientId", "serviceId") REFERENCES "PatientServiceFile"("patientId", "serviceId") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "PatientLetter" ADD CONSTRAINT "PatientLetter_patientId_serviceId_fkey" FOREIGN KEY ("patientId", "serviceId") REFERENCES "PatientServiceFile"("patientId", "serviceId") ON DELETE CASCADE ON UPDATE CASCADE;
 

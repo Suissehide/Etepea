@@ -1,7 +1,7 @@
-import type { LetterTemplate, PatientDocument } from '../../../generated/client'
+import type { LetterTemplate, PatientLetter } from '../../../generated/client'
 
 export type LetterTemplateEntity = LetterTemplate
-export type PatientDocumentEntity = PatientDocument
+export type PatientDocumentEntity = PatientLetter
 
 export type LetterTemplateWrite = {
   name: string

@@ -580,7 +580,7 @@ model PatientServiceFile {
 
   diagnostics      DiagnosticEducatif[]
   enrollmentIssues EnrollmentIssue[]
-  documents        PatientDocument[]
+  letters          PatientLetter[]
 
   @@unique([patientId, serviceId])
   @@unique([id, serviceId])
@@ -921,7 +921,7 @@ model LetterTemplate {
 }
 
 // Courrier généré, rangé dans le dossier ; le PDF se recompose à partir du texte figé.
-model PatientDocument {
+model PatientLetter {
   id              String   @id @default(cuid())
   establishmentId String
   serviceId       String

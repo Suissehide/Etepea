@@ -224,7 +224,7 @@ describe('compétences et suivi éducatif', () => {
       coordo,
       'POST',
       serviceA,
-      `/patient/${patientId}/document`,
+      `/patient/${patientId}/letter`,
       {
         title: 'Synthèse',
         recipient: 'Dr Anne Martin',
@@ -238,21 +238,21 @@ describe('compétences et suivi éducatif', () => {
       secretariat,
       'GET',
       serviceA,
-      `/patient/${patientId}/document`,
+      `/patient/${patientId}/letter`,
     )
     expect(refus.statusCode).toBe(403)
     const liste = await inject(
       coordo,
       'GET',
       serviceA,
-      `/patient/${patientId}/document`,
+      `/patient/${patientId}/letter`,
     )
     expect(liste.json()).toHaveLength(1)
     const autre = await inject(
       coordo,
       'GET',
       serviceB,
-      `/patient/${patientId}/document`,
+      `/patient/${patientId}/letter`,
     )
     expect(autre.json()).toEqual([])
   })

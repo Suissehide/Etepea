@@ -153,7 +153,7 @@ const tenantRoutes: FastifyPluginAsyncZod = async (fastify) => {
   await fastify.register(competenceRouter, { prefix: '/competence' })
   await fastify.register(letterTemplateRouter, { prefix: '/letter-template' })
   await fastify.register(patientDocumentRouter, {
-    prefix: '/patient/:patientID/document',
+    prefix: '/patient/:patientID/letter',
   })
   await fastify.register(bilanRouter, { prefix: '/patient/:patientID/bilan' })
   await fastify.register(diagnosticEducatifRouter, {
