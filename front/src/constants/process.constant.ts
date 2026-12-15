@@ -300,3 +300,7 @@ export const SERVICE_INFO = {
 export const COMPETENCE = {
   GET_ALL: 'get_all_competences',
 }
+
+export const BILAN = {
+  GET: 'get_bilan_educatif',
+}

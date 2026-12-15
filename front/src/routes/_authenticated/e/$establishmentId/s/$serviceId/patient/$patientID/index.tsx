@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import EditPatient from '@/components/custom/Patient/edit/edit.patient.tsx'
 import { PatientMoreActions } from '@/components/custom/Patient/patientMoreActions.tsx'
+import BilanPdfModal from '@/components/custom/Patient/pdf/bilan-pdf-modal.tsx'
 import ProgrammePDFModal from '@/components/custom/Patient/pdf/programme-pdf-modal.tsx'
 import DiagnosticPatient from '@/components/custom/Patient/view/diagnostic.patient.tsx'
 import ObjectifsPatient from '@/components/custom/Patient/view/objectifs.patient.tsx'
@@ -62,6 +63,7 @@ function PatientDetails() {
   const canReadClinical = useCan('clinical:read')
   const [selected, setSelected] = useState<string>('overview')
   const [showPDF, setShowPDF] = useState(false)
+  const [showBilan, setShowBilan] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
   const { deletePatient, isDeletePending } = usePatientMutations()
 
@@ -150,6 +152,17 @@ function PatientDetails() {
                   Générer le programme
                 </Button>
               )}
+              {canExportPdf && (
+                <Button
+                  variant="outline"
+                  size="default"
+                  className="font-normal leading-tight"
+                  onClick={() => setShowBilan(true)}
+                >
+                  <FileDown className="w-4 h-4" />
+                  Bilan PDF
+                </Button>
+              )}
               {patient && canEnroll && (
                 <AddPatientToPathwayForm patient={patient} />
               )}
@@ -226,6 +239,9 @@ function PatientDetails() {
           })
         }}
       />
+      {showBilan && patient && (
+        <BilanPdfModal patient={patient} onClose={() => setShowBilan(false)} />
+      )}
       {showPDF && patient && (
         <ProgrammePDFModal
           patient={patient}

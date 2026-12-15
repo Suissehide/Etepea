@@ -14,6 +14,7 @@ import { serviceActivityLogRouter } from './activityLog'
 import { activityReportRouter } from './activityReport'
 import { activitySettingsRouter } from './activitySettings'
 import { appointmentRouter } from './appointment'
+import { bilanRouter } from './bilan'
 import { competenceRouter } from './competence'
 import { diagnosticEducatifRouter } from './diagnosticEducatif'
 import { diagnosticEducatifTemplateRouter } from './diagnosticEducatifTemplate'
@@ -145,6 +146,7 @@ const tenantRoutes: FastifyPluginAsyncZod = async (fastify) => {
     prefix: '/diagnostic-template',
   })
   await fastify.register(competenceRouter, { prefix: '/competence' })
+  await fastify.register(bilanRouter, { prefix: '/patient/:patientID/bilan' })
   await fastify.register(diagnosticEducatifRouter, {
     prefix: '/patient/:patientId/diagnostic',
   })

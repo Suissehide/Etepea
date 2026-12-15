@@ -27,6 +27,7 @@ export const LOGGED_PATIENT_ROUTES: Record<string, AccessAction> = {
   // La réponse porte `patientId` et un motif libre qui peut en dire long.
   '/e/:establishmentId/s/:serviceId/patient/:patientID/enrollment-issue':
     'echecsInscription.consultes',
+  '/e/:establishmentId/s/:serviceId/patient/:patientID/bilan': 'bilan.exporte',
 }
 
 // Chaque exemption porte sa raison : le défaut est de journaliser.

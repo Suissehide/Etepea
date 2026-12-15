@@ -160,4 +160,29 @@ describe('compétences et suivi éducatif', () => {
     )
     expect(apres.json().education.objectifs).toHaveLength(1)
   })
+
+  it('le bilan est journalisé et sans contenu clinique pour le secrétariat', async () => {
+    const coordoRes = await inject(
+      coordo,
+      'GET',
+      serviceA,
+      `/patient/${patientId}/bilan`,
+    )
+    expect(coordoRes.statusCode).toBe(200)
+    expect(coordoRes.json().education.objectifs).toHaveLength(1)
+
+    const secretariatRes = await inject(
+      secretariat,
+      'GET',
+      serviceA,
+      `/patient/${patientId}/bilan`,
+    )
+    expect(secretariatRes.statusCode).toBe(200)
+    expect(secretariatRes.json().education).toBeUndefined()
+
+    const lignes = await testDb.patientAccessLog.count({
+      where: { patientId, action: 'bilan.exporte' },
+    })
+    expect(lignes).toBe(2)
+  })
 })

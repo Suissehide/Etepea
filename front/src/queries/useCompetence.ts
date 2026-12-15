@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { BilanApi } from '../api/bilan.api.ts'
 import { CompetenceApi } from '../api/competence.api.ts'
 import { PatientServiceFileApi } from '../api/patientServiceFile.api.ts'
 import {
+  BILAN,
   COMPETENCE,
   PATIENT_SERVICE_FILE,
 } from '../constants/process.constant.ts'
@@ -64,4 +66,16 @@ export const useEducationMutation = (patientID: string) => {
         severity: TOAST_SEVERITY.ERROR,
       }),
   })
+}
+
+// Pas de cache : chaque ouverture du bilan est un export, journalisé.
+export const useBilanQuery = (patientID: string) => {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: [BILAN.GET, patientID],
+    queryFn: () => BilanApi.get(patientID),
+    gcTime: 0,
+    retry: 0,
+  })
+  useDataFetching({ isPending, isError, error })
+  return { bilan: data, isPending }
 }

@@ -12,6 +12,7 @@ export type AccessAction =
   | 'sousDossier.ouvert'
   | 'echecsInscription.consultes'
   | 'export'
+  | 'bilan.exporte'
 
 // `patientId` optionnel pour l'export (une ligne sans patient) ; la clé étrangère composite en
 // `MATCH SIMPLE` tolère la nullité.
