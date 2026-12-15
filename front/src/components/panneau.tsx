@@ -151,7 +151,7 @@ function JourDeLOccupation() {
   const jour = useOccupationSallesStore((state) => state.jour)
   const setJour = useOccupationSallesStore((state) => state.setJour)
   return (
-    <div className="px-1">
+    <div>
       <MiniCalendrier
         value={dayjs.utc(jour)}
         onChange={(j) => setJour(j.format('YYYY-MM-DD'))}
