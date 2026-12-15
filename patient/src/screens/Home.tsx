@@ -1,61 +1,175 @@
-import type { Me } from '../api'
+import { Button } from '@etepea/ui/button'
+import { Card } from '@etepea/ui/card'
+import { EtatVide } from '@etepea/ui/etatVide'
+import { Surtitre } from '@etepea/ui/surtitre'
+import { Tag } from '@etepea/ui/tag'
+import { useQuery } from '@tanstack/react-query'
+import { CalendarPlus, FileText, Phone, X } from 'lucide-react'
+
+import {
+  json,
+  type Me,
+  type Parcours,
+  type PatientDocument,
+  type ServiceInfo,
+} from '../api'
 import { downloadIcs } from '../dates'
 import { navigate } from '../router'
 import { upcoming, useSeances } from '../seances'
-import { Button, Card, ErrorText, Loading, Page } from '../ui'
-import { SeanceSummary } from './SeanceCard'
+import { Ecran, ErrorText, Lien, Loading } from '../ui'
+import { SeanceLigne, SeanceSummary, seanceUrl } from './SeanceCard'
 
-export const ServiceContact = ({ me }: { me: Me }) =>
-  me.services
-    .filter((s) => s.phone || s.hours)
-    .map((s) => (
-      <Card key={s.id}>
-        <p className="font-semibold">{s.name}</p>
-        {s.phone && (
-          <a
-            className="mt-1 block text-lg text-primary underline"
-            href={`tel:${s.phone.replace(/\s/g, '')}`}
-          >
-            {s.phone}
-          </a>
-        )}
-        {s.hours && <p className="text-muted-foreground">{s.hours}</p>}
-      </Card>
-    ))
+export const PARCOURS_KEY = ['parcours']
+export const DOCUMENTS_KEY = ['documents']
+
+export const useParcours = () =>
+  useQuery({
+    queryKey: PARCOURS_KEY,
+    queryFn: () => json<Parcours[]>('/parcours'),
+  })
+export const useDocuments = () =>
+  useQuery({
+    queryKey: DOCUMENTS_KEY,
+    queryFn: () => json<PatientDocument[]>('/documents'),
+  })
+
+export const ServiceContact = ({ service }: { service: ServiceInfo }) => (
+  <Card className="flex items-start gap-3">
+    <Phone aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+    <div className="flex flex-col gap-0.5">
+      <p className="font-semibold">{service.name}</p>
+      {service.phone && (
+        <a
+          className="font-bold text-[19px] text-primary"
+          href={`tel:${service.phone.replace(/\s/g, '')}`}
+        >
+          {service.phone}
+        </a>
+      )}
+      {service.hours && <p className="text-text-light">{service.hours}</p>}
+    </div>
+  </Card>
+)
+
+const Progression = ({ p }: { p: Parcours }) => {
+  const faites = p.seances.filter((s) => s.etat === 'faite').length
+  const total = p.seances.length
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="font-bold text-[22px]">
+        {faites} atelier{faites > 1 ? 's' : ''} sur {total}
+      </p>
+      <div
+        aria-label={`${faites} ateliers faits sur ${total}`}
+        aria-valuemax={total}
+        aria-valuemin={0}
+        aria-valuenow={faites}
+        className="h-2.5 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+      >
+        <div
+          className="h-full rounded-full bg-primary"
+          style={{ width: `${total ? (faites / total) * 100 : 0}%` }}
+        />
+      </div>
+    </div>
+  )
+}
+
+export { Progression }
+
+const Cote = () => {
+  const parcours = useParcours()
+  const documents = useDocuments()
+  const nouveaux = documents.data?.filter((d) => !d.readAt) ?? []
+  const premier = parcours.data?.[0]
+
+  return (
+    <div className="flex flex-col gap-4">
+      {premier && (
+        <Lien className="block" to="/parcours">
+          <Card className="flex flex-col gap-3 hover:border-primary/40">
+            <Surtitre>Mon parcours</Surtitre>
+            <Progression p={premier} />
+            <p className="text-[15px] text-text-light">
+              Compté sur vos présences
+            </p>
+          </Card>
+        </Lien>
+      )}
+      {nouveaux.map((d) => (
+        <Lien className="block" key={`${d.serviceId}-${d.id}`} to="/documents">
+          <Card className="flex items-center gap-3 hover:border-primary/40">
+            <FileText aria-hidden className="size-6 shrink-0 text-primary" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-semibold">{d.title}</span>
+              <span className="text-[15px] text-text-light">
+                Nouveau document
+              </span>
+            </span>
+            <Tag ton="info">Nouveau</Tag>
+          </Card>
+        </Lien>
+      ))}
+    </div>
+  )
+}
 
 export const Home = ({ me }: { me: Me }) => {
   const seances = useSeances()
-  const next = seances.data && upcoming(seances.data)[0]
+  const [next, ...ensuite] = seances.data ? upcoming(seances.data) : []
 
   return (
-    <Page title={`Bonjour ${me.firstName}`}>
-      <h2 className="font-semibold text-muted-foreground text-xl">
-        Prochaine séance
-      </h2>
-      {seances.isPending && <Loading />}
-      <ErrorText error={seances.error} />
-      {seances.data && !next && (
-        <Card>Aucune séance prévue pour le moment.</Card>
-      )}
-      {next && (
-        <Card className="flex flex-col gap-4">
-          <SeanceSummary seance={next} />
-          <Button onClick={() => downloadIcs(next)} variant="secondary">
-            Ajouter à mon calendrier
-          </Button>
-          {next.canAnnounceAbsence && (
-            <Button
-              onClick={() => navigate(`/seance/${encodeURIComponent(next.id)}`)}
-            >
-              Je serai absent
-            </Button>
+    <Ecran titre={`Bonjour ${me.firstName}`}>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex flex-col gap-4">
+          <Surtitre as="h2">Prochaine séance</Surtitre>
+          {seances.isPending && <Loading />}
+          <ErrorText error={seances.error} />
+          {seances.data && !next && (
+            <Card>
+              <EtatVide>Aucune séance prévue pour le moment.</EtatVide>
+            </Card>
           )}
-        </Card>
-      )}
-      <Button onClick={() => navigate('/agenda')} variant="secondary">
-        Voir toutes mes séances
-      </Button>
-      <ServiceContact me={me} />
-    </Page>
+          {next && (
+            <Card className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+              <SeanceSummary seance={next} />
+              <div className="grid grid-cols-2 gap-3 md:flex md:w-64 md:flex-col">
+                <Button onClick={() => downloadIcs(next)} variant="gradient">
+                  <CalendarPlus aria-hidden className="size-5" />
+                  Calendrier
+                </Button>
+                {next.canAnnounceAbsence && (
+                  <Button
+                    onClick={() => navigate(`${seanceUrl(next)}?absent`)}
+                    variant="destructive-outline"
+                  >
+                    <X aria-hidden className="size-5" />
+                    Je serai absent
+                  </Button>
+                )}
+              </div>
+            </Card>
+          )}
+          {ensuite.length > 0 && (
+            <Card className="flex flex-col gap-1">
+              <h2 className="m-0 mb-1 font-bold text-[19px]">Ensuite</h2>
+              {ensuite.slice(0, 3).map((s) => (
+                <SeanceLigne key={`${s.serviceId}-${s.id}`} seance={s} />
+              ))}
+              {ensuite.length > 3 && (
+                <Lien
+                  className="px-2 pt-2 font-semibold text-primary"
+                  to="/agenda"
+                >
+                  Voir toutes mes séances
+                </Lien>
+              )}
+            </Card>
+          )}
+        </div>
+        <Cote />
+      </div>
+    </Ecran>
   )
 }

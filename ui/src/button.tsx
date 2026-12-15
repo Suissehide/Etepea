@@ -6,7 +6,7 @@ import React from 'react'
 import { cn } from './cn'
 
 const buttonVariants = cva(
-  'inline-flex gap-1.5 items-center justify-center rounded-md text-sm font-semibold cursor-pointer duration-150 transition-colors ' +
+  'inline-flex gap-1.5 items-center justify-center [&_svg]:shrink-0 rounded-md text-sm font-semibold cursor-pointer duration-150 transition-colors ' +
     'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {

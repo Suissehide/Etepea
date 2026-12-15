@@ -1,145 +1,130 @@
-import { useQuery } from '@tanstack/react-query'
+import { Card } from '@etepea/ui/card'
+import { EtatVide } from '@etepea/ui/etatVide'
+import { Surtitre } from '@etepea/ui/surtitre'
+import { Tag, type TonTag } from '@etepea/ui/tag'
+import { FileText } from 'lucide-react'
 
-import { json, type Parcours as ParcoursT, type PatientDocument } from '../api'
+import type { Parcours as ParcoursT } from '../api'
 import { day, realDate, time } from '../dates'
-import { navigate } from '../router'
-import { Card, ErrorText, Loading, Page } from '../ui'
+import { Ecran, ErrorText, Lien, Loading } from '../ui'
+import { Progression, useDocuments, useParcours } from './Home'
 
-const ETAT = {
-  faite: { label: 'Fait', className: 'bg-green-100 text-green-800' },
-  a_venir: { label: 'À venir', className: 'bg-muted text-foreground' },
-  manquee: { label: 'Manqué', className: 'bg-red-100 text-red-800' },
-  passee: { label: 'Passé', className: 'bg-muted text-muted-foreground' },
+const ETAT: Record<ParcoursT['seances'][number]['etat'], [string, TonTag]> = {
+  faite: ['Fait', 'succes'],
+  a_venir: ['À venir', 'info'],
+  manquee: ['Manqué', 'danger'],
+  passee: ['Passé', 'neutre'],
 }
 
-const STATUT: Record<string, string> = {
-  en_cours: 'En cours',
-  atteint: 'Atteint',
+const STATUT: Record<string, [string, TonTag]> = {
+  en_cours: ['En cours', 'info'],
+  atteint: ['Atteint', 'succes'],
 }
 
 const Service = ({ p }: { p: ParcoursT }) => {
-  const faites = p.seances.filter((s) => s.etat === 'faite').length
   const prochaine = p.seances.find((s) => s.etat === 'a_venir')
-  const recentes = [...p.seances].reverse()
+  const passes = p.seances.filter((s) => s.etat !== 'a_venir').reverse()
 
   return (
-    <>
+    <section className="flex flex-col gap-4">
       <Card className="flex flex-col gap-3">
-        <p className="font-semibold text-muted-foreground">{p.serviceName}</p>
-        <p className="font-bold text-2xl">
-          {faites} atelier{faites > 1 ? 's' : ''} sur {p.seances.length}
-        </p>
-        <div aria-hidden className="h-3 overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full rounded-full bg-primary"
-            style={{
-              width: `${p.seances.length ? (faites / p.seances.length) * 100 : 0}%`,
-            }}
-          />
-        </div>
-        <p className="text-muted-foreground">
+        <Surtitre>{p.serviceName}</Surtitre>
+        <Progression p={p} />
+        <p className="m-0 text-text-light">
           Compté sur vos présences.
           {prochaine &&
             ` Prochain : ${day(prochaine.startDate)} à ${time(prochaine.startDate)}, ${prochaine.title}.`}
         </p>
       </Card>
 
-      {recentes.length > 0 && (
-        <>
-          <h2 className="font-semibold text-muted-foreground text-xl">
-            Ateliers
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {recentes.map((s) => (
-              <li
-                className="flex items-center gap-3 rounded-2xl border border-border bg-white p-4"
-                key={`${s.startDate}-${s.title}`}
-              >
-                <span className="flex flex-1 flex-col">
-                  <span className="font-semibold text-lg">{s.title}</span>
-                  <span className="text-muted-foreground">
-                    {day(s.startDate)}
-                  </span>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="flex flex-col gap-1 self-start">
+          <h2 className="m-0 mb-1 font-bold text-[19px]">Mes ateliers</h2>
+          {passes.length === 0 && (
+            <EtatVide>Vos ateliers passés apparaîtront ici.</EtatVide>
+          )}
+          {passes.map((s) => (
+            <div
+              className="flex items-center gap-3 border-border border-b py-2.5 last:border-0"
+              key={`${s.startDate}-${s.title}`}
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-semibold">{s.title}</span>
+                <span className="text-[15px] text-text-light">
+                  {day(s.startDate)}
                 </span>
-                <span
-                  className={`rounded-full px-3 py-1 text-sm ${ETAT[s.etat].className}`}
-                >
-                  {ETAT[s.etat].label}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+              </span>
+              <Tag ton={ETAT[s.etat][1]}>{ETAT[s.etat][0]}</Tag>
+            </div>
+          ))}
+        </Card>
 
-      {p.objectifs.length > 0 && (
-        <>
-          <h2 className="font-semibold text-muted-foreground text-xl">
-            Mes objectifs
-          </h2>
-          <Card className="flex flex-col gap-3">
+        {p.objectifs.length > 0 && (
+          <Card className="flex flex-col gap-1 self-start">
+            <h2 className="m-0 mb-1 font-bold text-[19px]">Mes objectifs</h2>
             {p.objectifs.map((o) => (
-              <div className="flex items-start gap-3" key={o.texte}>
-                <span className="flex-1 text-lg">{o.texte}</span>
-                <span className="rounded-full bg-muted px-3 py-1 text-sm">
-                  {STATUT[o.statut] ?? o.statut}
-                </span>
+              <div
+                className="flex items-start gap-3 border-border border-b py-2.5 last:border-0"
+                key={o.texte}
+              >
+                <span className="flex-1">{o.texte}</span>
+                <Tag ton={STATUT[o.statut]?.[1] ?? 'neutre'}>
+                  {STATUT[o.statut]?.[0] ?? o.statut}
+                </Tag>
               </div>
             ))}
-            <p className="text-muted-foreground">
+            <p className="m-0 pt-2 text-[15px] text-text-light">
               Fixés avec votre équipe soignante.
             </p>
           </Card>
-        </>
-      )}
-    </>
+        )}
+      </div>
+    </section>
   )
 }
 
 export const Parcours = () => {
-  const parcours = useQuery({
-    queryKey: ['parcours'],
-    queryFn: () => json<ParcoursT[]>('/parcours'),
-  })
-  const documents = useQuery({
-    queryKey: ['documents'],
-    queryFn: () => json<PatientDocument[]>('/documents'),
-  })
+  const parcours = useParcours()
+  const documents = useDocuments()
   const bilans = documents.data?.filter((d) => /bilan/i.test(d.title)) ?? []
 
   return (
-    <Page title="Mon parcours">
+    <Ecran titre="Mon parcours">
       {parcours.isPending && <Loading />}
       <ErrorText error={parcours.error} />
       {parcours.data?.length === 0 && (
-        <Card>Aucun parcours en cours pour le moment.</Card>
+        <Card>
+          <EtatVide>Aucun parcours en cours pour le moment.</EtatVide>
+        </Card>
       )}
       {parcours.data?.map((p) => (
         <Service key={p.serviceId} p={p} />
       ))}
       {bilans.length > 0 && (
-        <>
-          <h2 className="font-semibold text-muted-foreground text-xl">
-            Mes bilans
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {bilans.map((d) => (
-              <li key={`${d.serviceId}-${d.id}`}>
-                <button
-                  className="flex w-full flex-col rounded-2xl border border-border bg-white p-4 text-left active:bg-muted"
-                  onClick={() => navigate('/documents')}
-                  type="button"
-                >
-                  <span className="font-semibold text-lg">{d.title}</span>
-                  <span className="text-muted-foreground">
-                    {realDate(d.sharedAt)}, partagé par le service
+        <section className="flex flex-col gap-3">
+          <Surtitre as="h2">Mes bilans</Surtitre>
+          {bilans.map((d) => (
+            <Lien
+              className="block"
+              key={`${d.serviceId}-${d.id}`}
+              to="/documents"
+            >
+              <Card className="flex items-center gap-3 hover:border-primary/40">
+                <FileText
+                  aria-hidden
+                  className="size-6 shrink-0 text-primary"
+                />
+                <span className="flex flex-col">
+                  <span className="font-semibold">{d.title}</span>
+                  <span className="text-[15px] text-text-light">
+                    Partagé le {realDate(d.sharedAt)}
                   </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
+                </span>
+              </Card>
+            </Lien>
+          ))}
+        </section>
       )}
-    </Page>
+    </Ecran>
   )
 }

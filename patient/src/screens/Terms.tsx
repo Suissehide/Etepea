@@ -1,8 +1,11 @@
+import { Button } from '@etepea/ui/button'
+import { Card } from '@etepea/ui/card'
+import { CaseACocher } from '@etepea/ui/caseACocher'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { ME_KEY, type Me, post } from '../api'
-import { Button, Card, ErrorText, Page } from '../ui'
+import { Ecran, ErrorText } from '../ui'
 
 // À relever dès que le texte change : chaque patient l'accepte à nouveau.
 export const TERMS_VERSION = '1'
@@ -36,26 +39,25 @@ export const Terms = () => {
   })
 
   return (
-    <Page title="Avant de commencer">
-      <Card>
-        <TermsText />
-      </Card>
-      <label className="flex items-start gap-3 text-lg">
-        <input
-          checked={checked}
-          className="mt-1 size-6 shrink-0 accent-primary"
-          onChange={(e) => setChecked(e.target.checked)}
-          type="checkbox"
-        />
-        J'ai lu ces conditions et je les accepte
-      </label>
-      <ErrorText error={accept.error} />
-      <Button
-        disabled={!checked || accept.isPending}
-        onClick={() => accept.mutate()}
-      >
-        Accéder à mon espace
-      </Button>
-    </Page>
+    <div className="mx-auto max-w-2xl px-4 pt-8 pb-12">
+      <Ecran surtitre="Espace patient" titre="Avant de commencer">
+        <Card>
+          <TermsText />
+        </Card>
+        <CaseACocher coche={checked} onChange={() => setChecked((v) => !v)}>
+          <span className="pt-0.5">
+            J'ai lu ces conditions et je les accepte
+          </span>
+        </CaseACocher>
+        <ErrorText error={accept.error} />
+        <Button
+          disabled={!checked}
+          isLoading={accept.isPending}
+          onClick={() => accept.mutate()}
+        >
+          Accéder à mon espace
+        </Button>
+      </Ecran>
+    </div>
   )
 }

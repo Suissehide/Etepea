@@ -1,16 +1,19 @@
+import { Button } from '@etepea/ui/button'
+import { Input } from '@etepea/ui/input'
+import { Label } from '@etepea/ui/label'
+import { Logo } from '@etepea/ui/logo'
 import { useMutation } from '@tanstack/react-query'
 import { Mail, Phone, UserRound } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 
 import { post } from '../api'
-import { Logo } from '../logo'
-import { Button, ErrorText, inputClass } from '../ui'
+import { ErrorText } from '../ui'
 
 const PRO_URL = import.meta.env.VITE_PRO_URL as string | undefined
 
 // Décor clair de l'espace patient : carrés bleu pâle qui flottent derrière une carte en
 // verre dépoli. La page des soignants, elle, est bleu nuit : on ne confond pas les deux.
-const Decor = ({ children }: { children: ReactNode }) => (
+export const Decor = ({ children }: { children: ReactNode }) => (
   <div className="relative min-h-screen overflow-hidden bg-[#f8fafc]">
     <div
       aria-hidden="true"
@@ -27,7 +30,7 @@ const Decor = ({ children }: { children: ReactNode }) => (
     </div>
 
     <header className="relative flex justify-center px-5 pt-7 sm:justify-start sm:px-10">
-      <Logo className="text-[22px] text-foreground" />
+      <Logo className="font-bold text-[22px] text-foreground" />
     </header>
     <main className="relative mx-auto flex w-full max-w-[520px] flex-col px-4 pt-6 pb-12 sm:pt-16">
       <div className="flex flex-col gap-5 rounded-[20px] border border-gray-100 bg-slate-100/45 px-5 py-6 backdrop-blur-sm sm:px-10 sm:py-9">
@@ -52,7 +55,7 @@ export const Login = ({ notice }: { notice?: string }) => {
     return (
       <Decor>
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Mail aria-hidden="true" className="h-10 w-10" />
           </span>
           <h1 className="font-bold text-2xl">Regardez vos e-mails</h1>
@@ -60,11 +63,11 @@ export const Login = ({ notice }: { notice?: string }) => {
             Si cette adresse correspond à un espace patient, vous allez recevoir
             un lien de connexion. Il reste valable une heure.
           </p>
-          <p className="text-muted-foreground">
+          <p className="text-text-light">
             Pensez à regarder dans vos courriers indésirables.
           </p>
         </div>
-        <Button onClick={() => send.reset()} variant="secondary">
+        <Button onClick={() => send.reset()} variant="gradient">
           Changer d'adresse
         </Button>
       </Decor>
@@ -85,7 +88,7 @@ export const Login = ({ notice }: { notice?: string }) => {
         </h1>
       </div>
       {notice && (
-        <p className="rounded-xl border border-warning bg-amber-50 p-4">
+        <p className="rounded-xl border border-a-saisir/50 bg-a-saisir-fond text-a-saisir-texte p-4">
           {notice}
         </p>
       )}
@@ -94,29 +97,25 @@ export const Login = ({ notice }: { notice?: string }) => {
         envoyons un lien : pas de mot de passe à retenir.
       </p>
       <form className="flex flex-col gap-4" onSubmit={submit}>
-        <label className="flex flex-col gap-2 font-medium">
-          Votre adresse e-mail
-          <input
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="email">Votre adresse e-mail</Label>
+          <Input
             autoComplete="email"
-            className={inputClass}
+            id="email"
             inputMode="email"
             onChange={(e) => setEmail(e.target.value)}
             required
             type="email"
             value={email}
           />
-        </label>
+        </div>
         <ErrorText
           error={
             send.error &&
             new Error("L'envoi n'a pas fonctionné. Réessayez dans une minute.")
           }
         />
-        <Button
-          className="flex items-center justify-center gap-2"
-          disabled={send.isPending}
-          type="submit"
-        >
+        <Button isLoading={send.isPending} type="submit">
           <Mail aria-hidden="true" className="h-5 w-5" />
           Recevoir mon lien
           <span className="hidden sm:inline"> de connexion</span>
@@ -127,7 +126,7 @@ export const Login = ({ notice }: { notice?: string }) => {
         Besoin d'aide ? Appelez le secrétariat de votre service.
       </p>
       {PRO_URL && (
-        <p className="text-center text-muted-foreground text-[15px]">
+        <p className="text-center text-text-light text-[15px]">
           Vous êtes soignant ?{' '}
           <a className="font-semibold text-primary underline" href={PRO_URL}>
             Connexion professionnelle

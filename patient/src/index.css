@@ -1,29 +1,16 @@
 @import "tailwindcss";
+@import "@etepea/ui/theme.css";
 
-@theme {
-  --color-primary: #2563eb;
-  --color-primary-dark: #1147bb;
-  --color-primary-soft: #eff6ff;
-  --color-foreground: #04182b;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #475569;
-  --color-border: #e2e8f0;
-  --color-danger: #dc2626;
-  --color-success: #16a34a;
-  --color-warning: #b45309;
-}
-
-/* Public âgé ou fatigué : texte de 17 px minimum. */
-html {
-  font-size: 17px;
-  color: var(--color-foreground);
-  background: #fff;
-  -webkit-text-size-adjust: 100%;
-}
-
+/* Densité confort : 17 px pour le texte courant (MDS-100). */
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--foreground);
+  background: var(--surface-douce);
+  -webkit-text-size-adjust: 100%;
 }
 
 /* Carrés du décor de connexion : même mouvement lent que la page des soignants. */

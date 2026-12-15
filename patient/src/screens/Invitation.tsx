@@ -1,10 +1,14 @@
+import { Button } from '@etepea/ui/button'
+import { CodeInput } from '@etepea/ui/codeInput'
+import { EtatVide } from '@etepea/ui/etatVide'
+import { Pastille } from '@etepea/ui/pastille'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 
 import { ApiError, type LoginStart, ME_KEY, type Me, post } from '../api'
 import { navigate } from '../router'
-import { Button, Card, ErrorText, inputClass, Loading, Page } from '../ui'
-import { Login } from './Login'
+import { ErrorText } from '../ui'
+import { Decor, Login } from './Login'
 
 const TOKEN_KEY = 'etepea-link'
 
@@ -19,10 +23,15 @@ const readToken = () => {
 }
 
 const codeMessage = (error: unknown) => {
-  if (!(error instanceof ApiError)) return 'Une erreur est survenue.'
-  if (error.message === 'Invalid code')
+  if (!(error instanceof ApiError)) {
+    return 'Une erreur est survenue.'
+  }
+  if (error.message === 'Invalid code') {
     return "Ce code n'est pas le bon. Vérifiez le dernier e-mail reçu."
-  if (error.status === 429) return 'Trop d’essais. Patientez une minute.'
+  }
+  if (error.status === 429) {
+    return 'Trop d’essais. Patientez une minute.'
+  }
   return 'Ce code n’est plus valable. Demandez un nouveau lien.'
 }
 
@@ -35,7 +44,8 @@ export const Invitation = () => {
     mutationFn: () => post<LoginStart>('/auth/link', { token }),
   })
   const verify = useMutation({
-    mutationFn: () => post<Me>('/auth/code', { token, code }),
+    mutationFn: (value: string) =>
+      post<Me>('/auth/code', { token, code: value }),
     onSuccess: (me) => {
       sessionStorage.removeItem(TOKEN_KEY)
       queryClient.setQueryData(ME_KEY, me)
@@ -62,59 +72,81 @@ export const Invitation = () => {
       <Login notice="Ce lien n'est plus valable. Demandez-en un nouveau ci-dessous." />
     )
   }
-  if (!start.data)
+  if (!start.data) {
     return (
-      <Page title="Connexion">
-        <Loading />
-      </Page>
+      <Decor>
+        <EtatVide>Envoi de votre code…</EtatVide>
+      </Decor>
     )
+  }
 
   const { maskedEmail, establishmentName, service } = start.data
+  // Le code complet part tout seul : rien à chercher sur l'écran.
+  const change = (value: string) => {
+    setCode(value)
+    if (value.length === 6) {
+      verify.mutate(value)
+    }
+  }
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    verify.mutate()
+    verify.mutate(code)
   }
 
   return (
-    <Page eyebrow="Espace patient" title="Votre code de connexion">
-      <Card className="bg-primary-soft">
-        <p className="font-semibold">{service?.name ?? establishmentName}</p>
-        {service && (
-          <p className="text-muted-foreground">{establishmentName}</p>
-        )}
-      </Card>
-      <p>
-        Nous venons d'envoyer un code à 6 chiffres à{' '}
-        <strong>{maskedEmail}</strong>. Il reste valable 10 minutes.
+    <Decor>
+      <div className="flex items-center gap-3">
+        <Pastille id={establishmentName} nom={establishmentName} />
+        <p className="m-0 flex flex-col leading-tight">
+          <strong>{establishmentName}</strong>
+          <span className="text-[15px] text-text-light">
+            {service?.name ?? 'Espace patient'}
+          </span>
+        </p>
+      </div>
+      <h1 className="m-0 font-bold text-[26px]">Se connecter</h1>
+      <p className="m-0">
+        Nous venons d'envoyer un code à <strong>{maskedEmail}</strong>. Il reste
+        valable 10 minutes.
       </p>
-      <form className="flex flex-col gap-4" onSubmit={submit}>
-        <label className="flex flex-col gap-2 font-medium">
-          Code reçu
-          <input
-            autoComplete="one-time-code"
-            className={`${inputClass} text-center text-2xl tracking-[0.5em]`}
-            inputMode="numeric"
-            maxLength={6}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            pattern="\d{6}"
-            required
-            value={code}
-          />
-        </label>
+      <form className="flex flex-col gap-3" onSubmit={submit}>
+        <p className="m-0 font-semibold text-[15px]">Code à 6 chiffres</p>
+        <CodeInput
+          disabled={verify.isPending}
+          label="Code à 6 chiffres"
+          onChange={change}
+          value={code}
+        />
+        <p className="m-0 text-[15px] text-text-light">
+          Le code se colle aussi d'un coup depuis le message.
+        </p>
         <ErrorText
           error={verify.error && new Error(codeMessage(verify.error))}
         />
-        <Button disabled={code.length !== 6 || verify.isPending} type="submit">
-          Me connecter
+        <Button
+          disabled={code.length !== 6}
+          isLoading={verify.isPending}
+          type="submit"
+        >
+          Se connecter
         </Button>
       </form>
-      <Button
-        disabled={start.isPending}
-        onClick={() => mutate()}
-        variant="secondary"
-      >
-        Recevoir un nouveau code
-      </Button>
-    </Page>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[15px]">
+        <Button
+          disabled={start.isPending}
+          onClick={() => {
+            setCode('')
+            mutate()
+          }}
+          className="h-auto px-0 confort:h-auto confort:px-0"
+          variant="link"
+        >
+          Renvoyer le code
+        </Button>
+        {service?.phone && (
+          <span className="text-text-light">Aide : {service.phone}</span>
+        )}
+      </div>
+    </Decor>
   )
 }

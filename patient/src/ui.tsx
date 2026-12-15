@@ -1,85 +1,83 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { EtatVide } from '@etepea/ui/etatVide'
+import { PageEntete } from '@etepea/ui/page'
+import { ChevronLeft } from 'lucide-react'
+import type { AnchorHTMLAttributes, ReactNode } from 'react'
 
+import { dateParts } from './dates'
 import { navigate } from './router'
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'danger'
-}
-
-const VARIANTS = {
-  primary: 'bg-primary text-white active:bg-primary-dark disabled:opacity-50',
-  secondary: 'border-2 border-border bg-white text-foreground active:bg-muted',
-  danger: 'border-2 border-danger bg-white text-danger active:bg-red-50',
-}
-
-export const Button = ({
-  variant = 'primary',
-  className = '',
-  type = 'button',
+// Lien interne : navigation sans rechargement, mais Ctrl/Cmd-clic garde son sens.
+export const Lien = ({
+  to,
   ...props
-}: ButtonProps) => (
-  <button
-    className={`min-h-[54px] w-full rounded-xl px-5 text-lg font-semibold ${VARIANTS[variant]} ${className}`}
-    type={type}
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) => (
+  <a
+    href={to}
+    onClick={(e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) {
+        return
+      }
+      e.preventDefault()
+      navigate(to)
+    }}
     {...props}
   />
 )
 
-export const Page = ({
-  title,
-  eyebrow,
-  back,
+export const Ecran = ({
+  titre,
+  surtitre,
+  retour,
+  actions,
   children,
 }: {
-  title: string
-  eyebrow?: string
-  back?: string
+  titre: ReactNode
+  surtitre?: ReactNode
+  retour?: { to: string; label: string }
+  actions?: ReactNode
   children: ReactNode
 }) => (
-  <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-5 pt-6 pb-28">
-    {back && (
-      <button
-        className="-ml-1 self-start py-2 text-primary text-lg"
-        onClick={() => navigate(back)}
-        type="button"
+  <div className="flex flex-col gap-5">
+    {retour && (
+      <Lien
+        className="-mb-2 flex items-center gap-1 self-start font-semibold text-primary"
+        to={retour.to}
       >
-        ‹ Retour
-      </button>
+        <ChevronLeft aria-hidden className="size-5" />
+        {retour.label}
+      </Lien>
     )}
-    {eyebrow && (
-      <p className="-mb-3 font-semibold text-primary text-sm uppercase tracking-wider">
-        {eyebrow}
-      </p>
-    )}
-    <h1 className="font-bold text-2xl">{title}</h1>
+    <div className="flex flex-col gap-1">
+      {surtitre && (
+        <p className="font-semibold text-[14px] text-text-light uppercase tracking-wide">
+          {surtitre}
+        </p>
+      )}
+      <PageEntete titre={titre}>{actions}</PageEntete>
+    </div>
     {children}
-  </main>
-)
-
-export const Card = ({
-  children,
-  className = '',
-}: {
-  children: ReactNode
-  className?: string
-}) => (
-  <section
-    className={`rounded-2xl border border-border bg-white p-5 ${className}`}
-  >
-    {children}
-  </section>
+  </div>
 )
 
 export const ErrorText = ({ error }: { error: unknown }) =>
   error ? (
-    <p className="text-danger" role="alert">
+    <p className="font-medium text-red-700" role="alert">
       {error instanceof Error ? error.message : 'Une erreur est survenue.'}
     </p>
   ) : null
 
-export const Loading = () => (
-  <p className="text-muted-foreground">Chargement…</p>
-)
+export const Loading = () => <EtatVide>Chargement…</EtatVide>
 
-export const inputClass =
-  'min-h-[54px] rounded-xl border-2 border-border px-4 text-lg font-normal outline-none focus:border-primary'
+// Tuile « jeu. 10 déc. » des séances.
+export const DateTuile = ({ iso }: { iso: string }) => {
+  const { weekday, day, month } = dateParts(iso)
+  return (
+    <span className="flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-lg bg-primary/10 py-2 text-primary">
+      <span className="font-semibold text-[13px] uppercase leading-none">
+        {weekday}
+      </span>
+      <span className="font-bold text-[26px] leading-none">{day}</span>
+      <span className="text-[13px] leading-none">{month}</span>
+    </span>
+  )
+}

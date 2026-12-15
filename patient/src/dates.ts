@@ -4,15 +4,27 @@ const fmt = (options: Intl.DateTimeFormatOptions) =>
 
 const dayFmt = fmt({ weekday: 'long', day: 'numeric', month: 'long' })
 const timeFmt = fmt({ hour: '2-digit', minute: '2-digit' })
-const shortFmt = fmt({ day: 'numeric', month: 'long', year: 'numeric' })
 
 export const day = (iso: string) => {
   const s = dayFmt.format(new Date(iso))
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
-export const time = (iso: string) =>
-  timeFmt.format(new Date(iso)).replace(':', ' h ')
-export const shortDate = (iso: string) => shortFmt.format(new Date(iso))
+export const time = (iso: string) => timeFmt.format(new Date(iso))
+export const hours = (s: { startDate: string; endDate: string }) =>
+  `${time(s.startDate)} – ${time(s.endDate)}`
+
+const partsFmt = fmt({ weekday: 'short', day: 'numeric', month: 'short' })
+// « jeu. », « 10 », « déc. » : la tuile de date des séances.
+export const dateParts = (iso: string) => {
+  const parts = Object.fromEntries(
+    partsFmt.formatToParts(new Date(iso)).map((p) => [p.type, p.value]),
+  )
+  return { weekday: parts.weekday, day: parts.day, month: parts.month }
+}
+export const shortDay = (iso: string) => {
+  const { weekday, day } = dateParts(iso)
+  return `${weekday} ${day}`
+}
 
 // Date réelle (fuseau du navigateur) pour les dates d'événements journalisés.
 export const realDate = (iso: string) =>
