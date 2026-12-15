@@ -68,7 +68,12 @@ export type NavItem = {
 }
 
 // Familles du menu Administration, dans l'ordre d'affichage (maquette 23b, 2026-11-27).
-export const RUBRIQUES = ['Organisation', 'Patients', 'Équipe'] as const
+export const RUBRIQUES = [
+  'Organisation',
+  'Patients',
+  'Espace patient',
+  'Équipe',
+] as const
 export type Rubrique = (typeof RUBRIQUES)[number]
 
 // Les ecrans d'administration ranges par famille, familles vides omises ; les entrees sans
@@ -264,7 +269,7 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       to: '/e/$establishmentId/s/$serviceId/competences',
       permission: 'diagnostic-templates:write',
       group: 'Administration',
-      rubrique: 'Patients',
+      rubrique: 'Espace patient',
       description: 'Référentiel du programme',
     },
     {
@@ -280,15 +285,15 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       to: '/e/$establishmentId/s/$serviceId/pdf-patient',
       permission: 'pdf-design:write',
       group: 'Administration',
-      rubrique: 'Patients',
+      rubrique: 'Espace patient',
       description: 'Programme remis au patient',
     },
     {
-      label: 'Espace patient',
+      label: 'Contact et absences',
       to: '/e/$establishmentId/s/$serviceId/espace-patient',
       permission: 'patient-portal:manage',
       group: 'Administration',
-      rubrique: 'Patients',
+      rubrique: 'Espace patient',
       description: 'Contact et délai d’absence vus par les patients',
     },
     {
