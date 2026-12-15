@@ -1,5 +1,5 @@
 // Matrice des habilitations. Référence : docs/multi-tenant/habilitations.md.
-// Ce fichier est dupliqué à l'identique dans front/src/utils/permissions.ts ;
+// Ce fichier est dupliqué à l'identique dans soignant/src/utils/permissions.ts ;
 // un test unitaire back vérifie l'égalité des deux copies.
 
 export type RolePreset =
@@ -73,7 +73,7 @@ export const SERVICE_PERMISSION_KEYS = [
   'appointment:search-pathways',
   // Cycle de semaines du Planning (S1, S2…), distinct des modèles de parcours.
   'planning-cycle:write',
-  // Espace patient : inviter, révoquer, remettre des documents, régler l'espace. Aucun rôle par défaut.
+  // Espace patient : inviter, révoquer, remettre des documents, régler l'espace.
   'patient-portal:manage',
 ] as const
 export type ServicePermission = (typeof SERVICE_PERMISSION_KEYS)[number]
@@ -176,6 +176,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     'stats:write',
     'activity:read',
     'dashboard:write',
+    'patient-portal:manage',
   ],
   INTERVENANT: [
     ...READ_ALL,

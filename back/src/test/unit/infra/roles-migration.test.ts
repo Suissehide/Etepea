@@ -40,6 +40,11 @@ const RECHERCHE_PARCOURS = join(
   '../../../../prisma/migrations/20261214200000_recherche_par_parcours/migration.sql',
 )
 
+const ESPACE_PATIENT_COORDINATEUR = join(
+  __dirname,
+  '../../../../prisma/migrations/20261215220000_espace_patient_coordinateur/migration.sql',
+)
+
 // Clés ajoutées par une migration : [ajoutée, condition].
 const ajoutsConditionnels = (fichier = RACCOURCI): [string, string][] =>
   [
@@ -78,12 +83,18 @@ describe('migration roles_configurables', () => {
         ...permissionsInsertedFor(sql, preset),
         ...(ajoutes(preset) ? ['dashboard:write'] : []),
       ]
-      const apres = parsePermissions(
-        rejoue(
+      const apres = parsePermissions([
+        ...rejoue(
           rejoue(rejoue(avant, RACCOURCI), PLANNING_EN_DETAIL),
           RECHERCHE_PARCOURS,
         ),
-      )
+        ...(preset === 'COORDINATEUR' &&
+        readFileSync(ESPACE_PATIENT_COORDINATEUR, 'utf8').includes(
+          `"preset" = 'COORDINATEUR'`,
+        )
+          ? ['patient-portal:manage']
+          : []),
+      ])
       expect([...apres].sort()).toEqual([...perms].sort())
     })
   }
