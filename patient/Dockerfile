@@ -13,6 +13,8 @@ RUN npm run build
 FROM nginx:1.27-alpine
 # `envsubst` du gabarit nginx : seule API_ORIGIN est substituée (CSP connect-src).
 ENV NGINX_ENVSUBST_FILTER=API_ORIGIN
+ARG VITE_API_BASE_URL
+ENV API_ORIGIN=$VITE_API_BASE_URL
 COPY patient/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/patient/dist /usr/share/nginx/html
 EXPOSE 80

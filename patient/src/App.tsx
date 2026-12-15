@@ -1,5 +1,7 @@
+import { Button } from '@etepea/ui/button'
 import { EtatVide } from '@etepea/ui/etatVide'
 import { useQuery } from '@tanstack/react-query'
+import { RefreshCw, WifiOff } from 'lucide-react'
 
 import { ApiError, json, ME_KEY, type Me } from './api'
 import { usePath } from './router'
@@ -8,12 +10,11 @@ import { Agenda } from './screens/Agenda'
 import { Documents } from './screens/Documents'
 import { Home } from './screens/Home'
 import { Invitation } from './screens/Invitation'
-import { Login } from './screens/Login'
+import { Decor, Login } from './screens/Login'
 import { Parcours } from './screens/Parcours'
 import { Profile } from './screens/Profile'
 import { SeanceDetail } from './screens/SeanceDetail'
 import { Terms } from './screens/Terms'
-import { ErrorText } from './ui'
 
 const DemoBanner = () =>
   import.meta.env.VITE_ENVIRONMENT === 'demo' ? (
@@ -56,9 +57,21 @@ const Authenticated = ({ path }: { path: string }) => {
   }
   if (me.error) {
     return (
-      <div className="mx-auto max-w-xl p-6">
-        <ErrorText error={me.error} />
-      </div>
+      <Decor>
+        <div className="flex flex-col items-center gap-3 text-center">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-red-100 text-red-700">
+            <WifiOff aria-hidden="true" className="h-10 w-10" />
+          </span>
+          <h1 className="m-0 font-bold text-2xl">Votre espace ne répond pas</h1>
+          <p className="m-0" role="alert">
+            {me.error.message}
+          </p>
+        </div>
+        <Button disabled={me.isFetching} onClick={() => me.refetch()}>
+          <RefreshCw aria-hidden="true" />
+          Réessayer
+        </Button>
+      </Decor>
     )
   }
   if (!me.data.termsAcceptedAt) {
