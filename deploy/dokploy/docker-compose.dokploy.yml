@@ -27,6 +27,7 @@ services:
       - PORT=${PORT}
       - FRONT_URL=${FRONT_URL}
       - SITE_URL=${SITE_URL}
+      - PATIENT_URL=${PATIENT_URL}
       - DEMO_REQUEST_TO=${DEMO_REQUEST_TO}
       - SMTP_HOST=${SMTP_HOST}
       - SMTP_PORT=${SMTP_PORT}
@@ -67,6 +68,25 @@ services:
     environment:
       - VITE_API_BASE_URL=${VITE_API_BASE_URL}
       - VITE_ENVIRONMENT=${VITE_ENVIRONMENT}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  patient:
+    build:
+      # Racine du dépôt : l'image embarque patient/ et ui/.
+      context: ../..
+      dockerfile: patient/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+        VITE_ENVIRONMENT: ${VITE_ENVIRONMENT}
+    image: ${APP_IMAGE_NAME}-patient:${VERSION:-latest}
+    environment:
+      # Origine de l'API pour la CSP (connect-src) du gabarit nginx.
+      - API_ORIGIN=${VITE_API_BASE_URL}
     logging:
       driver: "json-file"
       options:

@@ -57,6 +57,7 @@ services:
       - PORT
       - FRONT_URL
       - SITE_URL
+      - PATIENT_URL
       - DEMO_REQUEST_TO
       - SMTP_HOST
       - SMTP_PORT
