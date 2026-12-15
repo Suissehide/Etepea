@@ -45,12 +45,15 @@ const plugins: FastifyPluginAsync = fastifyPlugin(
     await registerPlugin<FastifyCorsOptions>(fastify, 'cors', fastifyCors, {
       // Ne jamais refléter une origine arbitraire avec credentials: on retombe
       // sur l'URL du front (toujours définie) si CORS_ORIGIN est absent.
+      // CORS_ORIGIN accepte plusieurs origines séparées par des virgules.
       // Le site vitrine n'a droit qu'à la demande de démo, sans cookies.
       // L'espace patient n'a droit qu'aux routes /patient, et elles à lui seul.
       delegator: (request, callback) => {
         const fromSite = request.url === DEMO_REQUEST_URL
         const fromPatient = request.url.startsWith(`${PATIENT_PREFIX}/`)
-        const frontOrigin = config.corsOrigin ?? config.frontUrl
+        const frontOrigin = (config.corsOrigin ?? config.frontUrl)
+          .split(',')
+          .map((origin) => origin.trim())
         callback(null, {
           origin: fromSite
             ? (config.siteUrl ?? false)
