@@ -24,6 +24,7 @@ COPY ../vite.config.ts ./
 COPY ../tsconfig.json tsconfig.app.json tsconfig.node.json  ./
 COPY ../src ./src
 COPY ../index.html ./
+COPY ../public ./public
 RUN npm run build
 RUN npm prune --omit=dev --ignore-scripts
 
