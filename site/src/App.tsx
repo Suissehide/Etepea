@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   Building2,
   CalendarDays,
   CalendarRange,
@@ -24,6 +25,7 @@ import {
   UserPlus,
   Users,
   Workflow,
+  X,
 } from "lucide-react";
 import {
   type FormEvent,
@@ -36,12 +38,18 @@ import {
   CONTACT_EMAIL,
   CONTENT,
   type Copy,
+  isContent,
   LANG_NAMES,
   LANGS,
   type Lang,
+  type LegalPage,
+  LINKEDIN_URL,
   type Page,
   pagePath,
+  pathIn,
+  VIDEO_URL,
 } from "./content";
+import { type ContentId, contentPage, type Section } from "./pages";
 import Trame from "./Trame";
 
 // Une icône par entrée, dans l'ordre des textes de content.ts.
@@ -63,6 +71,8 @@ const BTN_DARK = `${BTN} bg-ink text-white hover:-translate-y-0.5 hover:bg-brand
 const BTN_LIGHT = `${BTN} border border-line bg-white hover:border-ink`;
 const WRAP = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 const SECTION = "py-20 md:py-28";
+// Colonne de lecture, alignée sur le bord gauche de la page.
+const NARROW = `${WRAP} *:max-w-3xl`;
 // Contenu décalé à droite du fil.
 const RAIL = `${WRAP} pl-10 sm:pl-14 lg:pl-20`;
 
@@ -76,12 +86,7 @@ export default function App({ lang, page }: { lang: Lang; page: Page }) {
         {page === "home" ? (
           <>
             <Hero t={t} />
-            <div className="relative overflow-x-clip">
-              {/* Le fil qui relie toutes les sections, de la capture au formulaire. */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-4 w-px bg-[linear-gradient(transparent,var(--color-line)_7rem,var(--color-line)_calc(100%-7rem),transparent)] sm:left-[max(1.5rem,calc(50%-34.5rem))]"
-              />
+            <Thread>
               <Manual t={t} />
               <Platform t={t} />
               <Steering t={t} />
@@ -89,8 +94,14 @@ export default function App({ lang, page }: { lang: Lang; page: Page }) {
               <Security t={t} />
               <Onboarding t={t} />
               <Demo t={t} lang={lang} />
-            </div>
+            </Thread>
           </>
+        ) : page === "demo" ? (
+          <Thread>
+            <Demo t={t} lang={lang} />
+          </Thread>
+        ) : isContent(page) ? (
+          <ContentView t={t} id={page} />
         ) : (
           <Legal t={t} lang={lang} page={page} />
         )}
@@ -98,6 +109,19 @@ export default function App({ lang, page }: { lang: Lang; page: Page }) {
       <Footer t={t} lang={lang} page={page} home={home} />
       <CookieNotice t={t} lang={lang} />
     </>
+  );
+}
+
+// Le fil qui relie les sections, de la capture au formulaire.
+function Thread({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative overflow-x-clip">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-4 w-px bg-[linear-gradient(transparent,var(--color-line)_7rem,var(--color-line)_calc(100%-7rem),transparent)] sm:left-[max(1.5rem,calc(50%-34.5rem))]"
+      />
+      {children}
+    </div>
   );
 }
 
@@ -160,7 +184,31 @@ function Ico({
   );
 }
 
-// Les passages entre ** d'un texte sont mis en avant.
+const LINK = /\[([^\]]+)\]\(([^)]+)\)/;
+
+// Les [liens](url) d'un passage de texte.
+function Linked({ text }: { text: string }) {
+  return text.split(/(\[[^\]]+\]\([^)]+\))/).map((part) => {
+    const link = part.match(LINK);
+    if (!link) {
+      return part;
+    }
+    const [, label, href] = link;
+    const external = href.startsWith("http");
+    return (
+      <a
+        key={part}
+        href={href}
+        className="text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
+        {...(external ? { target: "_blank", rel: "noopener" } : {})}
+      >
+        {label}
+      </a>
+    );
+  });
+}
+
+// Les passages entre ** d'un texte sont mis en avant ; les [liens](url) sont suivis.
 function Rich({ text }: { text: string }) {
   return text.split("**").map((part, i) =>
     i % 2 ? (
@@ -168,7 +216,7 @@ function Rich({ text }: { text: string }) {
         {part}
       </strong>
     ) : (
-      part
+      <Linked key={part} text={part} />
     ),
   );
 }
@@ -242,7 +290,7 @@ function LangMenu({
           {LANGS.map((l) => (
             <li key={l}>
               <a
-                href={pagePath(l, page)}
+                href={pathIn(l, page)}
                 hrefLang={l}
                 lang={l}
                 aria-current={l === lang ? "true" : undefined}
@@ -291,8 +339,9 @@ function Nav({
           {t.nav.links.map(([label, href]) => (
             <a
               key={href}
-              href={home + href}
-              className="rounded-lg px-3 py-2 text-[0.95rem] text-mute transition-colors hover:text-ink"
+              href={href.startsWith("#") ? home + href : href}
+              aria-current={href === pagePath(lang, page) ? "page" : undefined}
+              className="rounded-lg px-3 py-2 text-[0.95rem] text-mute transition-colors hover:text-ink aria-[current=page]:text-ink"
             >
               {label}
             </a>
@@ -309,7 +358,10 @@ function Nav({
         >
           {t.nav.login}
         </a>
-        <a href={`${home}#demo`} className={`${BTN_DARK} px-4 py-2 text-sm`}>
+        <a
+          href={page === "home" ? "#demo" : pagePath(lang, "demo")}
+          className={`${BTN_DARK} px-4 py-2 text-sm`}
+        >
           {t.nav.cta}
         </a>
       </nav>
@@ -373,9 +425,13 @@ function Hero({ t }: { t: Copy }) {
           <a href="#demo" className={BTN_DARK}>
             {h.primary}
           </a>
-          <a href="#plateforme" className={BTN_LIGHT}>
-            {h.secondary}
-          </a>
+          {VIDEO_URL ? (
+            <VideoButton label={h.video} close={h.close} />
+          ) : (
+            <a href="#plateforme" className={BTN_LIGHT}>
+              {h.secondary}
+            </a>
+          )}
         </div>
       </div>
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6">
@@ -388,6 +444,49 @@ function Hero({ t }: { t: Copy }) {
         />
       </div>
     </section>
+  );
+}
+
+// Bouton « Voir la vidéo » : la vidéo s'ouvre par-dessus la page.
+function VideoButton({ label, close }: { label: string; close: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          dialog.current?.showModal();
+          video.current?.play();
+        }}
+        className={`${BTN_LIGHT} gap-2`}
+      >
+        <Ico of={CirclePlay} className="size-5 text-brand" />
+        {label}
+      </button>
+      <dialog
+        ref={dialog}
+        onClose={() => video.current?.pause()}
+        className="m-auto w-[min(64rem,calc(100%-2rem))] overflow-visible bg-transparent backdrop:bg-ink/70"
+      >
+        <button
+          type="button"
+          aria-label={close}
+          onClick={() => dialog.current?.close()}
+          className="absolute -top-12 right-0 rounded-full bg-white p-2"
+        >
+          <X aria-hidden="true" className="size-5" />
+        </button>
+        {/* biome-ignore lint/a11y/useMediaCaption: vidéo de démonstration sans dialogue */}
+        <video
+          ref={video}
+          src={VIDEO_URL}
+          controls
+          preload="none"
+          className="w-full rounded-2xl"
+        />
+      </dialog>
+    </>
   );
 }
 
@@ -869,18 +968,10 @@ function Demo({ t, lang }: { t: Copy; lang: Lang }) {
   );
 }
 
-function Legal({
-  t,
-  lang,
-  page,
-}: {
-  t: Copy;
-  lang: Lang;
-  page: Exclude<Page, "home">;
-}) {
+function Legal({ t, lang, page }: { t: Copy; lang: Lang; page: LegalPage }) {
   const doc = t.legal[page];
   return (
-    <article className={`${WRAP} max-w-3xl py-16 md:py-24`}>
+    <article className={`${NARROW} py-16 md:py-24`}>
       <a
         href={pagePath(lang, "home")}
         className="text-sm text-mute hover:text-ink"
@@ -893,7 +984,9 @@ function Legal({
       {doc.sections.map(([title, text]) => (
         <section key={title} className="mt-10">
           <h2 className="text-xl font-medium tracking-tight">{title}</h2>
-          <p className="mt-3 text-lg text-mute">{text}</p>
+          <p className="mt-3 text-lg text-mute">
+            <Rich text={text} />
+          </p>
         </section>
       ))}
     </article>
@@ -917,6 +1010,12 @@ function FooterColumn({ title, links }: { title: string; links: string[][] }) {
   );
 }
 
+// Lien vers une page de contenu : son nom court et son chemin.
+const linkTo = (id: ContentId): [string, string] => [
+  contentPage(id).label,
+  pagePath("fr", id),
+];
+
 function Footer({
   t,
   lang,
@@ -930,38 +1029,80 @@ function Footer({
 }) {
   const f = t.footer;
   const other = lang === "fr" ? "en" : "fr";
+  const company = [
+    ...(lang === "fr" ? [linkTo("a-propos")] : []),
+    [CONTACT_EMAIL, `mailto:${CONTACT_EMAIL}`],
+    ...(LINKEDIN_URL ? [["LinkedIn", LINKEDIN_URL]] : []),
+  ];
+  const legal = [
+    [f.notice, pagePath(lang, "notice")],
+    [f.privacy, pagePath(lang, "privacy")],
+    [f.cookies, pagePath(lang, "cookies")],
+  ];
   return (
     <footer className="border-t border-line py-14">
       <div className={WRAP}>
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div>
-            <Logo />
-            <p className="mt-3 max-w-xs text-mute">{f.tagline}</p>
+        {lang === "fr" ? (
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+            <div>
+              <Logo />
+              <p className="mt-3 max-w-xs text-mute">{f.tagline}</p>
+            </div>
+            <FooterColumn
+              title={f.features}
+              links={[
+                ...(contentPage("fonctionnalites").children ?? []).map((id) =>
+                  linkTo(id as ContentId),
+                ),
+                [t.nav.cta, pagePath(lang, "demo")],
+                [t.nav.login, APP_URL],
+              ]}
+            />
+            <FooterColumn
+              title={f.audiences}
+              links={[
+                ...(contentPage("pour-qui").children ?? []).map((id) =>
+                  linkTo(id as ContentId),
+                ),
+                linkTo("securite"),
+              ]}
+            />
+            <FooterColumn
+              title={f.resources}
+              links={[
+                ...(contentPage("ressources").children ?? []).map((id) =>
+                  linkTo(id as ContentId),
+                ),
+                linkTo("faq"),
+              ]}
+            />
+            <div className="flex flex-col gap-10">
+              <FooterColumn title={f.company} links={company} />
+              <FooterColumn title={f.legal} links={legal} />
+            </div>
           </div>
-          <FooterColumn
-            title={f.product}
-            links={[
-              ...t.nav.links.map(([label, href]) => [label, home + href]),
-              [t.nav.cta, `${home}#demo`],
-              [t.nav.login, APP_URL],
-            ]}
-          />
-          <FooterColumn
-            title={f.contact}
-            links={[[CONTACT_EMAIL, `mailto:${CONTACT_EMAIL}`]]}
-          />
-          <FooterColumn
-            title={f.legal}
-            links={[
-              [f.privacy, pagePath(lang, "privacy")],
-              [f.cookies, pagePath(lang, "cookies")],
-            ]}
-          />
-        </div>
+        ) : (
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+            <div>
+              <Logo />
+              <p className="mt-3 max-w-xs text-mute">{f.tagline}</p>
+            </div>
+            <FooterColumn
+              title={f.product}
+              links={[
+                ...t.nav.links.map(([label, href]) => [label, home + href]),
+                [t.nav.cta, pagePath(lang, "demo")],
+                [t.nav.login, APP_URL],
+              ]}
+            />
+            <FooterColumn title={f.contact} links={company} />
+            <FooterColumn title={f.legal} links={legal} />
+          </div>
+        )}
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm text-mute">
           <p>© Etepea. {f.rights}</p>
           <a
-            href={pagePath(other, page)}
+            href={pathIn(other, page)}
             hrefLang={other}
             className="hover:text-ink"
           >
@@ -970,6 +1111,259 @@ function Footer({
         </div>
       </div>
     </footer>
+  );
+}
+
+// ─── Pages de contenu ─────────────────────────────────────────────────
+
+const dateFr = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+// Le chemin depuis l'accueil jusqu'à la page.
+const trail = (id: ContentId): ContentId[] => {
+  const parent = contentPage(id).parent as ContentId | undefined;
+  return parent ? [...trail(parent), id] : [id];
+};
+
+function Breadcrumb({ t, id }: { t: Copy; id: ContentId }) {
+  const steps = trail(id);
+  return (
+    <nav aria-label="Fil d'Ariane" className="text-sm text-mute">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <li>
+          <a href={pagePath("fr", "home")} className="hover:text-ink">
+            {t.article.home}
+          </a>
+        </li>
+        {steps.map((step) => (
+          <li key={step} className="flex items-center gap-2">
+            <span aria-hidden="true">/</span>
+            {step === id ? (
+              <span aria-current="page" className="text-ink">
+                {contentPage(step).label}
+              </span>
+            ) : (
+              <a href={pagePath("fr", step)} className="hover:text-ink">
+                {contentPage(step).label}
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+function Cards({ ids, action }: { ids: string[]; action: string }) {
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {ids.map((key) => {
+        const id = key as ContentId;
+        const p = contentPage(id);
+        return (
+          <li key={id}>
+            <a
+              href={pagePath("fr", id)}
+              className="group flex h-full flex-col rounded-2xl border border-line p-6 transition-colors hover:border-ink"
+            >
+              <span className="text-xl font-medium tracking-tight text-balance">
+                {p.label}
+              </span>
+              <span className="mt-3 flex-1 text-[0.95rem] text-mute">
+                {p.description}
+              </span>
+              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-brand">
+                {action}
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform group-hover:translate-x-0.5"
+                />
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function SectionBody({ section }: { section: Section }) {
+  return (
+    <>
+      {section.text?.map((text) => (
+        <p key={text} className="mt-4 text-lg text-mute first:mt-0">
+          <Rich text={text} />
+        </p>
+      ))}
+      {section.points && (
+        <ul className="mt-5 flex flex-col gap-3 first:mt-0">
+          {section.points.map((point) => (
+            <li key={point} className="flex items-baseline gap-3 text-lg">
+              <Cube />
+              <span>
+                <Rich text={point} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function ContentView({ t, id }: { t: Copy; id: ContentId }) {
+  const p = contentPage(id);
+  const a = t.article;
+  const article = p.kind === "article";
+  return (
+    <>
+      <article>
+        <header className={`${WRAP} pt-12 md:pt-16`}>
+          <Breadcrumb t={t} id={id} />
+          <h1
+            className={`mt-8 max-w-4xl font-medium tracking-[-0.03em] text-balance ${article ? "text-4xl leading-[1.1] md:text-5xl" : "text-[clamp(2.25rem,5vw,4rem)] leading-[1.05]"}`}
+          >
+            {p.h1}
+          </h1>
+          {article && p.published && (
+            <p className="mt-5 text-sm text-mute">
+              {a.published}{" "}
+              <time dateTime={p.published}>{dateFr(p.published)}</time>
+              {p.updated && p.updated !== p.published && (
+                <>
+                  , {a.updated}{" "}
+                  <time dateTime={p.updated}>{dateFr(p.updated)}</time>
+                </>
+              )}
+            </p>
+          )}
+          <p className="mt-6 max-w-3xl text-lg text-mute md:text-xl">
+            <Rich text={p.lead} />
+          </p>
+          {!article && p.kind !== "hub" && (
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a href={pagePath("fr", "demo")} className={BTN_DARK}>
+                {t.nav.cta}
+              </a>
+            </div>
+          )}
+        </header>
+        {p.screen && (
+          <div className="mx-auto mt-14 w-full max-w-7xl px-4 sm:px-6">
+            <Screen
+              src={p.screen.src}
+              alt={p.screen.alt}
+              focus={p.screen.focus}
+              className="rounded-b-none [mask-image:linear-gradient(#000_60%,transparent)]"
+              ratio="aspect-[16/8]"
+              eager
+            />
+          </div>
+        )}
+        {p.children && (
+          <div className={`${WRAP} py-14 md:py-20`}>
+            <Cards ids={p.children} action={a.discover} />
+          </div>
+        )}
+        {p.sections &&
+          (article ? (
+            <div className={`${NARROW} pt-6 pb-8 md:pt-10`}>
+              {p.sections.map((section) => (
+                <section key={section.title} className="mt-12">
+                  <h2 className="text-2xl font-medium tracking-tight md:text-3xl">
+                    {section.title}
+                  </h2>
+                  <div className="mt-5">
+                    <SectionBody section={section} />
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className={`${WRAP} py-10 md:py-16`}>
+              {p.sections.map((section) => (
+                <section
+                  key={section.title}
+                  className="grid gap-6 border-t border-line py-10 lg:grid-cols-[2fr_3fr] lg:gap-20"
+                >
+                  <h2 className="text-2xl leading-tight font-medium tracking-tight text-balance md:text-3xl">
+                    {section.title}
+                  </h2>
+                  <div>
+                    <SectionBody section={section} />
+                  </div>
+                </section>
+              ))}
+            </div>
+          ))}
+        {p.faq && (
+          <div className={`${NARROW} py-10 md:py-14`}>
+            {p.faq.map(([question, answer]) => (
+              <details
+                key={question}
+                className="group border-t border-line py-6 last:border-b"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-xl font-medium tracking-tight [&::-webkit-details-marker]:hidden">
+                  {question}
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-mute transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                <p className="mt-4 text-lg text-mute">
+                  <Rich text={answer} />
+                </p>
+              </details>
+            ))}
+          </div>
+        )}
+        {p.sources && (
+          <aside className={`${NARROW} pb-10`}>
+            <h2 className="text-sm font-medium text-mute">{a.sources}</h2>
+            <ul className="mt-3 flex flex-col gap-2 text-[0.95rem]">
+              {p.sources.map(([label, href]) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener"
+                    className="text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+      </article>
+      {p.related && (
+        <section className={`${WRAP} py-14 md:py-20`}>
+          <h2 className={H2}>{a.related}</h2>
+          <div className="mt-10">
+            <Cards ids={p.related} action={a.read} />
+          </div>
+        </section>
+      )}
+      <section className={`${WRAP} pb-20 md:pb-28`}>
+        <div className="flex flex-col items-start gap-6 rounded-3xl bg-tint p-8 md:flex-row md:items-center md:justify-between md:p-12">
+          <div>
+            <h2 className="text-2xl font-medium tracking-tight md:text-3xl">
+              {a.ctaTitle}
+            </h2>
+            <p className="mt-2 text-lg text-mute">{a.ctaText}</p>
+          </div>
+          <a href={pagePath("fr", "demo")} className={`${BTN_DARK} shrink-0`}>
+            {t.nav.cta}
+          </a>
+        </div>
+      </section>
+    </>
   );
 }
 

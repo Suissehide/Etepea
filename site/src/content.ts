@@ -1,5 +1,8 @@
+import { CONTENT_IDS, CONTENT_PAGES, type ContentId } from "./pages";
+
 export type Lang = "fr" | "en";
-export type Page = "home" | "privacy" | "cookies";
+export type LegalPage = "privacy" | "cookies" | "notice";
+export type Page = "home" | "demo" | LegalPage | ContentId;
 
 export const CONTACT_EMAIL = "contact@etepea.fr";
 export const SITE_URL = import.meta.env.VITE_SITE_URL ?? "https://etepea.fr";
@@ -9,15 +12,55 @@ export const LANG_NAMES: Record<Lang, string> = {
   fr: "Français",
   en: "English",
 };
-export const PAGES: Page[] = ["home", "privacy", "cookies"];
+// Vidéo de démonstration (fichier dans public/) : le bouton reste masqué tant qu'elle est vide.
+export const VIDEO_URL = "";
+// Page LinkedIn de la société : le lien du pied de page reste masqué tant qu'elle est vide.
+export const LINKEDIN_URL = "";
 
-export const SLUGS: Record<Exclude<Page, "home">, Record<Lang, string>> = {
+export const LEGAL_PAGES: LegalPage[] = ["privacy", "cookies", "notice"];
+export const PAGES: Page[] = ["home", "demo", ...LEGAL_PAGES, ...CONTENT_IDS];
+// Pages utiles au visiteur mais sans intérêt dans un moteur de recherche.
+export const NOINDEX: Page[] = ["demo", ...LEGAL_PAGES];
+
+export const SLUGS: Record<"demo" | LegalPage, Record<Lang, string>> = {
+  demo: { fr: "demo", en: "demo" },
   privacy: { fr: "confidentialite", en: "privacy" },
   cookies: { fr: "cookies", en: "cookies" },
+  notice: { fr: "mentions-legales", en: "legal-notice" },
 };
 
-export const pagePath = (lang: Lang, page: Page) =>
-  page === "home" ? `/${lang}/` : `/${lang}/${SLUGS[page][lang]}`;
+export const isContent = (page: Page): page is ContentId =>
+  page in CONTENT_PAGES;
+
+// Les pages de contenu n'existent qu'en français.
+export const pageLangs = (page: Page): Lang[] =>
+  isContent(page) ? ["fr"] : LANGS;
+
+export const pagePath = (lang: Lang, page: Page): string => {
+  if (page === "home") {
+    return `/${lang}/`;
+  }
+  if (isContent(page)) {
+    return `/fr/${CONTENT_PAGES[page].slug}`;
+  }
+  return `/${lang}/${SLUGS[page][lang]}`;
+};
+
+// Chemin de la même page dans une autre langue, ou son accueil si elle n'y existe pas.
+export const pathIn = (lang: Lang, page: Page) =>
+  pagePath(lang, pageLangs(page).includes(lang) ? page : "home");
+
+export const pageFromPath = (pathname: string): { lang: Lang; page: Page } => {
+  const lang: Lang = pathname.split("/")[1] === "en" ? "en" : "fr";
+  const clean = pathname.replace(/\/+$/, "");
+  const page =
+    PAGES.find(
+      (p) =>
+        pageLangs(p).includes(lang) &&
+        pagePath(lang, p).replace(/\/+$/, "") === clean,
+    ) ?? "home";
+  return { lang, page };
+};
 
 const SCREENS = {
   planning: "/screens/planning.jpg",
@@ -35,11 +78,11 @@ const fr = {
   },
   nav: {
     links: [
-      ["Plateforme", "#plateforme"],
-      ["Pilotage", "#pilotage"],
-      ["Pour qui", "#equipes"],
-      ["Sécurité", "#securite"],
-      ["Mise en place", "#mise-en-place"],
+      ["Fonctionnalités", "/fr/fonctionnalites"],
+      ["Pour qui", "/fr/pour-qui"],
+      ["Sécurité", "/fr/securite"],
+      ["Ressources", "/fr/ressources"],
+      ["FAQ", "/fr/faq"],
     ],
     cta: "Demander une démo",
     login: "Se connecter",
@@ -51,6 +94,8 @@ const fr = {
     lead: "Etepea est le logiciel de gestion des programmes d'ETP pour les établissements de santé. Il remplace les **tableurs de planning** et les **feuilles de présence**, puis prépare vos **indicateurs ARS** à partir de ce que l'équipe saisit déjà.",
     primary: "Demander une démo",
     secondary: "Voir la plateforme",
+    video: "Voir la vidéo",
+    close: "Fermer",
     screen: SCREENS.planning,
     screenAlt: "Planning d'un programme d'ETP dans Etepea",
     sceneAlt:
@@ -261,7 +306,24 @@ const fr = {
     legal: "Informations",
     privacy: "Politique de confidentialité",
     cookies: "Gestion des cookies",
+    notice: "Mentions légales",
     rights: "Tous droits réservés.",
+    features: "Fonctionnalités",
+    audiences: "Pour qui",
+    resources: "Ressources",
+    company: "Société",
+  },
+  article: {
+    home: "Accueil",
+    related: "À lire aussi",
+    sources: "Sources",
+    published: "Publié le",
+    updated: "mis à jour le",
+    read: "Lire",
+    discover: "Découvrir",
+    ctaTitle: "Voyez Etepea sur vos propres parcours",
+    ctaText:
+      "Une démonstration de trente minutes, sur votre programme, avec votre équipe.",
   },
   cookieNotice: {
     text: "Ce site ne dépose aucun cookie de suivi ni de publicité.",
@@ -312,6 +374,31 @@ const fr = {
         ],
       ],
     },
+    notice: {
+      title: "Mentions légales",
+      sections: [
+        [
+          "Éditeur du site",
+          `Le site etepea.fr est édité par [À compléter : raison sociale], [À compléter : forme juridique] au capital de [À compléter] €, immatriculée sous le numéro SIREN [À compléter], dont le siège est situé [À compléter : adresse]. Contact : ${CONTACT_EMAIL}.`,
+        ],
+        [
+          "Directeur de la publication",
+          "[À compléter : prénom et nom du directeur de la publication].",
+        ],
+        [
+          "Hébergement",
+          "Le site est hébergé par [À compléter : nom de l'hébergeur, adresse et téléphone].",
+        ],
+        [
+          "Propriété intellectuelle",
+          "Les textes, captures d'écran, illustrations et le logo Etepea sont protégés. Toute reproduction sans autorisation écrite préalable est interdite.",
+        ],
+        [
+          "Données personnelles",
+          "Le traitement des données transmises par le formulaire de demande de démonstration est décrit dans la politique de confidentialité.",
+        ],
+      ],
+    },
   },
 };
 
@@ -338,6 +425,8 @@ const en: typeof fr = {
     lead: "Etepea is the management software for therapeutic patient education programs in healthcare facilities. It replaces **planning spreadsheets** and **attendance sheets**, then prepares your **regulatory indicators** from what the team already records.",
     primary: "Book a demo",
     secondary: "See the platform",
+    video: "Watch the video",
+    close: "Close",
     screen: SCREENS.planning,
     screenAlt: "Planning of a patient education program in Etepea",
     sceneAlt: "Animation: a three-week cycle of sessions, then its repetition",
@@ -547,7 +636,23 @@ const en: typeof fr = {
     legal: "Information",
     privacy: "Privacy policy",
     cookies: "Cookie settings",
+    notice: "Legal notice",
     rights: "All rights reserved.",
+    features: "Features",
+    audiences: "Who it's for",
+    resources: "Resources",
+    company: "Company",
+  },
+  article: {
+    home: "Home",
+    related: "Read next",
+    sources: "Sources",
+    published: "Published on",
+    updated: "updated on",
+    read: "Read",
+    discover: "Discover",
+    ctaTitle: "See Etepea run on your own pathways",
+    ctaText: "A thirty-minute demo, on your program, with your team.",
   },
   cookieNotice: {
     text: "This site sets no tracking or advertising cookies.",
@@ -598,13 +703,51 @@ const en: typeof fr = {
         ],
       ],
     },
+    notice: {
+      title: "Legal notice",
+      sections: [
+        [
+          "Publisher",
+          `The etepea.fr website is published by [To complete: company name], [To complete: legal form] with a share capital of €[To complete], registered under SIREN number [To complete], with its registered office at [To complete: address]. Contact: ${CONTACT_EMAIL}.`,
+        ],
+        [
+          "Publication director",
+          "[To complete: name of the publication director].",
+        ],
+        [
+          "Hosting",
+          "The website is hosted by [To complete: hosting provider, address and phone number].",
+        ],
+        [
+          "Intellectual property",
+          "The texts, screenshots, illustrations and the Etepea logo are protected. Any reproduction without prior written permission is prohibited.",
+        ],
+        [
+          "Personal data",
+          "The processing of data sent through the demo request form is described in the privacy policy.",
+        ],
+      ],
+    },
   },
 };
 
 export const CONTENT = { fr, en };
 
-export const pageTitle = (lang: Lang, page: Page) =>
-  page === "home"
-    ? CONTENT[lang].meta.title
-    : `${CONTENT[lang].legal[page].title} | Etepea`;
+export const pageTitle = (lang: Lang, page: Page) => {
+  if (page === "home") {
+    return CONTENT[lang].meta.title;
+  }
+  if (page === "demo") {
+    return `${CONTENT[lang].demo.title} | Etepea`;
+  }
+  if (isContent(page)) {
+    return CONTENT_PAGES[page].title;
+  }
+  return `${CONTENT[lang].legal[page].title} | Etepea`;
+};
+
+export const pageDescription = (lang: Lang, page: Page) =>
+  isContent(page)
+    ? CONTENT_PAGES[page].description
+    : CONTENT[lang].meta.description;
 export type Copy = typeof fr;

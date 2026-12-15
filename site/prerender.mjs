@@ -25,7 +25,10 @@ await writeFile(
   "dist/sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${routes.map((r) => `  <url><loc>${r.url}</loc></url>`).join("\n")}
+${routes
+  .filter((r) => r.indexed)
+  .map((r) => `  <url><loc>${r.url}</loc><lastmod>${r.lastmod}</lastmod></url>`)
+  .join("\n")}
 </urlset>
 `,
 );

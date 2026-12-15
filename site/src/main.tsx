@@ -1,14 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import App from "./App";
-import { type Lang, type Page, pageTitle, SLUGS } from "./content";
+import { pageFromPath, pageTitle } from "./content";
 import "./index.css";
 
-const [, langPart, slug] = window.location.pathname.split("/");
-const lang: Lang = langPart === "en" ? "en" : "fr";
-const page: Page =
-  (["privacy", "cookies"] as const).find((p) => SLUGS[p][lang] === slug) ??
-  "home";
+const { lang, page } = pageFromPath(window.location.pathname);
 
 document.documentElement.lang = lang;
 document.title = pageTitle(lang, page);
