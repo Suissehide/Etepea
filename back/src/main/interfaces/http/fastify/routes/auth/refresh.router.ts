@@ -1,8 +1,8 @@
-import type { CookieSerializeOptions } from '@fastify/cookie'
 import Boom from '@hapi/boom'
 import type { FastifyPluginAsync } from 'fastify'
 
 import { signInResponseSchema } from '../../schemas/auth.schema'
+import { poserCookiesSession } from './session-cookies'
 
 const refreshRouter: FastifyPluginAsync = (fastify) => {
   const { iocContainer } = fastify
@@ -25,24 +25,15 @@ const refreshRouter: FastifyPluginAsync = (fastify) => {
       const {
         accessToken: newAccessToken,
         refreshToken: newRefreshToken,
+        remember,
         me,
       } = await authDomain.refresh(refreshToken)
 
-      const cookieOptions: CookieSerializeOptions = {
-        path: '/',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax', // strict
-      }
-      reply
-        .setCookie('access_token', newAccessToken, {
-          ...cookieOptions,
-          maxAge: 1000 * 60 * 15, // 15 minutes in ms
-        })
-        .setCookie('refresh_token', newRefreshToken, {
-          ...cookieOptions,
-          maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days in ms
-        })
+      poserCookiesSession(reply, {
+        accessToken: newAccessToken,
+        refreshToken: newRefreshToken,
+        remember,
+      })
 
       return me
     },

@@ -20,8 +20,8 @@ export const useLogin = () => {
     error,
     isError,
   } = useMutation({
-    mutationFn: async ({ email, password }: LoginInput) => {
-      return await AuthApi.login(email, password)
+    mutationFn: async ({ email, password, remember }: LoginInput) => {
+      return await AuthApi.login(email, password, remember)
     },
     onSuccess: (user) => {
       if (!user) {

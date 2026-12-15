@@ -9,6 +9,8 @@ export const signInSchema = z.object({
       issue.input === undefined ? 'Email is required' : 'Email is not valid',
   }),
   password: z.string(),
+  // « Rester connecté » : sans lui, la session s'arrête à la fermeture du navigateur.
+  remember: z.boolean().optional(),
 })
 export const signInResponseSchema = meResponseSchema
 

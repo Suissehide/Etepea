@@ -241,3 +241,48 @@ describe('AuthDomain.signIn — ré-hachage des mots de passe historiques', () =
     expect(userRepository.updatePassword).not.toHaveBeenCalled()
   })
 })
+
+describe('AuthDomain — « Rester connecté »', () => {
+  const lire = (jeton: string) =>
+    JSON.parse(Buffer.from(jeton.split('.')[1] ?? '', 'base64url').toString())
+  const jours = (p: { iat: number; exp: number }) => (p.exp - p.iat) / 86400
+
+  it('sans la case, le jeton de renouvellement garde la durée configurée', async () => {
+    const { domain } = buildDomain()
+
+    const session = await domain.signIn(KNOWN_EMAIL, KNOWN_PASSWORD)
+
+    expect(session.remember).toBe(false)
+    const jeton = lire(session.refreshToken)
+    expect(jeton.rm).toBeUndefined()
+    expect(jours(jeton)).toBe(7)
+  })
+
+  it('avec la case, le jeton dure 30 jours et le dit', async () => {
+    const { domain } = buildDomain()
+
+    const session = await domain.signIn(KNOWN_EMAIL, KNOWN_PASSWORD, true)
+
+    expect(session.remember).toBe(true)
+    const jeton = lire(session.refreshToken)
+    expect(jeton.rm).toBe(true)
+    expect(jours(jeton)).toBe(30)
+  })
+
+  it('le renouvellement garde le choix fait à la connexion', async () => {
+    const { domain, config } = buildDomain()
+    const garde = generateJwt(
+      { userID: 'u1', tv: 0, rm: true },
+      config.jwtRefreshSecret,
+    )
+    const simple = generateJwt({ userID: 'u1', tv: 0 }, config.jwtRefreshSecret)
+
+    const avec = await domain.refresh(garde)
+    const sans = await domain.refresh(simple)
+
+    expect(avec.remember).toBe(true)
+    expect(lire(avec.refreshToken).rm).toBe(true)
+    expect(sans.remember).toBe(false)
+    expect(lire(sans.refreshToken).rm).toBeUndefined()
+  })
+})

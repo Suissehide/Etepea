@@ -61,6 +61,8 @@ export type AuthState = {
 export type LoginInput = {
   email: string
   password: string
+  // « Rester connecté » : sans lui, la session s'arrête à la fermeture du navigateur.
+  remember?: boolean
 }
 
 // `POST /auth/access-link/consume` (page publique) : le jeton est

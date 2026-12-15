@@ -1,4 +1,3 @@
-import type { CookieSerializeOptions } from '@fastify/cookie'
 import Boom from '@hapi/boom'
 import type { FastifyPluginAsync } from 'fastify'
 
@@ -7,6 +6,7 @@ import {
   signInResponseSchema,
   signInSchema,
 } from '../../schemas/auth.schema'
+import { poserCookiesSession } from './session-cookies'
 
 const signInRouter: FastifyPluginAsync = (fastify) => {
   const { iocContainer } = fastify
@@ -33,30 +33,17 @@ const signInRouter: FastifyPluginAsync = (fastify) => {
         logger.debug(`Invalid sign-in payload: ${error.message}`)
         throw Boom.badRequest(error)
       }
-      const { email: inputEmail, password: inputPassword } = data
+      const { email: inputEmail, password: inputPassword, remember } = data
 
-      const { accessToken, refreshToken, me } = await authDomain.signIn(
+      const session = await authDomain.signIn(
         inputEmail,
         inputPassword,
+        remember === true,
       )
 
-      const cookieOptions: CookieSerializeOptions = {
-        path: '/',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax', // strict
-      }
-      reply
-        .setCookie('access_token', accessToken, {
-          ...cookieOptions,
-          maxAge: 1000 * 60 * 15, // 15 minutes in ms
-        })
-        .setCookie('refresh_token', refreshToken, {
-          ...cookieOptions,
-          maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days in ms
-        })
+      poserCookiesSession(reply, session)
 
-      return me
+      return session.me
     },
   )
   return Promise.resolve()

@@ -1,9 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { ArrowRight, ShieldCheck, Stethoscope } from 'lucide-react'
 
-import {
-  AUTH_CARD_CLASS,
-  AuthLayout,
-} from '../../components/custom/authLayout.tsx'
+import { AuthCard, AuthLayout } from '../../components/custom/authLayout.tsx'
 import { Button } from '../../components/ui/button.tsx'
 import { Surtitre } from '../../components/ui/surtitre.tsx'
 import { useAppForm } from '../../hooks/formConfig.tsx'
@@ -25,10 +23,15 @@ function Index() {
     defaultValues: {
       email: '',
       password: '',
+      remember: false,
     },
     onSubmit: ({ value }) => {
       loginMutation(
-        { email: value.email, password: value.password },
+        {
+          email: value.email,
+          password: value.password,
+          remember: value.remember,
+        },
         {
           onSuccess: async () => {
             const redirect = new URLSearchParams(window.location.search).get(
@@ -46,10 +49,13 @@ function Index() {
 
   return (
     <AuthLayout>
-      <div className={`${AUTH_CARD_CLASS} sm:right-8`}>
-        <div className="w-full mb-8 flex flex-col gap-1">
-          <Surtitre className="text-primary">Espace professionnel</Surtitre>
-          <h2 className="text-left text-2xl font-bold">
+      <AuthCard className="items-stretch gap-5">
+        <div className="flex flex-col gap-1.5">
+          <Surtitre className="flex items-center gap-1.5 text-primary">
+            <Stethoscope aria-hidden="true" className="h-3.5 w-3.5" />
+            Espace professionnel
+          </Surtitre>
+          <h2 className="m-0 text-2xl font-bold text-foreground">
             Connexion des équipes de soins
           </h2>
         </div>
@@ -62,14 +68,29 @@ function Index() {
           className="w-full flex flex-col gap-2"
         >
           <loginForm.AppField name="email">
-            {(field) => <field.Input type="email" label="Email" />}
+            {(field) => (
+              <field.Input type="email" label="E-mail professionnel" />
+            )}
           </loginForm.AppField>
 
           <loginForm.AppField name="password">
             {(field) => <field.Password label="Mot de passe" />}
           </loginForm.AppField>
 
-          <div className="w-full text-right -mt-2">
+          <div className="-mt-1 flex w-full items-center justify-between gap-3">
+            <loginForm.Field name="remember">
+              {(field) => (
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-text-dark">
+                  <input
+                    type="checkbox"
+                    checked={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.checked)}
+                    className="h-4 w-4 cursor-pointer accent-primary"
+                  />
+                  Rester connecté
+                </label>
+              )}
+            </loginForm.Field>
             <button
               type="button"
               onClick={() => navigate({ to: '/auth/forgot-password' })}
@@ -84,25 +105,30 @@ function Index() {
             className="w-full mt-2"
             disabled={isLoginPending}
           >
-            {isLoginPending ? 'Connexion...' : "S'identifier"}
+            {isLoginPending ? 'Connexion...' : 'Se connecter'}
           </Button>
         </form>
 
-        <p className="text-sm text-text-light mt-4 text-center">
+        <p className="m-0 flex items-start gap-2 text-[13px] leading-snug text-text-light">
+          <ShieldCheck
+            aria-hidden="true"
+            className="mt-px h-4 w-4 shrink-0 text-[#94a3b8]"
+          />
           Accès sur invitation de votre établissement.
         </p>
         {PATIENT_URL && (
-          <p className="text-sm mt-4 pt-4 border-t border-border w-full text-center">
+          <p className="m-0 border-t border-border pt-4 text-sm text-text-light">
             Vous êtes patient ?{' '}
             <a
-              className="text-primary font-medium hover:underline"
+              className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
               href={PATIENT_URL}
             >
-              Accéder à mon espace patient
+              Aller à l'espace patient
+              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
           </p>
         )}
-      </div>
+      </AuthCard>
     </AuthLayout>
   )
 }

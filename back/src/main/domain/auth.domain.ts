@@ -16,6 +16,9 @@ import { verifyPassword } from '../utils/hash'
 import { toMeResponse } from '../utils/me-mapper'
 import { liveGrantsForUser } from './accessGrant.domain'
 
+// Durée de la session quand l'utilisateur coche « Rester connecté ».
+export const DUREE_RESTER_CONNECTE = '30d'
+
 const isNotFound = (error: unknown): boolean =>
   Boom.isBoom(error) && error.output.statusCode === 404
 
@@ -45,6 +48,7 @@ class AuthDomain implements AuthDomainInterface {
   private generateTokens(
     userID: string,
     tokenVersion: number,
+    remember: boolean,
   ): {
     accessToken: string
     refreshToken: string
@@ -57,16 +61,20 @@ class AuthDomain implements AuthDomainInterface {
         expiresIn: jwtExpiresIn,
       }),
       refreshToken: generateJwt(
-        { userID, tv: tokenVersion },
+        { userID, tv: tokenVersion, ...(remember ? { rm: true } : {}) },
         jwtRefreshSecret,
         {
-          expiresIn: jwtRefreshExpiresIn,
+          expiresIn: remember ? DUREE_RESTER_CONNECTE : jwtRefreshExpiresIn,
         },
       ),
     }
   }
 
-  async signIn(email: string, password: string): Promise<SignInResponse> {
+  async signIn(
+    email: string,
+    password: string,
+    remember = false,
+  ): Promise<SignInResponse> {
     // Adresse inconnue : le 404 de `findByEmail` devient `null`, comme dans `refresh`.
     const user = await this.userRepository
       .findByEmail(email)
@@ -109,11 +117,13 @@ class AuthDomain implements AuthDomainInterface {
     const { accessToken, refreshToken } = this.generateTokens(
       user.id,
       full.tokenVersion,
+      remember,
     )
 
     return {
       accessToken,
       refreshToken,
+      remember,
       me: toMeResponse(full, grants, new Date()),
     }
   }
@@ -158,14 +168,18 @@ class AuthDomain implements AuthDomainInterface {
     }
 
     const grants = await liveGrantsForUser(user.id, this.accessGrantRepository)
+    // Le choix « Rester connecté » suit la session à chaque renouvellement.
+    const remember = payload.rm === true
     const { accessToken, refreshToken } = this.generateTokens(
       user.id,
       user.tokenVersion,
+      remember,
     )
 
     return {
       accessToken,
       refreshToken,
+      remember,
       me: toMeResponse(user, grants, new Date()),
     }
   }

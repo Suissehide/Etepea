@@ -4,12 +4,16 @@ import type { ConsumeAccessLinkInput, User } from '../types/auth.ts'
 import { fetchWithAuth } from './fetchWithAuth.ts'
 
 export const AuthApi = {
-  login: async (email: string, password: string): Promise<User> => {
+  login: async (
+    email: string,
+    password: string,
+    remember = false,
+  ): Promise<User> => {
     const response = await fetch(`${apiUrl}/auth/sign-in`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, remember }),
     })
     if (!response.ok) {
       handleHttpError(

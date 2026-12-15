@@ -1,10 +1,41 @@
 import { useMutation } from '@tanstack/react-query'
-import { type FormEvent, useState } from 'react'
+import { Mail, Phone, UserRound } from 'lucide-react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 
 import { post } from '../api'
-import { Button, Card, ErrorText, inputClass, Page } from '../ui'
+import { Logo } from '../logo'
+import { Button, ErrorText, inputClass } from '../ui'
 
 const PRO_URL = import.meta.env.VITE_PRO_URL as string | undefined
+
+// Décor clair de l'espace patient : carrés bleu pâle qui flottent derrière une carte en
+// verre dépoli. La page des soignants, elle, est bleu nuit : on ne confond pas les deux.
+const Decor = ({ children }: { children: ReactNode }) => (
+  <div className="relative min-h-screen overflow-hidden bg-[#f8fafc]">
+    <div
+      aria-hidden="true"
+      className="flotte absolute top-[200px] left-[-30%] sm:left-[-12%]"
+    >
+      <div className="h-[300px] w-[300px] rotate-[60deg] rounded-[4rem] bg-gradient-to-b from-blue-300 to-[#f8fafc] sm:h-[460px] sm:w-[460px] sm:rounded-[5rem]" />
+    </div>
+    <div
+      aria-hidden="true"
+      className="flotte absolute top-[-40px] right-[-30%] sm:top-[-80px] sm:right-[-12%]"
+      style={{ animationDelay: '-1.7s' }}
+    >
+      <div className="h-[300px] w-[300px] rotate-[210deg] rounded-[4rem] bg-gradient-to-b from-blue-300 to-[#f8fafc] sm:h-[460px] sm:w-[460px] sm:rounded-[5rem]" />
+    </div>
+
+    <header className="relative flex justify-center px-5 pt-7 sm:justify-start sm:px-10">
+      <Logo className="text-[22px] text-foreground" />
+    </header>
+    <main className="relative mx-auto flex w-full max-w-[520px] flex-col px-4 pt-6 pb-12 sm:pt-16">
+      <div className="flex flex-col gap-5 rounded-[20px] border border-gray-100 bg-slate-100/45 px-5 py-6 backdrop-blur-sm sm:px-10 sm:py-9">
+        {children}
+      </div>
+    </main>
+  </div>
+)
 
 export const Login = ({ notice }: { notice?: string }) => {
   const [email, setEmail] = useState('')
@@ -19,33 +50,52 @@ export const Login = ({ notice }: { notice?: string }) => {
 
   if (send.isSuccess) {
     return (
-      <Page eyebrow="Espace patient" title="Regardez vos e-mails">
-        <Card>
+      <Decor>
+        <div className="flex flex-col items-center gap-3 text-center">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-soft text-primary">
+            <Mail aria-hidden="true" className="h-10 w-10" />
+          </span>
+          <h1 className="font-bold text-2xl">Regardez vos e-mails</h1>
           <p>
             Si cette adresse correspond à un espace patient, vous allez recevoir
             un lien de connexion. Il reste valable une heure.
           </p>
-          <p className="mt-3 text-muted-foreground">
+          <p className="text-muted-foreground">
             Pensez à regarder dans vos courriers indésirables.
           </p>
-        </Card>
+        </div>
         <Button onClick={() => send.reset()} variant="secondary">
           Changer d'adresse
         </Button>
-      </Page>
+      </Decor>
     )
   }
 
   return (
-    <Page eyebrow="Espace patient" title="Connexion patient">
-      {notice && <Card className="border-warning bg-amber-50">{notice}</Card>}
+    <Decor>
+      <div className="flex flex-col gap-1.5">
+        <p className="flex items-center gap-1.5 font-semibold text-primary text-sm">
+          <UserRound aria-hidden="true" className="h-4 w-4" />
+          Espace patient
+        </p>
+        <h1 className="font-bold text-[26px] leading-tight">
+          Bonjour,
+          <br />
+          connectez-vous à votre espace
+        </h1>
+      </div>
+      {notice && (
+        <p className="rounded-xl border border-warning bg-amber-50 p-4">
+          {notice}
+        </p>
+      )}
       <p>
         Indiquez l'adresse e-mail donnée à votre équipe de soins. Nous vous
-        enverrons un lien pour vous connecter.
+        envoyons un lien : pas de mot de passe à retenir.
       </p>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <label className="flex flex-col gap-2 font-medium">
-          Adresse e-mail
+          Votre adresse e-mail
           <input
             autoComplete="email"
             className={inputClass}
@@ -62,18 +112,28 @@ export const Login = ({ notice }: { notice?: string }) => {
             new Error("L'envoi n'a pas fonctionné. Réessayez dans une minute.")
           }
         />
-        <Button disabled={send.isPending} type="submit">
+        <Button
+          className="flex items-center justify-center gap-2"
+          disabled={send.isPending}
+          type="submit"
+        >
+          <Mail aria-hidden="true" className="h-5 w-5" />
           Recevoir mon lien
+          <span className="hidden sm:inline"> de connexion</span>
         </Button>
       </form>
+      <p className="flex items-center gap-3 rounded-xl border border-border bg-white p-4 text-[15px]">
+        <Phone aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
+        Besoin d'aide ? Appelez le secrétariat de votre service.
+      </p>
       {PRO_URL && (
-        <p className="border-border border-t pt-5 text-center text-muted-foreground">
+        <p className="text-center text-muted-foreground text-[15px]">
           Vous êtes soignant ?{' '}
-          <a className="font-medium text-primary underline" href={PRO_URL}>
-            Connexion des équipes de soins
+          <a className="font-semibold text-primary underline" href={PRO_URL}>
+            Connexion professionnelle
           </a>
         </p>
       )}
-    </Page>
+    </Decor>
   )
 }
