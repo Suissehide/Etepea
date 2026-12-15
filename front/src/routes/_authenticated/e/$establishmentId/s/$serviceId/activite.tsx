@@ -129,7 +129,7 @@ function ActivitePage() {
               </Button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
             <PeriodPicker periode={periode} onChange={setPeriode} presets />
           </div>
 
