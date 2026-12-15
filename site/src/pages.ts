@@ -495,15 +495,22 @@ export const CONTENT_PAGES = {
     kind: "info",
     title: "À propos d'Etepea, logiciel né dans un service d'ETP",
     description:
-      "Etepea est né dans un service de réadaptation qui anime un programme d'éducation thérapeutique. Découvrez pourquoi et comment nous le construisons.",
+      "Etepea est né dans un service de réadaptation cardiaque qui anime un programme d'éducation thérapeutique. Pourquoi il existe, qui le construit et où il va.",
     h1: "Un logiciel né dans un service d'éducation thérapeutique",
-    lead: "Etepea a d'abord été l'outil interne d'un **service de réadaptation** qui anime un programme d'ETP. Il est construit à partir de son quotidien : des cycles de séances, des ateliers collectifs, des rendez-vous individuels et un rapport à rendre chaque année.",
+    lead: "Etepea a d'abord été l'outil d'un **service de réadaptation cardiaque** qui anime un programme d'ETP. Il a grandi à partir de son quotidien : des cycles de séances, des ateliers collectifs, des rendez-vous individuels et un rapport à rendre chaque année.",
     sections: [
       {
-        title: "Pourquoi Etepea",
+        title: "Rendre du temps aux soignants",
         text: [
-          "Dans beaucoup de services, un programme d'éducation thérapeutique tient sur des tableurs, des feuilles de présence et la mémoire de la coordination. Le planning est recopié à chaque cycle, les présences sont recomptées à la main, et le rapport d'activité prend des jours.",
-          "Etepea est né pour **rendre ce temps aux soignants**. Tout ce qui peut se répéter, se calculer ou se retrouver tout seul, le logiciel s'en charge.",
+          "Derrière chaque programme d'éducation thérapeutique, il y a des soignants qui ont choisi ce métier pour accompagner des patients. Une infirmière, une diététicienne, un kinésithérapeute, une coordinatrice. Ils croient à ce qu'ils font, parce qu'ils voient des patients reprendre la main sur leur maladie.",
+          "Pourtant, une bonne part de leur temps part ailleurs : **recopier le planning du cycle suivant**, chercher qui vient ce matin et dans quelle salle, **recompter les présences** pour le rapport annuel. Ce temps-là, ils ne le passent pas avec les patients.",
+          "Etepea existe pour **le leur rendre**. Tout ce qui peut se répéter, se calculer ou se retrouver tout seul, le logiciel s'en charge.",
+        ],
+      },
+      {
+        title: "Construit avec une équipe, pas pour elle",
+        text: [
+          "Etepea n'est pas parti d'un cahier des charges. Il a été construit **au contact de l'équipe qui l'utilise chaque jour**, écran par écran, en partant de ses habitudes et de ses irritations. Chaque fonction répond à une situation vécue dans le service.",
         ],
       },
       {
@@ -516,8 +523,11 @@ export const CONTENT_PAGES = {
         ],
       },
       {
-        title: "Qui sommes-nous",
-        text: ["[À compléter : présentation du fondateur et de l'équipe.]"],
+        title: "Qui est derrière Etepea",
+        text: [
+          "Je m'appelle **Léo Couffinhal**, je suis développeur indépendant. Aujourd'hui, je construis Etepea seul. C'est ce qui permet d'écouter chaque retour et de corriger vite : la personne qui vous fait la démonstration est celle qui écrit le code.",
+          "Demain, l'objectif est de faire grandir Etepea en **une petite équipe**, avec des profils venus du soin, pour accompagner plus d'établissements sans perdre cette proximité. Les premiers services qui nous rejoignent auront leur mot à dire sur la suite.",
+        ],
       },
     ],
     related: ["fonctionnalites", "securite", "faq"],
