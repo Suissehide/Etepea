@@ -522,9 +522,9 @@ export const CONTENT_PAGES = {
         ],
       },
       {
-        title: "Qui est derrière Etepea",
+        title: "Aujourd'hui et demain",
         text: [
-          "Je m'appelle **Léo Couffinhal**, je suis développeur indépendant. Pour l'instant, je construis Etepea seul : les retours des services m'arrivent directement et se traduisent vite en améliorations.",
+          "Etepea est aujourd'hui développé par **un éditeur indépendant**. Les retours des services arrivent directement à ceux qui font évoluer le logiciel, et se traduisent vite en améliorations.",
           "Demain, l'objectif est de faire grandir Etepea en **une petite équipe**, avec des profils venus du soin, pour accompagner plus d'établissements sans perdre cette proximité. Les premiers services qui nous rejoignent auront leur mot à dire sur la suite.",
         ],
       },
