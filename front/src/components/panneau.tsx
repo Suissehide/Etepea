@@ -164,7 +164,7 @@ function PeriodeDuPilotage() {
   const periode = usePilotagePeriodeStore((state) => state.periode)
   const setPeriode = usePilotagePeriodeStore((state) => state.setPeriode)
   return (
-    <div className="flex flex-col gap-2 pt-3 border-t border-border">
+    <div className="flex flex-col gap-2">
       <Surtitre>Période</Surtitre>
       <div className="flex flex-col items-start gap-2">
         <PeriodPicker periode={periode} onChange={setPeriode} presets />
@@ -254,6 +254,8 @@ export function Panneau({
               <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
             )}
             {components.includes('occupation') && <JourDeLOccupation />}
+            {sectionActive?.cle === 'Pilotage' &&
+              !components.includes('occupation') && <PeriodeDuPilotage />}
 
             {/* Chaque contenu fait défiler sa propre liste ; le sommaire défile en entier. */}
             <div className="flex flex-col flex-1 min-h-0 -mx-1">
@@ -271,8 +273,6 @@ export function Panneau({
             </div>
 
             {options.length > 0 && <OptionsAffichage options={options} />}
-            {sectionActive?.cle === 'Pilotage' &&
-              !components.includes('occupation') && <PeriodeDuPilotage />}
             {/* Une page qui remplit le panneau (Planning…) n'a pas besoin de l'encart. */}
             {sectionActive?.groupe && contenus.length === 0 && (
               <Temporaires
