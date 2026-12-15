@@ -8,6 +8,7 @@ COPY patient ./
 # URL publique de l'API (ex. https://api.etepea.fr).
 ARG VITE_API_BASE_URL
 ARG VITE_ENVIRONMENT=production
+ARG VITE_PRO_URL
 RUN npm run build
 
 FROM nginx:1.27-alpine
