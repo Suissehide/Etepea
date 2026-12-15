@@ -97,11 +97,15 @@ function ActivitePage() {
                 <Select
                   id="filtre-parcours"
                   className="bg-carte"
+                  searchable
                   placeholder="Tous les parcours"
-                  options={(pathwayTemplates ?? []).map((p) => ({
-                    value: p.id,
-                    label: p.name,
-                  }))}
+                  options={(pathwayTemplates ?? [])
+                    .map((p) => ({
+                      value: p.id,
+                      label: p.name,
+                      color: p.color,
+                    }))
+                    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))}
                   value={parcours}
                   onValueChange={setParcours}
                 />
