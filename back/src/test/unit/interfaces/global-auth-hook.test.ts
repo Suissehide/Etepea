@@ -14,6 +14,7 @@ const buildFastify = () => {
         clear: () => {
           order.push('clear')
         },
+        enterOrigin: () => undefined,
       },
     },
     verifySessionCookie: () => {
@@ -45,7 +46,7 @@ const load = async () => {
   return { onRequest, order }
 }
 
-const request = (url: string) => ({ routeOptions: { url }, url })
+const request = (url: string) => ({ routeOptions: { url }, url, headers: {} })
 
 describe('hook onRequest global des routes', () => {
   it('referme la portee du tenant avant tout, y compris sur une route publique', async () => {

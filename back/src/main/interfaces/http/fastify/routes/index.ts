@@ -58,6 +58,7 @@ const routes: FastifyPluginAsyncZod = async (fastify) => {
   fastify.addHook('onRequest', async (request, reply) => {
     // `enterWith` ne referme pas sa portée : sans ce clear, une requête hériterait du tenant de la précédente.
     tenantContext.clear()
+    tenantContext.enterOrigin(request.headers.origin)
     const url = request.routeOptions.url ?? request.url
     // L'espace patient a sa propre garde, sur ses propres cookies (routes/patientSpace.ts).
     if (

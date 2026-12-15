@@ -26,6 +26,7 @@ import type { SoignantRepositoryInterface } from '../types/infra/orm/repositorie
 import type { UserRepositoryInterface } from '../types/infra/orm/repositories/user.repository.interface'
 import type { TenantContextInterface } from '../types/utils/tenant-context'
 import type { AppEventBus } from '../utils/app-event-bus'
+import { frontUrlFor } from '../utils/front-url'
 import { hashPassword, randomToken } from '../utils/hash'
 
 // Refus opaque (super-admin, ou désactivé en poste ailleurs) : cache le motif, pas l'existence.
@@ -77,7 +78,7 @@ class MembershipDomain implements MembershipDomainInterface {
   private readonly serviceRoleRepository: ServiceRoleRepositoryInterface
   private readonly establishmentRepository: EstablishmentRepositoryInterface
   private readonly mailer: MailerInterface
-  private readonly frontUrl: string
+  private readonly config: IocContainer['config']
 
   constructor({
     membershipRepository,
@@ -102,7 +103,11 @@ class MembershipDomain implements MembershipDomainInterface {
     this.serviceRoleRepository = serviceRoleRepository
     this.establishmentRepository = establishmentRepository
     this.mailer = mailer
-    this.frontUrl = config.frontUrl
+    this.config = config
+  }
+
+  private get frontUrl(): string {
+    return frontUrlFor(this.config, this.tenantContext.requestOrigin())
   }
 
   private async establishmentName(): Promise<string> {

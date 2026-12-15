@@ -39,6 +39,8 @@ export interface TenantContextInterface {
   // est refusée jusqu'au prochain `enter`.
   clear(): void
   run<T>(tenant: Tenant, fn: () => Promise<T>): Promise<T>
+  enterOrigin(origin: string | undefined): void
+  requestOrigin(): string | undefined
   peek(): TenantStore | undefined
   current(): Tenant
   currentService(): ServiceTenant

@@ -21,6 +21,7 @@ const geler = (tenant: Tenant): Tenant => {
 
 class TenantContext implements TenantContextInterface {
   private readonly storage = new AsyncLocalStorage<TenantStore | undefined>()
+  private readonly origin = new AsyncLocalStorage<string | undefined>()
 
   // Store et tenant gelés en profondeur (`servicePermissions` et `soignantIds` compris) : muter l'objet rendu par
   // `peek()` repointerait tout le contexte. `request.tenant` est le même objet. tenant-context.test.ts
@@ -41,6 +42,15 @@ class TenantContext implements TenantContextInterface {
       Object.freeze({ kind: 'tenant', tenant: geler(tenant) }),
       fn,
     )
+  }
+
+  // Origine (en-tête Origin) de la requête en cours, pour les liens des e-mails.
+  enterOrigin(origin: string | undefined): void {
+    this.origin.enterWith(origin)
+  }
+
+  requestOrigin(): string | undefined {
+    return this.origin.getStore()
   }
 
   peek(): TenantStore | undefined {

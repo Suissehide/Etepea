@@ -554,6 +554,7 @@ describe("le lien d'acces (POST /super-admin/users/:userId/access-link) ne fait 
       userRepository,
       mailer: { send: () => undefined },
       config: { frontUrl: 'http://front.test' },
+      tenantContext: { requestOrigin: () => undefined },
     } as unknown as IocContainer)
     // Le bus RÉEL, sans souscripteur enregistré : `emit` reste un appel réel (pas un bouchon
     // muet), mais n'a ici aucun effet observable — la ligne de journal elle-même est déjà

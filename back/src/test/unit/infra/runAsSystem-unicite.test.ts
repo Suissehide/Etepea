@@ -523,15 +523,16 @@ describe('unicite de l exception runAsSystem au cloisonnement multi-tenant', () 
   it('n invoque la capacite de poser un store (run OU enterWith) qu au seul endroit legitime (volet B, reecrit : la capacite, pas un nom de methode)', () => {
     const appels = appelsCapaciteDeStore(RACINE)
 
-    // Cinq appels legitimes dans tout src/main, tous dans utils/tenant-context.ts : deux
-    // `enterWith` (`enter` pose le tenant, `clear` efface la portee) et trois `run` (`run` pour
-    // le tenant, `runAsSystem`, `runAsSuperAdmin`). Un sixieme appel — a l'une ou l'autre methode
-    // — ou un appel deplace hors de ce fichier, pousse ce compte au-dela de 5 et fait rougir
+    // Six appels legitimes dans tout src/main, tous dans utils/tenant-context.ts : trois
+    // `enterWith` (`enter` pose le tenant, `clear` efface la portee, `enterOrigin` pose l'origine
+    // de la requete, un store distinct sans rapport avec le tenant) et trois `run` (`run` pour
+    // le tenant, `runAsSystem`, `runAsSuperAdmin`). Un septieme appel — a l'une ou l'autre methode
+    // — ou un appel deplace hors de ce fichier, pousse ce compte au-dela de 6 et fait rougir
     // cette assertion, quelle que soit la facon dont l'argument de store est ecrit (litteral,
     // gabarit, multi-ligne, virgule finale, etalement, constante importee, argument
     // supplementaire : aucun ne change le NOM de la methode appelee, voir le commentaire
     // d'appelsCapaciteDeStore ci-dessus).
-    expect(appels).toHaveLength(5)
+    expect(appels).toHaveLength(6)
     for (const appel of appels) {
       expect(appel.fichier).toBe(SEUL_CONSTRUCTEUR_LEGITIME)
     }

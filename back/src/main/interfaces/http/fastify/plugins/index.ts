@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
 import fastifyGracefulShutdown from 'fastify-graceful-shutdown'
 import fastifyPlugin from 'fastify-plugin'
 
+import { frontOrigins } from '../../../../utils/front-url'
 import { DEMO_REQUEST_URL } from '../routes/demoRequest'
 import { PATIENT_PREFIX } from '../routes/patientSpace'
 import { registerPlugin } from '../util/fastify-plugin.registerer'
@@ -51,9 +52,7 @@ const plugins: FastifyPluginAsync = fastifyPlugin(
       delegator: (request, callback) => {
         const fromSite = request.url === DEMO_REQUEST_URL
         const fromPatient = request.url.startsWith(`${PATIENT_PREFIX}/`)
-        const frontOrigin = (config.corsOrigin ?? config.frontUrl)
-          .split(',')
-          .map((origin) => origin.trim())
+        const frontOrigin = frontOrigins(config)
         callback(null, {
           origin: fromSite
             ? (config.siteUrl ?? false)

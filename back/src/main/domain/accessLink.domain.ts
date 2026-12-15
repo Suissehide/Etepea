@@ -10,6 +10,7 @@ import type { MailerInterface } from '../types/infra/mail/mailer.interface'
 import type { PrimaTransactionClient } from '../types/infra/orm/client'
 import type { AccessLinkRepositoryInterface } from '../types/infra/orm/repositories/accessLink.repository.interface'
 import type { UserRepositoryInterface } from '../types/infra/orm/repositories/user.repository.interface'
+import { frontUrlFor } from '../utils/front-url'
 import { randomToken, sha256Hex } from '../utils/hash'
 
 // Invitation : trente jours. Mot de passe oublié : une heure.
@@ -25,18 +26,25 @@ class AccessLinkDomain implements AccessLinkDomainInterface {
   private readonly accessLinkRepository: AccessLinkRepositoryInterface
   private readonly userRepository: UserRepositoryInterface
   private readonly mailer: MailerInterface
-  private readonly frontUrl: string
+  private readonly config: IocContainer['config']
+  private readonly tenantContext: IocContainer['tenantContext']
 
   constructor({
     accessLinkRepository,
     userRepository,
     mailer,
     config,
+    tenantContext,
   }: IocContainer) {
     this.accessLinkRepository = accessLinkRepository
     this.userRepository = userRepository
     this.mailer = mailer
-    this.frontUrl = config.frontUrl
+    this.config = config
+    this.tenantContext = tenantContext
+  }
+
+  private get frontUrl(): string {
+    return frontUrlFor(this.config, this.tenantContext.requestOrigin())
   }
 
   // Le jeton part en FRAGMENT (`#`) : jamais envoyé au serveur par le navigateur, donc absent
