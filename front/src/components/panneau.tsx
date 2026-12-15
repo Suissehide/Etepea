@@ -151,7 +151,7 @@ function JourDeLOccupation() {
   const jour = useOccupationSallesStore((state) => state.jour)
   const setJour = useOccupationSallesStore((state) => state.setJour)
   return (
-    <div className="pt-3 border-t border-border">
+    <div className="px-1">
       <MiniCalendrier
         value={dayjs.utc(jour)}
         onChange={(j) => setJour(j.format('YYYY-MM-DD'))}
@@ -253,6 +253,7 @@ export function Panneau({
             {actionsDeLaPage && actionsDeLaPage.length > 0 && (
               <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
             )}
+            {components.includes('occupation') && <JourDeLOccupation />}
 
             {/* Chaque contenu fait défiler sa propre liste ; le sommaire défile en entier. */}
             <div className="flex flex-col flex-1 min-h-0 -mx-1">
@@ -270,11 +271,8 @@ export function Panneau({
             </div>
 
             {options.length > 0 && <OptionsAffichage options={options} />}
-            {components.includes('occupation') ? (
-              <JourDeLOccupation />
-            ) : (
-              sectionActive?.cle === 'Pilotage' && <PeriodeDuPilotage />
-            )}
+            {sectionActive?.cle === 'Pilotage' &&
+              !components.includes('occupation') && <PeriodeDuPilotage />}
             {/* Une page qui remplit le panneau (Planning…) n'a pas besoin de l'encart. */}
             {sectionActive?.groupe && contenus.length === 0 && (
               <Temporaires
