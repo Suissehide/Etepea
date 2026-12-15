@@ -67,8 +67,10 @@ Détail des rôles, permissions et règles associées : `docs/multi-tenant/habil
 | Dossier | Contenu |
 | --- | --- |
 | `back/` | API Node/Fastify (TypeScript, architecture en couches avec IoC Awilix, validation Zod, Prisma/PostgreSQL). Voir `back/CLAUDE.md` pour le détail des couches et des scripts. |
-| `soignant/` | SPA React 19 + Vite (TanStack Router/Query/Table/Form, Radix Themes + Tailwind, FullCalendar, `@react-pdf/renderer`). |
-| `deploy/` | Stack Docker Compose (PostgreSQL, back, front, sauvegardes) et scripts d'exploitation. |
+| `soignant/` | Application des soignants : SPA React 19 + Vite (TanStack Router/Query/Table/Form, Radix Themes + Tailwind, FullCalendar, `@react-pdf/renderer`). |
+| `patient/` | Espace patient (PWA React + Vite, patient.etepea.fr), API `/patient` du même back. |
+| `ui/` | Paquet `@etepea/ui` : jetons de couleur et composants communs aux deux apps, densité « confort » côté patient. |
+| `deploy/` | Stack Docker Compose (PostgreSQL, back, soignant, sauvegardes) et scripts d'exploitation. |
 | `docs/` | Specs et plans d'implémentation des fonctionnalités, par date. |
 
 ## Prérequis

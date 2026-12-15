@@ -84,8 +84,9 @@ services:
 
   front:
     build:
-      context: ../front
-      dockerfile: deploy/Dockerfile
+      # Racine du dépôt : l'image embarque soignant/ et ui/.
+      context: ..
+      dockerfile: soignant/deploy/Dockerfile
       args:
         # Le front n'utilise pas DATABASE_URL : arg retiré pour ne pas fuiter le
         # mot de passe DB dans les layers de l'image.

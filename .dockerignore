@@ -14,3 +14,12 @@ tmp/
 
 **/.swc/
 **/tsconfig.tsbuildinfo
+
+# Images soignant et patient (contexte racine)
+**/node_modules/
+**/dist/
+**/.env
+back/
+site/
+docs/
+graphify-out/
