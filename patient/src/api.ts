@@ -74,6 +74,11 @@ const send = (path: string, init?: RequestInit) =>
     ...init,
     credentials: 'include',
     headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+  }).catch(() => {
+    throw new ApiError(
+      0,
+      'Connexion impossible pour le moment. Vérifiez votre accès à internet puis réessayez.',
+    )
   })
 
 let refreshing: Promise<boolean> | null = null

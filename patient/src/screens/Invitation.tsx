@@ -76,7 +76,7 @@ export const Invitation = () => {
   }
 
   return (
-    <Page title="Votre code de connexion">
+    <Page eyebrow="Espace patient" title="Votre code de connexion">
       <Card className="bg-primary-soft">
         <p className="font-semibold">{service?.name ?? establishmentName}</p>
         {service && (
