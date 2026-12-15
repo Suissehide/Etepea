@@ -1,6 +1,6 @@
 import { z } from 'zod/v4'
 
-// Types de question d'un modele de diagnostic educatif ; miroir dans front/src/types/diagnosticEducatif.ts.
+// Types de question d'un modele de diagnostic educatif ; miroir dans soignant/src/types/diagnosticEducatif.ts.
 export const QUESTION_TYPES = [
   'short_text',
   'long_text',

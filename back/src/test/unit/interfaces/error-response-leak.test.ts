@@ -176,7 +176,7 @@ describe('la chaine de normalizers ne renvoie jamais une valeur soumise pour une
 
   it('un 409 delibere (contrainte metier) rend exactement le message dont le front dependent par egalite de chaine', () => {
     const harness = buildHarness()
-    // Message exact attendu par `front/src/api/members.api.ts` (CONFLICT_MESSAGES) : un
+    // Message exact attendu par `soignant/src/api/members.api.ts` (CONFLICT_MESSAGES) : un
     // changement ici casserait silencieusement l'affichage cote front.
     const boomError = conflict('Cannot remove the last administrator')
 

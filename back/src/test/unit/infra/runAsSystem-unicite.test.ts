@@ -128,7 +128,7 @@ import ts from 'typescript5'
 // Une exception a une regle de cloisonnement ne vaut que si chaque emploi reste declare et
 // borne — spec §5.3 : "cela se verifie par un test, pas par une relecture." Ce test relit les
 // sources plutot que de faire confiance a la memoire, a la maniere de
-// `front/src/test/lecture-directe-du-cache.test.ts`.
+// `soignant/src/test/lecture-directe-du-cache.test.ts`.
 //
 // Une garde qui ne surveille que le NOM `runAsSystem` se contourne par trois idiomes ordinaires
 // qu'un simple extract-variable ou un espace produisent sans y penser — `const f =

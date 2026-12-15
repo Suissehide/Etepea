@@ -1,6 +1,6 @@
 import { z } from 'zod/v4'
 
-// Suivi éducatif d'un patient dans un service (MDS-46) ; miroir dans front/src/types/education.ts.
+// Suivi éducatif d'un patient dans un service (MDS-46) ; miroir dans soignant/src/types/education.ts.
 // Évaluation saisie par le soignant, jamais calculée (garde-fou dispositif médical).
 export const NIVEAUX = ['non_acquis', 'en_cours', 'acquis'] as const
 export const TEMPS = ['entree', 'en_cours', 'fin'] as const

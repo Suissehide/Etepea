@@ -1,5 +1,5 @@
 // Matrice des habilitations. Référence : docs/multi-tenant/habilitations.md.
-// Ce fichier est dupliqué à l'identique dans front/src/utils/permissions.ts ;
+// Ce fichier est dupliqué à l'identique dans soignant/src/utils/permissions.ts ;
 // un test unitaire back vérifie l'égalité des deux copies.
 
 export type RolePreset =

@@ -1,4 +1,4 @@
-// Trois courriers livrés à chaque service (MDS-41), modifiables ; clés de fusion miroir de front/src/constants/courrier.constant.ts.
+// Trois courriers livrés à chaque service (MDS-41), modifiables ; clés de fusion miroir de soignant/src/constants/courrier.constant.ts.
 const ENTETE = `{{medecin.nom}}
 {{medecin.adresse}}
 

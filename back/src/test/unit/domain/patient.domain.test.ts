@@ -614,7 +614,7 @@ describe('PatientDomain – notes de transmission saisies à l inscription', () 
 // 19 ont des methodes sans `catch` : si l'une d'elles jette une
 // erreur brute au lieu d'un Boom, ce catch en recopierait aujourd'hui le message tel quel dans
 // la reponse HTTP (`failedEnrollments[].reason`, affiche a l'ecran par
-// front/src/queries/usePatient.tsx) ET dans le journal applicatif. Reproduit ici sans toucher
+// soignant/src/queries/usePatient.tsx) ET dans le journal applicatif. Reproduit ici sans toucher
 // a Prisma : `pathwayTemplateRepository.findAll` (methode reellement sans `catch`, voir
 // pathwayTemplate.repository.ts) rejette avec une `Error` nue portant un marqueur.
 describe("PatientDomain – une erreur inattendue (non-Boom) pendant l'inscription ne fuit pas", () => {

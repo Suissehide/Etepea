@@ -811,7 +811,7 @@ describe('séances des patients sans sous-dossier dans le service', () => {
 describe('orientations : la BASE stocke la CLÉ, pas le libellé', () => {
   // Défaut trouvé en vérifiant l'écran sur les données réelles : 1.1 valait 557 et 1.2/1.3/1.4
   // valaient 0 alors que 2452 dossiers portent une orientation. `toSelectOptions`
-  // (`front/src/libs/utils.ts`) écrit la CLÉ du dictionnaire (`ORIENTATION_PRO_SANTE_HOSPIT`),
+  // (`soignant/src/libs/utils.ts`) écrit la CLÉ du dictionnaire (`ORIENTATION_PRO_SANTE_HOSPIT`),
   // jamais son libellé (« Orientation pro santé au cours hospit »), que la grille comparait.
   it('ventile sur les cles stockees en base', () => {
     const c = cohorte([
@@ -836,7 +836,7 @@ describe('orientations : la BASE stocke la CLÉ, pas le libellé', () => {
     const source = readFileSync(
       join(
         __dirname,
-        '../../../../../../front/src/constants/appointment.constant.ts',
+        '../../../../../../soignant/src/constants/appointment.constant.ts',
       ),
       'utf8',
     )

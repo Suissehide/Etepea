@@ -1,0 +1,174 @@
+/* Jetons communs aux apps soignant et patient ; à importer après "tailwindcss". */
+@source "./";
+
+/* Densité confort de l'espace patient : data-densite="confort" sur <html>. */
+@custom-variant confort (
+  &:where([data-densite="confort"], [data-densite="confort"] *)
+);
+
+:root {
+  --primary-light: #7ca2f3;
+  --primary: #2563eb;
+  --primary-dark: #1147bb;
+  --primary-foreground: #ffffff;
+
+  --fc-event-bg-color: #2563eb;
+  --fc-event-border-color: #2563eb;
+
+  --secondary: #ec4899;
+  --secondary-foreground: #ffffff;
+  /* Plateforme et accès temporaire : --secondary assombri, lisible en texte blanc. */
+  --secondary-dark: #be185d;
+  --secondary-light: #fce7f3;
+
+  --accent: #22c55e;
+  --accent-foreground: #ffffff;
+
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+
+  --border: #e2e8f0;
+  --border-dark: #cbd5e1;
+  --border-sidebar: #ffffff20;
+  --input: #f8fafc;
+  --ring: #93c5fd;
+
+  --background: #ffffff;
+  --foreground: #04182b;
+  --sidebar: #9ab8ff33;
+
+  --card: #f1f5f9;
+  --card-foreground: #04182b;
+
+  --popover: #ffffff;
+  --popover-foreground: #04182b;
+
+  --text: #cbd5e1;
+  --text-sidebar: #94a3b8;
+  --text-light: #64748b;
+  --text-dark: #334155;
+  --text-foreground: #04182b;
+
+  --destructive: #ef4444;
+  --destructive-foreground: #b21d1d;
+
+  /* Pilotage : tons des statuts de parcours, de la bascule Definitions et des cartes. */
+  --termine: #16a34a;
+  --abandon: #d97706;
+  --autres-sortis: #cbd5e1;
+  --sortis: #94a3b8;
+  --collectives: #93c5fd;
+  --segment-actif: #04182b;
+  --surface-douce: #f8fafc;
+  --carte: #ffffff;
+  /* Indicateurs ARS : reponse manuelle encore a saisir. */
+  --a-saisir: #f59e0b;
+  --a-saisir-fond: #fffbeb;
+  /* Texte et icônes d'avertissement : ambre 900, lisible même en paragraphe. */
+  --a-saisir-texte: #78350f;
+}
+
+@layer base {
+  .dark {
+    --primary: #3b82f6;
+    --primary-dark: #3b82f6;
+    --primary-foreground: #1e3a8a;
+
+    --secondary: #94a3b8;
+    --secondary-foreground: #1e293b;
+
+    --accent: #4ade80;
+    --accent-foreground: #064e3b;
+
+    --muted: #1e293b;
+    --muted-foreground: #cbd5e1;
+
+    --border: #334155;
+    --border-dark: #2b3748;
+    --input: #1e293b;
+    --ring: #60a5fa;
+
+    --background: #0f172a;
+    --foreground: #f1f5f9;
+
+    --card: #1e293b;
+    --card-foreground: #f1f5f9;
+
+    --popover: #1e293b;
+    --popover-foreground: #f1f5f9;
+
+    --text: #e2e8f0;
+    --text-light: #94a3b8;
+    --text-dark: #334155;
+
+    --destructive: #dc2626;
+    --destructive-foreground: #b21d1d;
+
+    --termine: #4ade80;
+    --abandon: #fbbf24;
+    --autres-sortis: #94a3b8;
+    --sortis: #64748b;
+    --collectives: #60a5fa;
+    --segment-actif: #1e3a8a;
+    --surface-douce: #1e293b;
+    --carte: #1e293b;
+    --a-saisir: #fbbf24;
+    --a-saisir-fond: #422006;
+    --a-saisir-texte: #fcd34d;
+  }
+}
+
+@theme {
+  --color-primary-light: var(--primary-light);
+  --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-dark: var(--secondary-dark);
+  --color-secondary-light: var(--secondary-light);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-border: var(--border);
+  --color-border-dark: var(--border-dark);
+  --color-border-sidebar: var(--border-sidebar);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-text: var(--text);
+  --color-text-sidebar: var(--text-sidebar);
+  --color-text-light: var(--text-light);
+  --color-text-dark: var(--text-dark);
+  --color-text-foreground: var(--text-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-termine: var(--termine);
+  --color-abandon: var(--abandon);
+  --color-autres-sortis: var(--autres-sortis);
+  --color-sortis: var(--sortis);
+  --color-collectives: var(--collectives);
+  --color-segment-actif: var(--segment-actif);
+  --color-surface-douce: var(--surface-douce);
+  --color-carte: var(--carte);
+  --color-a-saisir: var(--a-saisir);
+  --color-a-saisir-fond: var(--a-saisir-fond);
+  --color-a-saisir-texte: var(--a-saisir-texte);
+}

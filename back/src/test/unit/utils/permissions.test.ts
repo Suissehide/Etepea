@@ -306,7 +306,7 @@ describe('permissions', () => {
       'utf8',
     )
     const front = readFileSync(
-      join(__dirname, '../../../../../front/src/utils/permissions.ts'),
+      join(__dirname, '../../../../../soignant/src/utils/permissions.ts'),
       'utf8',
     )
     expect(front).toBe(back)

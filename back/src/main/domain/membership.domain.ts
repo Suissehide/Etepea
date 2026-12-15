@@ -31,7 +31,7 @@ import { hashPassword, randomToken } from '../utils/hash'
 // Refus opaque (super-admin, ou désactivé en poste ailleurs) : cache le motif, pas l'existence.
 const UNADDABLE_EMAIL = 'This e-mail address cannot be added as a member'
 
-// Lu tel quel par `front/src/api/members.api.ts` pour afficher le texte français.
+// Lu tel quel par `soignant/src/api/members.api.ts` pour afficher le texte français.
 const SELF_DEMOTION = 'Cannot remove your own administrator role'
 
 // Mot de passe jeté : le compte ne sert qu'après consommation du lien.

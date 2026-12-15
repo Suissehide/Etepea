@@ -1,7 +1,7 @@
 import { z } from 'zod/v4'
 
 // 8 caractères et les quatre types (recommandation CNIL avec limitation des tentatives).
-// Miroir côté front : `front/src/libs/password.ts`.
+// Miroir côté front : `soignant/src/libs/password.ts`.
 export const passwordSchema = z
   .string({ error: () => 'Password is required' })
   .min(8, 'Password must be at least 8 characters long')

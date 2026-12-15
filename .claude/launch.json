@@ -13,11 +13,11 @@
       "port": 4280
     },
     {
-      "name": "front",
+      "name": "soignant",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "front",
+        "soignant",
         "run",
         "dev"
       ],

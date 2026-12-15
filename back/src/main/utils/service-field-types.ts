@@ -252,7 +252,7 @@ const withSuffix = (
 
 // Cles qu'une cle de champ generee ne doit jamais prendre : les champs cliniques filtres par
 // nom (`CLINICAL_FIELDS`), les id de colonnes fixes du tableau patient
-// (front/src/columns/patient.column.tsx) et les noms qui resolvent a travers `obj[key]` sur
+// (soignant/src/columns/patient.column.tsx) et les noms qui resolvent a travers `obj[key]` sur
 // n'importe quel objet JS (prototype d'Object).
 export const RESERVED_FIELD_KEYS: ReadonlySet<string> = new Set([
   ...CLINICAL_FIELDS,

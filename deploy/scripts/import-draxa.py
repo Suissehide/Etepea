@@ -51,7 +51,7 @@ def jsonb(d):
     return q(json.dumps(kept, ensure_ascii=False)) + "::jsonb"
 
 
-# Valeurs stockées = clés des constantes du front (front/src/constants/patient.constant.ts).
+# Valeurs stockées = clés des constantes du front (soignant/src/constants/patient.constant.ts).
 OPTIONS = {
     "gender": {"male": "Homme", "female": "Femme", "other": "Autre"},
     "distance": {"CUB": "CUB", "GIRONDE": "Gironde", "HORS_GIRONDE": "Hors Gironde"},

@@ -1,0 +1,207 @@
+import { Button } from '@etepea/ui/button'
+import { Switch } from '@etepea/ui/switch'
+import { createColumnHelper } from '@tanstack/react-table'
+import { Pencil, Trash, Trash2, Undo2 } from 'lucide-react'
+
+import ArchiveSoignantForm from '../components/custom/popup/archiveSoignantForm.tsx'
+import { nomDuCompte } from '../components/custom/sheet/soignantSheet.tsx'
+import { EtiquettesTronquees } from '../components/table/etiquette.tsx'
+import type { Features } from '../components/table/features.ts'
+import { Select } from '../components/ui/select.tsx'
+import type { Role } from '../types/role.ts'
+import type { ServiceMember } from '../types/serviceMember.ts'
+import type { Soignant } from '../types/soignant.ts'
+import type { Thematic } from '../types/thematic.ts'
+
+const columnHelper = createColumnHelper<Features, Soignant>()
+
+type SoignantColumnOptions = {
+  onEdit: (soignant: Soignant) => void
+  onRestore: (id: string) => void
+  onDeleteForever: (id: string) => void
+  onToggleActive: (id: string, inactive: boolean) => void
+  onToggleHidden: (id: string, hidden: boolean) => void
+  // Les archives se consultent dans la meme table : seules les actions
+  // changent, un archive ne se reedite pas.
+  archived: boolean
+  thematics: Thematic[]
+  // Membres du service et le soignant que chacun incarne (2026-09-29).
+  members: ServiceMember[]
+  // L'écran reste consultable par lecture seule ; sans `soignants:write`,
+  // les actions d'écriture ne doivent pas apparaître (le menu n'est pas la
+  // seule barrière, une URL se tape à la main).
+  canManage: boolean
+  roles: Role[]
+  onChangeDefaultRole: (id: string, roleId: string | null) => void
+}
+
+export const getSoignantColumns = ({
+  onRestore,
+  onDeleteForever,
+  onToggleActive,
+  onToggleHidden,
+  archived,
+  thematics,
+  members,
+  canManage,
+  roles,
+  onChangeDefaultRole,
+  onEdit,
+}: SoignantColumnOptions) => {
+  const columns = [
+    columnHelper.accessor('name', {
+      header: 'Nom',
+    }),
+    columnHelper.display({
+      id: 'thematics',
+      header: 'Thématiques',
+      size: 300,
+      cell: ({ row }) => {
+        const soignant = row.original
+        const soignantThematics = thematics
+          .filter((t) => t.soignants.some((s) => s.id === soignant.id))
+          .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+        return <EtiquettesTronquees items={soignantThematics} />
+      },
+    }),
+    columnHelper.display({
+      id: 'comptes',
+      header: 'Comptes',
+      size: 220,
+      cell: ({ row }) => {
+        const comptes = members
+          .filter((m) => m.soignantIds.includes(row.original.id))
+          .map(nomDuCompte)
+        return comptes.length > 0 ? (
+          <span className="text-sm text-text-dark">{comptes.join(', ')}</span>
+        ) : (
+          <span className="text-sm text-text-light">—</span>
+        )
+      },
+    }),
+    columnHelper.display({
+      id: 'defaultRole',
+      header: 'Rôle par défaut',
+      size: 200,
+      cell: ({ row }) => {
+        const soignant = row.original
+        return (
+          <Select
+            options={roles.map((r) => ({ value: r.id, label: r.name }))}
+            value={soignant.defaultRoleId ?? undefined}
+            placeholder="Aucun"
+            disabled={!canManage || archived}
+            onValueChange={(v) => onChangeDefaultRole(soignant.id, v || null)}
+          />
+        )
+      },
+    }),
+    columnHelper.display({
+      id: 'actif',
+      header: 'Actif',
+      size: 80,
+      cell: ({ row }) => {
+        const soignant = row.original
+        return (
+          <Switch
+            checked={!soignant.inactive}
+            disabled={!canManage || archived}
+            onCheckedChange={(checked) => onToggleActive(soignant.id, !checked)}
+            aria-label={`${soignant.name} actif`}
+            title={
+              soignant.inactive
+                ? 'Inactif : absent de l’Agenda, du tableau de bord et des formulaires'
+                : 'Actif'
+            }
+          />
+        )
+      },
+    }),
+    columnHelper.display({
+      id: 'masque',
+      header: 'Masqué',
+      size: 80,
+      cell: ({ row }) => {
+        const soignant = row.original
+        return (
+          <Switch
+            checked={!!soignant.hidden}
+            disabled={!canManage || archived || soignant.inactive}
+            onCheckedChange={(checked) => onToggleHidden(soignant.id, checked)}
+            aria-label={`${soignant.name} masqué`}
+            title={
+              soignant.hidden
+                ? 'Masqué : absent de l’Agenda et du tableau de bord, toujours sélectionnable dans les formulaires'
+                : 'Visible'
+            }
+          />
+        )
+      },
+    }),
+  ]
+
+  if (!canManage) {
+    return columns
+  }
+
+  return [
+    ...columns,
+    columnHelper.display({
+      id: 'actions',
+      header: '',
+      size: 60,
+      meta: { align: 'right' },
+      cell: ({ row }) => {
+        const soignant = row.original
+        if (archived) {
+          return (
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={`Restaurer ${soignant.name}`}
+                title="Restaurer"
+                onClick={() => onRestore(soignant.id)}
+              >
+                <Undo2 className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={`Supprimer définitivement ${soignant.name}`}
+                title="Supprimer définitivement"
+                onClick={() => onDeleteForever(soignant.id)}
+              >
+                <Trash2 className="w-4 h-4 text-destructive" />
+              </Button>
+            </div>
+          )
+        }
+        return (
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              title="Modifier le soignant"
+              onClick={() => onEdit(soignant)}
+            >
+              <Pencil className="w-4 h-4" />
+            </Button>
+            <ArchiveSoignantForm
+              soignant={soignant}
+              trigger={
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={`Supprimer ${soignant.name}`}
+                >
+                  <Trash className="w-4 h-4 text-destructive" />
+                </Button>
+              }
+            />
+          </div>
+        )
+      },
+    }),
+  ]
+}

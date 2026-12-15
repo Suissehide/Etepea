@@ -8,7 +8,7 @@ import { join, relative, sep } from 'node:path'
 // pire.
 //
 // CE QUE CE FICHIER GARANTIT, DIT SANS EXAGERER : il relit les sources,
-// a la maniere de `front/src/test/lecture-directe-du-cache.test.ts`, et surveille TROIS choses,
+// a la maniere de `soignant/src/test/lecture-directe-du-cache.test.ts`, et surveille TROIS choses,
 // chacune par un NOM :
 //
 //   A. tout appel a `effectiveMemberships(` — attrape un TROISIEME appelant NOMME, et fait

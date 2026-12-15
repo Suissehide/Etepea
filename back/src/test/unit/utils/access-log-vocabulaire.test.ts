@@ -32,7 +32,7 @@ import {
 // production qui les porte, et `AccessAction` depuis son union de types. Recopier l'une des
 // trois ici ferait de ce fichier un second endroit ou le vocabulaire peut deriver, ce qui est
 // precisement le defaut qu'il ferme.
-const RACINE_FRONT = join(__dirname, '../../../../../front/src')
+const RACINE_FRONT = join(__dirname, '../../../../../soignant/src')
 
 const litFront = (chemin: string): string =>
   readFileSync(join(RACINE_FRONT, chemin), 'utf8')

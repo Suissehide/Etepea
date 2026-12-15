@@ -9,7 +9,7 @@
 // fixtures. Sur une machine chargee, trois executions d'affilee ont rendu 15, 28 puis 50
 // echecs, tous « Exceeded timeout ... for a hook » dans des `beforeAll` de suites sans rapport
 // entre elles ; les memes, relancees seules, passaient. C'est l'horloge, pas la logique —
-// meme diagnostic que le budget d'attente du front (`front/src/test/setup.ts`). Les tests
+// meme diagnostic que le budget d'attente du front (`soignant/src/test/setup.ts`). Les tests
 // UNITAIRES, eux, gardent les 5 s par defaut : ce fichier n'est charge que par le projet e2e.
 //
 // Un test e2e qui s'approcherait vraiment de 30 s est un test a regarder, pas un reglage a

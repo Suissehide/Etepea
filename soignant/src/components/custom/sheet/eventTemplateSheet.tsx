@@ -1,0 +1,200 @@
+import { Button } from '@etepea/ui/button'
+import { IconeHalo } from '@etepea/ui/pastilleIcone'
+import { Loader2Icon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+
+import { useAppForm } from '../../../hooks/formConfig.tsx'
+import {
+  useSlotTemplateByIDQuery,
+  useSlotTemplateMutations,
+} from '../../../queries/useSlotTemplate.ts'
+import { useSoignantQueries } from '../../../queries/useSoignant.ts'
+import {
+  recordUndo,
+  undoUpdateTemplate,
+} from '../../../store/usePlanningUndoStore.ts'
+import type { UpdateSlotTemplateParams } from '../../../types/slotTemplate.ts'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '../../ui/sheet.tsx'
+import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
+import { EventFormFields } from './form/EventFormFields.tsx'
+import { eventFormOpts } from './form/eventFormOpts.ts'
+import { PlageHoraire } from './plageHoraire.tsx'
+
+interface EventTemplateSheetProps {
+  open: boolean
+  setOpen: (openEventId: string) => void
+  eventTemplateID: string
+  handleDeleteEvent?: (eventTemplateID: string) => void
+}
+
+export default function EventTemplateSheet({
+  open,
+  setOpen,
+  eventTemplateID,
+  handleDeleteEvent,
+}: EventTemplateSheetProps) {
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+
+  const { isPending, slotTemplate, refetch } = useSlotTemplateByIDQuery(
+    eventTemplateID,
+    { enabled: false },
+  )
+  const { updateSlotTemplate, deleteSlotTemplate } = useSlotTemplateMutations()
+
+  useSoignantQueries()
+
+  const form = useAppForm({
+    ...eventFormOpts,
+    defaultValues: {
+      thematicId: slotTemplate?.thematicId ?? '',
+      locationID: slotTemplate?.locationID ?? '',
+      description: slotTemplate?.description ?? '',
+      isIndividual: slotTemplate?.isIndividual ?? false,
+      capacity: slotTemplate?.capacity ?? 1,
+      soignantIDs: slotTemplate?.soignants?.map((s) => s.id) ?? [],
+      color: slotTemplate?.color ?? '',
+    },
+    onSubmit: ({ value }) => {
+      if (!slotTemplate?.id) {
+        return
+      }
+
+      const updatedSlotTemplateData = {
+        id: slotTemplate.id,
+        thematicId: value.thematicId,
+        locationID: value.locationID || null,
+        description: value.description,
+        isIndividual: value.isIndividual,
+        capacity: value.capacity ?? 1,
+        soignantIDs: value.soignantIDs,
+        color: value.color,
+      } satisfies UpdateSlotTemplateParams
+
+      recordUndo('Modification du créneau', [
+        undoUpdateTemplate(
+          slotTemplate,
+          updatedSlotTemplateData,
+          updateSlotTemplate.mutateAsync(updatedSlotTemplateData),
+        ),
+      ])
+      setOpen('')
+    },
+  })
+
+  const { reset } = form
+
+  const handleDelete = () => {
+    if (slotTemplate) {
+      handleDeleteEvent?.(slotTemplate.id)
+      setOpen('')
+    }
+  }
+
+  useEffect(() => {
+    if (open) {
+      void refetch()
+    }
+  }, [open, refetch])
+
+  useEffect(() => {
+    if (!slotTemplate || !open) {
+      return
+    }
+
+    reset(
+      {
+        thematicId: slotTemplate.thematicId ?? '',
+        locationID: slotTemplate.locationID ?? '',
+        description: slotTemplate.description ?? '',
+        isIndividual: slotTemplate.isIndividual ?? false,
+        capacity: slotTemplate.capacity ?? 1,
+        soignantIDs: slotTemplate.soignants?.map((s) => s.id) ?? [],
+        color: slotTemplate.color ?? '',
+      },
+      { keepDefaultValues: true },
+    )
+  }, [slotTemplate, open, reset])
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(isOpen) => setOpen(isOpen ? eventTemplateID : '')}
+    >
+      <SheetContent className="flex flex-col h-full">
+        <SheetHeader className="flex flex-row justify-between items-center">
+          <div className="flex items-center gap-6">
+            <IconeHalo />
+            <div>
+              <SheetTitle className="mb-[-4px]">Template de créneau</SheetTitle>
+              <PlageHoraire
+                start={slotTemplate?.startTime}
+                end={slotTemplate?.endTime}
+              />
+            </div>
+          </div>
+        </SheetHeader>
+
+        <div className="flex-1 flex flex-col min-h-0">
+          {isPending ? (
+            <div className="flex-1 flex justify-center items-center">
+              <Loader2Icon className="size-10 animate-spin text-foreground" />
+            </div>
+          ) : (
+            <>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  await form.handleSubmit()
+                }}
+                className="w-full flex-1 flex flex-col min-h-0 gap-2 px-4"
+              >
+                <EventFormFields form={form} />
+              </form>
+
+              <div className="w-full border-t border-border-dark"></div>
+
+              <div className="px-4 py-4 flex justify-between gap-4 shrink-0">
+                <div>
+                  <Button
+                    variant="destructive"
+                    onClick={() => setShowDeleteConfirm(true)}
+                  >
+                    Supprimer
+                  </Button>
+                </div>
+                <div className="flex gap-4">
+                  <Button
+                    variant="default"
+                    onClick={() => form.handleSubmit()}
+                    isLoading={updateSlotTemplate.isPending}
+                  >
+                    Mettre à jour
+                  </Button>
+                  <Button variant="outline" onClick={() => setOpen('')}>
+                    Annuler
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </SheetContent>
+      <ConfirmDeleteForm
+        open={showDeleteConfirm}
+        setOpen={setShowDeleteConfirm}
+        onConfirm={() => {
+          handleDelete()
+          setShowDeleteConfirm(false)
+        }}
+        loading={deleteSlotTemplate.isPending}
+        title="Supprimer le template"
+        description="Voulez-vous vraiment supprimer ce template de créneau ? Cette action est irréversible."
+      />
+    </Sheet>
+  )
+}

@@ -67,7 +67,7 @@ Détail des rôles, permissions et règles associées : `docs/multi-tenant/habil
 | Dossier | Contenu |
 | --- | --- |
 | `back/` | API Node/Fastify (TypeScript, architecture en couches avec IoC Awilix, validation Zod, Prisma/PostgreSQL). Voir `back/CLAUDE.md` pour le détail des couches et des scripts. |
-| `front/` | SPA React 19 + Vite (TanStack Router/Query/Table/Form, Radix Themes + Tailwind, FullCalendar, `@react-pdf/renderer`). |
+| `soignant/` | SPA React 19 + Vite (TanStack Router/Query/Table/Form, Radix Themes + Tailwind, FullCalendar, `@react-pdf/renderer`). |
 | `deploy/` | Stack Docker Compose (PostgreSQL, back, front, sauvegardes) et scripts d'exploitation. |
 | `docs/` | Specs et plans d'implémentation des fonctionnalités, par date. |
 
@@ -97,7 +97,7 @@ Pour découvrir la liste des scripts NPM, exécuter `npm run`.
   machine (le port Postgres publié, par exemple, s'il est déjà pris) :
   ```shell
   cp back/.env.example back/.env
-  cp front/.env.example front/.env
+  cp soignant/.env.example soignant/.env
   cp deploy/.env.example deploy/.env
   ```
 - Avant le premier lancement, créez le réseau Docker externe requis : `docker network create proxy`
@@ -120,7 +120,7 @@ Pour découvrir la liste des scripts NPM, exécuter `npm run`.
 ### Démarrer le frontend
 
 ```shell
-cd front
+cd soignant
 npm install
 npm run dev     # http://localhost:4270
 ```
