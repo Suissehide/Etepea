@@ -6,8 +6,6 @@ import { useState } from 'react'
 import {
   BarreCalendrier,
   type ControleurBarre,
-  SEGMENT,
-  SEGMENTS,
 } from '@/components/custom/Calendar/barreCalendrier.tsx'
 import CalendarDatePickerButton from '@/components/custom/Calendar/calendarDatePickerButton.tsx'
 import {
@@ -15,9 +13,10 @@ import {
   SemaineSalles,
 } from '@/components/custom/pilotage/occupationSalles.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
+import { Select } from '@/components/ui/select.tsx'
 import { SqueletteCartes } from '@/components/ui/skeleton.tsx'
 import { Switch } from '@/components/ui/switch.tsx'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggleGroup.tsx'
+import { couleurDuType } from '@/constants/location.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
 import {
   creneauxDuJour,
@@ -231,25 +230,22 @@ function Filtres({
   const { kinds } = useLocationKinds()
   return (
     <>
-      <span className="text-[13px] text-text-light">Type</span>
-      <ToggleGroup
-        className={SEGMENTS}
-        value={type}
-        onValueChange={(t) => t && setType(t)}
-      >
-        <ToggleGroupItem value="toutes" className={`${SEGMENT} h-[30px]`}>
-          Toutes
-        </ToggleGroupItem>
-        {kinds.map((kind) => (
-          <ToggleGroupItem
-            key={kind}
-            value={kind}
-            className={`${SEGMENT} h-[30px]`}
-          >
-            {kind}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <div className="w-52">
+        <Select
+          aria-label="Type de salle"
+          clearable={false}
+          value={type}
+          onValueChange={(t) => setType(t || 'toutes')}
+          options={[
+            { value: 'toutes', label: 'Tous les types' },
+            ...kinds.map((kind) => ({
+              value: kind,
+              label: kind,
+              color: couleurDuType(kinds, kind),
+            })),
+          ]}
+        />
+      </div>
       {masquerVides !== undefined && (
         <span className="ml-2 flex items-center gap-1.5 text-[13px] text-text-light">
           <Switch
