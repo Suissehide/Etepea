@@ -13,8 +13,12 @@ export const texteVisible = (texte: string) =>
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\*/g, '')
 
-const JETON =
-  /\{(#[0-9a-fA-F]{6}):([^}]+)\}|\*\*(.+?)\*\*|\*(.+?)\*|\[([^\]]+)\]\(([^)\s]+)\)|\n/g
+// Dans le gras et l'italique, une couleur compte d'un bloc : *{#2563eb:**a**}* reste italique.
+const COULEUR = String.raw`\{#[0-9a-fA-F]{6}:[^}]+\}`
+const JETON = new RegExp(
+  String.raw`\{(#[0-9a-fA-F]{6}):([^}]+)\}|\*\*((?:${COULEUR}|.)+?)\*\*|\*((?:${COULEUR}|[^*\n])+?)\*|\[([^\]]+)\]\(([^)\s]+)\)|\n`,
+  'g',
+)
 const ADRESSE_SURE = /^(https?:\/\/|mailto:|tel:)/i
 
 function jeton(m: RegExpMatchArray, cle: number): ReactNode {
