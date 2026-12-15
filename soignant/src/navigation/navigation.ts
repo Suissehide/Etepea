@@ -285,7 +285,7 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       to: '/e/$establishmentId/s/$serviceId/pdf-patient',
       permission: 'pdf-design:write',
       group: 'Administration',
-      rubrique: 'Espace patient',
+      rubrique: 'Patients',
       description: 'Programme remis au patient',
     },
     {
