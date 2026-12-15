@@ -31,7 +31,7 @@ import { randomToken, sha256Hex } from '../utils/hash'
 
 const AUDIENCE = 'patient'
 const INVITATION_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000
-const REQUEST_VALIDITY_MS = 60 * 60 * 1000
+const REQUEST_VALIDITY_MS = 7 * 24 * 60 * 60 * 1000
 const CODE_VALIDITY_MS = 10 * 60 * 1000
 const MAX_CODE_ATTEMPTS = 5
 const ACCESS_TTL = '15m'

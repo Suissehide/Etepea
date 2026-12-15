@@ -61,7 +61,7 @@ export const Login = ({ notice }: { notice?: string }) => {
           <h1 className="font-bold text-2xl">Regardez vos e-mails</h1>
           <p>
             Si cette adresse correspond à un espace patient, vous allez recevoir
-            un lien de connexion. Il reste valable une heure.
+            un lien de connexion. Il reste valable une semaine.
           </p>
           <p className="text-text-light">
             Pensez à regarder dans vos courriers indésirables.
