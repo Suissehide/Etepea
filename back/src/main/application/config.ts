@@ -33,6 +33,11 @@ const configSchema = z.object({
   frontUrl: z.string(),
   // Origine du site vitrine, seule autorisée à poster une demande de démo.
   siteUrl: z.string().optional(),
+  // Origine de l'espace patient (PWA) : seule autorisée sur les routes /patient/*.
+  patientUrl: z
+    .string()
+    .optional()
+    .transform((val) => val || 'http://patient.localhost:4290'),
   demoRequestTo: z
     .string()
     .optional()
@@ -98,6 +103,7 @@ const envVarNames = [
   'HOST',
   'FRONT_URL',
   'SITE_URL',
+  'PATIENT_URL',
   'DEMO_REQUEST_TO',
   'JWT_SECRET',
   'JWT_REFRESH_SECRET',

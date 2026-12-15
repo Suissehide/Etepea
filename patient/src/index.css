@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #2563eb;
+  --color-primary-dark: #1147bb;
+  --color-primary-soft: #eff6ff;
+  --color-foreground: #04182b;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #475569;
+  --color-border: #e2e8f0;
+  --color-danger: #dc2626;
+  --color-success: #16a34a;
+  --color-warning: #b45309;
+}
+
+/* Public âgé ou fatigué : texte de 17 px minimum. */
+html {
+  font-size: 17px;
+  color: var(--color-foreground);
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  margin: 0;
+}

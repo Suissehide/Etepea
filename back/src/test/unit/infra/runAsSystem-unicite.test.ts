@@ -223,6 +223,16 @@ const AUTORISES = [
     appels: 1,
   },
   {
+    fichier: 'infra/orm/repositories/patientSpace.repository.ts',
+    raison:
+      'servicesOfPatient — « quels services ACTIFS suivent ce patient ? », pour poser le ' +
+      'tenant de chaque service sous la session patient (espace patient, MDS-97). La session ' +
+      'patient n a pas de service dans l URL et PatientServiceFile est un modele de service : ' +
+      'aucune requete bornee a un service ne peut repondre. Bornee a l etablissement et au ' +
+      'patient du compte, ne rend que des ids de service',
+    appels: 1,
+  },
+  {
     fichier: 'services/activity-log.subscriber.ts',
     raison:
       'la reemission de lien par le super-admin (evenement ' +

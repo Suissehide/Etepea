@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { SignOptions } from 'jsonwebtoken'
+import type { SignOptions, VerifyOptions } from 'jsonwebtoken'
 import { sign, verify } from 'jsonwebtoken'
 
 type JwtOptions = SignOptions
@@ -18,9 +18,13 @@ const generateJwt = <T extends JwtPayload>(
   return sign(payload, encodedJwtSecret, options)
 }
 
-const verifyJwt = <T>(token: string, secret: string): T => {
+const verifyJwt = <T>(
+  token: string,
+  secret: string,
+  options?: VerifyOptions,
+): T => {
   const encodedJwtSecret = hashSecret(secret)
-  return verify(token, encodedJwtSecret) as T
+  return verify(token, encodedJwtSecret, options) as T
 }
 
 export { generateJwt, hashSecret, verifyJwt }

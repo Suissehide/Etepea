@@ -284,6 +284,14 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       description: 'Programme remis au patient',
     },
     {
+      label: 'Espace patient',
+      to: '/e/$establishmentId/s/$serviceId/espace-patient',
+      permission: 'patient-portal:manage',
+      group: 'Administration',
+      rubrique: 'Patients',
+      description: 'Contact et délai d’absence vus par les patients',
+    },
+    {
       label: 'Indicateurs',
       to: '/e/$establishmentId/s/$serviceId/indicateurs',
       permission: 'stats:write',

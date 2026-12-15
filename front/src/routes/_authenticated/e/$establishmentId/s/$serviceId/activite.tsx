@@ -2,7 +2,10 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { BookOpen, Download, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 
-import { PERIOD_FORMAT } from '@/components/custom/periodPicker.tsx'
+import {
+  PERIOD_FORMAT,
+  PeriodPicker,
+} from '@/components/custom/periodPicker.tsx'
 import { CarteAbsences } from '@/components/custom/pilotage/absences.tsx'
 import { Bilans } from '@/components/custom/pilotage/bilans.tsx'
 import { EntreesSorties } from '@/components/custom/pilotage/entreesSorties.tsx'
@@ -51,6 +54,7 @@ function ActivitePage() {
   const serviceName = useServiceName(params.establishmentId, params.serviceId)
 
   const periode = usePilotagePeriodeStore((state) => state.periode)
+  const setPeriode = usePilotagePeriodeStore((state) => state.setPeriode)
   const [parcours, setParcours] = useState('')
   const [definitions, setDefinitions] = useState(false)
   const from = periode.from.format(PERIOD_FORMAT)
@@ -78,7 +82,7 @@ function ActivitePage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout components={['activite']}>
       <div className="relative flex-1 min-h-0 w-full">
         <div className="max-w-[1320px] flex flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -97,11 +101,15 @@ function ActivitePage() {
                 <Select
                   id="filtre-parcours"
                   className="bg-carte"
+                  searchable
                   placeholder="Tous les parcours"
-                  options={(pathwayTemplates ?? []).map((p) => ({
-                    value: p.id,
-                    label: p.name,
-                  }))}
+                  options={(pathwayTemplates ?? [])
+                    .map((p) => ({
+                      value: p.id,
+                      label: p.name,
+                      color: p.color,
+                    }))
+                    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))}
                   value={parcours}
                   onValueChange={setParcours}
                 />
@@ -120,6 +128,9 @@ function ActivitePage() {
                 Exporter en CSV
               </Button>
             </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            <PeriodPicker periode={periode} onChange={setPeriode} presets />
           </div>
 
           {etat === 'pending' && <SqueletteCartes />}

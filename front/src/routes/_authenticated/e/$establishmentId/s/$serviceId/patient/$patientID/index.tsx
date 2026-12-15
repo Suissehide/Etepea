@@ -9,6 +9,7 @@ import ProgrammePDFModal from '@/components/custom/Patient/pdf/programme-pdf-mod
 import DiagnosticPatient from '@/components/custom/Patient/view/diagnostic.patient.tsx'
 import DocumentsPatient from '@/components/custom/Patient/view/documents.patient.tsx'
 import ObjectifsPatient from '@/components/custom/Patient/view/objectifs.patient.tsx'
+import EspacePatient from '@/components/custom/Patient/view/espacePatient.tsx'
 import OverviewPatient from '@/components/custom/Patient/view/overview.patient.tsx'
 import PlanningPatient from '@/components/custom/Patient/view/planning.patient.tsx'
 import { AddPatientToPathwayForm } from '@/components/custom/popup/addPatientToPathwayForm.tsx'
@@ -192,6 +193,7 @@ function PatientDetails() {
               {canReadClinical && (
                 <TabsTrigger value="documents">Documents</TabsTrigger>
               )}
+              <TabsTrigger value="espace-patient">Espace patient</TabsTrigger>
             </TabsList>
 
             {patient && (
@@ -221,6 +223,9 @@ function PatientDetails() {
                     <DocumentsPatient patient={patient} />
                   </TabsContent>
                 )}
+                <TabsContent value="espace-patient">
+                  <EspacePatient patientID={patientID} />
+                </TabsContent>
               </>
             )}
           </Tabs>

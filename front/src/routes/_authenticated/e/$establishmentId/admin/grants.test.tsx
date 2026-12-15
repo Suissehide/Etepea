@@ -165,10 +165,15 @@ describe('etats de l ecran des acces temporaires', () => {
   })
 
   it('separe correctement en cours (ni revoque ni expire) et passes (revoques ou expires), avec motif et auteur', async () => {
-    monter(() =>
+    // Les autres lectures (pastille « À vérifier » du rail) reçoivent une liste vide.
+    monter((url) =>
       Promise.resolve(
         new Response(
-          JSON.stringify([grantEnCours, grantExpire, grantRevoque]),
+          JSON.stringify(
+            url.endsWith('/grants')
+              ? [grantEnCours, grantExpire, grantRevoque]
+              : [],
+          ),
           { status: 200 },
         ),
       ),

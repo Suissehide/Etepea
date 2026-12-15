@@ -29,6 +29,10 @@ import { pathwayRouter } from './pathway'
 import { pathwayTemplateRouter } from './pathwayTemplate'
 import { patientRouter } from './patient'
 import { patientAccessLogRouter } from './patientAccessLog'
+import {
+  patientPortalRouter,
+  patientPortalSettingsRouter,
+} from './patientPortal'
 import { patientServiceFileRouter } from './patientServiceFile'
 import { pdfAssetReadRouter, pdfAssetWriteRouter } from './pdfAsset'
 import { pdfDesignReadRouter, pdfDesignWriteRouter } from './pdfDesign'
@@ -181,6 +185,10 @@ const tenantRoutes: FastifyPluginAsyncZod = async (fastify) => {
   })
   await fastify.register(serviceInfoRouter, { prefix: '/service-info' })
   await fastify.register(taskRouter, { prefix: '/taches' })
+  await fastify.register(patientPortalRouter, { prefix: '/patient-portal' })
+  await fastify.register(patientPortalSettingsRouter, {
+    prefix: '/patient-portal-settings',
+  })
   await fastify.register(notificationRouter, { prefix: '/notifications' })
 }
 

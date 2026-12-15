@@ -34,6 +34,18 @@
         "dev"
       ],
       "port": 3000
+    },
+    {
+      "name": "patient",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "patient",
+        "run",
+        "dev"
+      ],
+      "port": 4290,
+      "url": "http://patient.localhost:4290"
     }
   ]
 }

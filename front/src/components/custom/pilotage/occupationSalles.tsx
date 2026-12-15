@@ -378,8 +378,8 @@ export function JourSalles({
               return (
                 <div
                   key={salle.id}
-                  className="flex shrink-0 flex-col gap-[3px] border-l border-border px-2.5 py-2"
-                  style={{ width: LARGEUR_COLONNE }}
+                  className="flex flex-1 flex-col gap-[3px] border-l border-border px-2.5 py-2"
+                  style={{ minWidth: LARGEUR_COLONNE }}
                 >
                   <span className="truncate text-[13px] font-bold text-foreground">
                     {salle.name}
@@ -423,8 +423,8 @@ export function JourSalles({
             {salles.map((salle) => (
               <div
                 key={salle.id}
-                className="relative shrink-0 border-l border-border"
-                style={{ width: LARGEUR_COLONNE, height: HAUTEUR }}
+                className="relative flex-1 border-l border-border"
+                style={{ minWidth: LARGEUR_COLONNE, height: HAUTEUR }}
               >
                 {heures.map((h) => (
                   <div

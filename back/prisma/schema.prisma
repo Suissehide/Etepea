@@ -77,6 +77,10 @@ model Service {
   infoText           String?
   // Types de salle proposés dans ce service ; une salle en porte le nom (Location.kind).
   locationKinds      String[]  @default(["Plateau technique", "Salle de groupe", "Atelier", "Bureau de consultation"])
+  // Espace patient : coordonnées affichées et délai d'absence par l'application.
+  portalPhone             String?
+  portalHours             String?
+  portalAbsenceDelayHours Int     @default(24)
 
   establishment       Establishment            @relation(fields: [establishmentId], references: [id])
   memberships         ServiceMembership[]
@@ -312,6 +316,9 @@ model AppointmentPatient {
   rejectionReason   String?
   transmissionNotes String?
   convocationSent   Boolean            @default(false)
+  // Absence annoncée par le patient depuis son espace : ce n'est pas une absence constatée.
+  absenceAnnouncedAt DateTime?
+  absenceNote        String?
 
   appointment Appointment @relation(fields: [appointmentId, serviceId], references: [id, serviceId], onDelete: Cascade)
   patient     Patient     @relation(fields: [patientId, establishmentId], references: [id, establishmentId], onDelete: Cascade)
@@ -536,6 +543,8 @@ model Patient {
   pathwayPriorities   PatientPathwayPriority[]
   serviceFiles        PatientServiceFile[]
   accessLogs          PatientAccessLog[]
+  portalAccount       PatientAccount?
+  documents           PatientDocument[]
 
   @@unique([id, establishmentId])
   @@index([establishmentId])
@@ -1139,4 +1148,67 @@ model LegacyAppointment {
   @@unique([id, serviceId])
   @@unique([serviceId, legacyId])
   @@index([serviceId])
+}
+
+// Accès d'un patient à son espace (patient.etepea.fr). Global comme `User` : la connexion le retrouve
+// par empreinte de jeton, sans établissement connu. Un patient suivi dans deux établissements a deux comptes.
+model PatientAccount {
+  id              String    @id @default(cuid())
+  establishmentId String
+  patientId       String    @unique
+  email           String
+  createdBy       String
+  createdAt       DateTime  @default(now())
+  revokedAt       DateTime?
+  lastLoginAt     DateTime?
+  termsAcceptedAt DateTime?
+  termsVersion    String?
+  // Porté par les jetons : l'incrémenter coupe les sessions en cours.
+  tokenVersion    Int       @default(0)
+
+  // Lien magique (empreinte) puis code à 6 chiffres (empreinte), même échéance.
+  linkTokenHash  String?   @unique
+  linkExpiresAt  DateTime?
+  codeHash       String?
+  codeExpiresAt  DateTime?
+  codeAttempts   Int       @default(0)
+
+  patient Patient            @relation(fields: [patientId, establishmentId], references: [id, establishmentId], onDelete: Cascade)
+  logs    PatientPortalLog[]
+
+  @@unique([patientId, establishmentId])
+  @@index([email])
+}
+
+// Journal de l'espace patient : connexions, lectures et actions du patient.
+model PatientPortalLog {
+  id        String   @id @default(cuid())
+  accountId String
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  account PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+}
+
+// Document remis dans l'espace patient : octets figés au moment du partage.
+model PatientDocument {
+  id              String    @id @default(cuid())
+  establishmentId String
+  serviceId       String
+  patientId       String
+  title           String
+  fileName        String
+  mimeType        String
+  bytes           Bytes
+  sharedBy        String
+  sharedAt        DateTime  @default(now())
+  readAt          DateTime?
+
+  patient Patient @relation(fields: [patientId, establishmentId], references: [id, establishmentId], onDelete: Cascade)
+
+  @@unique([id, serviceId])
+  @@index([serviceId, patientId])
 }

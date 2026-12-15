@@ -27,6 +27,8 @@ export type Member = {
     invitationStatus: InvitationStatus
     // Fin du délai de 5 minutes entre deux renvois ; null si le renvoi est possible.
     invitationResendableAt: string | null
+    // Connecté au moins une fois, plus depuis 6 mois.
+    dormant: boolean
   }
   serviceMemberships: MemberServiceAssignment[]
 }

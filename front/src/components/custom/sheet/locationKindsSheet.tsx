@@ -44,8 +44,6 @@ function LocationKindsSheet({ onClose }: { onClose: () => void }) {
     >
       <p className="text-[13px] leading-snug text-text-light text-pretty">
         Proposés dans la fiche d'une salle et dans le filtre de l'occupation.
-        Renommer un type le renomme sur ses salles ; le supprimer le retire des
-        salles qui le portent.
       </p>
       <div className="flex flex-col gap-2">
         {lignes.map((ligne, i) => (

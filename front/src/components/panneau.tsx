@@ -1,9 +1,12 @@
 import { Link, useParams } from '@tanstack/react-router'
+import dayjs from 'dayjs'
 import { ArrowRight, CalendarPlus, Clock, UserPlus } from 'lucide-react'
 import { Fragment, type JSX, type ReactNode } from 'react'
 
 import { famillesDe, type Section } from '../navigation/navigation.ts'
+import { useOccupationSallesStore } from '../store/useOccupationSallesStore.ts'
 import { usePilotagePeriodeStore } from '../store/usePilotagePeriodeStore.ts'
+import MiniCalendrier from './custom/agenda/miniCalendrier.tsx'
 import PanneauAgenda from './custom/agenda/panneauAgenda.tsx'
 import { EncartInfosDuService } from './custom/infosDuService.tsx'
 import OptionsAffichage, { type Option } from './custom/optionsAffichage.tsx'
@@ -141,6 +144,20 @@ function Temporaires({
   ))
 }
 
+// L'occupation des salles se lit au jour : le calendrier remplace la période.
+function JourDeLOccupation() {
+  const jour = useOccupationSallesStore((state) => state.jour)
+  const setJour = useOccupationSallesStore((state) => state.setJour)
+  return (
+    <div>
+      <MiniCalendrier
+        value={dayjs.utc(jour)}
+        onChange={(j) => setJour(j.format('YYYY-MM-DD'))}
+      />
+    </div>
+  )
+}
+
 function PeriodeDuPilotage() {
   const periode = usePilotagePeriodeStore((state) => state.periode)
   const setPeriode = usePilotagePeriodeStore((state) => state.setPeriode)
@@ -234,6 +251,7 @@ export function Panneau({
             {actionsDeLaPage && actionsDeLaPage.length > 0 && (
               <div className="flex flex-col gap-2">{actionsDeLaPage}</div>
             )}
+            {components.includes('occupation') && <JourDeLOccupation />}
 
             {/* Chaque contenu fait défiler sa propre liste ; le sommaire défile en entier. */}
             <div className="flex flex-col flex-1 min-h-0 -mx-1">
@@ -251,7 +269,9 @@ export function Panneau({
             </div>
 
             {options.length > 0 && <OptionsAffichage options={options} />}
-            {sectionActive?.cle === 'Pilotage' && <PeriodeDuPilotage />}
+            {sectionActive?.cle === 'Pilotage' &&
+              !components.includes('occupation') &&
+              !components.includes('activite') && <PeriodeDuPilotage />}
             {/* Une page qui remplit le panneau (Planning…) n'a pas besoin de l'encart. */}
             {sectionActive?.groupe && contenus.length === 0 && (
               <Temporaires

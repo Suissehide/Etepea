@@ -1,0 +1,116 @@
+import { tenantApiUrl } from '@/constants/config.constant.ts'
+import { ApiError, messageDuServeur } from '@/libs/httpErrorHandler.ts'
+import { fetchWithAuth } from './fetchWithAuth.ts'
+
+export type PortalDocument = {
+  id: string
+  title: string
+  fileName: string
+  mimeType: string
+  sharedAt: string
+  readAt: string | null
+}
+
+export type PortalStatus = {
+  account: {
+    email: string
+    createdAt: string
+    revokedAt: string | null
+    lastLoginAt: string | null
+    termsAcceptedAt: string | null
+    termsVersion: string | null
+    invitationPending: boolean
+  } | null
+  logs: {
+    id: string
+    action: string
+    detail: string | null
+    createdAt: string
+  }[]
+  documents: PortalDocument[]
+  patientEmail: string | null
+}
+
+export type PortalSettings = {
+  id: string
+  name: string
+  phone: string | null
+  hours: string | null
+  absenceDelayHours: number
+}
+
+const call = async <T>(
+  path: string,
+  init: RequestInit | undefined,
+  defaultMessage: string,
+): Promise<T> => {
+  const response = await fetchWithAuth(
+    `${tenantApiUrl()}${path}`,
+    init?.body
+      ? { ...init, headers: { 'Content-Type': 'application/json' } }
+      : init,
+  )
+  if (!response.ok) {
+    throw new ApiError(response.status, defaultMessage, {
+      message: (await messageDuServeur(response)) ?? defaultMessage,
+    })
+  }
+  return (response.status === 204 ? null : await response.json()) as T
+}
+
+const portal = (patientID: string) =>
+  `/patient-portal/${encodeURIComponent(patientID)}`
+
+export const PatientPortalApi = {
+  status: (patientID: string) =>
+    call<PortalStatus>(
+      portal(patientID),
+      undefined,
+      "Impossible de charger l'espace patient",
+    ),
+
+  invite: (patientID: string, email?: string) =>
+    call<{ link: string; status: PortalStatus }>(
+      `${portal(patientID)}/invite`,
+      { method: 'POST', body: JSON.stringify(email ? { email } : {}) },
+      "Impossible d'envoyer l'invitation",
+    ),
+
+  revoke: (patientID: string) =>
+    call<PortalStatus>(
+      `${portal(patientID)}/revoke`,
+      { method: 'POST', body: '{}' },
+      "Impossible de couper l'accès",
+    ),
+
+  shareDocument: (
+    patientID: string,
+    body: { title: string; fileName: string; mimeType: string; base64: string },
+  ) =>
+    call<PortalDocument>(
+      `${portal(patientID)}/documents`,
+      { method: 'POST', body: JSON.stringify(body) },
+      'Impossible de partager le document',
+    ),
+
+  deleteDocument: (patientID: string, documentId: string) =>
+    call<null>(
+      `${portal(patientID)}/documents/${encodeURIComponent(documentId)}`,
+      { method: 'DELETE' },
+      'Impossible de retirer le document',
+    ),
+
+  settings: () =>
+    call<PortalSettings>(
+      '/patient-portal-settings',
+      undefined,
+      "Impossible de charger les réglages de l'espace patient",
+    ),
+
+  updateSettings: (body: Omit<PortalSettings, 'id' | 'name'>) =>
+    call<PortalSettings>(
+      '/patient-portal-settings',
+      { method: 'PUT', body: JSON.stringify(body) },
+      "Impossible d'enregistrer les réglages",
+    ),
+}

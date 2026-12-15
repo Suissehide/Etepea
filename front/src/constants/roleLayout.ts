@@ -166,6 +166,10 @@ export const ROLE_LAYOUT: readonly PermissionSection[] = [
           toggle('Fiche patient (champs)', 'patient-form:write'),
           toggle('Diagnostics éducatifs', 'diagnostic-templates:write'),
           toggle('Document patient', 'pdf-design:write'),
+          toggle(
+            'Espace patient (invitations, documents)',
+            'patient-portal:manage',
+          ),
         ],
       },
       {

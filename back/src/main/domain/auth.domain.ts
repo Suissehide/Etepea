@@ -128,6 +128,10 @@ class AuthDomain implements AuthDomainInterface {
       this.logger.warn(`Refresh token invalid or expired: ${err}`)
       throw Boom.unauthorized('Invalid refresh token')
     }
+    // Un jeton de l'espace patient n'ouvre jamais une session soignant.
+    if ('aud' in payload) {
+      throw Boom.unauthorized('Invalid refresh token')
+    }
 
     // findByID lève un 404 quand le compte a disparu ; ici c'est le jeton qui
     // n'est plus valide, pas une ressource manquante.

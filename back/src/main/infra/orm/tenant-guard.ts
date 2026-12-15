@@ -47,6 +47,7 @@ export const SERVICE_MODELS: readonly string[] = [
   'PdfAsset',
   'ServiceRoleDef',
   'LegacyAppointment',
+  'PatientDocument',
 ]
 
 // Modèles rattachés à un établissement : portent establishmentId.
@@ -112,6 +113,7 @@ export const NESTED_RELATIONS: Record<string, Record<string, string>> = {
 export const GLOBAL_TENANT_RELATIONS: Record<string, readonly string[]> = {
   User: ['establishmentMemberships'],
   Establishment: ['services', 'memberships', 'patients'],
+  PatientAccount: ['patient'],
 }
 
 // Cardinalité d'une relation : une relation qui repart d'un modèle global vers plusieurs lignes
@@ -147,6 +149,14 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
     user: one('User'),
     establishment: one('Establishment'),
   },
+  // Espace patient : le compte mène à un seul dossier, le journal à un seul compte.
+  PatientAccount: {
+    patient: one('Patient'),
+    logs: many('PatientPortalLog'),
+  },
+  PatientPortalLog: {
+    account: one('PatientAccount'),
+  },
   // Modèles d'établissement.
   Patient: {
     establishment: one('Establishment'),
@@ -154,6 +164,8 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
     pathwayPriorities: many('PatientPathwayPriority'),
     serviceFiles: many('PatientServiceFile'),
     accessLogs: many('PatientAccessLog'),
+    portalAccount: one('PatientAccount'),
+    documents: many('PatientDocument'),
   },
   Service: {
     establishment: one('Establishment'),
@@ -275,6 +287,9 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   },
   PdfAsset: {
     service: one('Service'),
+  },
+  PatientDocument: {
+    patient: one('Patient'),
   },
   // Global, et sans aucune relation.
   PdfDesignPreset: {},
@@ -438,6 +453,11 @@ export const NO_CONTEXT_GLOBAL_OPERATIONS: Readonly<
     // `.consumeIfActive` (`POST /auth/access-link/consume`, marque `usedAt` sous condition).
     'updateMany',
   ],
+  // Connexion à l'espace patient (`/patient/auth/*`) et garde de session patient : le compte se
+  // retrouve par empreinte de jeton ou par id de session, avant tout contexte.
+  PatientAccount: ['findUnique', 'findMany', 'update', 'updateMany'],
+  // `PatientSpaceRepository.log` : connexions et actions du patient, sous la garde patient.
+  PatientPortalLog: ['create'],
   // Absent à dessein : ses emplois tournent tous sous runAsSuperAdmin ou sous un contexte tenant.
 }
 
