@@ -48,6 +48,17 @@ export type Seance = {
   canAnnounceAbsence: boolean
 }
 
+export type Parcours = {
+  serviceId: string
+  serviceName: string
+  seances: {
+    title: string
+    startDate: string
+    etat: 'faite' | 'a_venir' | 'manquee' | 'passee'
+  }[]
+  objectifs: { texte: string; statut: string; echeance: string | null }[]
+}
+
 export type PatientDocument = {
   id: string
   serviceId: string

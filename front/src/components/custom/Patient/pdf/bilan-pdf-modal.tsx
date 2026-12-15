@@ -1,6 +1,6 @@
-import { PDFDownloadLink, PDFViewer } from '@react-pdf/renderer'
+import { PDFDownloadLink, PDFViewer, pdf } from '@react-pdf/renderer'
 import dayjs from 'dayjs'
-import { Download, X } from 'lucide-react'
+import { Download, Share2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button.tsx'
@@ -13,10 +13,12 @@ import {
   useEducationMutation,
 } from '@/queries/useCompetence.ts'
 import { useDiagnosticTemplatesQuery } from '@/queries/useDiagnosticEducatif.ts'
+import { usePatientPortalMutations } from '@/queries/usePatientPortal.ts'
 import { usePatientSlotsQuery } from '@/queries/useSlot.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { Patient } from '@/types/patient.ts'
+import { toBase64 } from '../view/espacePatient.tsx'
 import BilanPDF, { type PartiesDuBilan } from './bilan.pdf.tsx'
 
 const PARTIES: { cle: keyof PartiesDuBilan; label: string }[] = [
@@ -35,6 +37,8 @@ export default function BilanPdfModal({
 }) {
   const canWrite = useCan('clinical:write')
   const canReadClinical = useCan('clinical:read')
+  const canShare = useCan('patient-portal:manage')
+  const { share } = usePatientPortalMutations(patient.id)
   const { bilan } = useBilanQuery(patient.id)
   const { competences } = useCompetencesQuery()
   const { templates } = useDiagnosticTemplatesQuery()
@@ -195,6 +199,24 @@ export default function BilanPdfModal({
                 </Button>
               )}
             </PDFDownloadLink>
+          )}
+          {document && canShare && (
+            <Button
+              className="w-full"
+              variant="outline"
+              isLoading={share.isPending}
+              onClick={async () =>
+                share.mutate({
+                  title: 'Bilan éducatif',
+                  fileName,
+                  mimeType: 'application/pdf',
+                  base64: await toBase64(await pdf(document).toBlob()),
+                })
+              }
+            >
+              <Share2 className="h-4 w-4" />
+              Remettre dans l'espace patient
+            </Button>
           )}
           <p className="text-xs text-text-light">
             Envoi MSSanté : bientôt, après l'INS qualifiée.

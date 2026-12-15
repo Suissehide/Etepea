@@ -14,6 +14,7 @@ import {
   patientDocumentSchema,
   patientLoginStartSchema,
   patientMeSchema,
+  patientParcoursSchema,
   patientRequestLinkSchema,
   patientStartLoginSchema,
   patientTermsSchema,
@@ -195,6 +196,12 @@ const patientSpaceRouter: FastifyPluginAsyncZod = async (fastify) => {
     '/appointments',
     { schema: { response: { 200: z.array(patientAppointmentSchema) } } },
     (request) => patientSpaceDomain.appointments(accountOf(request)),
+  )
+
+  fastify.get(
+    '/parcours',
+    { schema: { response: { 200: z.array(patientParcoursSchema) } } },
+    (request) => patientSpaceDomain.parcours(accountOf(request)),
   )
 
   fastify.post(

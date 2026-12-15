@@ -64,6 +64,17 @@ export type PatientPortalStatus = {
   patientEmail: string | null
 }
 
+export type PatientParcours = {
+  serviceId: string
+  serviceName: string
+  seances: {
+    title: string
+    startDate: Date
+    etat: 'faite' | 'a_venir' | 'manquee' | 'passee'
+  }[]
+  objectifs: { texte: string; statut: string; echeance: string | null }[]
+}
+
 export interface PatientSpaceDomainInterface {
   // Connexion.
   requestLink(email: string): Promise<void>
@@ -84,6 +95,7 @@ export interface PatientSpaceDomainInterface {
   ): Promise<PatientMe>
   renounce(account: PatientAccountEntity): Promise<void>
   appointments(account: PatientAccountEntity): Promise<PatientAppointment[]>
+  parcours(account: PatientAccountEntity): Promise<PatientParcours[]>
   announceAbsence(
     account: PatientAccountEntity,
     input: { serviceId: string; appointmentId: string; note: string | null },

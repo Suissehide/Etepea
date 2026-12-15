@@ -58,12 +58,23 @@ const CONFIGURABLE_COLUMNS = new Set(['data', 'clinicalData'])
 // Colonnes conservées en base mais retirées de la fiche (Profil & Contexte, 2026-11-29).
 const HIDDEN_COLUMNS = new Set(['followUpToDo', 'details'])
 
+// Colonnes éditées hors de la fiche : onglets Objectifs (education) et Courriers (médecin traitant).
+const OTHER_TAB_COLUMNS = new Set([
+  'education',
+  'treatingPhysicianName',
+  'treatingPhysicianRpps',
+  'treatingPhysicianAddress',
+])
+
 const scalarFieldsOf = (modelName: string): Set<string> => {
   const body = modelBody(modelName)
   const fields = body
     .split('\n')
     .map((line) => scalarFieldPattern.exec(line)?.[1])
-    .filter((name): name is string => !!name && !TECHNICAL_COLUMNS.has(name))
+    .filter(
+      (name): name is string =>
+        !!name && !TECHNICAL_COLUMNS.has(name) && !OTHER_TAB_COLUMNS.has(name),
+    )
   return new Set(fields)
 }
 

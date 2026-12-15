@@ -10,6 +10,7 @@ import type {
   PatientJwtPayload,
   PatientLoginStart,
   PatientMe,
+  PatientParcours,
   PatientPortalStatus,
   PatientServiceInfo,
   PatientSpaceDomainInterface,
@@ -25,6 +26,7 @@ import type {
 import type { Tenant } from '../types/utils/tenant-context'
 import { generateJwt, verifyJwt } from '../utils/auth-helper'
 import { sessionInstant } from '../utils/date'
+import { educationSchema } from '../utils/education'
 import { randomToken, sha256Hex } from '../utils/hash'
 
 const AUDIENCE = 'patient'
@@ -372,6 +374,54 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
     }
     await this.repo.log(account.id, 'agenda.consulte')
     return all.sort((a, b) => a.startDate.getTime() - b.startDate.getTime())
+  }
+
+  async parcours(account: PatientAccountEntity): Promise<PatientParcours[]> {
+    const now = parisWallClockNow().getTime()
+    const all: PatientParcours[] = []
+    for (const tenant of await this.tenantsOf(account)) {
+      const serviceId = tenant.serviceId
+      if (!serviceId) {
+        continue
+      }
+      all.push(
+        await this.repo.runAs(tenant, async () => {
+          const branding = await this.repo.serviceBranding(serviceId)
+          const { seances, education } = await this.repo.parcoursOf(
+            account.patientId,
+          )
+          const etatDe = (s: (typeof seances)[number]) => {
+            if (s.startDate.getTime() >= now) {
+              return 'a_venir' as const
+            }
+            if (s.present === null) {
+              return 'passee' as const
+            }
+            return s.present ? ('faite' as const) : ('manquee' as const)
+          }
+          const objectifs =
+            educationSchema.safeParse(education).data?.objectifs ?? []
+          return {
+            serviceId,
+            serviceName: branding.name,
+            seances: seances.map((s) => ({
+              title: s.title,
+              startDate: s.startDate,
+              etat: etatDe(s),
+            })),
+            objectifs: objectifs
+              .filter((o) => o.statut !== 'abandonne')
+              .map((o) => ({
+                texte: o.texte,
+                statut: o.statut,
+                echeance: o.echeance ?? null,
+              })),
+          }
+        }),
+      )
+    }
+    await this.repo.log(account.id, 'parcours.consulte')
+    return all
   }
 
   async announceAbsence(

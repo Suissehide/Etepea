@@ -21,13 +21,14 @@ const ACTIONS: Record<string, string> = {
   'conditions.acceptees': 'Conditions acceptées',
   renoncement: "Renoncement à l'espace",
   'agenda.consulte': 'Agenda consulté',
+  'parcours.consulte': 'Parcours consulté',
   'absence.annoncee': 'Absence signalée',
   'document.ouvert': 'Document ouvert',
 }
 
 const le = (iso: string) => dayjs(iso).format('DD/MM/YYYY à HH:mm')
 
-const toBase64 = async (file: File) => {
+export const toBase64 = async (file: Blob) => {
   const bytes = new Uint8Array(await file.arrayBuffer())
   let binary = ''
   for (let i = 0; i < bytes.length; i += 0x8000) {

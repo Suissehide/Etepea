@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, FileText, House, UserRound } from 'lucide-react'
+import { CalendarDays, FileText, House, Route, UserRound } from 'lucide-react'
 
 import { ApiError, json, ME_KEY, type Me } from './api'
 import { navigate, usePath } from './router'
@@ -8,6 +8,7 @@ import { Documents } from './screens/Documents'
 import { Home } from './screens/Home'
 import { Invitation } from './screens/Invitation'
 import { Login } from './screens/Login'
+import { Parcours } from './screens/Parcours'
 import { Profile } from './screens/Profile'
 import { SeanceDetail } from './screens/SeanceDetail'
 import { Terms } from './screens/Terms'
@@ -16,6 +17,7 @@ import { ErrorText, Loading, Page } from './ui'
 const TABS = [
   { to: '/', label: 'Accueil', Icon: House },
   { to: '/agenda', label: 'Agenda', Icon: CalendarDays },
+  { to: '/parcours', label: 'Parcours', Icon: Route },
   { to: '/documents', label: 'Documents', Icon: FileText },
   { to: '/profil', label: 'Profil', Icon: UserRound },
 ]
@@ -61,6 +63,7 @@ const Routes = ({ path, me }: { path: string; me: Me }) => {
   if (path === '/agenda') return <Agenda />
   if (path.startsWith('/seance/'))
     return <SeanceDetail id={decodeURIComponent(path.slice(8))} me={me} />
+  if (path === '/parcours') return <Parcours />
   if (path === '/documents') return <Documents />
   if (path === '/profil') return <Profile me={me} />
   return <Home me={me} />

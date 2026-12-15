@@ -61,6 +61,12 @@ export type PatientAppointmentRow = {
   absenceAnnouncedAt: Date | null
 }
 
+export type PatientParcoursRow = {
+  title: string
+  startDate: Date
+  present: boolean | null
+}
+
 export interface PatientSpaceRepositoryInterface {
   // Côté soignant, sous le tenant de la requête.
   findAccountOfPatient(patientId: string): Promise<PatientAccountEntity | null>
@@ -139,4 +145,7 @@ export interface PatientSpaceRepositoryInterface {
     documentId: string,
   ): Promise<PatientDocumentFile | null>
   runAs<T>(tenant: Tenant, fn: () => Promise<T>): Promise<T>
+  parcoursOf(
+    patientId: string,
+  ): Promise<{ seances: PatientParcoursRow[]; education: unknown }>
 }

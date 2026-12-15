@@ -54,6 +54,25 @@ export const patientAppointmentSchema = z.object({
   canAnnounceAbsence: z.boolean(),
 })
 
+export const patientParcoursSchema = z.object({
+  serviceId: z.string(),
+  serviceName: z.string(),
+  seances: z.array(
+    z.object({
+      title: z.string(),
+      startDate: z.coerce.date(),
+      etat: z.enum(['faite', 'a_venir', 'manquee', 'passee']),
+    }),
+  ),
+  objectifs: z.array(
+    z.object({
+      texte: z.string(),
+      statut: z.string(),
+      echeance: z.string().nullable(),
+    }),
+  ),
+})
+
 export const patientAbsenceSchema = z.object({
   serviceId: z.string().min(1),
   note: z.string().trim().max(500).nullish(),

@@ -47,8 +47,7 @@ describe('espace patient', () => {
 
   const cookiesOf = (res: {
     cookies: { name: string; value: string }[]
-  }): Cookies =>
-    Object.fromEntries(res.cookies.map((c) => [c.name, c.value]))
+  }): Cookies => Object.fromEntries(res.cookies.map((c) => [c.name, c.value]))
 
   // Une session par patient pour tout le fichier : la saisie du code est limitée à 10 par minute.
   const sessions = new Map<string, Cookies>()
@@ -302,6 +301,81 @@ describe('espace patient', () => {
     expect(res.body).not.toContain('note interne')
     expect(res.body).not.toContain(apB)
     expect(res.body).not.toContain(apInterne)
+  })
+
+  it('rend le parcours : présences, objectifs sans niveaux ni objectif abandonné', async () => {
+    const passee = await testDb.appointment.findFirstOrThrow({
+      where: {
+        id: (
+          await testDb.appointmentPatient.findUniqueOrThrow({
+            where: { id: apA },
+          })
+        ).appointmentId,
+      },
+      select: { slotID: true },
+    })
+    const slot = await testDb.slot.findUniqueOrThrow({
+      where: { id: passee.slotID },
+    })
+    const vieille = await testDb.appointment.create({
+      data: {
+        establishmentId: estId,
+        serviceId,
+        slotID: slot.id,
+        startDate: futur(-3, '10:00'),
+        endDate: futur(-3, '11:15'),
+      },
+    })
+    await testDb.appointmentPatient.create({
+      data: {
+        establishmentId: estId,
+        serviceId,
+        appointmentId: vieille.id,
+        patientId: patientA,
+        status: 'yes',
+      },
+    })
+    await testDb.patientServiceFile.update({
+      where: { patientId_serviceId: { patientId: patientA, serviceId } },
+      data: {
+        education: {
+          evaluations: {
+            c1: { fin: { niveau: 'acquis', date: '2026-12-01' } },
+          },
+          objectifs: [
+            {
+              id: 'o1',
+              texte: 'Marcher 30 minutes',
+              statut: 'en_cours',
+              priorite: 'haute',
+            },
+            {
+              id: 'o2',
+              texte: 'Objectif retiré',
+              statut: 'abandonne',
+              priorite: 'basse',
+            },
+          ],
+        },
+      },
+    })
+    const res = await t.app.inject({
+      method: 'GET',
+      url: '/patient/parcours',
+      cookies: await connecter(patientA),
+    })
+    expect(res.statusCode).toBe(200)
+    const [p] = res.json()
+    expect(p.serviceName).toBe('Cardio')
+    expect(p.seances.map((s: { etat: string }) => s.etat)).toEqual([
+      'faite',
+      'a_venir',
+    ])
+    expect(p.objectifs).toEqual([
+      { texte: 'Marcher 30 minutes', statut: 'en_cours', echeance: null },
+    ])
+    expect(res.body).not.toContain('acquis')
+    expect(res.body).not.toContain('Staff')
   })
 
   it('cloisonne les sessions patient et soignant dans les deux sens', async () => {

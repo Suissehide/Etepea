@@ -6,6 +6,7 @@ import type {
   PatientAppointmentRow,
   PatientDocumentFile,
   PatientDocumentSummary,
+  PatientParcoursRow,
   PatientPortalLogEntity,
   PatientServiceBranding,
   PatientSpaceRepositoryInterface,
@@ -327,6 +328,50 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
       where: { id_establishmentId: { id: serviceId, establishmentId } },
       select: BRANDING,
     })
+  }
+
+  // Présence pointée seulement ; ni notes ni niveaux de compétence.
+  async parcoursOf(
+    patientId: string,
+  ): Promise<{ seances: PatientParcoursRow[]; education: unknown }> {
+    const { serviceId } = this.scope
+    const [rows, file] = await Promise.all([
+      this.prisma.appointmentPatient.findMany({
+        where: {
+          ...this.scope,
+          patientId,
+          appointment: { slot: { archivedAt: null } },
+        },
+        select: {
+          status: true,
+          appointment: {
+            select: {
+              startDate: true,
+              slot: {
+                select: {
+                  thematic: { select: { name: true, internal: true } },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { appointment: { startDate: 'asc' } },
+      }),
+      this.prisma.patientServiceFile.findUnique({
+        where: { patientId_serviceId: { patientId, serviceId } },
+        select: { education: true },
+      }),
+    ])
+    return {
+      seances: rows
+        .filter((r) => !r.appointment.slot.thematic?.internal)
+        .map((r) => ({
+          title: r.appointment.slot.thematic?.name ?? 'Séance',
+          startDate: r.appointment.startDate,
+          present: r.status === null ? null : r.status === 'yes',
+        })),
+      education: file?.education ?? {},
+    }
   }
 
   async appointmentsOf(
