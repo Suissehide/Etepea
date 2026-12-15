@@ -502,9 +502,8 @@ export const CONTENT_PAGES = {
       {
         title: "Rendre du temps aux soignants",
         text: [
-          "Derrière chaque programme d'éducation thérapeutique, il y a des soignants qui ont choisi ce métier pour accompagner des patients. Une infirmière, une diététicienne, un kinésithérapeute, une coordinatrice. Ils croient à ce qu'ils font, parce qu'ils voient des patients reprendre la main sur leur maladie.",
-          "Pourtant, une bonne part de leur temps part ailleurs : **recopier le planning du cycle suivant**, chercher qui vient ce matin et dans quelle salle, **recompter les présences** pour le rapport annuel. Ce temps-là, ils ne le passent pas avec les patients.",
-          "Etepea existe pour **le leur rendre**. Tout ce qui peut se répéter, se calculer ou se retrouver tout seul, le logiciel s'en charge.",
+          "Dans un programme d'éducation thérapeutique, une bonne part du temps des soignants part ailleurs qu'auprès des patients : **recopier le planning du cycle suivant**, chercher qui vient ce matin et dans quelle salle, **recompter les présences** pour le rapport annuel.",
+          "Etepea existe pour **leur rendre ce temps**. Tout ce qui peut se répéter, se calculer ou se retrouver tout seul, le logiciel s'en charge.",
         ],
       },
       {
@@ -525,7 +524,7 @@ export const CONTENT_PAGES = {
       {
         title: "Qui est derrière Etepea",
         text: [
-          "Je m'appelle **Léo Couffinhal**, je suis développeur indépendant. Aujourd'hui, je construis Etepea seul. C'est ce qui permet d'écouter chaque retour et de corriger vite : la personne qui vous fait la démonstration est celle qui écrit le code.",
+          "Je m'appelle **Léo Couffinhal**, je suis développeur indépendant. Pour l'instant, je construis Etepea seul : les retours des services m'arrivent directement et se traduisent vite en améliorations.",
           "Demain, l'objectif est de faire grandir Etepea en **une petite équipe**, avec des profils venus du soin, pour accompagner plus d'établissements sans perdre cette proximité. Les premiers services qui nous rejoignent auront leur mot à dire sur la suite.",
         ],
       },
