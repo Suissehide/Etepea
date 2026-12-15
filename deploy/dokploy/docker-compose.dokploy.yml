@@ -83,7 +83,8 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL}
         VITE_ENVIRONMENT: ${VITE_ENVIRONMENT}
-        VITE_PRO_URL: ${VITE_PRO_URL}
+        # Lien « Vous êtes soignant ? » de la connexion patient.
+        VITE_PRO_URL: ${FRONT_URL}/auth
     image: ${APP_IMAGE_NAME}-patient:${VERSION:-latest}
     environment:
       # Origine de l'API pour la CSP (connect-src) du gabarit nginx.
