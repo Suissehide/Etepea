@@ -8,6 +8,8 @@ export default defineConfig({
     port: 4290,
     // Le CORS du back attend exactement cette origine.
     strictPort: true,
+    // Même origine que l'app : les cookies patient restent first-party, en direct comme derrière Caddy.
+    proxy: { '/patient': 'http://localhost:3002' },
   },
   plugins: [react(), tailwindcss()],
 })

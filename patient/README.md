@@ -8,4 +8,4 @@ npm install
 npm run dev   # http://patient.localhost:4290
 ```
 
-Le back doit connaître cette origine : `PATIENT_URL` (par défaut `http://patient.localhost:4290`). Les liens d'invitation pointent vers `${PATIENT_URL}/i#<jeton>`.
+Vite relaie `/patient` au back 3002 : l’app et l’API partagent une origine. Derrière Caddy (`deploy/local/Caddyfile`), même chose sur https://patient.localhost. Les liens d’invitation pointent vers `${PATIENT_URL}/i#<jeton>` (back, par défaut `http://patient.localhost:4290`).

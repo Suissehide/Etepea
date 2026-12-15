@@ -1,0 +1,16 @@
+# Adresses locales d'Etepea, importées par le Caddy du poste (celui de PadelJA).
+# https://patient.localhost : app patient (Vite 4290), ses appels /patient passent au back 3002 sur la même origine.
+# https://app.localhost : renvoie vers le front soignant, qui doit rester sur etepea.localhost pour ses cookies.
+
+patient.localhost {
+	handle /patient/* {
+		reverse_proxy [::1]:3002
+	}
+	handle {
+		reverse_proxy [::1]:4290
+	}
+}
+
+app.localhost {
+	redir http://etepea.localhost:4270{uri}
+}
