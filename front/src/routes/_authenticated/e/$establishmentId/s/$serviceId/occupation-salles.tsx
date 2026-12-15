@@ -230,7 +230,7 @@ function Filtres({
   const { kinds } = useLocationKinds()
   return (
     <>
-      <div className="w-52">
+      <div className="w-64">
         <Select
           aria-label="Type de salle"
           clearable={false}
