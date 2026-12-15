@@ -37,6 +37,7 @@ export interface SelectProps {
   onValueChange?: (value: string) => void
   disabled?: boolean
   'aria-describedby'?: string
+  'aria-label'?: string
   /** Libellé long sur deux lignes au plus, le champ grandit : sinon il est tronqué. */
   wrap?: boolean
 }
@@ -164,6 +165,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       icon,
       disabled,
       'aria-describedby': ariaDescribedBy,
+      'aria-label': ariaLabel,
       wrap = false,
     },
     ref,
@@ -205,6 +207,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                   type="button"
                   id={id}
                   aria-describedby={ariaDescribedBy}
+                  aria-label={ariaLabel}
                   disabled={disabled}
                   className={cn(
                     'inline-flex w-full h-9 items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm text-left cursor-pointer',
@@ -307,6 +310,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
               ref={ref}
               id={id}
               aria-describedby={ariaDescribedBy}
+              aria-label={ariaLabel}
               className={cn(
                 'inline-flex w-full h-9 items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm text-left',
                 enroule(wrap).trigger,

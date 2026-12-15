@@ -6,6 +6,7 @@ import EditPatient from '@/components/custom/Patient/edit/edit.patient.tsx'
 import { PatientMoreActions } from '@/components/custom/Patient/patientMoreActions.tsx'
 import ProgrammePDFModal from '@/components/custom/Patient/pdf/programme-pdf-modal.tsx'
 import DiagnosticPatient from '@/components/custom/Patient/view/diagnostic.patient.tsx'
+import ObjectifsPatient from '@/components/custom/Patient/view/objectifs.patient.tsx'
 import OverviewPatient from '@/components/custom/Patient/view/overview.patient.tsx'
 import PlanningPatient from '@/components/custom/Patient/view/planning.patient.tsx'
 import { AddPatientToPathwayForm } from '@/components/custom/popup/addPatientToPathwayForm.tsx'
@@ -58,6 +59,7 @@ function PatientDetails() {
   // s'utilise.
   const canExportPdf = useCan('pdf:export')
   const canEnroll = useCan('appointment:write')
+  const canReadClinical = useCan('clinical:read')
   const [selected, setSelected] = useState<string>('overview')
   const [showPDF, setShowPDF] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
@@ -170,6 +172,9 @@ function PatientDetails() {
               <TabsTrigger value="information">Informations</TabsTrigger>
               <TabsTrigger value="planning">Planning</TabsTrigger>
               <TabsTrigger value="diagnostic">Diagnostic éducatif</TabsTrigger>
+              {canReadClinical && (
+                <TabsTrigger value="objectifs">Objectifs</TabsTrigger>
+              )}
             </TabsList>
 
             {patient && (
@@ -189,6 +194,11 @@ function PatientDetails() {
                 <TabsContent value="diagnostic">
                   <DiagnosticPatient patient={patient} />
                 </TabsContent>
+                {canReadClinical && (
+                  <TabsContent value="objectifs">
+                    <ObjectifsPatient patient={patient} />
+                  </TabsContent>
+                )}
               </>
             )}
           </Tabs>

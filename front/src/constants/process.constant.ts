@@ -296,3 +296,7 @@ export const LEGACY_APPOINTMENT = {
 export const SERVICE_INFO = {
   GET: 'get_service_info',
 }
+
+export const COMPETENCE = {
+  GET_ALL: 'get_all_competences',
+}

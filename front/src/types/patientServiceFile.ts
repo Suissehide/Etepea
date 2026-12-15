@@ -1,3 +1,4 @@
+import type { Education } from './education.ts'
 import type { FieldValues } from './serviceField.ts'
 
 // Sous-dossier d'un patient pour le service courant ; `followedElsewhere` reste sur `Patient`.
@@ -22,6 +23,8 @@ export type PatientServiceFile = {
   // Champs configurables du service, par clé ; `clinicalData` absent sans `clinical:read`.
   data: FieldValues
   clinicalData?: FieldValues
+  // Suivi éducatif (MDS-46), clinique : absent sans `clinical:read`.
+  education?: Partial<Education>
 }
 
 // Corps du PATCH : tous les champs facultatifs — une charge partielle fait une mise à

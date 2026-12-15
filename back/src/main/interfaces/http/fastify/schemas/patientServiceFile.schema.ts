@@ -1,5 +1,6 @@
 import { z } from 'zod/v4'
 
+import { educationSchema } from '../../../../utils/education'
 import { cuid } from './id.schema'
 
 // Colonnes fixes du sous-dossier ; les champs configurables vivent dans `data` et `clinicalData`.
@@ -27,6 +28,7 @@ export const patientServiceFileResponseSchema = z.object({
   data: z.record(z.string(), z.unknown()),
   // Optionnel : le crochet clinique le retire pour qui n'a pas `clinical:read`.
   clinicalData: z.record(z.string(), z.unknown()).optional(),
+  education: z.record(z.string(), z.unknown()).optional(),
 })
 
 export const patientServiceFileParamsSchema = z.object({
@@ -37,6 +39,8 @@ export const upsertPatientServiceFileBodySchema = z.object({
   ...patientServiceFileEntity,
   data: z.record(z.string(), z.unknown()).optional(),
   clinicalData: z.record(z.string(), z.unknown()).optional(),
+  // Remplace tout le suivi éducatif : le front envoie l'objet entier.
+  education: educationSchema.optional(),
 })
 
 // Minimal à dessein : `alreadyFollowedHere` suffit à l'écran, sans contenu clinique ni identité.

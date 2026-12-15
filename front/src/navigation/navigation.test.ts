@@ -118,14 +118,14 @@ describe('visibilite des entrees par permission', () => {
     expect(labels).not.toContain('Suivi')
   })
 
-  it("ne montre qu'un ecran d'administration avec diagnostic-templates:write", () => {
+  it('ne montre que les ecrans du diagnostic avec diagnostic-templates:write', () => {
     const admin = NAVIGATION.service
       .filter((item) => item.group === 'Administration')
       .map((item) => item.label)
     const ouverts = visibles('diagnostic-templates:write').filter((label) =>
       admin.includes(label),
     )
-    expect(ouverts).toEqual(['Diagnostics éducatifs'])
+    expect(ouverts).toEqual(['Diagnostics éducatifs', 'Compétences'])
   })
 
   it('ouvre Planning avec pathway-templates:write seul', () => {

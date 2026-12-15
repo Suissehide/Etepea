@@ -44,12 +44,12 @@ enum ThematicRole {
 }
 
 model Establishment {
-  id            String    @id @default(cuid())
-  name          String
-  createdAt     DateTime  @default(now())
-  deactivatedAt DateTime?
+  id               String    @id @default(cuid())
+  name             String
+  createdAt        DateTime  @default(now())
+  deactivatedAt    DateTime?
   // Fonctionnalités activées pour tout l'établissement (ex. « legacy-rdv »).
-  features      String[]  @default([])
+  features         String[]  @default([])
   // Administrateur principal désigné par le super-admin (id d'utilisateur). Sans relation : il ne
   // vaut que s'il est encore ADMIN actif de l'établissement, sinon le premier ADMIN actif le remplace.
   principalAdminId String?
@@ -409,12 +409,12 @@ model Soignant {
   // Masqué : absent de l'Agenda et des filtres du tableau de bord, mais toujours sélectionnable.
   hidden     Boolean   @default(false)
 
-  slotTemplateLinks  SlotTemplateSoignant[]
-  slotLinks          SlotSoignant[]
-  thematicLinks      SoignantThematic[]
-  taskTags           TaskSoignant[]
-  defaultRoleId      String?
-  defaultRole        ServiceRoleDef?        @relation("SoignantDefaultRole", fields: [defaultRoleId, serviceId], references: [id, serviceId], onDelete: Restrict)
+  slotTemplateLinks SlotTemplateSoignant[]
+  slotLinks         SlotSoignant[]
+  thematicLinks     SoignantThematic[]
+  taskTags          TaskSoignant[]
+  defaultRoleId     String?
+  defaultRole       ServiceRoleDef?        @relation("SoignantDefaultRole", fields: [defaultRoleId, serviceId], references: [id, serviceId], onDelete: Restrict)
 
   @@unique([id, serviceId])
   @@index([serviceId])
@@ -483,7 +483,7 @@ model SubThematicThematic {
 // Une salle est propre a un service depuis le 2026-09-29, comme les soignants : chaque service
 // tient sa liste de lieux. Les salles d'avant ont ete copiees dans chaque service.
 model Location {
-  id              String @id @default(cuid())
+  id              String  @id @default(cuid())
   establishmentId String
   serviceId       String
   name            String
@@ -556,6 +556,8 @@ model PatientServiceFile {
 
   data         Json @default("{}")
   clinicalData Json @default("{}")
+  // MDS-46 : évaluations des compétences et objectifs négociés ; clinique, filtré par son nom.
+  education    Json @default("{}")
 
   createdAt DateTime @default(now())
 
@@ -869,6 +871,23 @@ model IndicatorAnswer {
 // Design livre en lecture seule, visible par tous les services, gere par le super-admin.
 // Modele GLOBAL : ni dans SERVICE_MODELS ni dans ESTABLISHMENT_MODELS.
 // Bibliotheque Etepea de modeles de diagnostic, tenue par le super-admin ; un service en fait une copie.
+// Référentiel de compétences du service (MDS-46) : un service = un programme ETP.
+model Competence {
+  id              String    @id @default(cuid())
+  establishmentId String
+  serviceId       String
+  label           String
+  // 'auto_soins' ou 'adaptation', comme dans les recommandations HAS.
+  dimension       String
+  thematicIds     String[]  @default([])
+  displayOrder    Int       @default(0)
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@unique([id, serviceId])
+  @@index([serviceId])
+}
+
 model DiagnosticEducatifPreset {
   id          String    @id @default(cuid())
   name        String

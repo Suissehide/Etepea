@@ -449,6 +449,7 @@ describe('section Reglages', () => {
       'Salles',
       'Fiche patient',
       'Diagnostics éducatifs',
+      'Compétences',
       'Document patient',
       'Indicateurs',
       'Membres',

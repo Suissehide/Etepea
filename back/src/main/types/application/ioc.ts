@@ -6,6 +6,7 @@ import type { ActivityLogDomainInterface } from '../domain/activityLog.domain.in
 import type { ActivityReportDomainInterface } from '../domain/activityReport.domain.interface'
 import type { AppointmentDomainInterface } from '../domain/appointment.domain.interface'
 import type { AuthDomainInterface } from '../domain/auth.domain.interface'
+import type { CompetenceDomainInterface } from '../domain/competence.domain.interface'
 import type { DiagnosticEducatifDomainInterface } from '../domain/diagnosticEducatif.domain.interface'
 import type { DiagnosticEducatifPresetDomainInterface } from '../domain/diagnosticEducatifPreset.domain.interface'
 import type { DiagnosticEducatifTemplateDomainInterface } from '../domain/diagnosticEducatifTemplate.domain.interface'
@@ -49,6 +50,7 @@ import type { AccessGrantRepositoryInterface } from '../infra/orm/repositories/a
 import type { AccessLinkRepositoryInterface } from '../infra/orm/repositories/accessLink.repository.interface'
 import type { ActivityLogRepositoryInterface } from '../infra/orm/repositories/activityLog.repository.interface'
 import type { AppointmentRepositoryInterface } from '../infra/orm/repositories/appointment.repository.interface'
+import type { CompetenceRepositoryInterface } from '../infra/orm/repositories/competence.repository.interface'
 import type { DiagnosticEducatifRepositoryInterface } from '../infra/orm/repositories/diagnosticEducatif.repository.interface'
 import type { DiagnosticEducatifPresetRepositoryInterface } from '../infra/orm/repositories/diagnosticEducatifPreset.repository.interface'
 import type { DiagnosticEducatifTemplateRepositoryInterface } from '../infra/orm/repositories/diagnosticEducatifTemplate.repository.interface'
@@ -164,6 +166,8 @@ export interface IocContainer {
   // DiagnosticEducatifTemplate
   readonly diagnosticEducatifTemplateDomain: DiagnosticEducatifTemplateDomainInterface
   readonly diagnosticEducatifTemplateRepository: DiagnosticEducatifTemplateRepositoryInterface
+  readonly competenceDomain: CompetenceDomainInterface
+  readonly competenceRepository: CompetenceRepositoryInterface
   // EnrollmentIssue
   readonly enrollmentIssueDomain: EnrollmentIssueDomainInterface
   readonly enrollmentIssueRepository: EnrollmentIssueRepositoryInterface

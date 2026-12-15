@@ -5,6 +5,7 @@ export const CLINICAL_FIELDS: readonly string[] = [
   'details',
   'transmissionNotes',
   'clinicalData',
+  'education',
 ]
 
 const CLINICAL_FIELD_SET: ReadonlySet<string> = new Set(CLINICAL_FIELDS)

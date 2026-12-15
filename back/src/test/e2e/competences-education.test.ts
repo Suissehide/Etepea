@@ -1,0 +1,163 @@
+import { buildTestApp, type TestApp } from './setup/app'
+import { testDb, truncateAll } from './setup/db'
+import {
+  createEstablishment,
+  createService,
+  createUser,
+  signIn,
+  tenantUrl,
+} from './setup/fixtures'
+
+type Cookies = { access_token: string }
+
+// MDS-46 : référentiel de compétences par service, suivi éducatif clinique du patient.
+describe('compétences et suivi éducatif', () => {
+  let testApp: TestApp
+  let establishmentId: string
+  let serviceA: string
+  let serviceB: string
+  let coordo: Cookies
+  let secretariat: Cookies
+  let patientId: string
+
+  const inject = (
+    cookies: Cookies,
+    method: 'GET' | 'POST' | 'PATCH',
+    serviceId: string,
+    path: string,
+    payload?: unknown,
+  ) =>
+    testApp.app.inject({
+      method,
+      url: tenantUrl(establishmentId, serviceId, path),
+      cookies,
+      payload: payload as never,
+    })
+
+  beforeAll(async () => {
+    await truncateAll()
+    establishmentId = (await createEstablishment('E-COMP')).id
+    serviceA = (await createService(establishmentId, 'S-A')).id
+    serviceB = (await createService(establishmentId, 'S-B')).id
+    await createUser({
+      email: 'coordo@comp.fr',
+      memberships: [
+        {
+          establishmentId,
+          role: 'MEMBER',
+          services: [
+            { serviceId: serviceA, role: 'COORDINATEUR' },
+            { serviceId: serviceB, role: 'COORDINATEUR' },
+          ],
+        },
+      ],
+    })
+    await createUser({
+      email: 'secretariat@comp.fr',
+      memberships: [
+        {
+          establishmentId,
+          role: 'MEMBER',
+          services: [{ serviceId: serviceA, role: 'SECRETARIAT' }],
+        },
+      ],
+    })
+    testApp = await buildTestApp()
+    coordo = await signIn(testApp.app, 'coordo@comp.fr')
+    secretariat = await signIn(testApp.app, 'secretariat@comp.fr')
+    const patient = await inject(coordo, 'POST', serviceA, '/patient', {
+      firstName: 'Paul',
+      lastName: 'Test',
+    })
+    patientId = patient.json().id
+  })
+
+  afterAll(async () => {
+    await testApp.close()
+    await testDb.$disconnect()
+  })
+
+  it('crée, modifie et supprime une compétence, sans la montrer à un autre service', async () => {
+    const created = await inject(coordo, 'POST', serviceA, '/competence', {
+      label: 'Reconnaître les signes d alerte',
+      dimension: 'auto_soins',
+    })
+    expect(created.statusCode).toBe(201)
+    const id = created.json().id as string
+
+    const renamed = await inject(
+      coordo,
+      'PATCH',
+      serviceA,
+      `/competence/${id}`,
+      { dimension: 'adaptation' },
+    )
+    expect(renamed.json().dimension).toBe('adaptation')
+
+    const autre = await inject(coordo, 'GET', serviceB, '/competence')
+    expect(autre.json()).toEqual([])
+    const ailleurs = await inject(
+      coordo,
+      'PATCH',
+      serviceB,
+      `/competence/${id}`,
+      { label: 'x' },
+    )
+    expect(ailleurs.statusCode).toBe(404)
+
+    await inject(coordo, 'PATCH', serviceA, `/competence/${id}`, {
+      archived: true,
+    })
+    const actives = await inject(coordo, 'GET', serviceA, '/competence')
+    expect(actives.json()).toEqual([])
+  })
+
+  it('le secrétariat ne gère pas le référentiel', async () => {
+    const res = await inject(secretariat, 'POST', serviceA, '/competence', {
+      label: 'x',
+      dimension: 'auto_soins',
+    })
+    expect(res.statusCode).toBe(403)
+  })
+
+  it('le suivi éducatif est clinique : ni lu ni écrit sans le droit', async () => {
+    const education = {
+      evaluations: {
+        c1: { entree: { niveau: 'non_acquis', date: '2026-12-01' } },
+      },
+      objectifs: [{ id: 'o1', texte: 'Marcher 30 minutes' }],
+    }
+    const ecrit = await inject(
+      coordo,
+      'PATCH',
+      serviceA,
+      `/patient/${patientId}/service-file`,
+      { education },
+    )
+    expect(ecrit.statusCode).toBe(200)
+    expect(ecrit.json().education.objectifs[0].statut).toBe('en_cours')
+
+    const lu = await inject(
+      secretariat,
+      'GET',
+      serviceA,
+      `/patient/${patientId}/service-file`,
+    )
+    expect(lu.json().education).toBeUndefined()
+
+    await inject(
+      secretariat,
+      'PATCH',
+      serviceA,
+      `/patient/${patientId}/service-file`,
+      { education: { objectifs: [] } },
+    )
+    const apres = await inject(
+      coordo,
+      'GET',
+      serviceA,
+      `/patient/${patientId}/service-file`,
+    )
+    expect(apres.json().education.objectifs).toHaveLength(1)
+  })
+})

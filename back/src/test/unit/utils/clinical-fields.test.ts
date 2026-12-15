@@ -159,6 +159,7 @@ describe('withoutClinicalFields', () => {
       details: ['PatientServiceFile'],
       transmissionNotes: ['AppointmentPatient'],
       clinicalData: ['PatientServiceFile'],
+      education: ['PatientServiceFile'],
     }
     for (const field of CLINICAL_FIELDS) {
       const expected = expectedModels[field]

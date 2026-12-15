@@ -260,6 +260,14 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       description: 'Modèles de bilan',
     },
     {
+      label: 'Compétences',
+      to: '/e/$establishmentId/s/$serviceId/competences',
+      permission: 'diagnostic-templates:write',
+      group: 'Administration',
+      rubrique: 'Patients',
+      description: 'Référentiel du programme',
+    },
+    {
       label: 'Document patient',
       to: '/e/$establishmentId/s/$serviceId/pdf-patient',
       permission: 'pdf-design:write',

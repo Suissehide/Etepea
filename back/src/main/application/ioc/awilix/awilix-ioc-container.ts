@@ -8,6 +8,7 @@ import { ActivityLogDomain } from '../../../domain/activityLog.domain'
 import { ActivityReportDomain } from '../../../domain/activityReport.domain'
 import { AppointmentDomain } from '../../../domain/appointment.domain'
 import { AuthDomain } from '../../../domain/auth.domain'
+import { CompetenceDomain } from '../../../domain/competence.domain'
 import { DiagnosticEducatifDomain } from '../../../domain/diagnosticEducatif.domain'
 import { DiagnosticEducatifPresetDomain } from '../../../domain/diagnosticEducatifPreset.domain'
 import { DiagnosticEducatifTemplateDomain } from '../../../domain/diagnosticEducatifTemplate.domain'
@@ -47,6 +48,7 @@ import { AccessGrantRepository } from '../../../infra/orm/repositories/accessGra
 import { AccessLinkRepository } from '../../../infra/orm/repositories/accessLink.repository'
 import { ActivityLogRepository } from '../../../infra/orm/repositories/activityLog.repository'
 import { AppointmentRepository } from '../../../infra/orm/repositories/appointment.repository'
+import { CompetenceRepository } from '../../../infra/orm/repositories/competence.repository'
 import { DiagnosticEducatifRepository } from '../../../infra/orm/repositories/diagnosticEducatif.repository'
 import { DiagnosticEducatifPresetRepository } from '../../../infra/orm/repositories/diagnosticEducatifPreset.repository'
 import { DiagnosticEducatifTemplateRepository } from '../../../infra/orm/repositories/diagnosticEducatifTemplate.repository'
@@ -171,6 +173,11 @@ class AwilixIocContainer {
     // DiagnosticEducatifTemplate
     this.#registerDiagnosticEducatifTemplateDomain()
     this.#registerDiagnosticEducatifTemplateRepository()
+    this.register('competenceDomain', asClass(CompetenceDomain).singleton())
+    this.register(
+      'competenceRepository',
+      asClass(CompetenceRepository).singleton(),
+    )
     this.register(
       'diagnosticEducatifPresetDomain',
       asClass(DiagnosticEducatifPresetDomain).singleton(),
