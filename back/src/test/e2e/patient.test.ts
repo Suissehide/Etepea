@@ -366,7 +366,10 @@ describe('routes du patient', () => {
     // `testDb.patientServiceFile.create` qui fabriquerait un etat que la
     // production ne sait pas produire : un tel contournement fabrique la
     // bonne alerte au mauvais endroit.
+    const templateRes = await post('/diagnostic-template', { name: 'Modèle' })
+    expect(templateRes.statusCode).toBe(201)
     const diagnosticRes = await post(`/patient/${patientId}/diagnostic`, {
+      templateId: templateRes.json().id,
       title: 'Diagnostic de test',
     })
     expect(diagnosticRes.statusCode).toBe(201)

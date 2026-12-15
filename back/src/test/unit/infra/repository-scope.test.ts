@@ -983,7 +983,7 @@ describe('scoping des repositories de diagnostic', () => {
     await ctx.run(tenant, async () => {
       await repo.findByPatientID('p1')
       await repo.findByID('d1')
-      await repo.create({ patientId: 'p1', activeFields: [] } as never)
+      await repo.create({ patientId: 'p1', templateId: 't1' })
       await repo.update('d1', { title: 'T' })
       await repo.delete('d1')
     })
@@ -1075,7 +1075,7 @@ describe('scoping des repositories de diagnostic', () => {
     await ctx.run(tenant, async () => {
       await repo.findAll()
       await repo.findByID('dt1')
-      await repo.create({ name: 'T', activeFields: [] })
+      await repo.create({ name: 'T' })
       await repo.update('dt1', { name: 'T2' })
       await repo.update('dt1', { archived: true })
     })

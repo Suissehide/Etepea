@@ -12,7 +12,6 @@ import AddPatientForm from './custom/popup/addPatientForm.tsx'
 import AddPatientToSlotForm from './custom/popup/addPatientToSlotForm.tsx'
 import SidebarDashboardFilter from './custom/sidebar/dashboardFilter.sidebar.tsx'
 import SidebarDiagnostic from './custom/sidebar/diagnostic.sidebar.tsx'
-import SidebarDiagnosticTemplate from './custom/sidebar/diagnosticTemplate.sidebar.tsx'
 import SidebarPathway from './custom/sidebar/pathway.sidebar.tsx'
 import { cle, useNavigation } from './rail.tsx'
 import { Button } from './ui/button.tsx'
@@ -24,7 +23,6 @@ const CONTENUS: Record<string, () => JSX.Element> = {
   dashboardFilter: () => <SidebarDashboardFilter />,
   pathway: () => <SidebarPathway />,
   diagnostic: () => <SidebarDiagnostic />,
-  diagnosticTemplate: () => <SidebarDiagnosticTemplate />,
 }
 
 // Interrupteurs d'affichage, en bas du panneau.

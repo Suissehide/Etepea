@@ -1,21 +1,23 @@
-import type { DiagnosticEducatif, Prisma } from '../../../generated/client'
+import type { DiagnosticEducatif } from '../../../generated/client'
+import type { DiagnosticAnswers } from '../../utils/diagnostic-modele'
 
-export type DiagnosticEducatifEntity = DiagnosticEducatif
-
-// Le repository pose serviceId/establishmentId lui-même : l'appelant ne les fournit pas.
-export type DiagnosticEducatifCreateEntity = Omit<
-  Prisma.DiagnosticEducatifUncheckedCreateInput,
-  'patient' | 'template' | 'serviceId' | 'establishmentId'
-> & {
-  templateId?: string
+export type DiagnosticEducatifEntity = Omit<DiagnosticEducatif, 'answers'> & {
+  answers: DiagnosticAnswers
 }
 
-export type DiagnosticEducatifUpdateEntity = Partial<
-  Omit<
-    Prisma.DiagnosticEducatifUncheckedUpdateInput,
-    'patient' | 'template' | 'serviceId' | 'establishmentId'
-  >
->
+// Le repository pose serviceId/establishmentId lui-même : l'appelant ne les fournit pas.
+export type DiagnosticEducatifCreateEntity = {
+  patientId: string
+  templateId: string
+  title?: string | null
+  answers?: DiagnosticAnswers
+}
+
+// `answers` est un correctif : seules les questions nommees changent.
+export type DiagnosticEducatifUpdateEntity = {
+  title?: string | null
+  answers?: DiagnosticAnswers
+}
 
 export interface DiagnosticEducatifDomainInterface {
   findByPatientID: (patientId: string) => Promise<DiagnosticEducatifEntity[]>

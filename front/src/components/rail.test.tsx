@@ -291,7 +291,13 @@ describe('sections du rail', () => {
     await monter('/super-admin/users', avecRoles('MEMBER', null, true))
 
     await waitFor(() => {
-      expect(sections()).toEqual(['Établ.', 'Comptes', 'Journaux', 'Documents'])
+      expect(sections()).toEqual([
+        'Établ.',
+        'Comptes',
+        'Journaux',
+        'Documents',
+        'Diagnostics',
+      ])
     })
   })
 

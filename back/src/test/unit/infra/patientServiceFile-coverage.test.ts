@@ -30,7 +30,7 @@ const schema = readFileSync(schemaPath, 'utf8')
 const withoutComments = schema.replace(/\/\/.*$/gm, '')
 
 const modelBody = (name: string): string => {
-  const pattern = new RegExp(`model\\s+${name}\\s*\\{([^}]*)\\}`)
+  const pattern = new RegExp(`model\\s+${name}\\s*\\{([\\s\\S]*?)\\n\\}`)
   const match = pattern.exec(withoutComments)
   if (!match?.[1]) {
     throw new Error(`model ${name} introuvable dans prisma/schema.prisma`)

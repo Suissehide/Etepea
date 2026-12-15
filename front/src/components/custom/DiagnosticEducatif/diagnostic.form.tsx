@@ -1,173 +1,231 @@
-import { Save, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import dayjs from 'dayjs'
+import { Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 
-import { DIAGNOSTIC_SECTIONS } from '../../../constants/diagnosticEducatif.constant.ts'
-import { useAppForm } from '../../../hooks/formConfig.tsx'
-import type { DiagnosticEducatif } from '../../../types/diagnosticEducatif.ts'
-import { Button } from '../../ui/button.tsx'
-import { FixedBar } from '../../ui/fixedbar.tsx'
-import { Switch } from '../../ui/switch.tsx'
+import { Button } from '@/components/ui/button.tsx'
+import { Input } from '@/components/ui/input.tsx'
+import { cn } from '@/libs/utils.ts'
+import type {
+  AnswerValue,
+  DiagnosticAnswers,
+  DiagnosticEducatif,
+  DiagnosticEducatifTemplate,
+  DiagnosticQuestion,
+  DiagnosticSection,
+} from '@/types/diagnosticEducatif.ts'
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
+import { groupesDe } from './modeleEditor.tsx'
+import { QuestionField } from './questionField.tsx'
 
 type Props = {
   diagnostic: DiagnosticEducatif
-  onSave: (updates: Record<string, unknown>) => void
+  template: DiagnosticEducatifTemplate | undefined
+  readOnly: boolean
+  onSave: (patch: { title?: string; answers?: DiagnosticAnswers }) => void
+  savedAt: Date | null
   onDelete: () => void
 }
 
-export function DiagnosticForm({ diagnostic, onSave, onDelete }: Props) {
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const [activeFields, setActiveFields] = useState<string[]>(
-    diagnostic.activeFields,
+const DELAI_ENREGISTREMENT = 800
+
+export const estRepondu = (v: AnswerValue | undefined) =>
+  v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)
+
+// Questions affichées : actives, plus les retirées qui ont une réponse (grisées en fin de section).
+export const questionsAffichees = (
+  section: DiagnosticSection,
+  answers: DiagnosticAnswers,
+) => {
+  const actives = section.archivedAt
+    ? []
+    : section.questions.filter((q) => !q.archivedAt)
+  const retirees = section.questions.filter(
+    (q) => (section.archivedAt || q.archivedAt) && estRepondu(answers[q.id]),
   )
-  const [initialActiveFields] = useState<string[]>(diagnostic.activeFields)
+  return { actives, retirees }
+}
 
-  const activeFieldsDirty =
-    activeFields.length !== initialActiveFields.length ||
-    activeFields.some((f) => !initialActiveFields.includes(f))
+const remplissage = (questions: DiagnosticQuestion[], a: DiagnosticAnswers) => {
+  const faites = questions.filter((q) => estRepondu(a[q.id])).length
+  if (faites === 0) {
+    return 'vide'
+  }
+  return faites === questions.length ? 'plein' : 'partiel'
+}
 
-  const toggleField = (fieldId: string) => {
-    setActiveFields((prev) =>
-      prev.includes(fieldId)
-        ? prev.filter((id) => id !== fieldId)
-        : [...prev, fieldId],
-    )
+export function DiagnosticForm({
+  diagnostic,
+  template,
+  readOnly,
+  onSave,
+  savedAt,
+  onDelete,
+}: Props) {
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [answers, setAnswers] = useState(diagnostic.answers)
+  const [title, setTitle] = useState(diagnostic.title ?? '')
+  const enAttente = useRef<DiagnosticAnswers>({})
+  const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const vider = () => {
+    clearTimeout(minuteur.current)
+    if (Object.keys(enAttente.current).length) {
+      onSave({ answers: enAttente.current })
+      enAttente.current = {}
+    }
+  }
+  const viderRef = useRef(vider)
+  viderRef.current = vider
+  // Enregistre ce qui reste en partant (changement de diagnostic ou d'onglet).
+  useEffect(() => () => viderRef.current(), [])
+
+  const repondre = (id: string, value: AnswerValue) => {
+    setAnswers((prev) => ({ ...prev, [id]: value }))
+    enAttente.current = { ...enAttente.current, [id]: value }
+    clearTimeout(minuteur.current)
+    minuteur.current = setTimeout(vider, DELAI_ENREGISTREMENT)
   }
 
-  const form = useAppForm({
-    defaultValues: {
-      title: String(diagnostic.title ?? ''),
-      ...Object.fromEntries(
-        DIAGNOSTIC_SECTIONS.flatMap((s) => s.fields).map((f) => {
-          const val = diagnostic[f.id as keyof DiagnosticEducatif]
-          return [
-            f.id,
-            f.type === 'number'
-              ? ((val as number | null | undefined) ?? undefined)
-              : String(val ?? ''),
-          ]
-        }),
-      ),
-    } as Record<string, string | number | undefined>,
-    onSubmit: ({ value }) => {
-      onSave({ ...value, activeFields })
-    },
-  })
-
-  const groups = DIAGNOSTIC_SECTIONS.reduce<
-    { group: string; sections: typeof DIAGNOSTIC_SECTIONS }[]
-  >((acc, section) => {
-    const existing = acc.find((g) => g.group === section.group)
-    if (existing) {
-      existing.sections.push(section)
-    } else {
-      acc.push({ group: section.group, sections: [section] })
-    }
-    return acc
-  }, [])
+  const sections = (template?.sections ?? [])
+    .map((s) => ({ section: s, ...questionsAffichees(s, answers) }))
+    .filter((x) => x.actives.length || x.retirees.length)
+  const groupes = groupesDe(sections.map((x) => x.section))
+  const parId = new Map(sections.map((x) => [x.section.id, x]))
+  const remplies = sections.filter(
+    (x) => remplissage(x.actives, answers) === 'plein',
+  ).length
 
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault()
-        await form.validate('submit')
-        await form.handleSubmit()
-      }}
-      className="flex flex-col gap-6 px-[1px]"
-    >
-      <div className="flex justify-between items-center gap-4 mt-4">
-        <form.AppField name="title">
-          {(field) => (
-            <field.Input placeholder="Sans titre" className="flex-1" />
+    // La page défile au-dessus : le formulaire porte son propre défilement pour garder le sommaire visible.
+    <div className="flex gap-4 h-[calc(100dvh-11rem)] min-h-96">
+      <div className="flex-1 min-w-0 overflow-y-auto flex flex-col gap-6 pr-1">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-48">
+            <Input
+              aria-label="Titre du diagnostic"
+              placeholder="Sans titre"
+              className="font-medium"
+              value={title}
+              disabled={readOnly}
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={() =>
+                title !== (diagnostic.title ?? '') && onSave({ title })
+              }
+            />
+          </div>
+          <span className="text-xs text-text-light" aria-live="polite">
+            {savedAt
+              ? `Enregistré à ${dayjs(savedAt).format('HH:mm')}`
+              : `Modèle : ${template?.name ?? 'introuvable'}`}
+          </span>
+          {!readOnly && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="w-3.5 h-3.5 text-destructive" />
+              Supprimer
+            </Button>
           )}
-        </form.AppField>
-        <Button
-          variant="outline"
-          size="default"
-          type="button"
-          onClick={() => setDeleteOpen(true)}
-        >
-          <Trash2 className="h-4 w-4 text-destructive" />
-          Supprimer
-        </Button>
-        <ConfirmDeleteForm
-          open={deleteOpen}
-          setOpen={setDeleteOpen}
-          onConfirm={onDelete}
-          description="Voulez-vous vraiment supprimer ce diagnostic éducatif ? Cette action est irréversible."
-        />
+        </div>
+
+        {groupes.map((groupe) => (
+          <div
+            key={`${groupe.nom}-${groupe.sections[0]?.id}`}
+            className="flex flex-col gap-4"
+          >
+            {groupe.nom && (
+              <h2 className="text-base font-semibold">{groupe.nom}</h2>
+            )}
+            {groupe.sections.map((s) => {
+              const x = parId.get(s.id)
+              return (
+                x && (
+                  <section
+                    key={s.id}
+                    id={`diag-section-${s.id}`}
+                    className="bg-white border border-border rounded-lg p-4 flex flex-col gap-4 scroll-mt-2"
+                  >
+                    <h3 className="text-sm font-semibold">{s.label}</h3>
+                    {x.actives.map((q) => (
+                      <QuestionField
+                        key={q.id}
+                        question={q}
+                        value={answers[q.id]}
+                        readOnly={readOnly}
+                        onChange={(v) => repondre(q.id, v)}
+                      />
+                    ))}
+                    {x.retirees.map((q) => (
+                      <div key={q.id} className="opacity-60">
+                        <QuestionField
+                          question={q}
+                          value={answers[q.id]}
+                          readOnly
+                          onChange={() => null}
+                        />
+                        <p className="text-xs text-text-light mt-1">
+                          Question retirée du modèle. Réponse conservée ; elle
+                          ne se modifie plus.
+                        </p>
+                      </div>
+                    ))}
+                  </section>
+                )
+              )
+            })}
+          </div>
+        ))}
       </div>
 
-      {groups.map(({ group, sections }) => (
-        <div key={group} className="flex flex-col gap-3">
-          <div className="flex items-center gap-4">
-            <h2 className="text-md font-semibold text-text-dark">{group}</h2>
-            <div className="mt-1 flex-1 border-t border-border" />
-          </div>
+      <nav
+        aria-label="Sommaire du diagnostic"
+        className="hidden xl:flex w-60 shrink-0 flex-col gap-1 overflow-y-auto"
+      >
+        <p className="text-xs font-medium text-text-light px-2 pb-1">
+          Sections · {remplies} sur {sections.length}
+        </p>
+        {sections.map(({ section, actives }) => {
+          const etat = remplissage(actives, answers)
+          return (
+            <a
+              key={section.id}
+              href={`#diag-section-${section.id}`}
+              className="flex items-center gap-2 px-2 py-1 rounded text-sm hover:bg-muted"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'w-2.5 h-2.5 rounded-full border border-primary shrink-0',
+                  etat === 'plein' && 'bg-primary',
+                  etat === 'partiel' &&
+                    'bg-[linear-gradient(90deg,var(--color-primary)_50%,transparent_50%)]',
+                )}
+              />
+              <span className="truncate">{section.label}</span>
+              <span className="sr-only">
+                {etat === 'plein'
+                  ? ' (remplie)'
+                  : etat === 'partiel'
+                    ? ' (en partie)'
+                    : ' (vide)'}
+              </span>
+            </a>
+          )
+        })}
+      </nav>
 
-          {sections.map((section) => (
-            <div key={section.id} className="bg-input p-6 rounded-lg">
-              <h3 className="text-sm font-semibold text-text-dark mb-4">
-                {section.label}
-              </h3>
-              <div className="flex flex-col gap-4">
-                {section.fields.map((field) => {
-                  const isActive = activeFields.includes(field.id)
-
-                  return (
-                    <div key={field.id} className="flex flex-col gap-1.5">
-                      <div className="flex items-center gap-3">
-                        <Switch
-                          checked={isActive}
-                          onCheckedChange={() => toggleField(field.id)}
-                        />
-                        <span
-                          className={`text-sm font-medium ${isActive ? 'text-text-dark' : 'text-text-light'}`}
-                        >
-                          {field.label}
-                        </span>
-                      </div>
-
-                      {isActive && (
-                        <form.AppField name={field.id}>
-                          {(f) =>
-                            field.type === 'textarea' ? (
-                              <f.TextArea />
-                            ) : field.type === 'number' ? (
-                              <f.Number />
-                            ) : (
-                              <f.Input />
-                            )
-                          }
-                        </form.AppField>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      ))}
-
-      <form.Subscribe selector={(state) => state.isDirty}>
-        {(isDirty) => (
-          <FixedBar
-            open={isDirty || activeFieldsDirty}
-            leftSlot={
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
-            }
-            title="Modifications non sauvegardées"
-            subtitle="Pensez à sauvegarder vos changements"
-          >
-            <form.AppForm>
-              <form.SubmitButton label="Enregistrer">
-                <Save size={16} />
-              </form.SubmitButton>
-            </form.AppForm>
-          </FixedBar>
-        )}
-      </form.Subscribe>
-    </form>
+      <ConfirmDeleteForm
+        open={deleteOpen}
+        setOpen={setDeleteOpen}
+        onConfirm={() => {
+          onDelete()
+          setDeleteOpen(false)
+        }}
+        title="Supprimer le diagnostic"
+        description="Voulez-vous vraiment supprimer ce diagnostic éducatif ?"
+      />
+    </div>
   )
 }

@@ -1,21 +1,31 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { LayoutTemplate } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import dayjs from 'dayjs'
+import { ArrowLeft, Plus } from 'lucide-react'
+import { useState } from 'react'
 
+import { ModeleEditor } from '@/components/custom/DiagnosticEducatif/modeleEditor.tsx'
+import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { EtatVide } from '@/components/ui/etatVide.tsx'
+import { RestoreButton } from '@/components/settings/iconButton.tsx'
+import { Tag } from '@/components/settings/tag.tsx'
+import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
-import { Label } from '@/components/ui/label.tsx'
-import { Page, PageTitre } from '@/components/ui/page.tsx'
-import { Switch } from '@/components/ui/switch.tsx'
-import { DIAGNOSTIC_SECTIONS } from '@/constants/diagnosticEducatif.constant.ts'
-import { can, useCan } from '@/hooks/useCan.ts'
+import { Page, PageEntete } from '@/components/ui/page.tsx'
+import { contenuDe } from '@/constants/diagnosticQuestion.constant.ts'
+import { can } from '@/hooks/useCan.ts'
 import {
+  useDiagnosticAnswerCountsQuery,
+  useDiagnosticLibraryQuery,
   useDiagnosticTemplateMutations,
   useDiagnosticTemplatesQuery,
 } from '@/queries/useDiagnosticEducatif.ts'
 import { useDiagnosticTemplateStore } from '@/store/useDiagnosticTemplateStore.ts'
-import type { DiagnosticEducatifTemplate } from '@/types/diagnosticEducatif.ts'
+import type {
+  DiagnosticEducatifPreset,
+  DiagnosticEducatifTemplate,
+  DiagnosticSection,
+} from '@/types/diagnosticEducatif.ts'
 import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
 export const Route = createFileRoute(
@@ -33,99 +43,287 @@ export const Route = createFileRoute(
   component: DiagnosticTemplateSettings,
 })
 
+const sansRetirees = (sections: DiagnosticSection[]) =>
+  sections
+    .filter((s) => !s.archivedAt)
+    .map((s) => ({ ...s, questions: s.questions.filter((q) => !q.archivedAt) }))
+
 function DiagnosticTemplateSettings() {
-  // Le menu ne montre cet écran qu'aux détenteurs de `diagnostic-templates:write`,
-  // mais l'URL se tape à la main : les contrôles d'édition se désactivent
-  // aussi ici, indépendamment du menu.
-  const canManage = useCan('diagnostic-templates:write')
-  const { selectedId } = useDiagnosticTemplateStore()
+  const { selectedId, setSelectedId } = useDiagnosticTemplateStore()
+  const [apercu, setApercu] = useState<DiagnosticEducatifPreset | null>(null)
   const { templates } = useDiagnosticTemplatesQuery()
-  const { updateTemplate } = useDiagnosticTemplateMutations()
 
-  const editing = templates?.find((t) => t.id === selectedId) ?? null
-  const [editingName, setEditingName] = useState('')
-
-  useEffect(() => {
-    if (editing) {
-      setEditingName(editing.name)
-    }
-  }, [editing])
-
-  const handleToggleField = (
-    template: DiagnosticEducatifTemplate,
-    fieldId: string,
-  ) => {
-    const activeFields = template.activeFields.includes(fieldId)
-      ? template.activeFields.filter((id) => id !== fieldId)
-      : [...template.activeFields, fieldId]
-    updateTemplate.mutate({ id: template.id, activeFields })
-  }
+  const ouvert = templates?.find((t) => t.id === selectedId)
 
   return (
-    <DashboardLayout components={['diagnosticTemplate']}>
-      <Page ajusteEcran={false}>
-        <div className="flex-1 flex flex-col justify-between">
-          <PageTitre>Templates de diagnostic éducatif</PageTitre>
-
-          {!editing && (
-            <EtatVide variante="zone" icone={LayoutTemplate}>
-              <p className="text-sm">
-                Sélectionnez ou créez un template dans la barre latérale
-              </p>
-            </EtatVide>
-          )}
-
-          {editing && (
-            <div className="flex flex-col gap-4 mt-4">
-              <div>
-                <Label>Titre</Label>
-                <Input
-                  className="h-9 rounded-md border border-border bg-background px-3 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ring w-72"
-                  value={editingName}
-                  disabled={!canManage}
-                  onChange={(e) => setEditingName(e.target.value)}
-                  onBlur={() => {
-                    if (editingName !== editing.name) {
-                      updateTemplate.mutate({
-                        id: editing.id,
-                        name: editingName,
-                      })
-                    }
-                  }}
-                />
-              </div>
-
-              {DIAGNOSTIC_SECTIONS.map((section) => (
-                <div key={section.id} className="">
-                  <div className="flex items-center gap-2 mt-2">
-                    <h4 className="relative text-md font-semibold">
-                      {section.label}
-                    </h4>
-                    <div className="mt-1 ml-1 flex-1 border-t border-border" />
-                  </div>
-
-                  <div className="mt-2 bg-input rounded-lg p-6 flex flex-col gap-3">
-                    {section.fields.map((field) => (
-                      <div key={field.id} className="flex items-center gap-3">
-                        <Switch
-                          checked={editing.activeFields.includes(field.id)}
-                          disabled={!canManage}
-                          onCheckedChange={() =>
-                            handleToggleField(editing, field.id)
-                          }
-                        />
-                        <span className="text-sm text-text-dark">
-                          {field.label}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+    <DashboardLayout>
+      <Page>
+        {ouvert ? (
+          <EditeurDuModele
+            template={ouvert}
+            onFermer={() => setSelectedId(null)}
+          />
+        ) : apercu ? (
+          <ModeleEditor
+            readOnly
+            sections={apercu.sections}
+            answerCounts={{}}
+            onSave={async () => null}
+            header={
+              <EnteteRetour
+                titre={`Aperçu : ${apercu.name}`}
+                onRetour={() => setApercu(null)}
+              />
+            }
+          />
+        ) : (
+          <ListeDesModeles onApercu={setApercu} />
+        )}
       </Page>
     </DashboardLayout>
+  )
+}
+
+function EnteteRetour({
+  titre,
+  onRetour,
+  children,
+}: {
+  titre: string
+  onRetour: () => void
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Button variant="outline" size="sm" onClick={onRetour}>
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Modèles
+      </Button>
+      {children ?? <h1 className="text-lg font-semibold">{titre}</h1>}
+    </div>
+  )
+}
+
+function EditeurDuModele({
+  template,
+  onFermer,
+}: {
+  template: DiagnosticEducatifTemplate
+  onFermer: () => void
+}) {
+  const { updateTemplate } = useDiagnosticTemplateMutations()
+  const counts = useDiagnosticAnswerCountsQuery(template.id)
+  const [nom, setNom] = useState(template.name)
+
+  return (
+    <ModeleEditor
+      sections={template.sections}
+      answerCounts={counts}
+      saving={updateTemplate.isPending}
+      onSave={(sections) =>
+        updateTemplate.mutateAsync({ id: template.id, sections })
+      }
+      header={
+        <EnteteRetour titre={template.name} onRetour={onFermer}>
+          <Input
+            aria-label="Nom du modèle"
+            className="w-72 font-medium"
+            value={nom}
+            onChange={(e) => setNom(e.target.value)}
+            onBlur={() =>
+              nom.trim() &&
+              nom !== template.name &&
+              updateTemplate.mutate({ id: template.id, name: nom.trim() })
+            }
+          />
+          {template.isDefault && <Tag variant="primary">Par défaut</Tag>}
+        </EnteteRetour>
+      }
+    />
+  )
+}
+
+function ListeDesModeles({
+  onApercu,
+}: {
+  onApercu: (preset: DiagnosticEducatifPreset) => void
+}) {
+  const [supprimes, setSupprimes] = useState(false)
+  const [aSupprimer, setASupprimer] = useState<string | null>(null)
+  const { templates } = useDiagnosticTemplatesQuery(supprimes)
+  const { library } = useDiagnosticLibraryQuery()
+  const { setSelectedId } = useDiagnosticTemplateStore()
+  const { createTemplate, updateTemplate, archiveTemplate, restoreTemplate } =
+    useDiagnosticTemplateMutations()
+
+  const ouvrirApres = (created: DiagnosticEducatifTemplate) =>
+    setSelectedId(created.id)
+
+  return (
+    <div className="flex flex-col gap-6 overflow-y-auto">
+      <PageEntete titre="Diagnostic éducatif">
+        <div className="flex items-center gap-3">
+          <VueSupprimesToggle
+            showDeleted={supprimes}
+            onShowDeletedChange={setSupprimes}
+            label="Modèles à afficher"
+          />
+          {!supprimes && (
+            <Button
+              onClick={() =>
+                createTemplate.mutate(
+                  { name: 'Nouveau modèle' },
+                  { onSuccess: ouvrirApres },
+                )
+              }
+            >
+              <Plus className="w-4 h-4" />
+              Nouveau modèle
+            </Button>
+          )}
+        </div>
+      </PageEntete>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold">Modèles du service</h2>
+        {templates?.length === 0 && (
+          <p className="text-sm text-text-light">
+            {supprimes
+              ? 'Aucun modèle supprimé.'
+              : 'Nouveau modèle vide, ou à partir de la bibliothèque.'}
+          </p>
+        )}
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {templates?.map((t) => (
+            <li
+              key={t.id}
+              className="bg-white border border-border rounded-lg p-4 flex flex-col gap-2"
+            >
+              <div className="flex items-center gap-2">
+                <span className="font-medium truncate">{t.name}</span>
+                {t.isDefault && <Tag variant="primary">Par défaut</Tag>}
+              </div>
+              <p className="text-xs text-text-light">
+                {contenuDe(t.sections)} · modifié le{' '}
+                {dayjs(t.updatedAt).format('DD/MM/YYYY')}
+              </p>
+              {t.presetId && (
+                <p className="text-xs text-text-light">
+                  Copié de la bibliothèque
+                  {t.presetUpdatedAt &&
+                    t.presetCopiedAt &&
+                    dayjs(t.presetUpdatedAt).isAfter(t.presetCopiedAt) &&
+                    `. Bibliothèque mise à jour le ${dayjs(t.presetUpdatedAt).format('DD/MM/YYYY')}`}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2 mt-auto pt-2">
+                {supprimes ? (
+                  <RestoreButton onClick={() => restoreTemplate.mutate(t.id)} />
+                ) : (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setSelectedId(t.id)}
+                    >
+                      Ouvrir
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        createTemplate.mutate(
+                          {
+                            name: `${t.name} (copie)`,
+                            description: t.description,
+                            sections: sansRetirees(t.sections),
+                          },
+                          { onSuccess: ouvrirApres },
+                        )
+                      }
+                    >
+                      Dupliquer
+                    </Button>
+                    {!t.isDefault && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          updateTemplate.mutate({ id: t.id, isDefault: true })
+                        }
+                      >
+                        Par défaut
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setASupprimer(t.id)}
+                    >
+                      Supprimer
+                    </Button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {!supprimes && library.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-sm font-semibold">Bibliothèque Etepea</h2>
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {library.map((p) => (
+              <li
+                key={p.id}
+                className="bg-white border border-dashed border-border rounded-lg p-4 flex flex-col gap-2"
+              >
+                <span className="font-medium">{p.name}</span>
+                {p.description && (
+                  <p className="text-sm text-text-light">{p.description}</p>
+                )}
+                <p className="text-xs text-text-light">
+                  {contenuDe(p.sections)}
+                </p>
+                <div className="flex gap-2 mt-auto pt-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onApercu(p)}
+                  >
+                    Aperçu
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      createTemplate.mutate(
+                        { name: p.name, presetId: p.id },
+                        { onSuccess: ouvrirApres },
+                      )
+                    }
+                  >
+                    Utiliser
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <ConfirmDeleteForm
+        open={!!aSupprimer}
+        setOpen={(open) => !open && setASupprimer(null)}
+        onConfirm={() => {
+          if (aSupprimer) {
+            archiveTemplate.mutate(aSupprimer)
+          }
+          setASupprimer(null)
+        }}
+        title="Supprimer le modèle"
+        description="Il n'est plus proposé pour un nouveau diagnostic. Les diagnostics déjà remplis le conservent, et il se restaure depuis « Supprimés »."
+      />
+    </div>
   )
 }

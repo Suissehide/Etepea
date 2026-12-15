@@ -371,7 +371,11 @@ describe('NotificationScheduler', () => {
           patientId: p.id,
           serviceId: A,
           establishmentId: E,
-          activeFields: [],
+          templateId: (
+            await testDb.diagnosticEducatifTemplate.create({
+              data: { name: 'D', serviceId: A, establishmentId: E },
+            })
+          ).id,
         },
       })
 

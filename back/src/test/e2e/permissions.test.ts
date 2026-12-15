@@ -142,7 +142,7 @@ const probes: {
     permission: 'clinical:write',
     method: 'POST',
     path: `/patient/${FAKE_ID}/diagnostic`,
-    payload: {},
+    payload: { templateId: FAKE_ID },
   },
   {
     permission: 'appointment:write',

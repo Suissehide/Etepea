@@ -612,6 +612,8 @@ describe('SUPERADMIN_GLOBAL_OPERATIONS reflete le schema', () => {
       // Les modeles livres de l'ecran super-admin (etape 5). Ni `delete` ni `deleteMany` : un
       // modele s'archive, et une ligne effacee casserait le seed qui la recree par `upsert`.
       PdfDesignPreset: [...lectures, 'create', 'update'],
+      // Bibliotheque des diagnostics educatifs (MDS-27), meme regle.
+      DiagnosticEducatifPreset: [...lectures, 'create', 'update'],
     })
   })
 })

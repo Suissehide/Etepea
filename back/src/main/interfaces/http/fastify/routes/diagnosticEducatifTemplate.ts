@@ -3,9 +3,11 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod/v4'
 
 import {
+  answerCountsResponseSchema,
   type CreateDiagnosticEducatifTemplateBody,
   createDiagnosticEducatifTemplateSchema,
   type DiagnosticTemplateParams,
+  diagnosticEducatifPresetsResponseSchema,
   diagnosticEducatifTemplateResponseSchema,
   diagnosticEducatifTemplatesResponseSchema,
   diagnosticTemplateParamsSchema,
@@ -17,7 +19,32 @@ import {
 } from '../schemas/diagnosticEducatif.schema'
 
 const diagnosticEducatifTemplateRouter: FastifyPluginAsync = (fastify) => {
-  const { diagnosticEducatifTemplateDomain } = fastify.iocContainer
+  const { diagnosticEducatifTemplateDomain, diagnosticEducatifPresetDomain } =
+    fastify.iocContainer
+
+  // Bibliotheque Etepea : les modeles publies, que le service peut copier.
+  fastify.get(
+    '/library',
+    {
+      schema: { response: { 200: diagnosticEducatifPresetsResponseSchema } },
+      config: { permission: 'referentials:read' },
+    },
+    () => diagnosticEducatifPresetDomain.findPublished(),
+  )
+
+  // Nombre de diagnostics ayant repondu, par question (type fixe, retrait).
+  fastify.get<{ Params: DiagnosticTemplateParams }>(
+    '/:templateId/answer-counts',
+    {
+      schema: {
+        params: diagnosticTemplateParamsSchema,
+        response: { 200: answerCountsResponseSchema },
+      },
+      config: { permission: 'referentials:read' },
+    },
+    (request) =>
+      diagnosticEducatifTemplateDomain.answerCounts(request.params.templateId),
+  )
 
   // Get all
   fastify.get<{ Querystring: ListDiagnosticTemplatesQuery }>(
@@ -63,14 +90,18 @@ const diagnosticEducatifTemplateRouter: FastifyPluginAsync = (fastify) => {
     {
       schema: {
         body: createDiagnosticEducatifTemplateSchema,
-        response: { 201: diagnosticEducatifTemplateResponseSchema },
+        response: {
+          201: diagnosticEducatifTemplateResponseSchema,
+          404: z.object({ message: z.string() }),
+        },
       },
       config: { permission: 'diagnostic-templates:write' },
     },
     async (request, reply) => {
-      const template = await diagnosticEducatifTemplateDomain.create(
-        request.body,
-      )
+      const { presetId, ...body } = request.body
+      const template = presetId
+        ? await diagnosticEducatifTemplateDomain.createFromPreset(presetId)
+        : await diagnosticEducatifTemplateDomain.create(body)
       reply.code(201)
       return template
     },
@@ -85,7 +116,10 @@ const diagnosticEducatifTemplateRouter: FastifyPluginAsync = (fastify) => {
     {
       schema: {
         ...updateDiagnosticEducatifTemplateSchema,
-        response: { 200: diagnosticEducatifTemplateResponseSchema },
+        response: {
+          200: diagnosticEducatifTemplateResponseSchema,
+          409: z.object({ message: z.string() }),
+        },
       },
       config: { permission: 'diagnostic-templates:write' },
     },

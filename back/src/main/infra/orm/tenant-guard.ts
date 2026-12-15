@@ -270,6 +270,7 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   },
   // Global, et sans aucune relation.
   PdfDesignPreset: {},
+  DiagnosticEducatifPreset: {},
   Location: {
     slotTemplates: many('SlotTemplate'),
     slots: many('Slot'),
@@ -386,6 +387,12 @@ export const SUPERADMIN_GLOBAL_OPERATIONS: Readonly<
   ],
   // Un modèle s'archive au lieu d'être supprimé (le seed le recrée par `upsert` à id stable).
   PdfDesignPreset: [...LECTURES_GLOBALES_SANS_MUTATION, 'create', 'update'],
+  // Bibliotheque des diagnostics educatifs : archivee, jamais supprimee.
+  DiagnosticEducatifPreset: [
+    ...LECTURES_GLOBALES_SANS_MUTATION,
+    'create',
+    'update',
+  ],
 }
 
 // Opérations permises sans contexte (`/auth`, `/me`, `/super-admin` hors runAsSuperAdmin) sur

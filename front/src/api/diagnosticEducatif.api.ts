@@ -1,10 +1,12 @@
-import { tenantApiUrl } from '../constants/config.constant.ts'
-import { handleHttpError } from '../libs/httpErrorHandler.ts'
+import { apiUrl, tenantApiUrl } from '../constants/config.constant.ts'
+import { handleHttpError, messageDuServeur } from '../libs/httpErrorHandler.ts'
 import type {
   CreateDiagnosticEducatifParams,
   CreateDiagnosticEducatifTemplateParams,
   DiagnosticEducatif,
+  DiagnosticEducatifPreset,
   DiagnosticEducatifTemplate,
+  DiagnosticSection,
   UpdateDiagnosticEducatifParams,
   UpdateDiagnosticEducatifTemplateParams,
 } from '../types/diagnosticEducatif.ts'
@@ -122,7 +124,34 @@ export const DiagnosticEducatifTemplateApi = {
       },
     )
     if (!res.ok) {
-      handleHttpError(res, {}, 'Impossible de mettre à jour le template')
+      const message = await messageDuServeur(res)
+      handleHttpError(
+        res,
+        message ? { 409: { title: 'Modification refusée', message } } : {},
+        'Impossible de mettre à jour le modèle',
+      )
+    }
+    return res.json()
+  },
+
+  answerCounts: async (id: string): Promise<Record<string, number>> => {
+    const res = await fetchWithAuth(
+      `${tenantApiUrl()}/diagnostic-template/${id}/answer-counts`,
+      { method: 'GET' },
+    )
+    if (!res.ok) {
+      handleHttpError(res, {}, 'Impossible de compter les réponses')
+    }
+    return res.json()
+  },
+
+  library: async (): Promise<DiagnosticEducatifPreset[]> => {
+    const res = await fetchWithAuth(
+      `${tenantApiUrl()}/diagnostic-template/library`,
+      { method: 'GET' },
+    )
+    if (!res.ok) {
+      handleHttpError(res, {}, 'Impossible de lire la bibliothèque')
     }
     return res.json()
   },
@@ -135,5 +164,67 @@ export const DiagnosticEducatifTemplateApi = {
     if (!res.ok) {
       handleHttpError(res, {}, 'Impossible de supprimer le modèle')
     }
+  },
+}
+
+// Bibliotheque Etepea cote super-admin : hors tenant, prefixe fixe.
+const PRESETS_URL = () => `${apiUrl}/super-admin/diagnostic-presets`
+
+export const DiagnosticPresetApi = {
+  getAll: async (archived = false): Promise<DiagnosticEducatifPreset[]> => {
+    const res = await fetchWithAuth(`${PRESETS_URL()}?archived=${archived}`, {
+      method: 'GET',
+    })
+    if (!res.ok) {
+      handleHttpError(res, {}, 'Impossible de récupérer les modèles')
+    }
+    return res.json()
+  },
+
+  getByID: async (id: string): Promise<DiagnosticEducatifPreset> => {
+    const res = await fetchWithAuth(`${PRESETS_URL()}/${id}`, {
+      method: 'GET',
+    })
+    if (!res.ok) {
+      handleHttpError(res, {}, 'Impossible de récupérer le modèle')
+    }
+    return res.json()
+  },
+
+  create: async (params: {
+    name: string
+    sourceId?: string
+  }): Promise<DiagnosticEducatifPreset> => {
+    const res = await fetchWithAuth(PRESETS_URL(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    })
+    if (!res.ok) {
+      handleHttpError(res, {}, 'Impossible de créer le modèle')
+    }
+    return res.json()
+  },
+
+  update: async ({
+    id,
+    ...body
+  }: {
+    id: string
+    name?: string
+    description?: string | null
+    sections?: DiagnosticSection[]
+    published?: boolean
+    archived?: boolean
+  }): Promise<DiagnosticEducatifPreset> => {
+    const res = await fetchWithAuth(`${PRESETS_URL()}/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) {
+      handleHttpError(res, {}, 'Impossible de mettre à jour le modèle')
+    }
+    return res.json()
   },
 }

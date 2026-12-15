@@ -36,6 +36,8 @@ import { Route as AuthenticatedSuperAdminUsersRouteImport } from './routes/_auth
 import { Route as AuthenticatedUserNotificationsRouteImport } from './routes/_authenticated/user/notifications'
 import { Route as AuthenticatedUserSettingsRouteImport } from './routes/_authenticated/user/settings'
 import { Route as AuthenticatedEEstablishmentIdAdminRouteImport } from './routes/_authenticated/e/$establishmentId/admin'
+import { Route as AuthenticatedSuperAdminDiagnosticPresetsIndexRouteImport } from './routes/_authenticated/super-admin/diagnostic-presets/index'
+import { Route as AuthenticatedSuperAdminDiagnosticPresetsPresetIdRouteImport } from './routes/_authenticated/super-admin/diagnostic-presets/$presetId'
 import { Route as AuthenticatedSuperAdminPdfPresetsIndexRouteImport } from './routes/_authenticated/super-admin/pdf-presets/index'
 import { Route as AuthenticatedSuperAdminPdfPresetsPresetIdRouteImport } from './routes/_authenticated/super-admin/pdf-presets/$presetId'
 import { Route as AuthenticatedEEstablishmentIdAdminIndexRouteImport } from './routes/_authenticated/e/$establishmentId/admin/index'
@@ -222,6 +224,18 @@ const AuthenticatedEEstablishmentIdAdminRoute =
     id: '/e/$establishmentId/admin',
     path: '/e/$establishmentId/admin',
     getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSuperAdminDiagnosticPresetsIndexRoute =
+  AuthenticatedSuperAdminDiagnosticPresetsIndexRouteImport.update({
+    id: '/diagnostic-presets/',
+    path: '/diagnostic-presets/',
+    getParentRoute: () => AuthenticatedSuperAdminRoute,
+  } as any)
+const AuthenticatedSuperAdminDiagnosticPresetsPresetIdRoute =
+  AuthenticatedSuperAdminDiagnosticPresetsPresetIdRouteImport.update({
+    id: '/diagnostic-presets/$presetId',
+    path: '/diagnostic-presets/$presetId',
+    getParentRoute: () => AuthenticatedSuperAdminRoute,
   } as any)
 const AuthenticatedSuperAdminPdfPresetsIndexRoute =
   AuthenticatedSuperAdminPdfPresetsIndexRouteImport.update({
@@ -482,7 +496,9 @@ export interface FileRoutesByFullPath {
   '/patient/': typeof AuthenticatedPatientIndexRoute
   '/super-admin/': typeof AuthenticatedSuperAdminIndexRoute
   '/e/$establishmentId/admin': typeof AuthenticatedEEstablishmentIdAdminRouteWithChildren
+  '/super-admin/diagnostic-presets/$presetId': typeof AuthenticatedSuperAdminDiagnosticPresetsPresetIdRoute
   '/super-admin/pdf-presets/$presetId': typeof AuthenticatedSuperAdminPdfPresetsPresetIdRoute
+  '/super-admin/diagnostic-presets/': typeof AuthenticatedSuperAdminDiagnosticPresetsIndexRoute
   '/super-admin/pdf-presets/': typeof AuthenticatedSuperAdminPdfPresetsIndexRoute
   '/e/$establishmentId/admin/activity-log': typeof AuthenticatedEEstablishmentIdAdminActivityLogRoute
   '/e/$establishmentId/admin/grants': typeof AuthenticatedEEstablishmentIdAdminGrantsRoute
@@ -542,7 +558,9 @@ export interface FileRoutesByTo {
   '/user/settings': typeof AuthenticatedUserSettingsRoute
   '/patient': typeof AuthenticatedPatientIndexRoute
   '/super-admin': typeof AuthenticatedSuperAdminIndexRoute
+  '/super-admin/diagnostic-presets/$presetId': typeof AuthenticatedSuperAdminDiagnosticPresetsPresetIdRoute
   '/super-admin/pdf-presets/$presetId': typeof AuthenticatedSuperAdminPdfPresetsPresetIdRoute
+  '/super-admin/diagnostic-presets': typeof AuthenticatedSuperAdminDiagnosticPresetsIndexRoute
   '/super-admin/pdf-presets': typeof AuthenticatedSuperAdminPdfPresetsIndexRoute
   '/e/$establishmentId/admin/activity-log': typeof AuthenticatedEEstablishmentIdAdminActivityLogRoute
   '/e/$establishmentId/admin/grants': typeof AuthenticatedEEstablishmentIdAdminGrantsRoute
@@ -605,7 +623,9 @@ export interface FileRoutesById {
   '/_authenticated/patient/': typeof AuthenticatedPatientIndexRoute
   '/_authenticated/super-admin/': typeof AuthenticatedSuperAdminIndexRoute
   '/_authenticated/e/$establishmentId/admin': typeof AuthenticatedEEstablishmentIdAdminRouteWithChildren
+  '/_authenticated/super-admin/diagnostic-presets/$presetId': typeof AuthenticatedSuperAdminDiagnosticPresetsPresetIdRoute
   '/_authenticated/super-admin/pdf-presets/$presetId': typeof AuthenticatedSuperAdminPdfPresetsPresetIdRoute
+  '/_authenticated/super-admin/diagnostic-presets/': typeof AuthenticatedSuperAdminDiagnosticPresetsIndexRoute
   '/_authenticated/super-admin/pdf-presets/': typeof AuthenticatedSuperAdminPdfPresetsIndexRoute
   '/_authenticated/e/$establishmentId/admin/activity-log': typeof AuthenticatedEEstablishmentIdAdminActivityLogRoute
   '/_authenticated/e/$establishmentId/admin/grants': typeof AuthenticatedEEstablishmentIdAdminGrantsRoute
@@ -670,7 +690,9 @@ export interface FileRouteTypes {
     | '/patient/'
     | '/super-admin/'
     | '/e/$establishmentId/admin'
+    | '/super-admin/diagnostic-presets/$presetId'
     | '/super-admin/pdf-presets/$presetId'
+    | '/super-admin/diagnostic-presets/'
     | '/super-admin/pdf-presets/'
     | '/e/$establishmentId/admin/activity-log'
     | '/e/$establishmentId/admin/grants'
@@ -730,7 +752,9 @@ export interface FileRouteTypes {
     | '/user/settings'
     | '/patient'
     | '/super-admin'
+    | '/super-admin/diagnostic-presets/$presetId'
     | '/super-admin/pdf-presets/$presetId'
+    | '/super-admin/diagnostic-presets'
     | '/super-admin/pdf-presets'
     | '/e/$establishmentId/admin/activity-log'
     | '/e/$establishmentId/admin/grants'
@@ -792,7 +816,9 @@ export interface FileRouteTypes {
     | '/_authenticated/patient/'
     | '/_authenticated/super-admin/'
     | '/_authenticated/e/$establishmentId/admin'
+    | '/_authenticated/super-admin/diagnostic-presets/$presetId'
     | '/_authenticated/super-admin/pdf-presets/$presetId'
+    | '/_authenticated/super-admin/diagnostic-presets/'
     | '/_authenticated/super-admin/pdf-presets/'
     | '/_authenticated/e/$establishmentId/admin/activity-log'
     | '/_authenticated/e/$establishmentId/admin/grants'
@@ -1027,6 +1053,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/e/$establishmentId/admin'
       preLoaderRoute: typeof AuthenticatedEEstablishmentIdAdminRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/super-admin/diagnostic-presets/': {
+      id: '/_authenticated/super-admin/diagnostic-presets/'
+      path: '/diagnostic-presets'
+      fullPath: '/super-admin/diagnostic-presets/'
+      preLoaderRoute: typeof AuthenticatedSuperAdminDiagnosticPresetsIndexRouteImport
+      parentRoute: typeof AuthenticatedSuperAdminRoute
+    }
+    '/_authenticated/super-admin/diagnostic-presets/$presetId': {
+      id: '/_authenticated/super-admin/diagnostic-presets/$presetId'
+      path: '/diagnostic-presets/$presetId'
+      fullPath: '/super-admin/diagnostic-presets/$presetId'
+      preLoaderRoute: typeof AuthenticatedSuperAdminDiagnosticPresetsPresetIdRouteImport
+      parentRoute: typeof AuthenticatedSuperAdminRoute
     }
     '/_authenticated/super-admin/pdf-presets/': {
       id: '/_authenticated/super-admin/pdf-presets/'
@@ -1281,7 +1321,9 @@ interface AuthenticatedSuperAdminRouteChildren {
   AuthenticatedSuperAdminAccessLogRoute: typeof AuthenticatedSuperAdminAccessLogRoute
   AuthenticatedSuperAdminUsersRoute: typeof AuthenticatedSuperAdminUsersRoute
   AuthenticatedSuperAdminIndexRoute: typeof AuthenticatedSuperAdminIndexRoute
+  AuthenticatedSuperAdminDiagnosticPresetsPresetIdRoute: typeof AuthenticatedSuperAdminDiagnosticPresetsPresetIdRoute
   AuthenticatedSuperAdminPdfPresetsPresetIdRoute: typeof AuthenticatedSuperAdminPdfPresetsPresetIdRoute
+  AuthenticatedSuperAdminDiagnosticPresetsIndexRoute: typeof AuthenticatedSuperAdminDiagnosticPresetsIndexRoute
   AuthenticatedSuperAdminPdfPresetsIndexRoute: typeof AuthenticatedSuperAdminPdfPresetsIndexRoute
 }
 
@@ -1293,8 +1335,12 @@ const AuthenticatedSuperAdminRouteChildren: AuthenticatedSuperAdminRouteChildren
       AuthenticatedSuperAdminAccessLogRoute,
     AuthenticatedSuperAdminUsersRoute: AuthenticatedSuperAdminUsersRoute,
     AuthenticatedSuperAdminIndexRoute: AuthenticatedSuperAdminIndexRoute,
+    AuthenticatedSuperAdminDiagnosticPresetsPresetIdRoute:
+      AuthenticatedSuperAdminDiagnosticPresetsPresetIdRoute,
     AuthenticatedSuperAdminPdfPresetsPresetIdRoute:
       AuthenticatedSuperAdminPdfPresetsPresetIdRoute,
+    AuthenticatedSuperAdminDiagnosticPresetsIndexRoute:
+      AuthenticatedSuperAdminDiagnosticPresetsIndexRoute,
     AuthenticatedSuperAdminPdfPresetsIndexRoute:
       AuthenticatedSuperAdminPdfPresetsIndexRoute,
   }

@@ -1,5 +1,9 @@
 import Boom from '@hapi/boom'
 
+import type {
+  DiagnosticEducatifTemplate,
+  Prisma,
+} from '../../../../generated/client'
 import type { IocContainer } from '../../../types/application/ioc'
 import type {
   DiagnosticEducatifTemplateCreateEntity,
@@ -9,8 +13,21 @@ import type {
 import type { DiagnosticEducatifTemplateRepositoryInterface } from '../../../types/infra/orm/repositories/diagnosticEducatifTemplate.repository.interface'
 import type { ErrorHandlerInterface } from '../../../types/utils/error-handler'
 import type { TenantContextInterface } from '../../../types/utils/tenant-context'
+import type { DiagnosticSection } from '../../../utils/diagnostic-modele'
 import { phraseDesReferences } from '../../../utils/references-referentiel'
 import type { PostgresPrismaClient } from '../postgres-client'
+
+const toEntity = (
+  row: DiagnosticEducatifTemplate & {
+    preset?: { updatedAt: Date } | null
+  },
+): DiagnosticEducatifTemplateEntity => ({
+  ...row,
+  sections: row.sections as DiagnosticSection[],
+})
+
+const asJson = (sections: DiagnosticSection[] | undefined) =>
+  sections as Prisma.InputJsonValue | undefined
 
 class DiagnosticEducatifTemplateRepository
   implements DiagnosticEducatifTemplateRepositoryInterface
@@ -29,11 +46,34 @@ class DiagnosticEducatifTemplateRepository
     return this.tenantContext.scope()
   }
 
-  findAll(archived = false): Promise<DiagnosticEducatifTemplateEntity[]> {
-    return this.prisma.diagnosticEducatifTemplate.findMany({
+  async findAll(archived = false): Promise<DiagnosticEducatifTemplateEntity[]> {
+    const rows = await this.prisma.diagnosticEducatifTemplate.findMany({
       where: { ...this.scope, archivedAt: archived ? { not: null } : null },
-      orderBy: { name: 'asc' },
+      orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
     })
+    // Pas de relation vers la bibliotheque (modele global) : la date se lit a part.
+    const presetIds = [
+      ...new Set(rows.flatMap((r) => (r.presetId ? [r.presetId] : []))),
+    ]
+    const presets = presetIds.length
+      ? await this.prisma.diagnosticEducatifPreset.findMany({
+          where: { id: { in: presetIds } },
+          select: { id: true, updatedAt: true },
+        })
+      : []
+    return rows.map((r) => ({
+      ...toEntity(r),
+      presetUpdatedAt:
+        presets.find((p) => p.id === r.presetId)?.updatedAt ?? null,
+    }))
+  }
+
+  async findAnswers(id: string): Promise<unknown[]> {
+    const rows = await this.prisma.diagnosticEducatif.findMany({
+      where: { templateId: id, ...this.scope },
+      select: { answers: true },
+    })
+    return rows.map((r) => r.answers)
   }
 
   // Ne filtre pas les archivees, volontairement : les domaines s'en servent pour
@@ -41,9 +81,11 @@ class DiagnosticEducatifTemplateRepository
   // reenregistrement d'une ligne qui en porte deja une archivee.
   async findByID(id: string): Promise<DiagnosticEducatifTemplateEntity> {
     try {
-      return await this.prisma.diagnosticEducatifTemplate.findUniqueOrThrow({
-        where: { id_serviceId: { id, serviceId: this.scope.serviceId } },
-      })
+      return toEntity(
+        await this.prisma.diagnosticEducatifTemplate.findUniqueOrThrow({
+          where: { id_serviceId: { id, serviceId: this.scope.serviceId } },
+        }),
+      )
     } catch (err) {
       throw this.errorHandler.boomErrorFromPrismaError({
         entityName: 'DiagnosticEducatifTemplate',
@@ -56,9 +98,21 @@ class DiagnosticEducatifTemplateRepository
     params: DiagnosticEducatifTemplateCreateEntity,
   ): Promise<DiagnosticEducatifTemplateEntity> {
     try {
-      return await this.prisma.diagnosticEducatifTemplate.create({
-        data: { ...params, ...this.scope },
-      })
+      if (params.isDefault) {
+        await this.prisma.diagnosticEducatifTemplate.updateMany({
+          where: { ...this.scope, isDefault: true },
+          data: { isDefault: false },
+        })
+      }
+      return toEntity(
+        await this.prisma.diagnosticEducatifTemplate.create({
+          data: {
+            ...params,
+            sections: asJson(params.sections),
+            ...this.scope,
+          },
+        }),
+      )
     } catch (err) {
       throw this.errorHandler.boomErrorFromPrismaError({
         entityName: 'DiagnosticEducatifTemplate',
@@ -72,15 +126,26 @@ class DiagnosticEducatifTemplateRepository
     { archived, ...params }: DiagnosticEducatifTemplateUpdateEntity,
   ): Promise<DiagnosticEducatifTemplateEntity> {
     try {
-      return await this.prisma.diagnosticEducatifTemplate.update({
-        where: { id_serviceId: { id, serviceId: this.scope.serviceId } },
-        data: {
-          ...params,
-          ...(archived !== undefined && {
-            archivedAt: archived ? new Date() : null,
-          }),
-        },
-      })
+      // Un seul modele par defaut par service.
+      if (params.isDefault) {
+        await this.prisma.diagnosticEducatifTemplate.updateMany({
+          where: { ...this.scope, isDefault: true, id: { not: id } },
+          data: { isDefault: false },
+        })
+      }
+      return toEntity(
+        await this.prisma.diagnosticEducatifTemplate.update({
+          where: { id_serviceId: { id, serviceId: this.scope.serviceId } },
+          data: {
+            ...params,
+            sections: asJson(params.sections),
+            ...(archived !== undefined && {
+              archivedAt: archived ? new Date() : null,
+              ...(archived && { isDefault: false }),
+            }),
+          },
+        }),
+      )
     } catch (err) {
       throw this.errorHandler.boomErrorFromPrismaError({
         entityName: 'DiagnosticEducatifTemplate',

@@ -17,8 +17,7 @@ import {
 } from '../schemas/diagnosticEducatif.schema'
 
 const diagnosticEducatifRouter: FastifyPluginAsync = (fastify) => {
-  const { diagnosticEducatifDomain, diagnosticEducatifTemplateDomain } =
-    fastify.iocContainer
+  const { diagnosticEducatifDomain } = fastify.iocContainer
 
   // Get all by patient
   fastify.get<{ Params: DiagnosticPatientParams }>(
@@ -73,22 +72,8 @@ const diagnosticEducatifRouter: FastifyPluginAsync = (fastify) => {
       config: { permission: 'clinical:write' },
     },
     async (request, reply) => {
-      const { templateId, ...rest } = request.body
-      let activeFields: string[] = rest.activeFields ?? []
-
-      if (templateId) {
-        const template =
-          await diagnosticEducatifTemplateDomain.findByID(templateId)
-        activeFields = template.activeFields
-      }
-
       const diag = await diagnosticEducatifDomain.create(
-        {
-          ...rest,
-          patientId: request.params.patientId,
-          templateId: templateId ?? undefined,
-          activeFields,
-        },
+        { ...request.body, patientId: request.params.patientId },
         request.user.userID,
       )
       reply.code(201)

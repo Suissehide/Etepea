@@ -4,6 +4,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 
 import { assertRoutePermission } from '../plugins/tenant.plugin'
 import { accessLogRouter } from './super-admin/access-log'
+import { diagnosticPresetsRouter } from './super-admin/diagnostic-presets'
 import { establishmentsRouter } from './super-admin/establishments'
 import { grantsRouter } from './super-admin/grants'
 import { pdfDesignPresetsRouter } from './super-admin/pdf-design-presets'
@@ -42,6 +43,9 @@ const superAdminRoutes: FastifyPluginAsyncZod = async (fastify) => {
   await fastify.register(accessLogRouter, { prefix: '/access-log' })
   await fastify.register(pdfDesignPresetsRouter, {
     prefix: '/pdf-design-presets',
+  })
+  await fastify.register(diagnosticPresetsRouter, {
+    prefix: '/diagnostic-presets',
   })
 }
 

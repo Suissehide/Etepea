@@ -230,6 +230,9 @@ export const DIAGNOSTIC_EDUCATIF_TEMPLATE = {
   UPDATE: 'update_diagnostic_template',
   ARCHIVE: 'archive_diagnostic_template',
   RESTORE: 'restore_diagnostic_template',
+  ANSWER_COUNTS: 'diagnostic_template_answer_counts',
+  LIBRARY: 'diagnostic_template_library',
+  PRESETS: 'super_admin_diagnostic_presets',
 }
 
 export const ACTIVITY_LOG = {

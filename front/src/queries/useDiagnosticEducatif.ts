@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   DiagnosticEducatifApi,
   DiagnosticEducatifTemplateApi,
+  DiagnosticPresetApi,
 } from '../api/diagnosticEducatif.api.ts'
 import { undoToastAction } from '../components/custom/undoToastAction.tsx'
 import {
@@ -72,15 +73,14 @@ export const useDiagnosticMutations = (patientId: string) => {
     },
   })
 
+  // Enregistrement automatique : pas de toast de succès, le formulaire affiche l'heure.
   const updateDiagnostic = useMutation({
     mutationFn: (params: UpdateDiagnosticEducatifParams) =>
       DiagnosticEducatifApi.update(params),
-    onSuccess: () => {
-      toast({
-        title: 'Diagnostic mis à jour',
-        severity: TOAST_SEVERITY.SUCCESS,
-      })
-      queryClient.invalidateQueries({ queryKey })
+    onSuccess: (saved) => {
+      queryClient.setQueryData<DiagnosticEducatif[]>(queryKey, (old) =>
+        old?.map((d) => (d.id === saved.id ? saved : d)),
+      )
     },
     onError: (error) => {
       toast({
@@ -119,7 +119,7 @@ export const useDiagnosticTemplateMutations = () => {
     mutationFn: (params: CreateDiagnosticEducatifTemplateParams) =>
       DiagnosticEducatifTemplateApi.create(params),
     onSuccess: () => {
-      toast({ title: 'Template créé', severity: TOAST_SEVERITY.SUCCESS })
+      toast({ title: 'Modèle créé', severity: TOAST_SEVERITY.SUCCESS })
       queryClient.invalidateQueries({ queryKey })
     },
     onError: (error) =>
@@ -134,8 +134,10 @@ export const useDiagnosticTemplateMutations = () => {
     mutationFn: (params: UpdateDiagnosticEducatifTemplateParams) =>
       DiagnosticEducatifTemplateApi.update(params),
     onSuccess: () => {
-      toast({ title: 'Template mis à jour', severity: TOAST_SEVERITY.SUCCESS })
       queryClient.invalidateQueries({ queryKey })
+      queryClient.invalidateQueries({
+        queryKey: [DIAGNOSTIC_EDUCATIF_TEMPLATE.ANSWER_COUNTS],
+      })
     },
     onError: (error) =>
       toast({
@@ -187,4 +189,72 @@ export const useDiagnosticTemplateMutations = () => {
     archiveTemplate,
     restoreTemplate,
   }
+}
+
+export const useDiagnosticAnswerCountsQuery = (templateId?: string) => {
+  const { data } = useQuery({
+    queryKey: [DIAGNOSTIC_EDUCATIF_TEMPLATE.ANSWER_COUNTS, templateId],
+    queryFn: () => DiagnosticEducatifTemplateApi.answerCounts(templateId ?? ''),
+    enabled: !!templateId,
+    retry: 0,
+  })
+  return data ?? {}
+}
+
+export const useDiagnosticLibraryQuery = () => {
+  const { data, isPending } = useQuery({
+    queryKey: [DIAGNOSTIC_EDUCATIF_TEMPLATE.LIBRARY],
+    queryFn: () => DiagnosticEducatifTemplateApi.library(),
+    retry: 0,
+  })
+  return { library: data ?? [], isPending }
+}
+
+// * BIBLIOTHEQUE (super-admin)
+
+export const useDiagnosticPresetsQuery = (archived = false) => {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: [DIAGNOSTIC_EDUCATIF_TEMPLATE.PRESETS, archived],
+    queryFn: () => DiagnosticPresetApi.getAll(archived),
+    retry: 0,
+  })
+  useDataFetching({ isPending, isError, error })
+  return { presets: data ?? [], isPending }
+}
+
+export const useDiagnosticPresetQuery = (id: string) => {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: [DIAGNOSTIC_EDUCATIF_TEMPLATE.PRESETS, 'detail', id],
+    queryFn: () => DiagnosticPresetApi.getByID(id),
+    retry: 0,
+  })
+  useDataFetching({ isPending, isError, error })
+  return { preset: data, isPending }
+}
+
+export const useDiagnosticPresetMutations = () => {
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+  const onError = (error: Error) =>
+    toast({
+      title: 'Erreur',
+      message: error.message,
+      severity: TOAST_SEVERITY.ERROR,
+    })
+  const onSettled = () =>
+    queryClient.invalidateQueries({
+      queryKey: [DIAGNOSTIC_EDUCATIF_TEMPLATE.PRESETS],
+    })
+
+  const createPreset = useMutation({
+    mutationFn: DiagnosticPresetApi.create,
+    onError,
+    onSettled,
+  })
+  const updatePreset = useMutation({
+    mutationFn: DiagnosticPresetApi.update,
+    onError,
+    onSettled,
+  })
+  return { createPreset, updatePreset }
 }

@@ -558,7 +558,18 @@ describe('signal de suivi ailleurs (lecture du patient)', () => {
       method: 'POST',
       url: tenantUrl(est.id, serviceB.id, `/patient/${patient.id}/diagnostic`),
       cookies: cookiesB,
-      payload: { title: 'Oups, mauvais service', activeFields: [] },
+      payload: {
+        title: 'Oups, mauvais service',
+        templateId: (
+          await testDb.diagnosticEducatifTemplate.create({
+            data: {
+              name: 'D',
+              serviceId: serviceB.id,
+              establishmentId: est.id,
+            },
+          })
+        ).id,
+      },
     })
     expect(created.statusCode).toBe(201)
     const diagnosticId = created.json().id

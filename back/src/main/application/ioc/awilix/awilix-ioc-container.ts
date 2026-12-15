@@ -9,6 +9,7 @@ import { ActivityReportDomain } from '../../../domain/activityReport.domain'
 import { AppointmentDomain } from '../../../domain/appointment.domain'
 import { AuthDomain } from '../../../domain/auth.domain'
 import { DiagnosticEducatifDomain } from '../../../domain/diagnosticEducatif.domain'
+import { DiagnosticEducatifPresetDomain } from '../../../domain/diagnosticEducatifPreset.domain'
 import { DiagnosticEducatifTemplateDomain } from '../../../domain/diagnosticEducatifTemplate.domain'
 import { EnrollmentIssueDomain } from '../../../domain/enrollmentIssue.domain'
 import { EstablishmentDomain } from '../../../domain/establishment.domain'
@@ -47,6 +48,7 @@ import { AccessLinkRepository } from '../../../infra/orm/repositories/accessLink
 import { ActivityLogRepository } from '../../../infra/orm/repositories/activityLog.repository'
 import { AppointmentRepository } from '../../../infra/orm/repositories/appointment.repository'
 import { DiagnosticEducatifRepository } from '../../../infra/orm/repositories/diagnosticEducatif.repository'
+import { DiagnosticEducatifPresetRepository } from '../../../infra/orm/repositories/diagnosticEducatifPreset.repository'
 import { DiagnosticEducatifTemplateRepository } from '../../../infra/orm/repositories/diagnosticEducatifTemplate.repository'
 import { EnrollmentIssueRepository } from '../../../infra/orm/repositories/enrollmentIssue.repository'
 import { EstablishmentRepository } from '../../../infra/orm/repositories/establishment.repository'
@@ -169,6 +171,14 @@ class AwilixIocContainer {
     // DiagnosticEducatifTemplate
     this.#registerDiagnosticEducatifTemplateDomain()
     this.#registerDiagnosticEducatifTemplateRepository()
+    this.register(
+      'diagnosticEducatifPresetDomain',
+      asClass(DiagnosticEducatifPresetDomain).singleton(),
+    )
+    this.register(
+      'diagnosticEducatifPresetRepository',
+      asClass(DiagnosticEducatifPresetRepository).singleton(),
+    )
     // EnrollmentIssue
     this.#registerEnrollmentIssueDomain()
     this.#registerEnrollmentIssueRepository()

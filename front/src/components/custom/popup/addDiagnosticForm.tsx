@@ -2,6 +2,7 @@ import { BriefcaseMedical, Check, X } from 'lucide-react'
 import type React from 'react'
 import { useState } from 'react'
 
+import { contenuDe } from '../../../constants/diagnosticQuestion.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import {
   useDiagnosticMutations,
@@ -30,6 +31,9 @@ function AddDiagnosticForm({ patientId, trigger }: Props) {
     null,
   )
   const { templates } = useDiagnosticTemplatesQuery()
+  const parDefaut =
+    templates?.find((t) => t.isDefault)?.id ?? templates?.[0]?.id ?? null
+  const choisi = selectedTemplateId ?? parDefaut
   const { createDiagnostic } = useDiagnosticMutations(patientId)
   const { setSelectedId } = useDiagnosticStore()
 
@@ -39,9 +43,8 @@ function AddDiagnosticForm({ patientId, trigger }: Props) {
       createDiagnostic.mutate(
         {
           patientId,
-          activeFields: [],
-          templateId: selectedTemplateId ?? undefined,
-          title: value.title || undefined,
+          templateId: choisi ?? '',
+          title: value.title || templates?.find((t) => t.id === choisi)?.name,
         },
         {
           onSuccess: (created) => {
@@ -82,41 +85,18 @@ function AddDiagnosticForm({ patientId, trigger }: Props) {
 
         <PopupBody>
           <p className="text-sm text-text-light mb-3">
-            Choisissez un template pour pré-configurer les champs actifs, ou
-            créez un diagnostic vierge.
+            Choisissez le modèle du diagnostic. Ses questions se modifient dans
+            Réglages, Diagnostic éducatif.
           </p>
 
           <div className="p-4 bg-input rounded-xl">
+            {templates?.length === 0 && (
+              <p className="text-sm text-text-light">
+                Aucun modèle dans ce service : créez-en un dans Réglages,
+                Diagnostic éducatif.
+              </p>
+            )}
             <ul className="flex flex-col gap-2 max-h-48 overflow-y-auto">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedTemplateId(null)
-                    form.setFieldValue('title', '')
-                  }}
-                  className={`cursor-pointer bg-background w-full text-left px-3 py-2.5 rounded-lg border transition-colors ${
-                    selectedTemplateId === null
-                      ? 'border-primary bg-primary/10'
-                      : 'border-border hover:bg-card'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <BriefcaseMedical
-                      className={`w-4 h-4 ${selectedTemplateId === null ? 'text-primary' : 'text-text-light'}`}
-                    />
-                    <span
-                      className={`text-sm font-medium ${selectedTemplateId === null ? 'text-primary' : 'text-text-dark'}`}
-                    >
-                      Sans template
-                    </span>
-                  </div>
-                  <p className="text-xs text-text-light mt-0.5 pl-6">
-                    Diagnostic vierge, tous les champs désactivés
-                  </p>
-                </button>
-              </li>
-
               {templates?.map((t) => (
                 <li key={t.id}>
                   <button
@@ -126,26 +106,24 @@ function AddDiagnosticForm({ patientId, trigger }: Props) {
                       form.setFieldValue('title', t.name)
                     }}
                     className={`cursor-pointer bg-background w-full text-left px-3 py-2.5 rounded-lg border transition-colors ${
-                      selectedTemplateId === t.id
+                      choisi === t.id
                         ? 'border-primary bg-primary/10'
                         : 'border-border hover:bg-card'
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <BriefcaseMedical
-                        className={`w-4 h-4 ${selectedTemplateId === t.id ? 'text-primary' : 'text-text-light'}`}
+                        className={`w-4 h-4 ${choisi === t.id ? 'text-primary' : 'text-text-light'}`}
                       />
                       <span
-                        className={`text-sm font-medium ${selectedTemplateId === t.id ? 'text-primary' : 'text-text-dark'}`}
+                        className={`text-sm font-medium ${choisi === t.id ? 'text-primary' : 'text-text-dark'}`}
                       >
                         {t.name}
                       </span>
                     </div>
                     <p className="text-xs text-text-light mt-0.5 pl-6">
-                      {t.activeFields.length}{' '}
-                      {t.activeFields.length > 1
-                        ? ' champs actifs'
-                        : ' champ actif'}
+                      {contenuDe(t.sections)}
+                      {t.isDefault && ' · par défaut'}
                     </p>
                   </button>
                 </li>
@@ -172,7 +150,7 @@ function AddDiagnosticForm({ patientId, trigger }: Props) {
           <Button
             variant="default"
             onClick={() => form.handleSubmit()}
-            disabled={createDiagnostic.isPending}
+            disabled={createDiagnostic.isPending || !choisi}
           >
             <Check className="w-4 h-4" />
             Créer

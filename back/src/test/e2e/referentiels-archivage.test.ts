@@ -186,7 +186,6 @@ describe('archivage des salles, soignants et modeles de diagnostic', () => {
     const modele = await testDb.diagnosticEducatifTemplate.create({
       data: {
         name: 'Bilan initial',
-        activeFields: [],
         serviceId,
         establishmentId,
       },
@@ -206,7 +205,6 @@ describe('archivage des salles, soignants et modeles de diagnostic', () => {
       data: {
         patientId: patient.id,
         templateId: modele.id,
-        activeFields: [],
         serviceId,
         establishmentId,
       },

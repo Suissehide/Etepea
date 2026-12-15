@@ -98,7 +98,6 @@ const cases: IsolationCase[] = [
         .create({
           data: {
             name: 'D',
-            activeFields: [],
             serviceId: s,
             establishmentId: e,
           },
@@ -548,7 +547,15 @@ describe('isolation par tenant', () => {
           patientId: patient.id,
           serviceId: serviceB.id,
           establishmentId: est.id,
-          activeFields: [],
+          templateId: (
+            await testDb.diagnosticEducatifTemplate.create({
+              data: {
+                name: 'D',
+                serviceId: serviceB.id,
+                establishmentId: est.id,
+              },
+            })
+          ).id,
           title: 'TITRE-SECRET-B',
         },
       })

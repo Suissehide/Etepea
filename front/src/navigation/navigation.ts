@@ -1,6 +1,7 @@
 import { useMatchRoute } from '@tanstack/react-router'
 import {
   Activity,
+  BriefcaseMedical,
   Building2,
   CalendarDays,
   ChartColumn,
@@ -387,6 +388,13 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       group: '',
       icon: FileText,
     },
+    {
+      label: 'Diagnostics éducatifs',
+      railLabel: 'Diagnostics',
+      to: '/super-admin/diagnostic-presets',
+      group: '',
+      icon: BriefcaseMedical,
+    },
   ],
 }
 
@@ -406,6 +414,8 @@ export const HORS_ONGLETS: Readonly<Partial<Record<RoutePath, string>>> = {
     "éditeur d'un design, depuis la liste Document patient",
   '/super-admin/pdf-presets/$presetId':
     "éditeur d'un modèle livré, depuis la liste Documents patient",
+  '/super-admin/diagnostic-presets/$presetId':
+    "éditeur d'un modèle de diagnostic, depuis la liste Diagnostics éducatifs",
 }
 
 export type CurrentScale =

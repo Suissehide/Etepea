@@ -722,7 +722,15 @@ model DiagnosticEducatifTemplate {
   establishmentId String
   serviceId       String
   name            String
-  activeFields    String[]
+  description     String?
+  // Sections et questions du modele (utils/diagnostic-modele.ts). Pas de versions : une
+  // modification vaut tout de suite pour tous les diagnostics.
+  sections        Json      @default("[]")
+  isDefault       Boolean   @default(false)
+  // Copie d'un modele de la bibliotheque Etepea, et date de la copie (mention « mise a jour »).
+  presetId        String?
+  presetCopiedAt  DateTime?
+  updatedAt       DateTime  @default(now()) @updatedAt
   // Archivage au lieu de suppression, comme Thematic : un DELETE vidait le
   // `templateId` de tous les diagnostics deja remplis (onDelete: SetNull).
   archivedAt      DateTime?
@@ -738,122 +746,18 @@ model DiagnosticEducatif {
   establishmentId String
   serviceId       String
   createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
   title           String?
-  activeFields    String[]
+  // Reponses indexees par l'id de question du modele (`sections` du template).
+  answers         Json     @default("{}")
 
   patientId  String
-  templateId String?
+  templateId String
 
-  // Facteurs de risque
-  facteursRisque String?
-  contexte       String?
-
-  // Qu'est-ce qu'il fait ? — Qualité de vie
-  qualiteVie         String?
-  qualiteVieLibre    String?
-  viePersonnelle     String?
-  vieProfessionnelle String?
-  occupations        String?
-  loisirs            String?
-
-  // Qu'est-ce qu'il a ? — Implication
-  implication      String?
-  implicationLibre String?
-
-  // Qu'est-ce qu'il a ? — Priorité de santé
-  prioriteSante      String?
-  prioriteSanteLibre String?
-
-  // Qu'est-ce qu'il sait ? — Connaissances maladie
-  connaissancesMaladie      String?
-  connaissancesMaladieLibre String?
-  mecanismes                String?
-  localisations             String?
-  symptomes                 String?
-  chronicite                String?
-  reagirSignesAlerte        String?
-
-  // Qu'est-ce qu'il sait ? — Identification FDR
-  identificationFDR      String?
-  identificationFDRLibre String?
-  ometFDR                String?
-
-  // Savoir-faire — Tension artérielle
-  gestionTensionArterielle                        String?
-  gestionTensionArterielleLibre                   String?
-  gestionTensionArterielleSentimentAutoEfficacite String?
-  gestionTensionArterielleEtapeChangement         String?
-
-  // Savoir-faire — HbA1c
-  gestionHba1c                        String?
-  gestionHba1cLibre                   String?
-  gestionHba1cSentimentAutoEfficacite String?
-  gestionHba1cEtapeChangement         String?
-
-  // Savoir-faire — LDL
-  gestionLDL                        String?
-  gestionLDLLibre                   String?
-  gestionLDLSentimentAutoEfficacite String?
-  gestionLDLEtapeChangement         String?
-
-  // Savoir-faire — Adhésion traitement
-  adhesionTraitement                        String?
-  adhesionTraitementLibre                   String?
-  adhesionTraitementSentimentAutoEfficacite String?
-  adhesionTraitementEtapeChangement         String?
-
-  // Savoir-faire — Alimentation
-  alimentation                        String?
-  alimentationLibre                   String?
-  alimentationSentimentAutoEfficacite String?
-  alimentationEtapeChangement         String?
-
-  // Savoir-faire — Gestion du stress
-  gestionStress                        String?
-  gestionStressLibre                   String?
-  gestionStressSentimentAutoEfficacite String?
-  gestionStressEtapeChangement         String?
-
-  // Savoir-faire — Tabac
-  consommationTabac                        String?
-  consommationTabacNombreCigaretteJour     Int?
-  consommationTabacLibre                   String?
-  consommationTabacSentimentAutoEfficacite String?
-  consommationTabacEtapeChangement         String?
-
-  // Savoir-faire — Tour de taille
-  gestionTourTaille                        String?
-  gestionTourTailleLibre                   String?
-  gestionTourTailleSentimentAutoEfficacite String?
-  gestionTourTailleEtapeChangement         String?
-
-  // Savoir-faire — Activité physique
-  activitePhysique                        String?
-  activitePhysiqueLibre                   String?
-  activitePhysiqueSentimentAutoEfficacite String?
-  activitePhysiqueEtapeChangement         String?
-
-  // Savoir-faire — Gestion globale FDR
-  gestionFDR String?
-
-  // Qui est-il ?
-  impactSurQualiteVie     String?
-  stadeAcceptationMaladie String?
-  soutienSocial           String?
-  projetDeVie             String?
-  objectifsPatient        String?
-  objectifsSoignants      String?
-  suiviEducatifNegocie    String?
-  rapatrier               String?
-
-  // Référence simple (templateId nullable) : cohérence vérifiée par le domaine.
-  template    DiagnosticEducatifTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
-  // Relation dérivée de patientId + serviceId, déjà portées par ce modèle : aucune colonne
-  // supplémentaire, elle relie simplement la ligne à son sous-dossier de service. Seul parent
-  // désormais (la relation `patient` vers Patient(id, establishmentId), qui coexistait
-  // ici, a été retirée) : ce modèle est un modèle de service, il dépend d'un sous-dossier de
-  // service, pas d'un parent d'établissement.
-  serviceFile PatientServiceFile          @relation(fields: [patientId, serviceId], references: [patientId, serviceId], onDelete: Cascade)
+  // Référence simple : cohérence vérifiée par le domaine.
+  template    DiagnosticEducatifTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  // Relation dérivée de patientId + serviceId : relie la ligne à son sous-dossier de service.
+  serviceFile PatientServiceFile         @relation(fields: [patientId, serviceId], references: [patientId, serviceId], onDelete: Cascade)
 
   @@unique([id, serviceId])
   @@index([patientId])
@@ -964,6 +868,19 @@ model IndicatorAnswer {
 
 // Design livre en lecture seule, visible par tous les services, gere par le super-admin.
 // Modele GLOBAL : ni dans SERVICE_MODELS ni dans ESTABLISHMENT_MODELS.
+// Bibliotheque Etepea de modeles de diagnostic, tenue par le super-admin ; un service en fait une copie.
+model DiagnosticEducatifPreset {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  sections    Json      @default("[]")
+  // Null = brouillon, invisible des services.
+  publishedAt DateTime?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
 model PdfDesignPreset {
   id          String    @id @default(cuid())
   name        String
