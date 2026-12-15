@@ -1,9 +1,11 @@
-import type { ToastActionElement, ToastProps } from '@etepea/ui/toast'
 import type React from 'react'
+import { useCallback } from 'react'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 
-import type { ToastSeverity } from '../constants/ui.constant.ts'
+import type { ToastActionElement, ToastProps } from './toast'
+
+export type ToastSeverity = 'success' | 'error' | 'warning' | 'info'
 
 const TOAST_LIMIT = 5
 const TOAST_REMOVE_DELAY = 5000
@@ -61,3 +63,24 @@ export const useToastStore = create<ToastState>()(
     },
   ),
 )
+
+type Toast = Omit<ToasterToast, 'id'>
+
+export function useToast() {
+  const toasts = useToastStore((state) => state.toasts)
+  const addToast = useToastStore((state) => state.addToast)
+  const removeToast = useToastStore((state) => state.removeToast)
+
+  const toast = useCallback(
+    (props: Toast) => {
+      const id = addToast(props)
+      return {
+        id,
+        dismiss: () => removeToast(id),
+      }
+    },
+    [addToast, removeToast],
+  )
+
+  return { toasts, toast }
+}

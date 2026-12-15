@@ -14,7 +14,7 @@ vi.mock('@/api/serviceMembers.api.ts', () => ({
 vi.mock('@/api/auth.api.ts', () => ({ AuthApi: { me: vi.fn() } }))
 vi.mock('@/api/soignant.api.ts', () => ({ SoignantApi: { getAll: vi.fn() } }))
 const toast = vi.fn()
-vi.mock('@/hooks/useToast.ts', () => ({ useToast: () => ({ toast }) }))
+vi.mock('@etepea/ui/useToast', () => ({ useToast: () => ({ toast }) }))
 
 const aff = (
   establishmentId: string,

@@ -1,4 +1,3 @@
-import { cn } from '@etepea/ui/cn'
 import {
   type Column,
   type ColumnFiltersState,
@@ -22,13 +21,14 @@ import {
   useState,
 } from 'react'
 
-import { safeParse } from '../../libs/utils.ts'
-import type { Choice } from './choiceColumn.tsx'
-import { ChoiceFilters } from './choiceFilters.tsx'
-import { ColumnPicker } from './columnPicker.tsx'
-import { type Features, features } from './features.ts'
-import { HeaderTable } from './headerTable.js'
-import { PaginationTable } from './paginationTable.tsx'
+import { cn } from '../cn'
+import { safeParse } from '../safeParse'
+import type { Choice } from './choiceColumn'
+import { ChoiceFilters } from './choiceFilters'
+import { ColumnPicker } from './columnPicker'
+import { type Features, features } from './features'
+import { HeaderTable } from './headerTable'
+import { PaginationTable } from './paginationTable'
 import { VirtualizedBodyTable } from './virtualizedBodyTable'
 
 export type CustomMeta<TData> = {

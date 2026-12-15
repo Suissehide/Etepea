@@ -1,3 +1,4 @@
+import { useToastStore } from '@etepea/ui/useToast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -5,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useThematicQueries } from '@/queries/useThematic.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import { useToastStore } from '@/store/useToastStore.ts'
 import { ctxRole } from '@/test/roles.ts'
 import type { TenantContext } from '@/types/auth.ts'
 import AddThematicForm from './addThematicForm.tsx'

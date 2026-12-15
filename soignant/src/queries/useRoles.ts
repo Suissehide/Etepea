@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import {
   type UseQueryResult,
   useMutation,
@@ -10,7 +11,6 @@ import { useCallback, useMemo } from 'react'
 import { RolesApi } from '../api/roles.api.ts'
 import { ROLE, SERVICE_MEMBER } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
-import { useToast } from '../hooks/useToast.ts'
 import { useAuthStore } from '../store/useAuthStore.ts'
 import type { Role } from '../types/role.ts'
 

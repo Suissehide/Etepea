@@ -1,9 +1,9 @@
-import { Button } from '@etepea/ui/button'
-import { Select } from '@etepea/ui/select'
 import type { RowData, Table } from '@tanstack/react-table'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
-import type { Features } from './features.ts'
+import { Button } from '../button'
+import { Select } from '../select'
+import type { Features } from './features'
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100].map((n) => ({
   value: String(n),

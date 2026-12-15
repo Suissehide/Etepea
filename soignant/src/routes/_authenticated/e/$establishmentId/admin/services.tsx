@@ -9,6 +9,7 @@ import {
   PopupHeader,
   PopupTitle,
 } from '@etepea/ui/popup'
+import ReactTable from '@etepea/ui/table/reactTable'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useCallback, useMemo, useState } from 'react'
 
@@ -16,7 +17,6 @@ import { getServiceColumns } from '@/columns/service.column.tsx'
 import CreateServiceForm from '@/components/custom/popup/createServiceForm.tsx'
 import RenameServiceForm from '@/components/custom/popup/renameServiceForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import ReactTable from '@/components/table/reactTable.tsx'
 import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'

@@ -1,10 +1,10 @@
 import { EtatVide } from '@etepea/ui/etatVide'
+import { Etiquette } from '@etepea/ui/etiquette'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { useMemo } from 'react'
 
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { Etiquette } from '@/components/table/etiquette.tsx'
 import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'

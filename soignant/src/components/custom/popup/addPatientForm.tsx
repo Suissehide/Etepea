@@ -9,6 +9,7 @@ import {
   PopupTrigger,
 } from '@etepea/ui/popup'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
+import { useToast } from '@etepea/ui/useToast'
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import dayjs from 'dayjs'
@@ -20,7 +21,6 @@ import { PatientServiceFileApi } from '../../../api/patientServiceFile.api.ts'
 import { TOAST_SEVERITY } from '../../../constants/ui.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import { useCan } from '../../../hooks/useCan.ts'
-import { useToast } from '../../../hooks/useToast.ts'
 import {
   usePatientIdentitySearch,
   usePatientMutations,

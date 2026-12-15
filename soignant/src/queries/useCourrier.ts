@@ -1,10 +1,10 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { CourrierApi } from '../api/courrier.api.ts'
 import { COURRIER } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
-import { useToast } from '../hooks/useToast.ts'
 
 export const useLetterTemplatesQuery = (archived = false) => {
   const { data, isPending, isError, error } = useQuery({

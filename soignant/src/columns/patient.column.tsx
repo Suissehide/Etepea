@@ -1,17 +1,17 @@
 import { Button } from '@etepea/ui/button'
+import { Etiquette } from '@etepea/ui/etiquette'
+import {
+  type Choice,
+  choiceColumn,
+  multiChoiceColumn,
+} from '@etepea/ui/table/choiceColumn'
+import type { Features } from '@etepea/ui/table/features'
 import { Link, useParams } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import dayjs, { type Dayjs } from 'dayjs'
 import { AlertTriangle, ArrowUpRight, CalendarX2, Eye } from 'lucide-react'
 import { useState } from 'react'
 
-import {
-  type Choice,
-  choiceColumn,
-  multiChoiceColumn,
-} from '../components/table/choiceColumn.tsx'
-import { Etiquette } from '../components/table/etiquette.tsx'
-import type { Features } from '../components/table/features.ts'
 import {
   CURRENT_ACTIVITY_OPTIONS,
   DISTANCE_OPTIONS,

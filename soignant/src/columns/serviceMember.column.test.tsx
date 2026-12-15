@@ -1,8 +1,8 @@
+import type { Features } from '@etepea/ui/table/features'
 import type { CellContext } from '@tanstack/react-table'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Features } from '../components/table/features.ts'
 import type { ServiceMember } from '../types/serviceMember.ts'
 import type { Soignant } from '../types/soignant.ts'
 import { getServiceMemberColumns } from './serviceMember.column.tsx'

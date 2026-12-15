@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
@@ -5,7 +6,6 @@ import { SubThematicApi } from '../api/subThematic.api.ts'
 import { SUB_THEMATIC } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
-import { useToast } from '../hooks/useToast.ts'
 
 export const useSubThematicQueries = (archived = false) => {
   const {

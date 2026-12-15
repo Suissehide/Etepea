@@ -1,8 +1,7 @@
 import { Button } from '@etepea/ui/button'
+import { useToast } from '@etepea/ui/useToast'
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
-
-import { useToast } from '../../hooks/useToast.ts'
 
 interface CopyableIdProps {
   value: string

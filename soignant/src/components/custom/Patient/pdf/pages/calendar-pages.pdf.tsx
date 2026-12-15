@@ -1,6 +1,6 @@
+import { hexToRGBA } from '@etepea/ui/color'
 import { Line, Page, StyleSheet, Svg, Text, View } from '@react-pdf/renderer'
 
-import { hexToRGBA } from '../../../../../libs/color.ts'
 import {
   buildTimeAxis,
   findGaps,

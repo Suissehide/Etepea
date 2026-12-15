@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { FieldInfo } from '@etepea/ui/fieldInfo'
 import { FormField } from '@etepea/ui/formField'
 import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
@@ -43,7 +44,6 @@ import type { CreateAppointmentParams } from '../../../types/appointment.ts'
 import type { Slot } from '../../../types/slot.ts'
 import type { Soignant } from '../../../types/soignant.ts'
 import type { Thematic } from '../../../types/thematic.ts'
-import { FieldInfo } from '../../ui/fieldInfo.tsx'
 import { AppointmentTimeFields } from '../appointmentDetailsFields.tsx'
 
 interface AddAppointmentFormProps {

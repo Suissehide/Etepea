@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { FieldInfo } from '@etepea/ui/fieldInfo'
 import { Label } from '@etepea/ui/label'
 import {
   Popup,
@@ -20,7 +21,6 @@ import {
   usePathwayTemplateMutations,
   usePathwayTemplateQueries,
 } from '../../../queries/usePathwayTemplate.ts'
-import { FieldInfo } from '../../ui/fieldInfo.tsx'
 import { PathwayEnrollmentSettings } from '../form/pathwayEnrollmentSettings.tsx'
 
 interface AddPathwayFormProps {

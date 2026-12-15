@@ -2,11 +2,17 @@
   "name": "@etepea/ui",
   "private": true,
   "type": "module",
-  "description": "Jetons et composants communs aux apps soignant et patient. Sans dépendances propres : chaque app fournit react, radix-ui, lucide-react, class-variance-authority, clsx et tailwind-merge.",
+  "description": "Jetons et composants communs aux apps soignant et patient. Sans dépendances propres : chaque app fournit celles des composants qu'elle importe (voir deps.ts).",
   "exports": {
     "./theme.css": "./src/theme.css",
     "./cn": "./src/cn.ts",
     "./lienSection": "./src/lienSection.ts",
+    "./color": "./src/color.ts",
+    "./choicePalette": "./src/choicePalette.ts",
+    "./safeParse": "./src/safeParse.ts",
+    "./useToast": "./src/useToast.ts",
+    "./table/features": "./src/table/features.ts",
+    "./table/*": "./src/table/*.tsx",
     "./*": "./src/*.tsx"
   }
 }

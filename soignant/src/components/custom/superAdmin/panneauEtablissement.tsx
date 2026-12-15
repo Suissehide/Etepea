@@ -5,6 +5,7 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from '@etepea/ui/popover'
+import { useToast } from '@etepea/ui/useToast'
 import { Link } from '@tanstack/react-router'
 import {
   ChevronLeft,
@@ -17,7 +18,6 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { useToast } from '../../../hooks/useToast.ts'
 import type { EstablishmentDetail } from '../../../types/superAdmin.ts'
 import CreateGrantForm from '../popup/createGrantForm.tsx'
 import { ActiveGrantNotice } from './activeGrantNotice.tsx'

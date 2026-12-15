@@ -1,3 +1,4 @@
+import { useToastStore } from '@etepea/ui/useToast'
 import { LocalizationProvider } from '@mui/x-date-pickers'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -8,7 +9,6 @@ import utc from 'dayjs/plugin/utc'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import { useToastStore } from '@/store/useToastStore.ts'
 import { ctxRole } from '@/test/roles.ts'
 import type { PathwayEnrollment, Patient } from '@/types/patient.ts'
 import { AddPatientToPathwayForm } from './addPatientToPathwayForm.tsx'

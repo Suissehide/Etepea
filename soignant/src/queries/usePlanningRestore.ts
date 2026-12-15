@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import type { ServiceRef } from '../api/inbox.api.ts'
@@ -10,7 +11,6 @@ import {
   SLOT,
 } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
-import { useToast } from '../hooks/useToast.ts'
 
 const PLANNING_KEYS = [
   ACTIVITY_LOG.GET_ALL,

@@ -1,13 +1,13 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
+import { TONS } from '@etepea/ui/etiquette'
+import type { Features } from '@etepea/ui/table/features'
+import { rowDomId } from '@etepea/ui/table/reactTable'
 import type { Row } from '@tanstack/react-table'
 import dayjs from 'dayjs'
 import { ChevronDown, Lock, Plus } from 'lucide-react'
 
 import type { DaySlotRow } from '../../../libs/utils.ts'
-import { TONS } from '../../table/etiquette.tsx'
-import type { Features } from '../../table/features.ts'
-import { rowDomId } from '../../table/reactTable.tsx'
 import { HOVER, TON_PRESENCE } from './patientCell.tsx'
 
 // Segment de rendez-vous aux couleurs des étiquettes patient des autres créneaux.

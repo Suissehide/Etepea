@@ -1,4 +1,3 @@
-import { cn } from '@etepea/ui/cn'
 import {
   type Column,
   flexRender,
@@ -9,7 +8,8 @@ import {
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react'
 import type React from 'react'
 
-import type { Features } from './features.ts'
+import { cn } from '../cn'
+import type { Features } from './features'
 
 type HeaderTableProps<TData extends RowData> = {
   table: Table<Features, TData>

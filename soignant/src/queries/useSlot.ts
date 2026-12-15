@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   keepPreviousData,
@@ -14,7 +15,6 @@ import {
   restoreForTenant,
   snapshotForTenant,
 } from '../hooks/useTenantSwitch.ts'
-import { useToast } from '../hooks/useToast.ts'
 import { conflictWarning } from '../libs/planningConflicts.ts'
 import type {
   CreateSlotParams,

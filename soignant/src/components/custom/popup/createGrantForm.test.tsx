@@ -1,10 +1,10 @@
+import { useToastStore } from '@etepea/ui/useToast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useLastGrantStore } from '@/store/useLastGrantStore.ts'
-import { useToastStore } from '@/store/useToastStore.ts'
 import CreateGrantForm from './createGrantForm.tsx'
 
 // « Bouton d'octroi avec motif obligatoire et durée ». Sans le garde du motif, « la moitié

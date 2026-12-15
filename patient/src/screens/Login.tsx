@@ -44,6 +44,7 @@ export const Login = ({ notice }: { notice?: string }) => {
   const [email, setEmail] = useState('')
   const send = useMutation({
     mutationFn: () => post('/auth/request', { email: email.trim() }),
+    meta: { inline: true },
   })
 
   const submit = (e: FormEvent) => {

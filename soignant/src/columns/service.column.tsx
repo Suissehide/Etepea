@@ -1,12 +1,12 @@
 import { Button } from '@etepea/ui/button'
+import type { Features } from '@etepea/ui/table/features'
 import { createColumnHelper } from '@tanstack/react-table'
 import dayjs from 'dayjs'
 import { Ban, Pencil, RotateCcw } from 'lucide-react'
 
 import { CopyableId } from '@/components/custom/copyableId.tsx'
-import { EtiquetteStatut } from '@/components/table/etiquette.tsx'
 import type { Service } from '@/types/service.ts'
-import type { Features } from '../components/table/features.ts'
+import { EtiquetteStatut } from '../components/custom/etiquetteStatut.tsx'
 
 const columnHelper = createColumnHelper<Features, Service>()
 

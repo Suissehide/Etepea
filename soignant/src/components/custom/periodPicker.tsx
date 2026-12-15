@@ -1,8 +1,7 @@
+import { DatePicker } from '@etepea/ui/datePicker'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import dayjs, { type Dayjs } from 'dayjs'
 import utc from 'dayjs/plugin/utc'
-
-import { DatePicker } from '@/components/ui/datePicker.tsx'
 
 dayjs.extend(utc)
 

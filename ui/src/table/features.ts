@@ -30,7 +30,7 @@ import {
   tableFeatures,
 } from '@tanstack/react-table'
 
-import type { CustomMeta } from './reactTable.tsx'
+import type { CustomMeta } from './reactTable'
 
 // Les fonctionnalites de toutes les tables ; les fonctions enregistrees sont celles que `auto`
 // peut choisir, la v9 ne resolvant plus que ce qui est declare ici.

@@ -1,4 +1,7 @@
 import { Button } from '@etepea/ui/button'
+import { styleSoignant } from '@etepea/ui/color'
+import { Etiquette } from '@etepea/ui/etiquette'
+import type { Features } from '@etepea/ui/table/features'
 import {
   createColumnHelper,
   type SortFn,
@@ -16,10 +19,7 @@ import {
 } from '../components/custom/agenda/slotRange.tsx'
 import { Tronque } from '../components/custom/agenda/tronque.tsx'
 import { ConflictBadge } from '../components/custom/conflictBadge.tsx'
-import { Etiquette } from '../components/table/etiquette.tsx'
-import type { Features } from '../components/table/features.ts'
 import { APPOINTMENT_TYPE } from '../constants/appointment.constant.ts'
-import { styleSoignant } from '../libs/color.ts'
 import type { DaySlotRow } from '../libs/utils.ts'
 
 const columnHelper = createColumnHelper<Features, DaySlotRow>()

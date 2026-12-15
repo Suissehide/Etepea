@@ -1,4 +1,5 @@
 import { Page, PageEntete } from '@etepea/ui/page'
+import ReactTable from '@etepea/ui/table/reactTable'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 
@@ -7,7 +8,6 @@ import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.t
 import InviteServiceMemberForm from '@/components/custom/popup/inviteServiceMemberForm.tsx'
 import { nomDuCompte } from '@/components/custom/sheet/soignantSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import ReactTable from '@/components/table/reactTable.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useGrantableRoles } from '@/queries/useRoles.ts'
 import {

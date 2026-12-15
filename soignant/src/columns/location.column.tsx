@@ -1,10 +1,10 @@
 import { Button } from '@etepea/ui/button'
+import type { TonEtiquette } from '@etepea/ui/etiquette'
+import { Etiquette } from '@etepea/ui/etiquette'
+import type { Features } from '@etepea/ui/table/features'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash, Trash2, Undo2 } from 'lucide-react'
 
-import type { TonEtiquette } from '../components/table/etiquette.tsx'
-import { Etiquette } from '../components/table/etiquette.tsx'
-import type { Features } from '../components/table/features.ts'
 import type { Location } from '../types/location.ts'
 
 const columnHelper = createColumnHelper<Features, Location>()

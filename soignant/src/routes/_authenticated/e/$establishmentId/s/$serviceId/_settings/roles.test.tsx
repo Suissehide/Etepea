@@ -1,3 +1,4 @@
+import { useToastStore } from '@etepea/ui/useToast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { AnyRoute } from '@tanstack/react-router'
 import {
@@ -15,7 +16,6 @@ import utc from 'dayjs/plugin/utc'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import { useToastStore } from '@/store/useToastStore.ts'
 import { svcRole } from '@/test/roles.ts'
 import type { AuthState, User } from '@/types/auth.ts'
 import type { Role } from '@/types/role.ts'

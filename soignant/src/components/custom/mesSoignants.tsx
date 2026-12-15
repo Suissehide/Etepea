@@ -1,11 +1,11 @@
 import { cn } from '@etepea/ui/cn'
+import { useToast } from '@etepea/ui/useToast'
 import { Building2, CircleCheck, Info, Lock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { AuthApi } from '../../api/auth.api.ts'
 import { ServiceMembersApi } from '../../api/serviceMembers.api.ts'
 import { TOAST_SEVERITY } from '../../constants/ui.constant.ts'
-import { useToast } from '../../hooks/useToast.ts'
 import { useAuthStore } from '../../store/useAuthStore.ts'
 import type { User } from '../../types/auth.ts'
 import { defaultTenantContext } from '../../utils/tenantContext.ts'

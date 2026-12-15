@@ -4,13 +4,13 @@ import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { Page, PageTitre } from '@etepea/ui/page'
 import { Select } from '@etepea/ui/select'
+import { ReactTable } from '@etepea/ui/table/reactTable'
 import { createFileRoute } from '@tanstack/react-router'
 import { RotateCcw, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { getSuperAdminAccessLogColumns } from '@/columns/superAdminAccessLog.column.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { ReactTable } from '@/components/table/reactTable.tsx'
 import {
   SANS_ETABLISSEMENT,
   SUPER_ADMIN_ACCESS_LOG_SOURCE_OPTIONS,

@@ -1,6 +1,8 @@
 import { Button } from '@etepea/ui/button'
 import { ClearButton } from '@etepea/ui/clearButton'
 import { cn } from '@etepea/ui/cn'
+import { hexToRGBA } from '@etepea/ui/color'
+import { ColorPicker } from '@etepea/ui/colorPicker'
 import {
   Popup,
   PopupBody,
@@ -13,6 +15,7 @@ import {
 import { MultiSelect, Select } from '@etepea/ui/select'
 import { Switch } from '@etepea/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, LocateFixed, Pencil, Route, Search, X } from 'lucide-react'
 import type React from 'react'
@@ -25,8 +28,6 @@ import {
   restoreForTenant,
   snapshotForTenant,
 } from '../../../hooks/useTenantSwitch.ts'
-import { useToast } from '../../../hooks/useToast.ts'
-import { hexToRGBA } from '../../../libs/color.ts'
 import {
   countSlotTemplates,
   pathwayIssues,
@@ -36,7 +37,6 @@ import type {
   PathwayTemplate,
   UpdatePathwayTemplateParams,
 } from '../../../types/pathwayTemplate.ts'
-import { ColorPicker } from '../../ui/colorPicker.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 
 type Patch = Partial<

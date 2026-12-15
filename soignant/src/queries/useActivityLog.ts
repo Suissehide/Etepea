@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import {
   keepPreviousData,
   useMutation,
@@ -12,7 +13,6 @@ import {
 import { ACTIVITY_LOG } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
-import { useToast } from '../hooks/useToast.ts'
 
 export const useActivityLogsQuery = (params: GetActivityLogsParams = {}) => {
   const { data, isPending, isError, error } = useQuery({

@@ -1,4 +1,6 @@
 import { cn } from '@etepea/ui/cn'
+import { hexToRGBA, readableTint, tintOnWhite } from '@etepea/ui/color'
+import { Etiquette } from '@etepea/ui/etiquette'
 import {
   TooltipContent,
   TooltipProvider,
@@ -9,9 +11,7 @@ import { Link } from '@tanstack/react-router'
 import type { Dayjs } from 'dayjs'
 import { TriangleAlert } from 'lucide-react'
 
-import { Etiquette } from '@/components/table/etiquette.tsx'
 import { pourcent } from '@/libs/activityCsv.ts'
-import { hexToRGBA, readableTint, tintOnWhite } from '@/libs/color.ts'
 import {
   bornesCreneau,
   type Cellule,

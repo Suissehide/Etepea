@@ -1,4 +1,4 @@
-import type { TonEtiquette } from '../components/table/etiquette.tsx'
+import type { TonEtiquette } from '@etepea/ui/etiquette'
 
 const TONS_TYPES: TonEtiquette[] = [
   'primaire',

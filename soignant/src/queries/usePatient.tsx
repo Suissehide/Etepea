@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
@@ -16,7 +17,6 @@ import {
   restoreForTenant,
   snapshotForTenant,
 } from '../hooks/useTenantSwitch.ts'
-import { useToast } from '../hooks/useToast.ts'
 import type {
   CreatePatientParams,
   EnrollExistingPatientParams,

@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
 
@@ -10,7 +11,6 @@ import {
   restoreForTenant,
   snapshotForTenant,
 } from '../hooks/useTenantSwitch.ts'
-import { useToast } from '../hooks/useToast.ts'
 import { useSoignantStore } from '../store/useSoignantStore.ts'
 import type {
   CreateSoignantParams,

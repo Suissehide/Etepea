@@ -8,6 +8,7 @@ import {
   PopupHeader,
   PopupTitle,
 } from '@etepea/ui/popup'
+import ReactTable from '@etepea/ui/table/reactTable'
 import { createFileRoute, useNavigate, useParams } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
@@ -25,7 +26,6 @@ import {
   SectionServices,
 } from '@/components/custom/superAdmin/sectionsEtablissement.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import ReactTable from '@/components/table/reactTable.tsx'
 import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
 import { queryState } from '@/libs/queryState.ts'
 import {

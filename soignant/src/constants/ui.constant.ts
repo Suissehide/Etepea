@@ -5,7 +5,7 @@ export const TOAST_SEVERITY = {
   ERROR: 'error',
   WARNING: 'warning',
   INFO: 'info',
-}
+} as const
 
 export type ToastSeverity = (typeof TOAST_SEVERITY)[keyof typeof TOAST_SEVERITY]
 

@@ -1,8 +1,12 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
+import { ColorPicker } from '@etepea/ui/colorPicker'
+import { DatePicker } from '@etepea/ui/datePicker'
+import { FieldInfo } from '@etepea/ui/fieldInfo'
 import { Checkbox, Input, TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { MultiSelect, Select, type SelectOption } from '@etepea/ui/select'
+import { TimePicker } from '@etepea/ui/timePicker'
 import {
   TooltipContent,
   TooltipProvider,
@@ -15,10 +19,6 @@ import dayjs from 'dayjs'
 import { Eye, EyeOff, Info } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 
-import { ColorPicker } from '../components/ui/colorPicker.tsx'
-import { DatePicker } from '../components/ui/datePicker.tsx'
-import { FieldInfo } from '../components/ui/fieldInfo.tsx'
-import { TimePicker } from '../components/ui/timePicker.tsx'
 import {
   fieldContext,
   formContext,

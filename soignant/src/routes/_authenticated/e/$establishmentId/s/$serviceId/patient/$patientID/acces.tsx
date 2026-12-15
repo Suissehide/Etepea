@@ -1,6 +1,7 @@
 import { Button } from '@etepea/ui/button'
 import { EtatVide } from '@etepea/ui/etatVide'
 import { Page, PageTitre } from '@etepea/ui/page'
+import { ReactTable } from '@etepea/ui/table/reactTable'
 import {
   createFileRoute,
   Link,
@@ -12,7 +13,6 @@ import { useState } from 'react'
 
 import { getAccessLogColumns } from '@/columns/accessLog.column.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { ReactTable } from '@/components/table/reactTable.tsx'
 import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { queryState } from '@/libs/queryState.ts'

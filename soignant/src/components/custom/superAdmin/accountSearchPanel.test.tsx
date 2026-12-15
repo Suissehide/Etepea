@@ -1,3 +1,4 @@
+import { useToastStore } from '@etepea/ui/useToast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,7 +7,6 @@ import utc from 'dayjs/plugin/utc'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { buildAccessLinkUrl } from '@/libs/accessLink.ts'
-import { useToastStore } from '@/store/useToastStore.ts'
 import { AccountSearchPanel } from './accountSearchPanel.tsx'
 
 // `main.tsx` enregistre ce greffon au démarrage ; l'affichage du dernier

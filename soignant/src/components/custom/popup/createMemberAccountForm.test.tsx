@@ -1,3 +1,4 @@
+import { useToastStore } from '@etepea/ui/useToast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -5,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { buildAccessLinkUrl } from '@/libs/accessLink.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import { useToastStore } from '@/store/useToastStore.ts'
 import { svcRole } from '@/test/roles.ts'
 import type { User } from '@/types/auth.ts'
 import CreateMemberAccountForm from './createMemberAccountForm.tsx'

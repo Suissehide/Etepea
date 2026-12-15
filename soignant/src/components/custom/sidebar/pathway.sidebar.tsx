@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { hexToRGBA } from '@etepea/ui/color'
 import { Draggable } from '@fullcalendar/react/interaction'
 import {
   ChevronDown,
@@ -12,7 +13,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useCan } from '@/hooks/useCan.ts'
-import { hexToRGBA } from '../../../libs/color.ts'
 import {
   usePathwayTemplateMutations,
   usePathwayTemplateQueries,

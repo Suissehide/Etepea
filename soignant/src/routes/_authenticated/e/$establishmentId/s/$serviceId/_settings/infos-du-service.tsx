@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { ColorPicker } from '@etepea/ui/colorPicker'
 import { Input, TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { Surtitre } from '@etepea/ui/surtitre'
@@ -13,7 +14,6 @@ import {
   TITRE_INFOS_PAR_DEFAUT,
 } from '@/components/custom/infosDuService.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { ColorPicker } from '@/components/ui/colorPicker.tsx'
 import { can } from '@/hooks/useCan.ts'
 import { useServiceName } from '@/hooks/useServiceName.ts'
 import { INFO_MAX_CARACTERES, texteVisible } from '@/libs/texteEnrichi.tsx'

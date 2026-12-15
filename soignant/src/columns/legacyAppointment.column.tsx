@@ -1,10 +1,10 @@
 import { Button } from '@etepea/ui/button'
+import { Etiquette } from '@etepea/ui/etiquette'
+import type { Features } from '@etepea/ui/table/features'
 import { createColumnHelper } from '@tanstack/react-table'
 import dayjs from 'dayjs'
 import { Trash2 } from 'lucide-react'
 
-import { Etiquette } from '../components/table/etiquette.tsx'
-import type { Features } from '../components/table/features.ts'
 import { APPOINTMENT_TYPE } from '../constants/appointment.constant.ts'
 import type { LegacyAppointment } from '../types/legacyAppointment.ts'
 

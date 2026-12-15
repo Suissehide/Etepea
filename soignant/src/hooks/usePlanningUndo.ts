@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
@@ -14,7 +15,6 @@ import {
   type UndoStep,
   usePlanningUndoStore,
 } from '../store/usePlanningUndoStore.ts'
-import { useToast } from './useToast.ts'
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&

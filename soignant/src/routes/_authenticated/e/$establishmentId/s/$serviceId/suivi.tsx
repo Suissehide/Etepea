@@ -1,5 +1,9 @@
+import { hexToRGBA } from '@etepea/ui/color'
 import { PopoverAnchor, PopoverContent, PopoverRoot } from '@etepea/ui/popover'
 import { Select } from '@etepea/ui/select'
+import { type Features, features } from '@etepea/ui/table/features'
+import { HeaderTable } from '@etepea/ui/table/headerTable'
+import type { CustomMeta } from '@etepea/ui/table/reactTable'
 import { DateCalendar } from '@mui/x-date-pickers'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
@@ -18,12 +22,8 @@ import {
   type ControleurBarre,
 } from '@/components/custom/Calendar/barreCalendrier.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { type Features, features } from '@/components/table/features.ts'
-import { HeaderTable } from '@/components/table/headerTable.tsx'
-import type { CustomMeta } from '@/components/table/reactTable.tsx'
 import { SqueletteTableau } from '@/components/ui/skeleton.tsx'
 import { useCan } from '@/hooks/useCan.ts'
-import { hexToRGBA } from '@/libs/color.ts'
 import {
   nextStatus,
   type SuiviDay,

@@ -1,5 +1,6 @@
 import { Input } from '@etepea/ui/input'
 import { Page, PageEntete } from '@etepea/ui/page'
+import ReactTable from '@etepea/ui/table/reactTable'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
@@ -9,7 +10,6 @@ import { superAdminEstablishmentColumns } from '@/columns/superAdminEstablishmen
 import CreateEstablishmentForm from '@/components/custom/popup/createEstablishmentForm.tsx'
 import { Chiffre } from '@/components/custom/superAdmin/blocs.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import ReactTable from '@/components/table/reactTable.tsx'
 import { useSuperAdminEstablishmentsQuery } from '@/queries/useSuperAdmin.ts'
 import type { EstablishmentListItem } from '@/types/superAdmin.ts'
 

@@ -1,5 +1,7 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
+import { hexToRGBA } from '@etepea/ui/color'
+import { DatePicker } from '@etepea/ui/datePicker'
 import { FormField } from '@etepea/ui/formField'
 import { Checkbox, TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
@@ -14,7 +16,9 @@ import {
 } from '@etepea/ui/popup'
 import { MultiSelect, Select, type SelectOption } from '@etepea/ui/select'
 import { Switch } from '@etepea/ui/switch'
+import { TimePicker } from '@etepea/ui/timePicker'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
+import { useToast } from '@etepea/ui/useToast'
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -34,8 +38,6 @@ import { APPOINTMENT_TYPE_OPTIONS } from '../../../constants/appointment.constan
 import { TOAST_SEVERITY } from '../../../constants/ui.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
 import { useCan } from '../../../hooks/useCan.ts'
-import { useToast } from '../../../hooks/useToast.ts'
-import { hexToRGBA } from '../../../libs/color.ts'
 import {
   type FreeInterval,
   getTrancheChoice,
@@ -58,8 +60,6 @@ import { useAuthStore } from '../../../store/useAuthStore.ts'
 import type { Appointment } from '../../../types/appointment.ts'
 import type { Slot } from '../../../types/slot.ts'
 import type { SubThematic } from '../../../types/thematic.ts'
-import { DatePicker } from '../../ui/datePicker.tsx'
-import { TimePicker } from '../../ui/timePicker.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 
 type SearchMode = 'theme' | 'pathway'

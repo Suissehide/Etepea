@@ -1,10 +1,10 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
 import { IndicatorSetApi } from '../api/indicatorSet.api.ts'
 import { ACTIVITY, INDICATOR_SET } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
-import { useToast } from '../hooks/useToast.ts'
 import type {
   IndicatorAnswerBody,
   IndicatorDefinition,

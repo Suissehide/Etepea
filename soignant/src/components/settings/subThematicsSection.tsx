@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { EtiquettesTronquees } from '@etepea/ui/etiquette'
 import {
   Popup,
   PopupBody,
@@ -7,6 +8,8 @@ import {
   PopupHeader,
   PopupTitle,
 } from '@etepea/ui/popup'
+import type { Features } from '@etepea/ui/table/features'
+import ReactTable from '@etepea/ui/table/reactTable'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Check, Pencil, Plus, Trash, Undo2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -27,9 +30,6 @@ import { useThematicQueries } from '@/queries/useThematic.ts'
 import type { SubThematic } from '@/types/thematic.ts'
 import { EditSheet } from '../custom/sheet/editSheet.tsx'
 import { ThematicRoleHelp } from '../custom/thematicRoleHelp.tsx'
-import { EtiquettesTronquees } from '../table/etiquette.tsx'
-import type { Features } from '../table/features.ts'
-import ReactTable from '../table/reactTable.tsx'
 import { VueSupprimesToggle } from './vueSupprimesToggle.tsx'
 
 const columnHelper = createColumnHelper<Features, SubThematic>()

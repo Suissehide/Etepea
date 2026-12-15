@@ -1,11 +1,11 @@
 import { Page, PageTitre } from '@etepea/ui/page'
+import ReactTable from '@etepea/ui/table/reactTable'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 
 import { getLegacyAppointmentColumns } from '@/columns/legacyAppointment.column.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import ReactTable from '@/components/table/reactTable.tsx'
 import { can, estCoordinateur } from '@/hooks/useCan.ts'
 import {
   useDeleteLegacyAppointment,

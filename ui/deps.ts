@@ -7,4 +7,11 @@ export const UI_DEPS = [
   'class-variance-authority',
   'clsx',
   'tailwind-merge',
+  'zustand',
+  '@tanstack/react-table',
+  '@tanstack/react-virtual',
+  '@tanstack/react-form',
+  '@mui/x-date-pickers',
+  'dayjs',
+  '@uiw/react-color',
 ]

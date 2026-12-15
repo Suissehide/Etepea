@@ -13,6 +13,7 @@ import {
   PopupTrigger,
 } from '@etepea/ui/popup'
 import { Surtitre } from '@etepea/ui/surtitre'
+import { useToast } from '@etepea/ui/useToast'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import {
   Check,
@@ -52,7 +53,6 @@ import {
 } from '@/constants/serviceFieldTypes.tsx'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
-import { useToast } from '@/hooks/useToast.ts'
 import {
   useServiceFieldCategoriesQuery,
   useServiceFieldMutations,

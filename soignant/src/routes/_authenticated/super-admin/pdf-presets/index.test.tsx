@@ -1,3 +1,4 @@
+import { useToastStore } from '@etepea/ui/useToast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { AnyRoute } from '@tanstack/react-router'
 import {
@@ -13,7 +14,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import { useToastStore } from '@/store/useToastStore.ts'
 import type { AuthState, User } from '@/types/auth.ts'
 import type { PdfDesignContent } from '@/types/pdfDesign.ts'
 import { Route as layoutRoute } from '../../super-admin.tsx'

@@ -1,16 +1,13 @@
 import { Button } from '@etepea/ui/button'
+import { Etiquette, type TonEtiquette } from '@etepea/ui/etiquette'
+import type { Features } from '@etepea/ui/table/features'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Ban, RotateCcw, Send, Trash } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { CopyableId } from '../components/custom/copyableId.tsx'
+import { EtiquetteStatut } from '../components/custom/etiquetteStatut.tsx'
 import EditMemberForm from '../components/custom/popup/editMemberForm.tsx'
-import {
-  Etiquette,
-  EtiquetteStatut,
-  type TonEtiquette,
-} from '../components/table/etiquette.tsx'
-import type { Features } from '../components/table/features.ts'
 import { ESTABLISHMENT_ROLE_LABEL } from '../constants/member.constant.ts'
 import type { EstablishmentRole } from '../types/auth.ts'
 import type { Member } from '../types/member.ts'

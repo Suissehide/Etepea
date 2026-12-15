@@ -1,4 +1,7 @@
-import { cn } from '@etepea/ui/cn'
+import { AlertTriangle, Check, Info, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { cn } from './cn'
 import {
   Toast,
   ToastClose,
@@ -6,14 +9,8 @@ import {
   ToastProvider,
   ToastTitle,
   toastProgressVariants,
-} from '@etepea/ui/toast'
-import { AlertTriangle, Check, Info, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-
-import { TOAST_SEVERITY } from '../../constants/ui.constant.ts'
-import { useToast } from '../../hooks/useToast.ts'
-import type { ToasterToast } from '../../store/useToastStore.ts'
-import { useToastStore } from '../../store/useToastStore.ts'
+} from './toast'
+import { type ToasterToast, useToast, useToastStore } from './useToast'
 
 type ToastVariant = 'default' | 'destructive' | 'warning' | 'info' | 'success'
 
@@ -26,13 +23,13 @@ const MAX_VISIBLE = 3
 
 function getVariantFromSeverity(severity?: string): ToastVariant {
   switch (severity) {
-    case TOAST_SEVERITY.SUCCESS:
+    case 'success':
       return 'success'
-    case TOAST_SEVERITY.ERROR:
+    case 'error':
       return 'destructive'
-    case TOAST_SEVERITY.WARNING:
+    case 'warning':
       return 'warning'
-    case TOAST_SEVERITY.INFO:
+    case 'info':
       return 'info'
     default:
       return 'default'
@@ -41,20 +38,20 @@ function getVariantFromSeverity(severity?: string): ToastVariant {
 
 function getIconFromSeverity(severity?: string) {
   switch (severity) {
-    case TOAST_SEVERITY.SUCCESS:
+    case 'success':
       return (
         <Check className="w-3.5 h-3.5 text-emerald-500" strokeWidth={2.5} />
       )
-    case TOAST_SEVERITY.ERROR:
+    case 'error':
       return <X className="w-3.5 h-3.5 text-red-500" strokeWidth={2.5} />
-    case TOAST_SEVERITY.WARNING:
+    case 'warning':
       return (
         <AlertTriangle
           className="w-3.5 h-3.5 text-yellow-500"
           strokeWidth={2.5}
         />
       )
-    case TOAST_SEVERITY.INFO:
+    case 'info':
       return <Info className="w-3.5 h-3.5 text-blue-500" strokeWidth={2.5} />
     default:
       return null
@@ -134,7 +131,7 @@ function ToastItem({
   )
 }
 
-export function Toaster() {
+export function Toaster({ className }: { className?: string }) {
   const { toasts } = useToast()
   const [expanded, setExpanded] = useState(false)
   const [heights, setHeights] = useState<Record<string, number>>({})
@@ -193,7 +190,10 @@ export function Toaster() {
     <ToastProvider>
       <section
         aria-label="Notifications"
-        className="fixed bottom-4 left-4 z-[999] w-full sm:max-w-[400px]"
+        className={cn(
+          'fixed bottom-4 left-4 z-[999] w-[calc(100%-2rem)] sm:max-w-[400px]',
+          className,
+        )}
         onMouseEnter={() => hasMultiple && setExpanded(true)}
         onMouseLeave={() => setExpanded(false)}
       >

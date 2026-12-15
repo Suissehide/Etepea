@@ -1,7 +1,8 @@
-import { cn } from '@etepea/ui/cn'
-import { Input } from '@etepea/ui/input'
 import { Github } from '@uiw/react-color'
 import { useEffect, useRef, useState } from 'react'
+
+import { cn } from './cn'
+import { Input } from './input'
 
 // Palette du sélecteur de couleur : 8 teintes x 6 nuances, puis une ligne
 // de neutres. L'ordre est celui de l'affichage (8 pastilles par ligne).

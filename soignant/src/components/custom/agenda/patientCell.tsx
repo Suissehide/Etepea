@@ -1,5 +1,6 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
+import { Etiquette, type TonEtiquette } from '@etepea/ui/etiquette'
 import {
   TooltipContent,
   TooltipProvider,
@@ -14,7 +15,6 @@ import { useCan } from '../../../hooks/useCan.ts'
 import type { DaySlotRow } from '../../../libs/utils.ts'
 import { useConvocationSentMutation } from '../../../queries/useAppointment.ts'
 import { useAuthStore } from '../../../store/useAuthStore.ts'
-import { Etiquette, type TonEtiquette } from '../../table/etiquette.tsx'
 import { ClosedBadge } from '../closedBadge.tsx'
 import { Tronque } from './tronque.tsx'
 

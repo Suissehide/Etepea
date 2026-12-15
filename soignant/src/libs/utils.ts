@@ -1,3 +1,4 @@
+import { getContrastTextColor } from '@etepea/ui/color'
 import dayjs, { type Dayjs } from 'dayjs'
 
 import type { CalendarEvent } from '../components/custom/Calendar/calendar.tsx'
@@ -11,21 +12,12 @@ import type { Slot } from '../types/slot.ts'
 import type { SlotTemplate } from '../types/slotTemplate.ts'
 import type { Soignant } from '../types/soignant.ts'
 import type { Thematic } from '../types/thematic.ts'
-import { getContrastTextColor } from './color.ts'
 import {
   getFreeIntervals,
   getFreeTranches,
   hasSlotAvailability,
   isSlotVisible,
 } from './slotAvailability.ts'
-
-export function safeParse<T>(value: string | null, fallback: T): T {
-  try {
-    return value ? JSON.parse(value) : fallback
-  } catch {
-    return fallback
-  }
-}
 
 export const containsKeyword = (states: string[], keywords: string[]) =>
   states && keywords.some((keyword) => states.includes(keyword))

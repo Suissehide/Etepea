@@ -2,13 +2,14 @@ import { Button } from '@etepea/ui/button'
 import { Card } from '@etepea/ui/card'
 import { PopupTeteIcone } from '@etepea/ui/pastilleIcone'
 import { Popup, PopupBody, PopupContent, PopupFooter } from '@etepea/ui/popup'
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { FileText, LogOut, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
 import { json, ME_KEY, type Me, post } from '../api'
 import { navigate } from '../router'
-import { Ecran, ErrorText } from '../ui'
+import { Ecran } from '../ui'
 import { ServiceContact } from './Home'
 import { TermsText } from './Terms'
 
@@ -59,6 +60,7 @@ export const Profile = ({ me }: { me: Me }) => {
   const queryClient = useQueryClient()
   const [showTerms, setShowTerms] = useState(false)
 
+  const { toast } = useToast()
   const leave = () => {
     queryClient.clear()
     queryClient.setQueryData(ME_KEY, undefined)
@@ -71,7 +73,10 @@ export const Profile = ({ me }: { me: Me }) => {
   })
   const renounce = useMutation({
     mutationFn: () => json('/me', { method: 'DELETE' }),
-    onSuccess: leave,
+    onSuccess: () => {
+      leave()
+      toast({ severity: 'success', title: 'Votre espace patient est fermé' })
+    },
   })
 
   return (
@@ -114,7 +119,6 @@ export const Profile = ({ me }: { me: Me }) => {
             <LogOut aria-hidden className="size-5" />
             Me déconnecter
           </Button>
-          <ErrorText error={signOut.error ?? renounce.error} />
           <Renoncer
             onConfirm={() => renounce.mutate()}
             pending={renounce.isPending}

@@ -1,9 +1,9 @@
 import { Button } from '@etepea/ui/button'
+import { EtiquettesTronquees } from '@etepea/ui/etiquette'
+import type { Features } from '@etepea/ui/table/features'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash, Trash2, Undo2 } from 'lucide-react'
 
-import { EtiquettesTronquees } from '../components/table/etiquette.tsx'
-import type { Features } from '../components/table/features.ts'
 import { THEMATIC_ROLE } from '../constants/thematic.constant.ts'
 import type { Thematic } from '../types/thematic.ts'
 

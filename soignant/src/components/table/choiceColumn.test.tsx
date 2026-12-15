@@ -1,9 +1,4 @@
-import { createColumnHelper, useTable } from '@tanstack/react-table'
-import { render, renderHook, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { describe, expect, it } from 'vitest'
-
-import { choiceColor } from '../../libs/choicePalette.ts'
+import { choiceColor } from '@etepea/ui/choicePalette'
 import {
   type Choice,
   choiceColumn,
@@ -11,8 +6,12 @@ import {
   EMPTY_CHOICE,
   matchesChoice,
   multiChoiceColumn,
-} from './choiceColumn.tsx'
-import { type Features, features } from './features.ts'
+} from '@etepea/ui/table/choiceColumn'
+import { type Features, features } from '@etepea/ui/table/features'
+import { createColumnHelper, useTable } from '@tanstack/react-table'
+import { render, renderHook, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it } from 'vitest'
 
 type Ligne = { id: string; diag: string | null }
 

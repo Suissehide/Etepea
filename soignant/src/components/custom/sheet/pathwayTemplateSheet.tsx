@@ -1,4 +1,6 @@
 import { Button } from '@etepea/ui/button'
+import { hexToRGBA } from '@etepea/ui/color'
+import { FieldInfo } from '@etepea/ui/fieldInfo'
 import { Label } from '@etepea/ui/label'
 import { MultiSelect } from '@etepea/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@etepea/ui/sheet'
@@ -8,14 +10,12 @@ import { DropdownMenu } from 'radix-ui'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useAppForm } from '../../../hooks/formConfig.tsx'
-import { hexToRGBA } from '../../../libs/color.ts'
 import {
   usePathwayTemplateByIDQuery,
   usePathwayTemplateMutations,
   usePathwayTemplateQueries,
 } from '../../../queries/usePathwayTemplate.ts'
 import type { UpdatePathwayTemplateParams } from '../../../types/pathwayTemplate.ts'
-import { FieldInfo } from '../../ui/fieldInfo.tsx'
 import { PathwayEnrollmentSettings } from '../form/pathwayEnrollmentSettings.tsx'
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
 

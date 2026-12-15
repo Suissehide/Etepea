@@ -1,9 +1,9 @@
+import { Etiquette } from '@etepea/ui/etiquette'
+import type { Features } from '@etepea/ui/table/features'
 import { createColumnHelper } from '@tanstack/react-table'
 import dayjs from 'dayjs'
 import { ShieldAlert } from 'lucide-react'
 
-import { Etiquette } from '../components/table/etiquette.tsx'
-import type { Features } from '../components/table/features.ts'
 import { ACCESS_LOG_ACTION_LABELS } from '../constants/accessLog.constant.ts'
 import type { PatientAccessLogEntry } from '../types/accessLog.ts'
 

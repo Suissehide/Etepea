@@ -34,6 +34,7 @@ const AbsencePopup = ({
   const [note, setNote] = useState('')
   const queryClient = useQueryClient()
   const announce = useMutation({
+    meta: { inline: true },
     mutationFn: () =>
       post<Seance>(`/appointments/${encodeURIComponent(seance.id)}/absence`, {
         serviceId: seance.serviceId,

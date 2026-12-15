@@ -1,4 +1,5 @@
-import { choiceColor } from '@/libs/choicePalette.ts'
+import { choiceColor } from '@etepea/ui/choicePalette'
+
 import { nombre } from '@/libs/csv.ts'
 import type { BreakdownRow } from '@/types/indicatorSet.ts'
 

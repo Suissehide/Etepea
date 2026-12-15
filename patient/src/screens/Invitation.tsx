@@ -2,6 +2,7 @@ import { Button } from '@etepea/ui/button'
 import { CodeInput } from '@etepea/ui/codeInput'
 import { EtatVide } from '@etepea/ui/etatVide'
 import { Pastille } from '@etepea/ui/pastille'
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 
@@ -39,13 +40,16 @@ export const Invitation = () => {
   const [token] = useState(readToken)
   const [code, setCode] = useState('')
   const queryClient = useQueryClient()
+  const { toast } = useToast()
 
   const start = useMutation({
     mutationFn: () => post<LoginStart>('/auth/link', { token }),
+    meta: { inline: true },
   })
   const verify = useMutation({
     mutationFn: (value: string) =>
       post<Me>('/auth/code', { token, code: value }),
+    meta: { inline: true },
     onSuccess: (me) => {
       sessionStorage.removeItem(TOKEN_KEY)
       queryClient.setQueryData(ME_KEY, me)
@@ -136,7 +140,10 @@ export const Invitation = () => {
           disabled={start.isPending}
           onClick={() => {
             setCode('')
-            mutate()
+            mutate(undefined, {
+              onSuccess: () =>
+                toast({ severity: 'success', title: 'Nouveau code envoyé' }),
+            })
           }}
           className="h-auto px-0 confort:h-auto confort:px-0"
           variant="link"

@@ -1,3 +1,4 @@
+import { WeekDay } from '@etepea/ui/weekPicker'
 import {
   DateCalendar,
   LocalizationProvider,
@@ -9,7 +10,6 @@ import { createPortal } from 'react-dom'
 
 import type { PlanningCycle } from '../../../types/planningCycle.ts'
 import { cycleWeekNumber } from '../../../utils/weekCycle.ts'
-import { WeekDay } from '../../ui/weekPicker.tsx'
 
 // Aujourd'hui reste bien visible à côté de la date sélectionnée.
 export const DATE_CALENDAR_SX = {

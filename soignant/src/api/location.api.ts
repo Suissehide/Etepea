@@ -1,4 +1,5 @@
-import type { TonEtiquette } from '../components/table/etiquette.tsx'
+import type { TonEtiquette } from '@etepea/ui/etiquette'
+
 import { tenantApiUrl } from '../constants/config.constant.ts'
 import { handleHttpError, messageDuServeur } from '../libs/httpErrorHandler.ts'
 import type {

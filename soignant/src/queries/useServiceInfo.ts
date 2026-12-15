@@ -1,9 +1,9 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ServiceInfoApi } from '../api/serviceInfo.api.ts'
 import { SERVICE_INFO } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
-import { useToast } from '../hooks/useToast.ts'
 
 // `enabled` : garde de ROUTE, comme les jeux d'indicateurs (le panneau vit aussi hors service).
 export const useServiceInfoQuery = (enabled = true) => {

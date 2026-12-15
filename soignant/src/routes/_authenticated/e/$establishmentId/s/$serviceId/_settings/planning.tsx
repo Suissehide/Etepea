@@ -11,6 +11,7 @@ import {
 } from '@etepea/ui/popover'
 import { Surtitre } from '@etepea/ui/surtitre'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
+import { useToast } from '@etepea/ui/useToast'
 import FullCalendar, {
   type CalendarController,
   type DateSelectInfo,
@@ -97,7 +98,6 @@ import { NO_SOIGNANT_KEY } from '@/constants/soignant.constant.ts'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
 import { usePlanningUndo } from '@/hooks/usePlanningUndo.ts'
-import { useToast } from '@/hooks/useToast.ts'
 import { labelConflicts } from '@/libs/planningConflicts.ts'
 import {
   buildCalendarEventsFromSlots,

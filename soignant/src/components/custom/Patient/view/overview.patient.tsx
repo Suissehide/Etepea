@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { Etiquette } from '@etepea/ui/etiquette'
 import dayjs from 'dayjs'
 import {
   AlertTriangle,
@@ -38,7 +39,6 @@ import type {
   PatientPathway,
 } from '../../../../types/patient.ts'
 import type { Slot } from '../../../../types/slot.ts'
-import { Etiquette } from '../../../table/etiquette.tsx'
 import { StatutPresence } from '../../pastillePresence.tsx'
 import { ConfirmDeleteForm } from '../../popup/confirmDeleteForm.tsx'
 import AppointmentSheet from '../../sheet/appointmentSheet.tsx'

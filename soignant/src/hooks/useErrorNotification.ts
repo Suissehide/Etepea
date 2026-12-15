@@ -1,8 +1,8 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useEffect, useRef } from 'react'
 
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { type ApiError, isApiError } from '../libs/httpErrorHandler.ts'
-import { useToast } from './useToast.ts'
 
 export const useErrorNotification = (
   isError: boolean,

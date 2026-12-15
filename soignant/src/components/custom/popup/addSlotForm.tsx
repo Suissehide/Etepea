@@ -1,4 +1,6 @@
 import { Button } from '@etepea/ui/button'
+import { DatePicker } from '@etepea/ui/datePicker'
+import { FieldInfo } from '@etepea/ui/fieldInfo'
 import { FormField } from '@etepea/ui/formField'
 import {
   Popup,
@@ -8,6 +10,7 @@ import {
   PopupHeader,
   PopupTitle,
 } from '@etepea/ui/popup'
+import { TimePicker } from '@etepea/ui/timePicker'
 import { useStore } from '@tanstack/react-form'
 import dayjs from 'dayjs'
 import { Check, X } from 'lucide-react'
@@ -20,9 +23,6 @@ import { useSoignantQueries } from '../../../queries/useSoignant.ts'
 import { useThematicQueries } from '../../../queries/useThematic.ts'
 import { useSoignantStore } from '../../../store/useSoignantStore.ts'
 import type { CreateSlotParams } from '../../../types/slot.ts'
-import { DatePicker } from '../../ui/datePicker.tsx'
-import { FieldInfo } from '../../ui/fieldInfo.tsx'
-import { TimePicker } from '../../ui/timePicker.tsx'
 
 interface AddSlotFormProps {
   open: boolean

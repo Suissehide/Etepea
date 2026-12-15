@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import {
   useMutation,
   useQueries,
@@ -9,7 +10,6 @@ import { dataUri, lireEnBase64, PdfAssetApi } from '../api/pdfAsset.api.ts'
 import { PDF_ASSET } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
-import { useToast } from '../hooks/useToast.ts'
 import type { SourcesImages } from '../types/pdfAsset.ts'
 
 // * QUERIES

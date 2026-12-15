@@ -1,9 +1,10 @@
-import { cn } from '@etepea/ui/cn'
 import {
   DatePicker as MuiDatePicker,
   type DatePickerProps as MuiDatePickerProps,
 } from '@mui/x-date-pickers'
 import { CalendarDays } from 'lucide-react'
+
+import { cn } from './cn'
 
 interface DatePickerProps extends MuiDatePickerProps {
   className?: string

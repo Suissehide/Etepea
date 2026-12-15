@@ -1,4 +1,3 @@
-import { cn } from '@etepea/ui/cn'
 import {
   type Cell,
   type Column,
@@ -11,8 +10,9 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import type React from 'react'
 import { type ReactNode, type RefObject, useEffect } from 'react'
 
-import type { Features } from './features.ts'
-import { rowDomId } from './reactTable.tsx'
+import { cn } from '../cn'
+import type { Features } from './features'
+import { rowDomId } from './reactTable'
 
 type VirtualizedBodyTableProps<TData extends RowData> = {
   table: Table<Features, TData>
@@ -125,7 +125,6 @@ export function VirtualizedBodyTable<TData extends RowData>({
     return (
       <tbody>
         {Array.from({ length: 5 }).map((_, rowIndex) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows have no identity
           <tr key={rowIndex} style={{ height: rowHeight }}>
             {visibleColumns.map((column) => (
               <td

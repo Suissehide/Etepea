@@ -1,11 +1,10 @@
+import { choiceColumn } from '@etepea/ui/table/choiceColumn'
+import type { Features } from '@etepea/ui/table/features'
+import { ReactTable } from '@etepea/ui/table/reactTable'
 import { createColumnHelper } from '@tanstack/react-table'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-
-import { choiceColumn } from './choiceColumn.tsx'
-import type { Features } from './features.ts'
-import { ReactTable } from './reactTable.tsx'
 
 // jsdom mesure un conteneur nul : le virtualiseur réel ne rendrait aucune ligne.
 vi.mock('@tanstack/react-virtual', () => ({

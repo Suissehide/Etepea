@@ -4,6 +4,8 @@ import { EtatVide } from '@etepea/ui/etatVide'
 import { Input } from '@etepea/ui/input'
 import { Page, PageTitre } from '@etepea/ui/page'
 import { Select } from '@etepea/ui/select'
+import type { Features } from '@etepea/ui/table/features'
+import { ReactTable } from '@etepea/ui/table/reactTable'
 import {
   Link,
   useCanGoBack,
@@ -17,7 +19,6 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { activityLogColumns } from '@/columns/activityLog.column.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { ReactTable } from '@/components/table/reactTable.tsx'
 import {
   ACTION_LABELS,
   ACTION_OPTIONS,
@@ -31,7 +32,6 @@ import { usePlanningRestore } from '@/queries/usePlanningRestore.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { ActivityLog } from '@/types/activityLog.ts'
 import type { Service } from '@/types/service.ts'
-import type { Features } from '../table/features.ts'
 
 // Le journal de l'etablissement (administration) ou celui du seul service courant (chef de
 // service) : sans `services`, ni filtre ni colonne de service.

@@ -1,9 +1,10 @@
+import type { TonEtiquette } from '@etepea/ui/etiquette'
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
 import { LocationApi } from '../api/location.api.ts'
 import { undoToastAction } from '../components/custom/undoToastAction.tsx'
-import type { TonEtiquette } from '../components/table/etiquette.tsx'
 import { tonDuType } from '../constants/location.constant.ts'
 import { LOCATION } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
@@ -12,7 +13,6 @@ import {
   restoreForTenant,
   snapshotForTenant,
 } from '../hooks/useTenantSwitch.ts'
-import { useToast } from '../hooks/useToast.ts'
 import type {
   CreateLocationParams,
   Location,

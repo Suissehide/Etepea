@@ -1,6 +1,7 @@
 import { Button } from '@etepea/ui/button'
 import { Input } from '@etepea/ui/input'
 import { Page, PageEntete } from '@etepea/ui/page'
+import ReactTable from '@etepea/ui/table/reactTable'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Search, Tags } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -12,7 +13,6 @@ import LocationKindsSheet from '@/components/custom/sheet/locationKindsSheet.tsx
 import LocationSheet from '@/components/custom/sheet/locationSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
-import ReactTable from '@/components/table/reactTable.tsx'
 import { can, useCan } from '@/hooks/useCan.ts'
 import {
   useLocationKinds,

@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { DatePicker } from '@etepea/ui/datePicker'
 import { IconeHalo } from '@etepea/ui/pastilleIcone'
 import {
   PopoverContent,
@@ -7,6 +8,7 @@ import {
   PopoverTrigger,
 } from '@etepea/ui/popover'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@etepea/ui/sheet'
+import { TimePicker } from '@etepea/ui/timePicker'
 import dayjs from 'dayjs'
 import { ChevronDown, Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -22,8 +24,6 @@ import {
   undoUpdateSlot,
 } from '../../../store/usePlanningUndoStore.ts'
 import type { UpdateSlotParams } from '../../../types/slot.ts'
-import { DatePicker } from '../../ui/datePicker.tsx'
-import { TimePicker } from '../../ui/timePicker.tsx'
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
 import { EventFormFields } from './form/EventFormFields.tsx'
 import { eventFormOpts } from './form/eventFormOpts.ts'

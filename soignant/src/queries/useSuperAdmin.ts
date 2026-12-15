@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import {
   keepPreviousData,
   useMutation,
@@ -9,7 +10,6 @@ import { SuperAdminApi } from '../api/superAdmin.api.ts'
 import { SUPER_ADMIN } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
-import { useToast } from '../hooks/useToast.ts'
 import type {
   CreateEstablishmentInput,
   CreateGrantInput,

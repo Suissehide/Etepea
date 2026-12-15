@@ -1,8 +1,10 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
+import { TONS, type TonEtiquette } from '@etepea/ui/etiquette'
 import { Input } from '@etepea/ui/input'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@etepea/ui/popover'
 import { Surtitre } from '@etepea/ui/surtitre'
+import { useToast } from '@etepea/ui/useToast'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Check,
@@ -21,10 +23,8 @@ import type React from 'react'
 import { useRef, useState } from 'react'
 
 import { LocationApi } from '@/api/location.api.ts'
-import { TONS, type TonEtiquette } from '@/components/table/etiquette.tsx'
 import { LOCATION } from '@/constants/process.constant.ts'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
-import { useToast } from '@/hooks/useToast.ts'
 import { tonDuType } from '../../../constants/location.constant.ts'
 import {
   useLocationKinds,

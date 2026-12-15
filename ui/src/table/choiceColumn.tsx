@@ -1,8 +1,8 @@
 import type { ColumnDef, FilterFn, RowData } from '@tanstack/react-table'
 
-import { choiceColor } from '../../libs/choicePalette.ts'
-import { Etiquette } from './etiquette.tsx'
-import type { Features } from './features.ts'
+import { choiceColor } from '../choicePalette'
+import { Etiquette } from '../etiquette'
+import type { Features } from './features'
 
 export type Choice = { value: string; label: string }
 

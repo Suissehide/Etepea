@@ -1,9 +1,9 @@
 import '../styles/_globals.css'
 
+import { Toaster } from '@etepea/ui/toaster'
 import type React from 'react'
 
 import { ThemeProvider } from './themeProvider.tsx'
-import { Toaster } from './ui/toaster.tsx'
 
 // INVARIANT MULTI-TENANT : un composant place ici ne doit jamais interroger
 // une API de tenant. Ce qui survit au changement d'etablissement/service

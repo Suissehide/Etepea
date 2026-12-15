@@ -1,3 +1,4 @@
+import { useToastStore } from '@etepea/ui/useToast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -9,7 +10,6 @@ import {
   ESTABLISHMENT_ROLE_DESCRIPTION,
 } from '@/constants/member.constant.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
-import { useToastStore } from '@/store/useToastStore.ts'
 import type { User } from '@/types/auth.ts'
 import type { Member } from '@/types/member.ts'
 import EditMemberForm, { buildServiceAssignments } from './editMemberForm.tsx'

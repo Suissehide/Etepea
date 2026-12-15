@@ -1,8 +1,8 @@
+import type { Features } from '@etepea/ui/table/features'
 import type { CellContext } from '@tanstack/react-table'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Features } from '../components/table/features.ts'
 import type { Thematic } from '../types/thematic.ts'
 import { getThematicColumns } from './thematic.column.tsx'
 

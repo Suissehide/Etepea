@@ -113,3 +113,9 @@ export const post = <T>(path: string, body?: unknown) =>
     method: 'POST',
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    mutationMeta: { inline?: boolean }
+  }
+}

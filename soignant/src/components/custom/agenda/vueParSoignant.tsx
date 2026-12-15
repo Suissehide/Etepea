@@ -1,7 +1,7 @@
+import { styleSoignant } from '@etepea/ui/color'
 import type { Dayjs } from 'dayjs'
 import { useMemo } from 'react'
 
-import { styleSoignant } from '../../../libs/color.ts'
 import type { FreeInterval } from '../../../libs/slotAvailability.ts'
 import type { DaySlotRow } from '../../../libs/utils.ts'
 import type { Slot } from '../../../types/slot.ts'

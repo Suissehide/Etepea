@@ -1,12 +1,12 @@
-import { Button } from '@etepea/ui/button'
-import { CocheMenu } from '@etepea/ui/caseACocher'
-import { classeSurtitre } from '@etepea/ui/surtitre'
 import type { Column, RowData, Table } from '@tanstack/react-table'
 import { Columns3 } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { Fragment } from 'react'
 
-import type { Features } from './features.ts'
+import { Button } from '../button'
+import { CocheMenu } from '../caseACocher'
+import { classeSurtitre } from '../surtitre'
+import type { Features } from './features'
 
 const optionalOf = <TData extends RowData>(
   column: Column<Features, TData, unknown>,

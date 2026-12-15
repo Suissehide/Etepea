@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -6,7 +7,6 @@ import {
   type PortalStatus,
 } from '../api/patientPortal.api.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
-import { useToast } from '../hooks/useToast.ts'
 
 const statusKey = (patientID: string) => ['patient-portal', patientID]
 const SETTINGS_KEY = ['patient-portal-settings']

@@ -1,10 +1,10 @@
+import { Etiquette } from '@etepea/ui/etiquette'
+import type { Features } from '@etepea/ui/table/features'
 import { createColumnHelper } from '@tanstack/react-table'
 import dayjs from 'dayjs'
 import { ShieldAlert } from 'lucide-react'
 
 import { CopyableId } from '../components/custom/copyableId.tsx'
-import { Etiquette } from '../components/table/etiquette.tsx'
-import type { Features } from '../components/table/features.ts'
 import { superAdminAccessLogActionLabels } from '../constants/superAdminAccessLog.constant.ts'
 import type { EstablishmentListItem } from '../types/superAdmin.ts'
 import type {

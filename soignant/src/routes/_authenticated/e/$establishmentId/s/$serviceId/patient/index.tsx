@@ -3,6 +3,8 @@ import { cn } from '@etepea/ui/cn'
 import DropdownFilter from '@etepea/ui/dropdownFilter'
 import { Input } from '@etepea/ui/input'
 import { Page } from '@etepea/ui/page'
+import { safeParse } from '@etepea/ui/safeParse'
+import ReactTable from '@etepea/ui/table/reactTable'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
@@ -22,10 +24,8 @@ import {
   SEGMENTS,
 } from '@/components/custom/Calendar/barreCalendrier.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import ReactTable from '@/components/table/reactTable.tsx'
 import { SqueletteListePatients } from '@/components/ui/skeleton.tsx'
 import { useCan } from '@/hooks/useCan.ts'
-import { safeParse } from '@/libs/utils.ts'
 import { usePathwayTemplateQueries } from '@/queries/usePathwayTemplate.ts'
 import { usePatientWithTagsQuery } from '@/queries/usePatient.tsx'
 import {

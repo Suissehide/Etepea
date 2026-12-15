@@ -1,6 +1,6 @@
+import { getContrastTextColor } from '@etepea/ui/color'
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 
-import { getContrastTextColor } from '../../../../libs/color.ts'
 import {
   formatMinute,
   formatTimeRange,

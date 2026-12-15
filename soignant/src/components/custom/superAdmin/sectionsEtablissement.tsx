@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { Etiquette } from '@etepea/ui/etiquette'
 import { Pastille } from '@etepea/ui/pastille'
 import {
   PopoverContent,
@@ -12,6 +13,7 @@ import dayjs from 'dayjs'
 import { ChevronDown, Crown, Users } from 'lucide-react'
 import { useState } from 'react'
 
+import { EtiquetteStatut } from '../../../components/custom/etiquetteStatut.tsx'
 import { PLATFORM_ACTIVITY_ACTION_LABELS } from '../../../constants/superAdminAccessLog.constant.ts'
 import { meQueryOptions } from '../../../queries/useMe.ts'
 import {
@@ -23,7 +25,6 @@ import type {
   EstablishmentDetail,
   EstablishmentDetailMember,
 } from '../../../types/superAdmin.ts'
-import { Etiquette, EtiquetteStatut } from '../../table/etiquette.tsx'
 import { CopyableId } from '../copyableId.tsx'
 import CreateGrantForm from '../popup/createGrantForm.tsx'
 import { Chiffre, Encart, nomComplet } from './blocs.tsx'

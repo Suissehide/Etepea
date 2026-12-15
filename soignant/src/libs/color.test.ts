@@ -1,6 +1,5 @@
+import { contrastRatio, readableTint, tintOnWhite } from '@etepea/ui/color'
 import { describe, expect, it } from 'vitest'
-
-import { contrastRatio, readableTint, tintOnWhite } from './color.ts'
 
 describe('contrastRatio', () => {
   it('vaut 21 entre noir et blanc, 1 entre deux couleurs égales', () => {

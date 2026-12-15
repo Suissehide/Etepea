@@ -1,5 +1,6 @@
 import { Button } from '@etepea/ui/button'
 import { Page } from '@etepea/ui/page'
+import { useToast } from '@etepea/ui/useToast'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import {
   ArrowLeft,
@@ -18,7 +19,6 @@ import {
 import DashboardLayout from '../../../components/dashboard.layout.tsx'
 import { TOAST_SEVERITY } from '../../../constants/ui.constant.ts'
 import { useAppForm } from '../../../hooks/formConfig.tsx'
-import { useToast } from '../../../hooks/useToast.ts'
 import { PASSWORD_CRITERIA, passwordError } from '../../../libs/password.ts'
 import { useUpdateMe } from '../../../queries/useAuth.ts'
 

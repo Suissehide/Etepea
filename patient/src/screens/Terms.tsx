@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { ME_KEY, type Me, post } from '../api'
-import { Ecran, ErrorText } from '../ui'
+import { Ecran } from '../ui'
 
 // À relever dès que le texte change : chaque patient l'accepte à nouveau.
 export const TERMS_VERSION = '1'
@@ -49,7 +49,6 @@ export const Terms = () => {
             J'ai lu ces conditions et je les accepte
           </span>
         </CaseACocher>
-        <ErrorText error={accept.error} />
         <Button
           disabled={!checked}
           isLoading={accept.isPending}

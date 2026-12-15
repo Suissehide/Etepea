@@ -1,9 +1,8 @@
 import { FormField } from '@etepea/ui/formField'
 import { Select, type SelectOption } from '@etepea/ui/select'
+import { TimePicker } from '@etepea/ui/timePicker'
 import dayjs, { type Dayjs } from 'dayjs'
 import type { ReactNode } from 'react'
-
-import { TimePicker } from '../ui/timePicker.tsx'
 
 interface AppointmentTimeFieldsProps {
   /** Date ISO du créneau, affichée en toutes lettres. */

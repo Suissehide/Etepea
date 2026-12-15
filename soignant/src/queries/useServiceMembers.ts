@@ -1,10 +1,10 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ServiceMembersApi } from '../api/serviceMembers.api.ts'
 import { ROLE, SERVICE_MEMBER } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
-import { useToast } from '../hooks/useToast.ts'
 
 // Membres du service courant (2026-09-29) — cle sans tenant, comme toutes les autres : le
 // cloisonnement vient du client de requetes neuf par service (voir `useTenantSwitch.ts`).

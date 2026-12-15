@@ -1,9 +1,9 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { LegacyAppointmentApi } from '../api/legacyAppointment.api.ts'
 import { LEGACY_APPOINTMENT } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
-import { useToast } from '../hooks/useToast.ts'
 
 // `enabled` laisse la barre de navigation n'interroger que sous un service.
 export const useLegacyAppointmentsQuery = (enabled = true) =>

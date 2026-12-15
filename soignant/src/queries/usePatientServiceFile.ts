@@ -1,3 +1,4 @@
+import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { PatientServiceFileApi } from '../api/patientServiceFile.api.ts'
@@ -8,7 +9,6 @@ import {
   restoreForTenant,
   snapshotForTenant,
 } from '../hooks/useTenantSwitch.ts'
-import { useToast } from '../hooks/useToast.ts'
 import { isApiError } from '../libs/httpErrorHandler.ts'
 import type { UpdatePatientServiceFileParams } from '../types/patientServiceFile.ts'
 

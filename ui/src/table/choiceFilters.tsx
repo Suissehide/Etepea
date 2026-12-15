@@ -1,10 +1,10 @@
-import DropdownFilter from '@etepea/ui/dropdownFilter'
 import type { RowData, Table } from '@tanstack/react-table'
 import { RotateCcw } from 'lucide-react'
 
-import { choiceColor } from '../../libs/choicePalette.ts'
-import { EMPTY_CHOICE } from './choiceColumn.tsx'
-import type { Features } from './features.ts'
+import { choiceColor } from '../choicePalette'
+import DropdownFilter from '../dropdownFilter'
+import { EMPTY_CHOICE } from './choiceColumn'
+import type { Features } from './features'
 
 // Un filtre à cocher par colonne à choix visible.
 export function ChoiceFilters<TData extends RowData>({

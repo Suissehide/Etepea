@@ -1,8 +1,7 @@
 import { Button } from '@etepea/ui/button'
+import { useToast } from '@etepea/ui/useToast'
 import { Check, Copy, MailCheck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
-
-import { useToast } from '../../hooks/useToast.ts'
 
 // Résultat d'une invitation : le message, puis le lien à part (s'il y en a un), jamais dans un encart commun.
 export const InvitationSent = ({

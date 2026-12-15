@@ -1,5 +1,11 @@
 import { Button } from '@etepea/ui/button'
 import {
+  darkenHex,
+  hexToRGBA,
+  readableTint,
+  tintOnWhite,
+} from '@etepea/ui/color'
+import {
   TooltipContent,
   TooltipProvider,
   TooltipRoot,
@@ -20,12 +26,6 @@ import {
   Users,
 } from 'lucide-react'
 
-import {
-  darkenHex,
-  hexToRGBA,
-  readableTint,
-  tintOnWhite,
-} from '../../../libs/color.ts'
 import type {
   FreeInterval,
   SlotTranche,

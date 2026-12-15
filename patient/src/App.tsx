@@ -1,5 +1,6 @@
 import { Button } from '@etepea/ui/button'
 import { EtatVide } from '@etepea/ui/etatVide'
+import { Toaster } from '@etepea/ui/toaster'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, WifiOff } from 'lucide-react'
 
@@ -90,6 +91,8 @@ export const App = () => {
     <>
       <DemoBanner />
       {path === '/i' ? <Invitation /> : <Authenticated path={path} />}
+      {/* Au-dessus de la barre du bas sur téléphone. */}
+      <Toaster className="bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] md:bottom-4" />
     </>
   )
 }

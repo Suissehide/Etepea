@@ -15,13 +15,13 @@ import { Check, KeyRound, Search, Trash2, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
 import { CopyableId } from '../../../components/custom/copyableId.tsx'
+import { EtiquetteStatut } from '../../../components/custom/etiquetteStatut.tsx'
 import { buildAccessLinkUrl } from '../../../libs/accessLink.ts'
 import {
   useSuperAdminAccountSearch,
   useSuperAdminDeleteUser,
   useSuperAdminReissueAccessLink,
 } from '../../../queries/useSuperAdmin.ts'
-import { EtiquetteStatut } from '../../table/etiquette.tsx'
 
 const ESTABLISHMENT_ROLE_LABEL: Record<string, string> = {
   ADMIN: "Chef d'établissement",
