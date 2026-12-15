@@ -37,6 +37,7 @@ import {
   Printer,
   RefreshCw,
   Repeat,
+  Route as RouteIcon,
   Tags,
   Trash2,
   Undo2,
@@ -299,6 +300,9 @@ function Planning() {
   )
   const currentPathwayTemplate = pathwayTemplates?.find(
     (template) => template.id === currentPathwayTemplateId,
+  )
+  const clearPathwayTemplate = usePathwayTemplateEditStore(
+    (state) => state.clearPathwayTemplate,
   )
   const findTemplate = (id: string) =>
     currentPathwayTemplate?.slotTemplates?.find((t) => t.id === id)
@@ -1181,10 +1185,31 @@ function Planning() {
             </>
           )}
           {editMode && (
-            <>
+            <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-destructive text-white">
+                <RouteIcon size={16} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground">
+                  Édition du parcours théorique{' '}
+                  <span
+                    className="ml-1 inline-block h-2.5 w-2.5 rounded-full align-middle"
+                    style={{ backgroundColor: currentPathwayTemplate?.color }}
+                  />{' '}
+                  {currentPathwayTemplate?.name}
+                </p>
+                <p className="truncate text-xs text-text-light">
+                  Les modifications portent sur le modèle, pas sur le planning
+                  réel.
+                </p>
+              </div>
               <span className="flex-1" />
               {undoButton}
-            </>
+              <Button size="sm" onClick={clearPathwayTemplate}>
+                <X size={14} />
+                Terminer l'édition
+              </Button>
+            </div>
           )}
         </div>
 
