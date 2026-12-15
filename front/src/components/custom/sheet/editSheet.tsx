@@ -1,7 +1,8 @@
-import { Check, X } from 'lucide-react'
+import { Check, type LucideIcon, X } from 'lucide-react'
 import type React from 'react'
 
 import { Button } from '../../ui/button.tsx'
+import { PastilleIcone } from '../../ui/pastilleIcone.tsx'
 import {
   Sheet,
   SheetContent,
@@ -16,6 +17,9 @@ interface EditSheetProps {
   title: string
   onSave: () => void
   saving?: boolean
+  // En-tête à pastille, comme les fenêtres : icône et phrase sous le titre.
+  icone?: LucideIcon
+  description?: React.ReactNode
   children: React.ReactNode
 }
 
@@ -25,14 +29,30 @@ export function EditSheet({
   title,
   onSave,
   saving,
+  icone,
+  description,
   children,
 }: EditSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex flex-col h-full">
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-        </SheetHeader>
+        {icone ? (
+          <SheetHeader className="flex-row items-start gap-3.5 space-y-0 border-b border-border px-5 pt-[18px] pb-4 pr-14">
+            <PastilleIcone icone={icone} />
+            <div className="flex flex-col gap-0.5">
+              <SheetTitle className="m-0 text-lg font-bold">{title}</SheetTitle>
+              {description && (
+                <p className="m-0 text-[13px] leading-snug text-text-light text-pretty">
+                  {description}
+                </p>
+              )}
+            </div>
+          </SheetHeader>
+        ) : (
+          <SheetHeader>
+            <SheetTitle>{title}</SheetTitle>
+          </SheetHeader>
+        )}
 
         <form
           onSubmit={(e) => {
