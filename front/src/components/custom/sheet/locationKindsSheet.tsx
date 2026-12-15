@@ -46,7 +46,21 @@ export const SUGGESTIONS_TYPES = [
   'Salle de réunion',
 ]
 
-type Ligne = LocationKindEdit & { cle: number; supprime?: boolean }
+type Ligne = Omit<LocationKindEdit, 'ton'> & {
+  cle: number
+  supprime?: boolean
+  ton?: TonEtiquette
+}
+
+const TONS_CHOIX: { ton: TonEtiquette; nom: string }[] = [
+  { ton: 'primaire', nom: 'Bleu' },
+  { ton: 'succes', nom: 'Vert' },
+  { ton: 'alerte', nom: 'Ambre' },
+  { ton: 'neutre', nom: 'Gris' },
+  { ton: 'rose', nom: 'Rose' },
+  { ton: 'temporaire', nom: 'Framboise' },
+  { ton: 'danger', nom: 'Rouge' },
+]
 
 // Salle → ligne de type (par sa clé, pour suivre un renommage), ou null : sans type.
 type Affectation = Record<string, number | null>
@@ -57,12 +71,12 @@ const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
 // « Enregistrer » : un retrait reste visible (barré, « Garder ») jusque-là, car le back retire
 // alors ce type à toutes ses salles.
 function LocationKindsSheet({ onClose }: { onClose: () => void }) {
-  const { kinds, saveKinds } = useLocationKinds()
+  const { kinds, tonDe, saveKinds } = useLocationKinds()
   const { locations = [] } = useLocationQueries(false)
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const [lignes, setLignes] = useState<Ligne[]>(() =>
-    kinds.map((name, cle) => ({ name, from: name, cle })),
+    kinds.map((name, cle) => ({ name, from: name, cle, ton: tonDe(name) })),
   )
   // Les salles ajoutées ou retirées d'un type ne s'écrivent qu'à « Enregistrer » : seules
   // les salles touchées figurent ici, les autres gardent le type lu sur le serveur.
@@ -125,9 +139,10 @@ function LocationKindsSheet({ onClose }: { onClose: () => void }) {
     })
 
   const enregistrer = async () => {
-    const propres = visibles.map(({ name, from }) => ({
+    const propres = visibles.map(({ name, from, ton }) => ({
       name: name.trim(),
       from,
+      ton: ton ?? tonDuType(ordre, name.trim()),
     }))
     if (propres.some((k) => !k.name)) {
       setErreur('Chaque type a besoin d’un nom.')
@@ -217,11 +232,8 @@ function LocationKindsSheet({ onClose }: { onClose: () => void }) {
                 ligne={ligne}
                 index={i}
                 dernier={i === lignes.length - 1}
-                ton={
-                  ligne.name.trim()
-                    ? tonDuType(ordre, ligne.name.trim())
-                    : undefined
-                }
+                ton={ligne.ton ?? tonDuType(ordre, ligne.name.trim())}
+                onTon={(ton) => changer(ligne.cle, { ton })}
                 nombre={sallesDe(ligne.cle).length}
                 ouvert={ouverts.has(ligne.cle)}
                 onBasculer={() => basculer(ligne.cle)}
@@ -309,15 +321,17 @@ function LigneType({
   onFocalise,
   ouvert,
   onBasculer,
+  onTon,
   children,
 }: {
+  onTon: (ton: TonEtiquette) => void
   ouvert: boolean
   onBasculer: () => void
   children: React.ReactNode
   ligne: Ligne
   index: number
   dernier: boolean
-  ton?: TonEtiquette
+  ton: TonEtiquette
   nombre: number
   glisse: number | null
   onGlisse: (i: number | null) => void
@@ -367,13 +381,7 @@ function LigneType({
         >
           <GripVertical className="h-4 w-4" />
         </button>
-        <span
-          aria-hidden="true"
-          className={cn(
-            'h-3 w-3 shrink-0 rounded-[4px] border',
-            ton ? TONS[ton] : 'border-border-dark',
-          )}
-        />
+        <ChoixCouleur nom={nom} ton={ton} onTon={onTon} />
         <Input
           value={ligne.name}
           onChange={(e) => onNom(e.target.value)}
@@ -561,7 +569,7 @@ function SallesDuType({
                     {coche
                       ? nomType
                       : autre
-                        ? `${autre} → changera de type`
+                        ? `${autre} → modifier`
                         : 'sans type'}
                   </span>
                 </button>
@@ -571,6 +579,56 @@ function SallesDuType({
         </PopoverContent>
       </PopoverRoot>
     </div>
+  )
+}
+
+function ChoixCouleur({
+  nom,
+  ton,
+  onTon,
+}: {
+  nom: string
+  ton: TonEtiquette
+  onTon: (ton: TonEtiquette) => void
+}) {
+  return (
+    <PopoverRoot>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Couleur de ${nom}`}
+          className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span
+            aria-hidden="true"
+            className={cn('h-3.5 w-3.5 rounded-[4px] border', TONS[ton])}
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-auto p-2">
+        <div className="flex gap-1.5">
+          {TONS_CHOIX.map((c) => (
+            <button
+              key={c.ton}
+              type="button"
+              aria-label={c.nom}
+              aria-pressed={c.ton === ton}
+              title={c.nom}
+              onClick={() => onTon(c.ton)}
+              className={cn(
+                'flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border',
+                TONS[c.ton],
+                c.ton === ton && 'ring-2 ring-primary ring-offset-1',
+              )}
+            >
+              {c.ton === ton && (
+                <Check aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </PopoverRoot>
   )
 }
 

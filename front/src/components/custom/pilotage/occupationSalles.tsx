@@ -9,9 +9,8 @@ import {
   TooltipRoot,
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx'
-import { tonDuType } from '@/constants/location.constant.ts'
 import { pourcent } from '@/libs/activityCsv.ts'
-import { getContrastTextColor } from '@/libs/color.ts'
+import { hexToRGBA, readableTint, tintOnWhite } from '@/libs/color.ts'
 import {
   bornesCreneau,
   type Cellule,
@@ -41,9 +40,9 @@ const rouge = (p: number) =>
 const teinte = (taux: number) => rouge(Math.round(5 + taux * 35))
 
 function TypeSalle({ salle }: { salle: Location }) {
-  const { kinds } = useLocationKinds()
+  const { tonDe } = useLocationKinds()
   return salle.kind ? (
-    <Etiquette ton={tonDuType(kinds, salle.kind)} className="px-1.5 py-0">
+    <Etiquette ton={tonDe(salle.kind)} className="px-1.5 py-0">
       {salle.kind}
     </Etiquette>
   ) : null
@@ -279,7 +278,7 @@ function Carte({ slot, plage }: { slot: Slot; plage: Plage }) {
     return null
   }
   const complet = estComplet(slot)
-  const couleur = slot.color ?? '#e5e7eb'
+  const couleur = slot.color ?? '#94a3b8'
   const heure = (m: number) =>
     `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
   return (
@@ -288,8 +287,11 @@ function Carte({ slot, plage }: { slot: Slot; plage: Plage }) {
       style={{
         top: (haut - plage.debut) * parMinute + 1.5,
         height: (bas - haut) * parMinute - 3,
-        backgroundColor: couleur,
-        color: getContrastTextColor(couleur),
+        // Même rendu que les créneaux du Dashboard (styleHero, « clair ») : fond pâle,
+        // bordure de la couleur du créneau, texte de la couleur assombrie.
+        backgroundColor: tintOnWhite(couleur, 0.15),
+        color: readableTint(couleur, 0.15),
+        boxShadow: `inset 0 0 0 1px ${hexToRGBA(couleur, 0.6)}`,
       }}
     >
       <span className="text-[10.5px] opacity-80">
@@ -302,9 +304,7 @@ function Carte({ slot, plage }: { slot: Slot; plage: Plage }) {
         <span
           className={cn(
             'self-start rounded-full px-1.5 py-px text-[10.5px] font-bold',
-            complet
-              ? 'bg-destructive text-white'
-              : 'bg-white/75 text-foreground',
+            complet ? 'bg-destructive text-white' : 'bg-white text-foreground',
           )}
         >
           {getBookedPatientCount(slot)}/{getSlotCapacity(slot)}

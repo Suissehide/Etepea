@@ -1,10 +1,10 @@
 import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash, Trash2, Undo2 } from 'lucide-react'
 
+import type { TonEtiquette } from '../components/table/etiquette.tsx'
 import { Etiquette } from '../components/table/etiquette.tsx'
 import type { Features } from '../components/table/features.ts'
 import { Button } from '../components/ui/button.tsx'
-import { tonDuType } from '../constants/location.constant.ts'
 import type { Location } from '../types/location.ts'
 
 const columnHelper = createColumnHelper<Features, Location>()
@@ -21,7 +21,7 @@ type LocationActions = {
   // les actions d'écriture ne doivent pas apparaître (le menu n'est pas la
   // seule barrière, une URL se tape à la main).
   canManage: boolean
-  kinds: string[]
+  tonDe: (kind: string) => TonEtiquette
 }
 
 export const getLocationColumns = ({
@@ -31,7 +31,7 @@ export const getLocationColumns = ({
   archived,
   canManage,
   onEdit,
-  kinds,
+  tonDe,
 }: LocationActions) => {
   const columns = [
     columnHelper.accessor('name', {
@@ -41,9 +41,7 @@ export const getLocationColumns = ({
       header: 'Type',
       cell: ({ getValue }) => {
         const kind = getValue()
-        return kind ? (
-          <Etiquette ton={tonDuType(kinds, kind)}>{kind}</Etiquette>
-        ) : null
+        return kind ? <Etiquette ton={tonDe(kind)}>{kind}</Etiquette> : null
       },
     }),
     columnHelper.accessor('capacity', {

@@ -42,7 +42,13 @@ class LocationDomain implements LocationDomainInterface {
     return this.locationRepository.findKinds()
   }
 
-  saveKinds(kinds: { name: string; from?: string }[]): Promise<string[]> {
+  findKindTons(): Promise<Record<string, string>> {
+    return this.locationRepository.findKindTons()
+  }
+
+  saveKinds(
+    kinds: { name: string; from?: string; ton?: string }[],
+  ): Promise<string[]> {
     return this.locationRepository.saveKinds(kinds)
   }
 }

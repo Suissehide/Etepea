@@ -46,6 +46,9 @@ const monter = (kinds: string[], salles: Location[] = SALLES) => {
     if (init?.method === 'PATCH') {
       return { ...reponse({}), url }
     }
+    if (url.includes('/location/kinds/tons')) {
+      return { ...reponse({}), url }
+    }
     if (url.includes('/location/kinds')) {
       return { ...reponse(kinds), url }
     }
@@ -59,6 +62,7 @@ const monter = (kinds: string[], salles: Location[] = SALLES) => {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
   queryClient.setQueryData([LOCATION.GET_KINDS], kinds)
+  queryClient.setQueryData([LOCATION.GET_KIND_TONS], {})
   queryClient.setQueryData([LOCATION.GET_ALL, false], salles)
   const onClose = vi.fn()
   render(
@@ -134,8 +138,8 @@ describe('LocationKindsSheet', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(envoye()).toEqual([
-      { name: 'Plateau technique', from: 'Plateau technique' },
-      { name: 'Salle de groupe', from: 'Salle de groupe' },
+      { name: 'Plateau technique', from: 'Plateau technique', ton: 'primaire' },
+      { name: 'Salle de groupe', from: 'Salle de groupe', ton: 'alerte' },
     ])
   })
 
@@ -155,7 +159,11 @@ describe('LocationKindsSheet', () => {
     await enregistrer()
     await waitFor(() =>
       expect(envoye()).toEqual([
-        { name: 'Plateau de rééducation', from: 'Plateau technique' },
+        {
+          name: 'Plateau de rééducation',
+          from: 'Plateau technique',
+          ton: 'primaire',
+        },
       ]),
     )
   })
@@ -222,7 +230,7 @@ describe('LocationKindsSheet', () => {
       screen.getByRole('menuitemcheckbox', { name: /Bureau 1/ }),
     )
     const salle2 = screen.getByRole('menuitemcheckbox', { name: /Salle 2/ })
-    expect(salle2).toHaveTextContent('Plateau technique → changera de type')
+    expect(salle2).toHaveTextContent('Plateau technique → modifier')
     await userEvent.click(salle2)
 
     const sansType = screen.getByText('Salles sans type').parentElement
@@ -255,5 +263,26 @@ describe('LocationKindsSheet', () => {
     await enregistrer()
 
     await waitFor(() => expect(patches()).toEqual([{ id: 'l3', kind: null }]))
+  })
+
+  it('la pastille de couleur ouvre les tons, et le ton choisi est envoyé', async () => {
+    const { envoye } = monter(['Plateau technique', 'Atelier'])
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Couleur de Atelier' }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Rose' }))
+    await enregistrer()
+
+    await waitFor(() =>
+      expect(envoye()).toEqual([
+        {
+          name: 'Plateau technique',
+          from: 'Plateau technique',
+          ton: 'primaire',
+        },
+        { name: 'Atelier', from: 'Atelier', ton: 'rose' },
+      ]),
+    )
   })
 })

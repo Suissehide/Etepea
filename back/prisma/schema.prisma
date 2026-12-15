@@ -77,6 +77,8 @@ model Service {
   infoText           String?
   // Types de salle proposés dans ce service ; une salle en porte le nom (Location.kind).
   locationKinds      String[]  @default(["Plateau technique", "Salle de groupe", "Atelier", "Bureau de consultation"])
+  // Couleur choisie pour chaque type (nom du type → ton d'étiquette du front).
+  locationKindTons   Json      @default("{}")
   // Espace patient : coordonnées affichées et délai d'absence par l'application.
   portalPhone             String?
   portalHours             String?

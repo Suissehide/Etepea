@@ -51,7 +51,7 @@ function LocationSettings() {
   const [editing, setEditing] = useState<{ location: Location; key: number }>()
 
   const [searchTerm, setSearchTerm] = useState('')
-  const { kinds } = useLocationKinds()
+  const { tonDe } = useLocationKinds()
   const [typesOuverts, setTypesOuverts] = useState(false)
 
   const sortedLocations = useMemo(() => {
@@ -70,9 +70,9 @@ function LocationSettings() {
         onDeleteForever: (id) => setPurgeTargetId(id),
         archived: showArchived,
         canManage,
-        kinds,
+        tonDe,
       }),
-    [canManage, showArchived, restoreLocation, kinds],
+    [canManage, showArchived, restoreLocation, tonDe],
   )
 
   return (

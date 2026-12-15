@@ -46,10 +46,28 @@ export const updateLocationByIdSchema = {
 
 export const locationKindsSchema = z.array(locationKind)
 
+// Tons d'étiquette du front (components/table/etiquette.tsx).
+export const tonTypeSalle = z.enum([
+  'primaire',
+  'succes',
+  'neutre',
+  'danger',
+  'rose',
+  'alerte',
+  'temporaire',
+])
+export const locationKindTonsSchema = z.record(z.string(), tonTypeSalle)
+
 // `from` : le nom d'avant, pour renommer le type sur les salles qui le portent.
 export const putLocationKindsSchema = z.object({
   kinds: z
-    .array(z.object({ name: locationKind, from: z.string().optional() }))
+    .array(
+      z.object({
+        name: locationKind,
+        from: z.string().optional(),
+        ton: tonTypeSalle.optional(),
+      }),
+    )
     .refine((k) => new Set(k.map((x) => x.name)).size === k.length, {
       message: 'Deux types portent le même nom',
     }),

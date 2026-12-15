@@ -147,7 +147,17 @@ class LocationRepository implements LocationRepositoryInterface {
     return locationKinds
   }
 
-  async saveKinds(kinds: { name: string; from?: string }[]): Promise<string[]> {
+  async findKindTons(): Promise<Record<string, string>> {
+    const { locationKindTons } = await this.prisma.service.findUniqueOrThrow({
+      where: this.service,
+      select: { locationKindTons: true },
+    })
+    return (locationKindTons ?? {}) as Record<string, string>
+  }
+
+  async saveKinds(
+    kinds: { name: string; from?: string; ton?: string }[],
+  ): Promise<string[]> {
     const avant = await this.findKinds()
     const gardes = new Set(kinds.map((k) => k.from ?? k.name))
     const renommes = kinds.filter(
@@ -182,7 +192,13 @@ class LocationRepository implements LocationRepositoryInterface {
         ),
         this.prisma.service.update({
           where: this.service,
-          data: { locationKinds: kinds.map((k) => k.name) },
+          data: {
+            locationKinds: kinds.map((k) => k.name),
+            // La liste envoyée fait foi : un type retiré perd sa couleur, un renommé la garde.
+            locationKindTons: Object.fromEntries(
+              kinds.flatMap((k) => (k.ton ? [[k.name, k.ton]] : [])),
+            ),
+          },
           select: { locationKinds: true },
         }),
       ])

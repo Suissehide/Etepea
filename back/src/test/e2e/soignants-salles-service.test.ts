@@ -111,14 +111,30 @@ describe('soignants et salles a l echelle du service', () => {
     const urlTypes = tenantUrl(E, A, '/location/kinds')
     expect((await call(coordA, 'GET', urlTypes)).json()).toContain('Atelier')
     const types = await call(coordA, 'PUT', urlTypes, {
-      kinds: [{ name: 'Atelier cuisine', from: 'Atelier' }, { name: 'Gym' }],
+      kinds: [
+        { name: 'Atelier cuisine', from: 'Atelier', ton: 'rose' },
+        { name: 'Gym' },
+      ],
     })
     expect(types.json()).toEqual(['Atelier cuisine', 'Gym'])
+    // La couleur choisie se garde par nom de type ; un ton inconnu est refusé.
+    const urlTons = tenantUrl(E, A, '/location/kinds/tons')
+    expect((await call(coordA, 'GET', urlTons)).json()).toEqual({
+      'Atelier cuisine': 'rose',
+    })
+    expect(
+      (
+        await call(coordA, 'PUT', urlTypes, {
+          kinds: [{ name: 'Gym', ton: 'fuchsia' }],
+        })
+      ).statusCode,
+    ).toBe(400)
     const lue = () =>
       call(coordA, 'GET', tenantUrl(E, A, `/location/${salle.json().id}`))
     expect((await lue()).json().kind).toBe('Atelier cuisine')
     await call(coordA, 'PUT', urlTypes, { kinds: [{ name: 'Gym' }] })
     expect((await lue()).json().kind).toBeNull()
+    expect((await call(coordA, 'GET', urlTons)).json()).toEqual({})
     expect(
       (await call(intervenantA, 'PUT', urlTypes, { kinds: [] })).statusCode,
     ).toBe(403)

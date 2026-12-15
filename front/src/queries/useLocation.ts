@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
 
 import { LocationApi } from '../api/location.api.ts'
 import { undoToastAction } from '../components/custom/undoToastAction.tsx'
+import type { TonEtiquette } from '../components/table/etiquette.tsx'
+import { tonDuType } from '../constants/location.constant.ts'
 import { LOCATION } from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
@@ -231,12 +234,22 @@ export const useLocationKinds = () => {
     queryKey: [LOCATION.GET_KINDS],
     queryFn: LocationApi.getKinds,
   })
+  const { data: tons = {} } = useQuery({
+    queryKey: [LOCATION.GET_KIND_TONS],
+    queryFn: LocationApi.getKindTons,
+  })
+  // La couleur choisie, sinon celle que donne la place du type dans la liste.
+  const tonDe = useCallback(
+    (kind: string): TonEtiquette => tons[kind] ?? tonDuType(kinds, kind),
+    [tons, kinds],
+  )
 
   const saveKinds = useMutation({
     mutationKey: [LOCATION.SAVE_KINDS],
     mutationFn: LocationApi.saveKinds,
     onSuccess: (saved) => {
       queryClient.setQueryData([LOCATION.GET_KINDS], saved)
+      queryClient.invalidateQueries({ queryKey: [LOCATION.GET_KIND_TONS] })
       toast({
         title: 'Types de salle enregistrés',
         severity: TOAST_SEVERITY.SUCCESS,
@@ -247,5 +260,5 @@ export const useLocationKinds = () => {
       queryClient.invalidateQueries({ queryKey: [LOCATION.GET_ALL] }),
   })
 
-  return { kinds, saveKinds }
+  return { kinds, tonDe, saveKinds }
 }

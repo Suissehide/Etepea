@@ -1,3 +1,4 @@
+import type { TonEtiquette } from '../components/table/etiquette.tsx'
 import { tenantApiUrl } from '../constants/config.constant.ts'
 import { handleHttpError, messageDuServeur } from '../libs/httpErrorHandler.ts'
 import type {
@@ -33,6 +34,20 @@ export const LocationApi = {
         response,
         {},
         'Impossible de récupérer les types de salle',
+      )
+    }
+    return response.json()
+  },
+
+  getKindTons: async (): Promise<Record<string, TonEtiquette>> => {
+    const response = await fetchWithAuth(
+      `${tenantApiUrl()}/location/kinds/tons`,
+    )
+    if (!response.ok) {
+      handleHttpError(
+        response,
+        {},
+        'Impossible de récupérer les couleurs des types de salle',
       )
     }
     return response.json()

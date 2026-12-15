@@ -12,6 +12,7 @@ import {
   type ListLocationsQuery,
   listLocationsQuerySchema,
   locationKindsSchema,
+  locationKindTonsSchema,
   locationResponseSchema,
   locationsResponseSchema,
   type PutLocationKindsBody,
@@ -50,6 +51,16 @@ const locationReadRouter: FastifyPluginAsync = (fastify) => {
       config: { permission: 'referentials:read' },
     },
     () => locationDomain.findKinds(),
+  )
+
+  // Couleur de chaque type de salle (absente : le front en déduit une de sa place).
+  fastify.get(
+    '/kinds/tons',
+    {
+      schema: { response: { 200: locationKindTonsSchema } },
+      config: { permission: 'referentials:read' },
+    },
+    () => locationDomain.findKindTons(),
   )
 
   // Read by ID

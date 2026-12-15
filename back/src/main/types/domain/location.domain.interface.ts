@@ -29,5 +29,8 @@ export interface LocationDomainInterface {
   deleteForever: (locationID: string) => Promise<void>
   findKinds: () => Promise<string[]>
   // `from` : nom d'avant d'un type renommé ; un type absent de la liste est retiré des salles.
-  saveKinds: (kinds: { name: string; from?: string }[]) => Promise<string[]>
+  findKindTons: () => Promise<Record<string, string>>
+  saveKinds: (
+    kinds: { name: string; from?: string; ton?: string }[],
+  ) => Promise<string[]>
 }

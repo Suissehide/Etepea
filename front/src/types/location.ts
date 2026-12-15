@@ -21,4 +21,9 @@ export type UpdateLocationParams = {
 }
 
 /** `from` : nom d'avant, pour renommer le type sur les salles qui le portent. */
-export type LocationKindEdit = { name: string; from?: string }
+export type LocationKindEdit = {
+  name: string
+  from?: string
+  // Ton d'étiquette choisi pour le type (components/table/etiquette.tsx).
+  ton?: string
+}

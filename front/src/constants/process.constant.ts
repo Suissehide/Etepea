@@ -204,6 +204,7 @@ export const LOCATION = {
   RESTORE: 'restore_location',
   DELETE_FOREVER: 'delete_forever_location',
   GET_KINDS: 'get_location_kinds',
+  GET_KIND_TONS: 'get_location_kind_tons',
   SAVE_KINDS: 'save_location_kinds',
 }
 
