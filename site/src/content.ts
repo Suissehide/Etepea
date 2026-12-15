@@ -13,7 +13,8 @@ export const LANG_NAMES: Record<Lang, string> = {
   en: "English",
 };
 // Vidéo de démonstration (fichier dans public/) : le bouton reste masqué tant qu'elle est vide.
-export const VIDEO_URL = "";
+export const VIDEO_URL = "/demo.mp4";
+export const VIDEO_POSTER = "/demo.jpg";
 // Page LinkedIn de la société : le lien du pied de page reste masqué tant qu'elle est vide.
 export const LINKEDIN_URL = "";
 
@@ -381,10 +382,7 @@ const fr = {
           "Éditeur du site",
           `Le site etepea.fr est édité par Léo Couffinhal, entrepreneur individuel (EI), immatriculé sous le numéro SIRET [À compléter], domicilié [À compléter : adresse]. Contact : ${CONTACT_EMAIL}.`,
         ],
-        [
-          "Directeur de la publication",
-          "Léo Couffinhal.",
-        ],
+        ["Directeur de la publication", "Léo Couffinhal."],
         [
           "Hébergement",
           "OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Téléphone : 1007. Site : [ovhcloud.com](https://www.ovhcloud.com).",
@@ -710,10 +708,7 @@ const en: typeof fr = {
           "Publisher",
           `The etepea.fr website is published by Léo Couffinhal, sole trader (entrepreneur individuel), SIRET number [To complete], located at [To complete: address]. Contact: ${CONTACT_EMAIL}.`,
         ],
-        [
-          "Publication director",
-          "Léo Couffinhal.",
-        ],
+        ["Publication director", "Léo Couffinhal."],
         [
           "Hosting",
           "OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Phone: 1007. Website: [ovhcloud.com](https://www.ovhcloud.com).",

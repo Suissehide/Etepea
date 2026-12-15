@@ -47,6 +47,7 @@ import {
   type Page,
   pagePath,
   pathIn,
+  VIDEO_POSTER,
   VIDEO_URL,
 } from "./content";
 import { type ContentId, contentPage, type Section } from "./pages";
@@ -481,6 +482,7 @@ function VideoButton({ label, close }: { label: string; close: string }) {
         <video
           ref={video}
           src={VIDEO_URL}
+          poster={VIDEO_POSTER}
           controls
           preload="none"
           className="w-full rounded-2xl"
