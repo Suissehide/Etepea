@@ -234,6 +234,7 @@ describe('page publique de consommation d un lien d acces', () => {
     expect(JSON.parse(String(signInCall?.[1]?.body))).toEqual({
       email: 'quelqu.un@chu.fr',
       password: 'MotDePasse-Suffisant1',
+      remember: false,
     })
   })
 

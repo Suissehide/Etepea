@@ -287,7 +287,7 @@ describe('ecran d activite', () => {
     await screen.findByText(/Aucune activité sur cette période\./)
     await userEvent.click(screen.getByLabelText('Parcours'))
     await userEvent.click(
-      await screen.findByRole('option', { name: 'Insuffisance cardiaque' }),
+      await screen.findByRole('button', { name: 'Insuffisance cardiaque' }),
     )
     expect(
       await screen.findByText(
@@ -460,7 +460,7 @@ describe('ecran d activite', () => {
     await screen.findByText('148')
     await userEvent.click(screen.getByLabelText('Parcours'))
     await userEvent.click(
-      await screen.findByRole('option', { name: 'Insuffisance cardiaque' }),
+      await screen.findByRole('button', { name: 'Insuffisance cardiaque' }),
     )
     await vi.waitFor(() =>
       expect(
