@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { FormField } from '@etepea/ui/formField'
 import { Label } from '@etepea/ui/label'
 import {
   Popup,
@@ -8,14 +9,13 @@ import {
   PopupHeader,
   PopupTitle,
 } from '@etepea/ui/popup'
+import { Select } from '@etepea/ui/select'
 import { Pencil, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { thematicLabel } from '../../../libs/utils.ts'
 import { useThematicQueries } from '../../../queries/useThematic.ts'
 import type { Thematic } from '../../../types/thematic.ts'
-import { FormField } from '../../ui/formField.tsx'
-import { Select } from '../../ui/select.tsx'
 
 export type ThematicChanges = {
   thematicId?: string | null

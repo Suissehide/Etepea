@@ -9,6 +9,8 @@ import {
   PopupTitle,
   PopupTrigger,
 } from '@etepea/ui/popup'
+import { MultiSelect } from '@etepea/ui/select'
+import { TagInput } from '@etepea/ui/tagInput'
 import { Check, Plus, X } from 'lucide-react'
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
@@ -19,8 +21,6 @@ import {
   usePathwayTemplateQueries,
 } from '../../../queries/usePathwayTemplate.ts'
 import { FieldInfo } from '../../ui/fieldInfo.tsx'
-import { MultiSelect } from '../../ui/select.tsx'
-import { TagInput } from '../../ui/tagInput.tsx'
 import { PathwayEnrollmentSettings } from '../form/pathwayEnrollmentSettings.tsx'
 
 interface AddPathwayFormProps {

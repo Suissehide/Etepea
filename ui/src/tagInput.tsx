@@ -1,7 +1,8 @@
-import { cn } from '@etepea/ui/cn'
-import { inputVariants } from '@etepea/ui/input'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+
+import { cn } from './cn'
+import { inputVariants } from './input'
 
 interface TagInputProps {
   value: string[]

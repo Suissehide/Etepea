@@ -1,8 +1,11 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
+import { FormField } from '@etepea/ui/formField'
 import { inputVariants } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { IconeHalo } from '@etepea/ui/pastilleIcone'
+import { MultiSelect } from '@etepea/ui/select'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@etepea/ui/sheet'
 import { useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import { Loader2Icon, Stethoscope } from 'lucide-react'
@@ -24,14 +27,6 @@ import { useThematicQueries } from '../../../queries/useThematic.ts'
 import type { UpdateAppointmentParams } from '../../../types/appointment.ts'
 import type { Pathway } from '../../../types/pathway.ts'
 import type { Soignant } from '../../../types/soignant.ts'
-import { FormField } from '../../ui/formField.tsx'
-import { MultiSelect } from '../../ui/select.tsx'
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '../../ui/sheet.tsx'
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
 import { AppointmentPatientRow } from './appointmentPatientRow.tsx'
 import { PlageHoraire } from './plageHoraire.tsx'

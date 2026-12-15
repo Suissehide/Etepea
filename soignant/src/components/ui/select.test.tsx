@@ -1,7 +1,6 @@
+import { Select } from '@etepea/ui/select'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-
-import { Select } from './select.tsx'
 
 const options = Array.from({ length: 120 }, (_, i) => ({
   value: `p${i}`,

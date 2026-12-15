@@ -12,6 +12,7 @@ import {
   PopupTitle,
   PopupTrigger,
 } from '@etepea/ui/popup'
+import { Select } from '@etepea/ui/select'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import {
   Calculator,
@@ -50,7 +51,6 @@ import {
   SettingsPageHeader,
 } from '@/components/settings/settingsPageHeader.tsx'
 import { Tag } from '@/components/settings/tag.tsx'
-import { Select } from '@/components/ui/select.tsx'
 import { can } from '@/hooks/useCan.ts'
 import {
   useActivitySettingsQuery,

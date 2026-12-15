@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { Select } from '@etepea/ui/select'
 import { Switch } from '@etepea/ui/switch'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash, Trash2, Undo2 } from 'lucide-react'
@@ -7,7 +8,6 @@ import ArchiveSoignantForm from '../components/custom/popup/archiveSoignantForm.
 import { nomDuCompte } from '../components/custom/sheet/soignantSheet.tsx'
 import { EtiquettesTronquees } from '../components/table/etiquette.tsx'
 import type { Features } from '../components/table/features.ts'
-import { Select } from '../components/ui/select.tsx'
 import type { Role } from '../types/role.ts'
 import type { ServiceMember } from '../types/serviceMember.ts'
 import type { Soignant } from '../types/soignant.ts'

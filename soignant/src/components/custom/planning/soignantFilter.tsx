@@ -1,11 +1,11 @@
+import DropdownFilter, {
+  type DropdownFilterAction,
+  type DropdownFilterItem,
+} from '@etepea/ui/dropdownFilter'
 import { EyeOff, RotateCcw, Stethoscope } from 'lucide-react'
 
 import { NO_SOIGNANT_KEY } from '../../../constants/soignant.constant.ts'
 import type { Soignant } from '../../../types/soignant.ts'
-import DropdownFilter, {
-  type DropdownFilterAction,
-  type DropdownFilterItem,
-} from '../../ui/dropdownFilter.tsx'
 
 type SoignantFilterProps = {
   soignants: Soignant[]

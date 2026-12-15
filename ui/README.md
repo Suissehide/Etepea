@@ -1,5 +1,7 @@
 # @etepea/ui
 
+À utiliser en priorité dans les deux apps ; un composant qui ne suffit pas s'étend ici (variante, prop, classe `confort:`) plutôt que d'être recopié dans une app.
+
 Jetons et composants communs à `soignant/` et `patient/` (maquette « Design system Etepea »).
 
 - Chaque app en dépend par `"@etepea/ui": "file:../ui"` et importe `@etepea/ui/<composant>`.

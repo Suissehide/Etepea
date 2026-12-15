@@ -1,7 +1,9 @@
 import { Button } from '@etepea/ui/button'
+import DropdownFilter from '@etepea/ui/dropdownFilter'
 import { EtatVide } from '@etepea/ui/etatVide'
 import { Input } from '@etepea/ui/input'
 import { Page, PageTitre } from '@etepea/ui/page'
+import { Select } from '@etepea/ui/select'
 import {
   Link,
   useCanGoBack,
@@ -16,8 +18,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { activityLogColumns } from '@/columns/activityLog.column.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { ReactTable } from '@/components/table/reactTable.tsx'
-import DropdownFilter from '@/components/ui/dropdownFilter.tsx'
-import { Select } from '@/components/ui/select.tsx'
 import {
   ACTION_LABELS,
   ACTION_OPTIONS,

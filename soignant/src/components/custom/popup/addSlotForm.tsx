@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { FormField } from '@etepea/ui/formField'
 import {
   Popup,
   PopupBody,
@@ -21,7 +22,6 @@ import { useSoignantStore } from '../../../store/useSoignantStore.ts'
 import type { CreateSlotParams } from '../../../types/slot.ts'
 import { DatePicker } from '../../ui/datePicker.tsx'
 import { FieldInfo } from '../../ui/fieldInfo.tsx'
-import { FormField } from '../../ui/formField.tsx'
 import { TimePicker } from '../../ui/timePicker.tsx'
 
 interface AddSlotFormProps {

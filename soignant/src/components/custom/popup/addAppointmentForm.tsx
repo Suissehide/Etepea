@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { FormField } from '@etepea/ui/formField'
 import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import {
@@ -9,6 +10,7 @@ import {
   PopupHeader,
   PopupTitle,
 } from '@etepea/ui/popup'
+import { Select, type SelectOption } from '@etepea/ui/select'
 import { useStore } from '@tanstack/react-form'
 import dayjs from 'dayjs'
 import { Check, X } from 'lucide-react'
@@ -42,8 +44,6 @@ import type { Slot } from '../../../types/slot.ts'
 import type { Soignant } from '../../../types/soignant.ts'
 import type { Thematic } from '../../../types/thematic.ts'
 import { FieldInfo } from '../../ui/fieldInfo.tsx'
-import { FormField } from '../../ui/formField.tsx'
-import { Select, type SelectOption } from '../../ui/select.tsx'
 import { AppointmentTimeFields } from '../appointmentDetailsFields.tsx'
 
 interface AddAppointmentFormProps {

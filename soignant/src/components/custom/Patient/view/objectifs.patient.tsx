@@ -1,11 +1,11 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
 import { Input } from '@etepea/ui/input'
+import { Select } from '@etepea/ui/select'
 import dayjs from 'dayjs'
 import { Plus, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { Select } from '@/components/ui/select.tsx'
 import { useCan } from '@/hooks/useCan.ts'
 import { educationDe, seancesParThematique } from '@/libs/education.ts'
 import {

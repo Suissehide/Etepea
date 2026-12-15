@@ -1,3 +1,4 @@
+import { Select } from '@etepea/ui/select'
 import type { DateSelectInfo } from '@fullcalendar/react'
 import { useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -24,7 +25,6 @@ import type { CreateAppointmentParams } from '../../../../types/appointment.ts'
 import type { Patient } from '../../../../types/patient.ts'
 import type { Slot, SlotDateRange } from '../../../../types/slot.ts'
 import type { Soignant } from '../../../../types/soignant.ts'
-import { Select } from '../../../ui/select.tsx'
 import type { CalendarEvent } from '../../Calendar/calendar.tsx'
 import Calendar from '../../Calendar/calendar.tsx'
 import {

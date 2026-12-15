@@ -1,5 +1,6 @@
 import { Button } from '@etepea/ui/button'
 import { IconeHalo } from '@etepea/ui/pastilleIcone'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@etepea/ui/sheet'
 import { Loader2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -14,12 +15,6 @@ import {
   undoUpdateTemplate,
 } from '../../../store/usePlanningUndoStore.ts'
 import type { UpdateSlotTemplateParams } from '../../../types/slotTemplate.ts'
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '../../ui/sheet.tsx'
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
 import { EventFormFields } from './form/EventFormFields.tsx'
 import { eventFormOpts } from './form/eventFormOpts.ts'

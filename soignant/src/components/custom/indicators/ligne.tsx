@@ -1,5 +1,11 @@
 import { cn } from '@etepea/ui/cn'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
+import {
+  TooltipContent,
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+} from '@etepea/ui/tooltip'
 import { AlertTriangle, Check, Copy, Info } from 'lucide-react'
 import {
   type RefObject,
@@ -11,12 +17,6 @@ import {
 } from 'react'
 
 import { type Statut, statut } from '@/components/custom/indicators/statut.ts'
-import {
-  TooltipContent,
-  TooltipProvider,
-  TooltipRoot,
-  TooltipTrigger,
-} from '@/components/ui/tooltip.tsx'
 import { useCan } from '@/hooks/useCan.ts'
 import { nombre } from '@/libs/csv.ts'
 import { useSaveIndicatorAnswerMutation } from '@/queries/useIndicatorSet.ts'

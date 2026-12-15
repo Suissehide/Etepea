@@ -1,5 +1,6 @@
-import { cn } from '@etepea/ui/cn'
 import type { ReactNode } from 'react'
+
+import { cn } from './cn'
 
 type FormFieldProps = {
   children: ReactNode

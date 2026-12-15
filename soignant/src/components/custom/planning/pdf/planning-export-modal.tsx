@@ -3,6 +3,12 @@ import { ClearButton } from '@etepea/ui/clearButton'
 import { cn } from '@etepea/ui/cn'
 import { Label } from '@etepea/ui/label'
 import { PastilleIcone } from '@etepea/ui/pastilleIcone'
+import {
+  PopoverAnchor,
+  PopoverContent,
+  PopoverRoot,
+  PopoverTrigger,
+} from '@etepea/ui/popover'
 import { Surtitre } from '@etepea/ui/surtitre'
 import { Switch } from '@etepea/ui/switch'
 import { PDFViewer, pdf } from '@react-pdf/renderer'
@@ -36,12 +42,6 @@ import { usePlanningCycleQueries } from '../../../../queries/usePlanningCycle.ts
 import { useSlotsInRangeQuery } from '../../../../queries/useSlot.ts'
 import { useSoignantQueries } from '../../../../queries/useSoignant.ts'
 import type { Slot } from '../../../../types/slot.ts'
-import {
-  PopoverAnchor,
-  PopoverContent,
-  PopoverRoot,
-  PopoverTrigger,
-} from '../../../ui/popover.tsx'
 import { NO_LOCATION_KEY } from '../locationFilter.tsx'
 import { NO_PATHWAY_COLOR, NO_PATHWAY_KEY } from '../pathwayFilter.tsx'
 import ExportCustomPeriod, {

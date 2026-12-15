@@ -1,8 +1,8 @@
+import DropdownFilter from '@etepea/ui/dropdownFilter'
 import type { RowData, Table } from '@tanstack/react-table'
 import { RotateCcw } from 'lucide-react'
 
 import { choiceColor } from '../../libs/choicePalette.ts'
-import DropdownFilter from '../ui/dropdownFilter.tsx'
 import { EMPTY_CHOICE } from './choiceColumn.tsx'
 import type { Features } from './features.ts'
 

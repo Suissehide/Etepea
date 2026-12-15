@@ -1,11 +1,11 @@
 import { Label } from '@etepea/ui/label'
+import { MultiSelect } from '@etepea/ui/select'
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useMemo } from 'react'
 
 import { SoignantApi } from '../../api/soignant.api.ts'
 import { apiUrl } from '../../constants/config.constant.ts'
 import { SOIGNANT } from '../../constants/process.constant.ts'
-import { MultiSelect } from '../ui/select.tsx'
 
 // Les soignants d'un service DONNÉ, pour les écrans sans service courant (établissement, profil).
 export function SoignantDuServiceSelect({

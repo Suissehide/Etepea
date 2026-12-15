@@ -1,10 +1,10 @@
-import { DoorOpen, EyeOff, RotateCcw } from 'lucide-react'
-
-import type { Location } from '../../../types/location.ts'
 import DropdownFilter, {
   type DropdownFilterAction,
   type DropdownFilterItem,
-} from '../../ui/dropdownFilter.tsx'
+} from '@etepea/ui/dropdownFilter'
+import { DoorOpen, EyeOff, RotateCcw } from 'lucide-react'
+
+import type { Location } from '../../../types/location.ts'
 
 export const NO_LOCATION_KEY = '__no_location__'
 

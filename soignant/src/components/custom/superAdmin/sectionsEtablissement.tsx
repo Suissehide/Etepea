@@ -1,5 +1,11 @@
 import { Button } from '@etepea/ui/button'
 import { Pastille } from '@etepea/ui/pastille'
+import {
+  PopoverContent,
+  PopoverMenuItem,
+  PopoverRoot,
+  PopoverTrigger,
+} from '@etepea/ui/popover'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import dayjs from 'dayjs'
@@ -18,12 +24,6 @@ import type {
   EstablishmentDetailMember,
 } from '../../../types/superAdmin.ts'
 import { Etiquette, EtiquetteStatut } from '../../table/etiquette.tsx'
-import {
-  PopoverContent,
-  PopoverMenuItem,
-  PopoverRoot,
-  PopoverTrigger,
-} from '../../ui/popover.tsx'
 import { CopyableId } from '../copyableId.tsx'
 import CreateGrantForm from '../popup/createGrantForm.tsx'
 import { Chiffre, Encart, nomComplet } from './blocs.tsx'

@@ -1,3 +1,9 @@
+import {
+  PopoverContent,
+  PopoverMenuItem,
+  PopoverRoot,
+  PopoverTrigger,
+} from '@etepea/ui/popover'
 import { ChevronDown, DoorOpen, Route, Stethoscope } from 'lucide-react'
 import { useState } from 'react'
 
@@ -5,12 +11,6 @@ import {
   type DashboardFilterMode,
   useDashboardFilterStore,
 } from '../../../store/useDashboardFilterStore.ts'
-import {
-  PopoverContent,
-  PopoverMenuItem,
-  PopoverRoot,
-  PopoverTrigger,
-} from '../../ui/popover.tsx'
 import LocationFilterSection from './locationFilter.section.tsx'
 import PathwayTemplateFilterSection from './pathwayTemplateFilter.section.tsx'
 import SoignantFilterSection from './soignantFilter.section.tsx'

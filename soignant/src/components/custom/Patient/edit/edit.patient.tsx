@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { FixedBar } from '@etepea/ui/fixedbar'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import { LoaderCircle, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -22,7 +23,6 @@ import type {
   UpdatePatientServiceFileFields,
 } from '../../../../types/patientServiceFile.ts'
 import { formCategories } from '../../../../utils/builtInFields.ts'
-import { FixedBar } from '../../../ui/fixedbar.tsx'
 import { PatientBuiltInField } from './builtInFields.patient.tsx'
 import { CategoryFields, categoryIcon } from './categoryFields.patient.tsx'
 import {

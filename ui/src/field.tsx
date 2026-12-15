@@ -1,8 +1,9 @@
-import { cn } from '@etepea/ui/cn'
-import { inputVariants } from '@etepea/ui/input'
-import { labelVariants } from '@etepea/ui/label'
 import { Form } from 'radix-ui'
 import React from 'react'
+
+import { cn } from './cn'
+import { inputVariants } from './input'
+import { labelVariants } from './label'
 
 export interface FieldProps
   extends React.InputHTMLAttributes<HTMLInputElement> {

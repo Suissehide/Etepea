@@ -1,8 +1,9 @@
-import { cn } from '@etepea/ui/cn'
-import { Cross2Icon } from '@radix-ui/react-icons'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { X } from 'lucide-react'
 import React from 'react'
 import { createPortal } from 'react-dom'
+
+import { cn } from './cn'
 
 const toastVariants = cva(
   'relative group flex flex-col w-full overflow-hidden rounded-lg bg-card border shadow-lg',
@@ -69,7 +70,7 @@ const ToastClose = React.forwardRef<
     )}
     {...props}
   >
-    <Cross2Icon className="h-4 w-4" />
+    <X className="h-4 w-4" />
   </button>
 ))
 ToastClose.displayName = 'ToastClose'

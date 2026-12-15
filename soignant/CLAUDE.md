@@ -25,6 +25,10 @@ src/
 └── test/                      # setup.ts (charge setup-dom.ts sous jsdom), shared test harnesses
 ```
 
+## Shared components (`ui/`)
+
+Generic components and colour tokens live in `../ui` (package `@etepea/ui`, imported as `@etepea/ui/<name>`), shared with `patient/`. **Reach for them first**, and when one falls short, extend it there (a variant, a prop, a `confort:` class) rather than copying it into `src/`. What stays in `src/components/` is app-specific: it reads stores, the API or the router (`custom/`, `table/`, `rail.tsx`…), or pulls a dependency the patient app does not need (MUI pickers, colour picker). A new generic component goes straight into `ui/src/`.
+
 ## Commands
 
 - `npm run dev` — Vite dev server on port 4270.

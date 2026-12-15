@@ -1,6 +1,8 @@
 import { cn } from '@etepea/ui/cn'
+import { FormField } from '@etepea/ui/formField'
 import { TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
+import { Select } from '@etepea/ui/select'
 import { Switch } from '@etepea/ui/switch'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -33,8 +35,6 @@ import type {
   TimeOfDay,
 } from '../../types/patient.ts'
 import { DatePicker } from '../ui/datePicker.tsx'
-import { FormField } from '../ui/formField.tsx'
-import { Select } from '../ui/select.tsx'
 import { TimePicker } from '../ui/timePicker.tsx'
 
 const DURATION_OPTIONS = SLOT_DURATIONS.map((d) => ({

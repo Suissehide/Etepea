@@ -1,4 +1,10 @@
 import { Button } from '@etepea/ui/button'
+import {
+  PopoverContent,
+  PopoverMenuItem,
+  PopoverRoot,
+  PopoverTrigger,
+} from '@etepea/ui/popover'
 import { Link } from '@tanstack/react-router'
 import {
   ChevronLeft,
@@ -13,12 +19,6 @@ import { useState } from 'react'
 
 import { useToast } from '../../../hooks/useToast.ts'
 import type { EstablishmentDetail } from '../../../types/superAdmin.ts'
-import {
-  PopoverContent,
-  PopoverMenuItem,
-  PopoverRoot,
-  PopoverTrigger,
-} from '../../ui/popover.tsx'
 import CreateGrantForm from '../popup/createGrantForm.tsx'
 import { ActiveGrantNotice } from './activeGrantNotice.tsx'
 

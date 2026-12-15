@@ -1,12 +1,8 @@
+import { PopoverContent, PopoverRoot, PopoverTrigger } from '@etepea/ui/popover'
 import { useNavigate } from '@tanstack/react-router'
 import { Bell, ListTodo } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
-import {
-  PopoverContent,
-  PopoverRoot,
-  PopoverTrigger,
-} from '@/components/ui/popover.tsx'
 import {
   type InboxNotification,
   useInboxServices,

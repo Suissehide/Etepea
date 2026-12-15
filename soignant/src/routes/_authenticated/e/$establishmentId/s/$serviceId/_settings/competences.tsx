@@ -3,6 +3,7 @@ import { cn } from '@etepea/ui/cn'
 import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { Page, PageEntete } from '@etepea/ui/page'
+import { MultiSelect, Select } from '@etepea/ui/select'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -14,7 +15,6 @@ import {
 } from '@/components/settings/iconButton.tsx'
 import { Tag } from '@/components/settings/tag.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
-import { MultiSelect, Select } from '@/components/ui/select.tsx'
 import { can } from '@/hooks/useCan.ts'
 import {
   useCompetenceMutations,

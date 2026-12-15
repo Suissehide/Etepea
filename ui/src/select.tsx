@@ -1,15 +1,15 @@
-import { ClearButton } from '@etepea/ui/clearButton'
-import { cn } from '@etepea/ui/cn'
 import { Check, ChevronDown, X } from 'lucide-react'
 import { Popover, Select as RadixSelect } from 'radix-ui'
 import React, { useRef, useState } from 'react'
 
+import { ClearButton } from './clearButton'
+import { cn } from './cn'
 import {
   TooltipContent,
   TooltipProvider,
   TooltipRoot,
   TooltipTrigger,
-} from './tooltip.tsx'
+} from './tooltip'
 
 // ─── Select ──────────────────────────────────────────────────────────────────
 

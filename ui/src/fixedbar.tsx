@@ -1,4 +1,4 @@
-import { cn } from '@etepea/ui/cn'
+import { cn } from './cn'
 
 type Props = {
   open?: boolean

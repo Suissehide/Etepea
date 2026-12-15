@@ -1,14 +1,8 @@
 import { Button } from '@etepea/ui/button'
 import { PastilleIcone } from '@etepea/ui/pastilleIcone'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@etepea/ui/sheet'
 import { Check, type LucideIcon, X } from 'lucide-react'
 import type React from 'react'
-
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '../../ui/sheet.tsx'
 
 // Panneau de modification d'un référentiel : la création reste en popup.
 interface EditSheetProps {

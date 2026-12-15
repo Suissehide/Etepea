@@ -1,10 +1,10 @@
-import { EyeOff, RotateCcw, Route } from 'lucide-react'
-
-import type { PathwayTemplate } from '../../../types/pathwayTemplate.ts'
 import DropdownFilter, {
   type DropdownFilterAction,
   type DropdownFilterItem,
-} from '../../ui/dropdownFilter.tsx'
+} from '@etepea/ui/dropdownFilter'
+import { EyeOff, RotateCcw, Route } from 'lucide-react'
+
+import type { PathwayTemplate } from '../../../types/pathwayTemplate.ts'
 
 export const NO_PATHWAY_KEY = '__no_pathway__'
 

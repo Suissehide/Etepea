@@ -10,12 +10,12 @@ import {
   PopupTitle,
   PopupTrigger,
 } from '@etepea/ui/popup'
+import { Select } from '@etepea/ui/select'
 import { Check, Pencil, Plus, X } from 'lucide-react'
 import type React from 'react'
 import { useEffect, useId, useMemo, useState } from 'react'
 
 import { FilterEditor } from '@/components/custom/indicators/filterEditor.tsx'
-import { Select } from '@/components/ui/select.tsx'
 import { useAppForm } from '@/hooks/formConfig.tsx'
 import { isApiError } from '@/libs/httpErrorHandler.ts'
 import {

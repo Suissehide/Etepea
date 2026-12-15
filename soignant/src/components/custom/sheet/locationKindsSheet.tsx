@@ -1,6 +1,7 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
 import { Input } from '@etepea/ui/input'
+import { PopoverContent, PopoverRoot, PopoverTrigger } from '@etepea/ui/popover'
 import { Surtitre } from '@etepea/ui/surtitre'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -30,11 +31,6 @@ import {
   useLocationQueries,
 } from '../../../queries/useLocation.ts'
 import type { Location, LocationKindEdit } from '../../../types/location.ts'
-import {
-  PopoverContent,
-  PopoverRoot,
-  PopoverTrigger,
-} from '../../ui/popover.tsx'
 import { EditSheet } from './editSheet.tsx'
 
 export const SUGGESTIONS_TYPES = [

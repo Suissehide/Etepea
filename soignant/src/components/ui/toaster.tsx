@@ -1,11 +1,4 @@
 import { cn } from '@etepea/ui/cn'
-import { AlertTriangle, Check, Info, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-
-import { TOAST_SEVERITY } from '../../constants/ui.constant.ts'
-import { useToast } from '../../hooks/useToast.ts'
-import type { ToasterToast } from '../../store/useToastStore.ts'
-import { useToastStore } from '../../store/useToastStore.ts'
 import {
   Toast,
   ToastClose,
@@ -13,7 +6,14 @@ import {
   ToastProvider,
   ToastTitle,
   toastProgressVariants,
-} from './toast.tsx'
+} from '@etepea/ui/toast'
+import { AlertTriangle, Check, Info, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { TOAST_SEVERITY } from '../../constants/ui.constant.ts'
+import { useToast } from '../../hooks/useToast.ts'
+import type { ToasterToast } from '../../store/useToastStore.ts'
+import { useToastStore } from '../../store/useToastStore.ts'
 
 type ToastVariant = 'default' | 'destructive' | 'warning' | 'info' | 'success'
 

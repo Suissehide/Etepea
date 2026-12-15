@@ -1,9 +1,10 @@
-import { type ButtonProps, buttonVariants } from '@etepea/ui/button'
-import { cn } from '@etepea/ui/cn'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import React from 'react'
+
+import { type ButtonProps, buttonVariants } from './button'
+import { cn } from './cn'
 
 const Sheet = Dialog.Root
 

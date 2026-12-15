@@ -1,12 +1,12 @@
 import { Button } from '@etepea/ui/button'
 import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
+import { Select } from '@etepea/ui/select'
 import dayjs from 'dayjs'
 import { Plus, Trash2 } from 'lucide-react'
 import type React from 'react'
 import { useId, useRef } from 'react'
 
-import { Select } from '@/components/ui/select.tsx'
 import type { FilterCondition, FilterOp } from '@/types/indicatorSet.ts'
 import type { ServiceField, ServiceFieldType } from '@/types/serviceField.ts'
 

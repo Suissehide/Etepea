@@ -2,6 +2,13 @@ import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
 import { Checkbox, Input, TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
+import { MultiSelect, Select, type SelectOption } from '@etepea/ui/select'
+import {
+  TooltipContent,
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+} from '@etepea/ui/tooltip'
 import { createFormHook } from '@tanstack/react-form'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
@@ -11,18 +18,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { ColorPicker } from '../components/ui/colorPicker.tsx'
 import { DatePicker } from '../components/ui/datePicker.tsx'
 import { FieldInfo } from '../components/ui/fieldInfo.tsx'
-import {
-  MultiSelect,
-  Select,
-  type SelectOption,
-} from '../components/ui/select.tsx'
 import { TimePicker } from '../components/ui/timePicker.tsx'
-import {
-  TooltipContent,
-  TooltipProvider,
-  TooltipRoot,
-  TooltipTrigger,
-} from '../components/ui/tooltip.tsx'
 import {
   fieldContext,
   formContext,

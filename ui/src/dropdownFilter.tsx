@@ -1,8 +1,3 @@
-import { Button } from '@etepea/ui/button'
-import { CocheMenu } from '@etepea/ui/caseACocher'
-import { cn } from '@etepea/ui/cn'
-import { Compteur } from '@etepea/ui/compteur'
-import { classeSurtitre } from '@etepea/ui/surtitre'
 import {
   ChevronDown,
   ChevronRight,
@@ -11,6 +6,12 @@ import {
 } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { Fragment, type ReactNode } from 'react'
+
+import { Button } from './button'
+import { CocheMenu } from './caseACocher'
+import { cn } from './cn'
+import { Compteur } from './compteur'
+import { classeSurtitre } from './surtitre'
 
 export type DropdownFilterItem = {
   id: string

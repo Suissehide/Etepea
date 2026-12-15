@@ -1,6 +1,7 @@
-import { cn } from '@etepea/ui/cn'
 import { Tooltip } from 'radix-ui'
 import React from 'react'
+
+import { cn } from './cn'
 
 const TooltipProvider = ({
   children,

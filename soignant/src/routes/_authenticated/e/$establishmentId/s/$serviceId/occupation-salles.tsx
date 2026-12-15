@@ -1,3 +1,4 @@
+import { Select } from '@etepea/ui/select'
 import { Switch } from '@etepea/ui/switch'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -14,7 +15,6 @@ import {
   SemaineSalles,
 } from '@/components/custom/pilotage/occupationSalles.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { Select } from '@/components/ui/select.tsx'
 import { SqueletteCartes } from '@/components/ui/skeleton.tsx'
 import { couleurDuType } from '@/constants/location.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'

@@ -1,12 +1,11 @@
 import { cn } from '@etepea/ui/cn'
-import { type ReactNode, useCallback, useState } from 'react'
-
 import {
   TooltipContent,
   TooltipProvider,
   TooltipRoot,
   TooltipTrigger,
-} from '../../ui/tooltip.tsx'
+} from '@etepea/ui/tooltip'
+import { type ReactNode, useCallback, useState } from 'react'
 
 type TronqueProps = {
   // Le texte entier, celui de l'info-bulle.

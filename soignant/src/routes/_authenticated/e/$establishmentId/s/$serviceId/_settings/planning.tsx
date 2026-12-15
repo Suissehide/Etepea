@@ -1,6 +1,14 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
+import { FiltresRegroupes } from '@etepea/ui/dropdownFilter'
 import { PageTitre } from '@etepea/ui/page'
+import {
+  PopoverAnchor,
+  PopoverArrow,
+  PopoverClose,
+  PopoverContent,
+  PopoverRoot,
+} from '@etepea/ui/popover'
 import { Surtitre } from '@etepea/ui/surtitre'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import FullCalendar, {
@@ -84,14 +92,6 @@ import { RegeneratePathwaysForm } from '@/components/custom/popup/regeneratePath
 import EventSheet from '@/components/custom/sheet/eventSheet.tsx'
 import EventTemplateSheet from '@/components/custom/sheet/eventTemplateSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
-import { FiltresRegroupes } from '@/components/ui/dropdownFilter.tsx'
-import {
-  PopoverAnchor,
-  PopoverArrow,
-  PopoverClose,
-  PopoverContent,
-  PopoverRoot,
-} from '@/components/ui/popover.tsx'
 import { NO_SOIGNANT_KEY } from '@/constants/soignant.constant.ts'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'

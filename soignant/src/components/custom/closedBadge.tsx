@@ -1,11 +1,10 @@
-import { Lock } from 'lucide-react'
-
 import {
   TooltipContent,
   TooltipProvider,
   TooltipRoot,
   TooltipTrigger,
-} from '../ui/tooltip.tsx'
+} from '@etepea/ui/tooltip'
+import { Lock } from 'lucide-react'
 
 // Espace insécable avant les deux-points, pour ne pas les laisser seuls en début de ligne.
 const LABELS = {

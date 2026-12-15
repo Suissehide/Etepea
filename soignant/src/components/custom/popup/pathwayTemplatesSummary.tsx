@@ -10,6 +10,7 @@ import {
   PopupTitle,
   PopupTrigger,
 } from '@etepea/ui/popup'
+import { MultiSelect, Select } from '@etepea/ui/select'
 import { Switch } from '@etepea/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -36,7 +37,6 @@ import type {
   UpdatePathwayTemplateParams,
 } from '../../../types/pathwayTemplate.ts'
 import { ColorPicker } from '../../ui/colorPicker.tsx'
-import { MultiSelect, Select } from '../../ui/select.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 
 type Patch = Partial<

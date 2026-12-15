@@ -1,5 +1,11 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
+import {
+  TooltipContent,
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+} from '@etepea/ui/tooltip'
 import { Link } from '@tanstack/react-router'
 import { Mail, MessageSquareTextIcon, Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -9,12 +15,6 @@ import type { DaySlotRow } from '../../../libs/utils.ts'
 import { useConvocationSentMutation } from '../../../queries/useAppointment.ts'
 import { useAuthStore } from '../../../store/useAuthStore.ts'
 import { Etiquette, type TonEtiquette } from '../../table/etiquette.tsx'
-import {
-  TooltipContent,
-  TooltipProvider,
-  TooltipRoot,
-  TooltipTrigger,
-} from '../../ui/tooltip.tsx'
 import { ClosedBadge } from '../closedBadge.tsx'
 import { Tronque } from './tronque.tsx'
 

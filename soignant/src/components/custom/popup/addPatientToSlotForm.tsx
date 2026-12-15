@@ -1,5 +1,6 @@
 import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
+import { FormField } from '@etepea/ui/formField'
 import { Checkbox, TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import {
@@ -11,6 +12,7 @@ import {
   PopupTitle,
   PopupTrigger,
 } from '@etepea/ui/popup'
+import { MultiSelect, Select, type SelectOption } from '@etepea/ui/select'
 import { Switch } from '@etepea/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import { useStore } from '@tanstack/react-form'
@@ -57,8 +59,6 @@ import type { Appointment } from '../../../types/appointment.ts'
 import type { Slot } from '../../../types/slot.ts'
 import type { SubThematic } from '../../../types/thematic.ts'
 import { DatePicker } from '../../ui/datePicker.tsx'
-import { FormField } from '../../ui/formField.tsx'
-import { MultiSelect, Select, type SelectOption } from '../../ui/select.tsx'
 import { TimePicker } from '../../ui/timePicker.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 

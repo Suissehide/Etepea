@@ -10,6 +10,7 @@ import {
   PopupTitle,
   PopupTrigger,
 } from '@etepea/ui/popup'
+import { TagInput } from '@etepea/ui/tagInput'
 import {
   Check,
   ChevronDown,
@@ -35,7 +36,6 @@ import type {
   ServiceFieldType,
   UpdateServiceFieldParams,
 } from '../../../types/serviceField.ts'
-import { TagInput } from '../../ui/tagInput.tsx'
 
 const TYPE_OPTIONS = Object.entries(SERVICE_FIELD_TYPE_LABELS).map(
   ([value, label]) => ({ value, label }),

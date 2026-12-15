@@ -1,13 +1,13 @@
 import { Button } from '@etepea/ui/button'
 import { Checkbox, Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
+import { Select } from '@etepea/ui/select'
 import { Lock, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
 import ServiceFieldForm from '@/components/custom/popup/serviceFieldForm.tsx'
 import { IconButton, MoveButtons } from '@/components/settings/iconButton.tsx'
 import { Tag } from '@/components/settings/tag.tsx'
-import { Select } from '@/components/ui/select.tsx'
 import { SERVICE_FIELD_TYPE_LABELS } from '@/constants/serviceFieldTypes.tsx'
 import { useServiceFieldMutations } from '@/queries/useServiceField.ts'
 import type {

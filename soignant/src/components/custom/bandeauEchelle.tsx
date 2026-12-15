@@ -1,3 +1,9 @@
+import {
+  PopoverClose,
+  PopoverContent,
+  PopoverRoot,
+  PopoverTrigger,
+} from '@etepea/ui/popover'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import {
@@ -11,12 +17,6 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import {
-  PopoverClose,
-  PopoverContent,
-  PopoverRoot,
-  PopoverTrigger,
-} from '@/components/ui/popover.tsx'
 import { AUTH } from '@/constants/process.constant.ts'
 import { useCurrentScale } from '@/navigation/navigation.ts'
 import { useSuperAdminRevokeGrant } from '@/queries/useSuperAdmin.ts'

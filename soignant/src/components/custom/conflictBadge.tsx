@@ -1,12 +1,11 @@
 import { cn } from '@etepea/ui/cn'
-import { TriangleAlert } from 'lucide-react'
-
 import {
   TooltipContent,
   TooltipProvider,
   TooltipRoot,
   TooltipTrigger,
-} from '../ui/tooltip.tsx'
+} from '@etepea/ui/tooltip'
+import { TriangleAlert } from 'lucide-react'
 
 type Props = { labels: string[]; className?: string }
 

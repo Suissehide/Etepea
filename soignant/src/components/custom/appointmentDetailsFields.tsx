@@ -1,8 +1,8 @@
+import { FormField } from '@etepea/ui/formField'
+import { Select, type SelectOption } from '@etepea/ui/select'
 import dayjs, { type Dayjs } from 'dayjs'
 import type { ReactNode } from 'react'
 
-import { FormField } from '../ui/formField.tsx'
-import { Select, type SelectOption } from '../ui/select.tsx'
 import { TimePicker } from '../ui/timePicker.tsx'
 
 interface AppointmentTimeFieldsProps {

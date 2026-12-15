@@ -1,15 +1,15 @@
 import { cn } from '@etepea/ui/cn'
-import { Link } from '@tanstack/react-router'
-import type { Dayjs } from 'dayjs'
-import { TriangleAlert } from 'lucide-react'
-
-import { Etiquette } from '@/components/table/etiquette.tsx'
 import {
   TooltipContent,
   TooltipProvider,
   TooltipRoot,
   TooltipTrigger,
-} from '@/components/ui/tooltip.tsx'
+} from '@etepea/ui/tooltip'
+import { Link } from '@tanstack/react-router'
+import type { Dayjs } from 'dayjs'
+import { TriangleAlert } from 'lucide-react'
+
+import { Etiquette } from '@/components/table/etiquette.tsx'
 import { pourcent } from '@/libs/activityCsv.ts'
 import { hexToRGBA, readableTint, tintOnWhite } from '@/libs/color.ts'
 import {

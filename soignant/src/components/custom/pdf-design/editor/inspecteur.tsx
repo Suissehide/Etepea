@@ -2,6 +2,7 @@ import { Button } from '@etepea/ui/button'
 import { cn } from '@etepea/ui/cn'
 import { Input, TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
+import { MultiSelect, Select } from '@etepea/ui/select'
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -49,7 +50,6 @@ import {
   type PdfPage,
   type PdfTextElement,
 } from '../../../../types/pdfDesign.ts'
-import { MultiSelect, Select } from '../../../ui/select.tsx'
 import { LIBELLES_DONNEES } from '../fields.ts'
 import { type Alignement, alignerSurPage } from './geometrie.ts'
 import { balise, versRuns, versTexte } from './texte-balise.ts'

@@ -4,6 +4,12 @@ import { Input, TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import {
+  TooltipContent,
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+} from '@etepea/ui/tooltip'
+import {
   ChevronDown,
   ChevronUp,
   EyeIcon,
@@ -12,12 +18,6 @@ import {
   X,
 } from 'lucide-react'
 
-import {
-  TooltipContent,
-  TooltipProvider,
-  TooltipRoot,
-  TooltipTrigger,
-} from '../../ui/tooltip.tsx'
 import { SEGMENT, SEGMENTS } from '../Calendar/barreCalendrier.tsx'
 import { PastillePresence } from '../pastillePresence.tsx'
 

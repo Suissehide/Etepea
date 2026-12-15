@@ -1,4 +1,5 @@
 import { Button } from '@etepea/ui/button'
+import { Select } from '@etepea/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import { PDFDownloadLink, PDFViewer } from '@react-pdf/renderer'
 import dayjs from 'dayjs'
@@ -19,7 +20,6 @@ import { useAuthStore } from '../../../../store/useAuthStore.ts'
 import type { Patient } from '../../../../types/patient.ts'
 import type { PdfDesignSummary } from '../../../../types/pdfDesignList.ts'
 import type { Slot } from '../../../../types/slot.ts'
-import { Select } from '../../../ui/select.tsx'
 import { assetIdsDe } from '../../pdf-design/assets.ts'
 import ProgrammePDF from './programme.pdf.tsx'
 

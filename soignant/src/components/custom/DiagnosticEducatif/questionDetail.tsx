@@ -1,10 +1,10 @@
 import { Button } from '@etepea/ui/button'
 import { Input, TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
+import { Select } from '@etepea/ui/select'
+import { TagInput } from '@etepea/ui/tagInput'
 import { Copy, Trash2, Undo2 } from 'lucide-react'
 
-import { Select } from '@/components/ui/select.tsx'
-import { TagInput } from '@/components/ui/tagInput.tsx'
 import {
   QUESTION_TYPES,
   questionParDefaut,

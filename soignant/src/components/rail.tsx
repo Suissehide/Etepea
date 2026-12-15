@@ -2,6 +2,15 @@ import { ClearButton } from '@etepea/ui/clearButton'
 import { classeSection } from '@etepea/ui/lienSection'
 import { LogoMark } from '@etepea/ui/logo'
 import { Pastille } from '@etepea/ui/pastille'
+import {
+  PopoverAnchor,
+  PopoverClose,
+  PopoverContent,
+  PopoverMenuItem,
+  PopoverRoot,
+  PopoverSeparator,
+  PopoverTrigger,
+} from '@etepea/ui/popover'
 import { Surtitre } from '@etepea/ui/surtitre'
 import {
   Link,
@@ -45,15 +54,6 @@ import {
 } from '../utils/tenantContext.ts'
 import { grouperDestinations } from './custom/destinations.tsx'
 import { Inbox } from './custom/inbox/inbox.tsx'
-import {
-  PopoverAnchor,
-  PopoverClose,
-  PopoverContent,
-  PopoverMenuItem,
-  PopoverRoot,
-  PopoverSeparator,
-  PopoverTrigger,
-} from './ui/popover.tsx'
 
 // Rail d'icones (maquette 26b, 2026-12-04) : remplace la barre du haut. Les sections viennent de
 // la table `NAVIGATION` de l'echelle de la ROUTE (`useCurrentScale`, jamais le store), filtrees

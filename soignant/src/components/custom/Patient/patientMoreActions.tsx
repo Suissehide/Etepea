@@ -1,14 +1,14 @@
 import { Button } from '@etepea/ui/button'
-import { Ellipsis, Trash2 } from 'lucide-react'
-
-import { useCan } from '../../../hooks/useCan.ts'
 import {
   PopoverContent,
   PopoverMenuItem,
   PopoverRoot,
   PopoverSeparator,
   PopoverTrigger,
-} from '../../ui/popover.tsx'
+} from '@etepea/ui/popover'
+import { Ellipsis, Trash2 } from 'lucide-react'
+
+import { useCan } from '../../../hooks/useCan.ts'
 import { PatientAccessLogButton } from './patientAccessLogButton.tsx'
 
 // Menu « … » de la fiche patient ; absent quand le rôle n'y a aucune entrée.

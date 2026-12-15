@@ -1,6 +1,7 @@
-import { cn } from '@etepea/ui/cn'
 import { Popover } from 'radix-ui'
 import React from 'react'
+
+import { cn } from './cn'
 
 const PopoverRoot = Popover.Root
 const PopoverTrigger = Popover.Trigger

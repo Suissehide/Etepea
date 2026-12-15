@@ -1,4 +1,10 @@
 import { Button } from '@etepea/ui/button'
+import {
+  TooltipContent,
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+} from '@etepea/ui/tooltip'
 import type { EventDisplayInfo } from '@fullcalendar/react'
 import { clsx } from 'clsx'
 import dayjs from 'dayjs'
@@ -27,12 +33,6 @@ import type {
 import { containsKeyword } from '../../../libs/utils.ts'
 import type { Appointment } from '../../../types/appointment.ts'
 import type { AppointmentPatient } from '../../../types/appointmentPatient.ts'
-import {
-  TooltipContent,
-  TooltipProvider,
-  TooltipRoot,
-  TooltipTrigger,
-} from '../../ui/tooltip.tsx'
 import { ConflictBadge } from '../conflictBadge.tsx'
 
 type Props = {

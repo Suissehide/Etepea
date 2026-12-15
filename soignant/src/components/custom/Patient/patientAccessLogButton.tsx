@@ -1,8 +1,8 @@
+import { POPOVER_MENU_ITEM_CLASS } from '@etepea/ui/popover'
 import { Link } from '@tanstack/react-router'
 import { History } from 'lucide-react'
 
 import { useCan } from '../../../hooks/useCan.ts'
-import { POPOVER_MENU_ITEM_CLASS } from '../../ui/popover.tsx'
 
 type PatientAccessLogButtonProps = {
   establishmentId: string
