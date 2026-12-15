@@ -48,7 +48,7 @@ function Index() {
     <AuthLayout>
       <div className={`${AUTH_CARD_CLASS} sm:right-8`}>
         <div className="w-full mb-8 flex flex-col gap-1">
-          <Surtitre>Espace professionnel</Surtitre>
+          <Surtitre className="text-primary">Espace professionnel</Surtitre>
           <h2 className="text-left text-2xl font-bold">
             Connexion des équipes de soins
           </h2>
