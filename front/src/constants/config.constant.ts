@@ -1,7 +1,10 @@
 import { useAuthStore } from '../store/useAuthStore.ts'
 
 export const environment = import.meta.env.VITE_ENVIRONMENT || 'development'
-export const apiUrl = import.meta.env.VITE_API_BASE_URL
+// Ancien domaine servi en parallèle : etepea.fr est bloqué par certains pare-feu clients.
+export const apiUrl = window.location.hostname.endsWith('cepta.fr')
+  ? 'https://api.medisync.cepta.fr'
+  : import.meta.env.VITE_API_BASE_URL
 
 const requireContext = () => {
   const context = useAuthStore.getState().context
