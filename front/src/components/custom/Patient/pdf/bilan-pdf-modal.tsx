@@ -161,6 +161,7 @@ export default function BilanPdfModal({
               <TextArea
                 id="bilan-suite"
                 rows={4}
+                className="h-auto"
                 disabled={!canWrite}
                 value={saisie ?? suite ?? education.suiteProposee ?? ''}
                 onChange={(e) => setSaisie(e.target.value)}

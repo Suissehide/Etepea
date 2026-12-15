@@ -268,6 +268,14 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       description: 'Référentiel du programme',
     },
     {
+      label: 'Courriers types',
+      to: '/e/$establishmentId/s/$serviceId/courriers',
+      permission: 'diagnostic-templates:write',
+      group: 'Administration',
+      rubrique: 'Patients',
+      description: 'Inclusion, fin de programme',
+    },
+    {
       label: 'Document patient',
       to: '/e/$establishmentId/s/$serviceId/pdf-patient',
       permission: 'pdf-design:write',

@@ -15,8 +15,10 @@ export type PatientServiceFileUpsertEntityRepo = Omit<
   | 'createdAt'
   | 'diagnostics'
   | 'enrollmentIssues'
+  | 'documents'
   | 'data'
   | 'clinicalData'
+  | 'education'
 >
 
 // Avant de désactiver un service : patients suivis ici, et ceux qui deviendraient invisibles faute

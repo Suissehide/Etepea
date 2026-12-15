@@ -180,9 +180,80 @@ describe('compétences et suivi éducatif', () => {
     expect(secretariatRes.statusCode).toBe(200)
     expect(secretariatRes.json().education).toBeUndefined()
 
-    const lignes = await testDb.patientAccessLog.count({
-      where: { patientId, action: 'bilan.exporte' },
-    })
+    // La ligne s'écrit après la réponse (onResponse) : on lui laisse le temps.
+    let lignes = 0
+    for (let essai = 0; essai < 20 && lignes < 2; essai++) {
+      await new Promise((r) => setTimeout(r, 50))
+      lignes = await testDb.patientAccessLog.count({
+        where: { patientId, action: 'bilan.exporte' },
+      })
+    }
     expect(lignes).toBe(2)
+  })
+
+  it('livre trois courriers types par service, sans les montrer ailleurs', async () => {
+    const a = await inject(coordo, 'GET', serviceA, '/letter-template')
+    expect(a.json()).toHaveLength(3)
+    const id = a.json()[0].id as string
+    const ailleurs = await inject(
+      coordo,
+      'PATCH',
+      serviceB,
+      `/letter-template/${id}`,
+      { name: 'x' },
+    )
+    expect(ailleurs.statusCode).toBe(404)
+    await inject(coordo, 'PATCH', serviceA, `/letter-template/${id}`, {
+      archived: true,
+    })
+    const apres = await inject(coordo, 'GET', serviceA, '/letter-template')
+    expect(apres.json()).toHaveLength(2)
+  })
+
+  it('range un courrier dans le dossier, réservé aux droits cliniques', async () => {
+    const medecin = await inject(
+      coordo,
+      'PATCH',
+      serviceA,
+      `/patient/${patientId}`,
+      { treatingPhysicianName: 'Dr Anne Martin' },
+    )
+    expect(medecin.json().treatingPhysicianName).toBe('Dr Anne Martin')
+
+    const cree = await inject(
+      coordo,
+      'POST',
+      serviceA,
+      `/patient/${patientId}/document`,
+      {
+        title: 'Synthèse',
+        recipient: 'Dr Anne Martin',
+        content: 'Cher confrère',
+      },
+    )
+    expect(cree.statusCode).toBe(201)
+    expect(cree.json().title).toBe('Synthèse')
+
+    const refus = await inject(
+      secretariat,
+      'GET',
+      serviceA,
+      `/patient/${patientId}/document`,
+    )
+    expect(refus.statusCode).toBe(403)
+    const liste = await inject(
+      coordo,
+      'GET',
+      serviceA,
+      `/patient/${patientId}/document`,
+    )
+    expect(liste.json()).toHaveLength(1)
+    const autre = await inject(
+      coordo,
+      'GET',
+      serviceB,
+      `/patient/${patientId}/document`,
+    )
+    expect(autre.json()).toEqual([])
   })
 })

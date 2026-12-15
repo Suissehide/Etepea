@@ -125,7 +125,11 @@ describe('visibilite des entrees par permission', () => {
     const ouverts = visibles('diagnostic-templates:write').filter((label) =>
       admin.includes(label),
     )
-    expect(ouverts).toEqual(['Diagnostics éducatifs', 'Compétences'])
+    expect(ouverts).toEqual([
+      'Diagnostics éducatifs',
+      'Compétences',
+      'Courriers types',
+    ])
   })
 
   it('ouvre Planning avec pathway-templates:write seul', () => {

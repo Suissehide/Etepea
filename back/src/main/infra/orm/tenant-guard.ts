@@ -19,6 +19,8 @@ export const SERVICE_MODELS: readonly string[] = [
   'DiagnosticEducatifTemplate',
   'DiagnosticEducatif',
   'Competence',
+  'LetterTemplate',
+  'PatientDocument',
   'EnrollmentIssue',
   'PatientPathwayPriority',
   'ForbiddenWeek',
@@ -234,6 +236,10 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
     diagnostics: many('DiagnosticEducatif'),
   },
   Competence: {},
+  LetterTemplate: {},
+  PatientDocument: {
+    serviceFile: one('PatientServiceFile'),
+  },
   DiagnosticEducatif: {
     template: one('DiagnosticEducatifTemplate'),
     serviceFile: one('PatientServiceFile'),
@@ -294,6 +300,7 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
     service: one('Service'),
     diagnostics: many('DiagnosticEducatif'),
     enrollmentIssues: many('EnrollmentIssue'),
+    documents: many('PatientDocument'),
   },
   PatientAccessLog: {
     patient: one('Patient'),

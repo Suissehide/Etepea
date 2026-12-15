@@ -7,6 +7,7 @@ import { PatientMoreActions } from '@/components/custom/Patient/patientMoreActio
 import BilanPdfModal from '@/components/custom/Patient/pdf/bilan-pdf-modal.tsx'
 import ProgrammePDFModal from '@/components/custom/Patient/pdf/programme-pdf-modal.tsx'
 import DiagnosticPatient from '@/components/custom/Patient/view/diagnostic.patient.tsx'
+import DocumentsPatient from '@/components/custom/Patient/view/documents.patient.tsx'
 import ObjectifsPatient from '@/components/custom/Patient/view/objectifs.patient.tsx'
 import OverviewPatient from '@/components/custom/Patient/view/overview.patient.tsx'
 import PlanningPatient from '@/components/custom/Patient/view/planning.patient.tsx'
@@ -188,6 +189,9 @@ function PatientDetails() {
               {canReadClinical && (
                 <TabsTrigger value="objectifs">Objectifs</TabsTrigger>
               )}
+              {canReadClinical && (
+                <TabsTrigger value="documents">Documents</TabsTrigger>
+              )}
             </TabsList>
 
             {patient && (
@@ -210,6 +214,11 @@ function PatientDetails() {
                 {canReadClinical && (
                   <TabsContent value="objectifs">
                     <ObjectifsPatient patient={patient} />
+                  </TabsContent>
+                )}
+                {canReadClinical && (
+                  <TabsContent value="documents">
+                    <DocumentsPatient patient={patient} />
                   </TabsContent>
                 )}
               </>

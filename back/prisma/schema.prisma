@@ -524,6 +524,11 @@ model Patient {
   occupation      String? // Profession
   currentActivity String? // Activité actuelle
 
+  // Médecin traitant (MDS-41), destinataire des courriers.
+  treatingPhysicianName    String?
+  treatingPhysicianRpps    String?
+  treatingPhysicianAddress String?
+
   createDate DateTime
 
   establishment       Establishment            @relation(fields: [establishmentId], references: [id])
@@ -566,6 +571,7 @@ model PatientServiceFile {
 
   diagnostics      DiagnosticEducatif[]
   enrollmentIssues EnrollmentIssue[]
+  documents        PatientDocument[]
 
   @@unique([patientId, serviceId])
   @@unique([id, serviceId])
@@ -886,6 +892,42 @@ model Competence {
 
   @@unique([id, serviceId])
   @@index([serviceId])
+}
+
+// Courrier type du service (MDS-41) ; `body` porte des champs de fusion `{{cle}}`.
+model LetterTemplate {
+  id              String    @id @default(cuid())
+  establishmentId String
+  serviceId       String
+  name            String
+  description     String?
+  body            String
+  displayOrder    Int       @default(0)
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now()) @updatedAt
+
+  @@unique([id, serviceId])
+  @@index([serviceId])
+}
+
+// Courrier généré, rangé dans le dossier ; le PDF se recompose à partir du texte figé.
+model PatientDocument {
+  id              String   @id @default(cuid())
+  establishmentId String
+  serviceId       String
+  patientId       String
+  title           String
+  recipient       String?
+  content         String
+  authorName      String?
+  createdAt       DateTime @default(now())
+
+  serviceFile PatientServiceFile @relation(fields: [patientId, serviceId], references: [patientId, serviceId], onDelete: Cascade)
+
+  @@unique([id, serviceId])
+  @@index([serviceId])
+  @@index([patientId])
 }
 
 model DiagnosticEducatifPreset {

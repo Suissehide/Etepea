@@ -19,6 +19,10 @@ const patientEntity = {
   occupation: z.string().optional().nullable(), // Profession
   currentActivity: z.string().optional().nullable(), // Activité actuelle
 
+  treatingPhysicianName: z.string().max(200).optional().nullable(),
+  treatingPhysicianRpps: z.string().max(20).optional().nullable(),
+  treatingPhysicianAddress: z.string().max(500).optional().nullable(),
+
   // Parcours, diagnostic et notes vivent dans patientServiceFile.schema.ts.
 }
 
