@@ -94,6 +94,8 @@ export const EventContent = ({
   const slotColor = event.color || '#2563eb'
   // Dashboard avec les patients : l'individuel est clair, seuls ses rendez-vous sont pleins.
   const clair = effectifSeul && patients && isIndividual && isTimeGridView
+  // En édition de parcours, les créneaux réels passent en teinte claire.
+  const estompe = editMode === true && type === 'slot'
   const appointmentColor = couleurRendezVous(slotColor, clair)
   // Les trois lignes du libellé sont tronquées : le survol les rend en entier.
   const hoverTitle = [event.title, thematic, location]
@@ -123,12 +125,12 @@ export const EventContent = ({
         isRowLayout ? 'flex-row' : 'flex-col',
         {
           'pointer-events-none': isEditable,
-          'opacity-45 bg-gray-400 rounded-sm': editMode && type === 'slot',
+          'rounded-sm': estompe,
           'slot-selected ring-2 ring-primary ring-offset-1 rounded-sm':
             isSelected,
         },
       )}
-      style={styleHero(event, clair, effectifSeul)}
+      style={styleHero(event, clair, effectifSeul, estompe)}
     >
       {onToggleSelect && isSelectable && !isEditable && (
         <SelectToggle
@@ -313,6 +315,7 @@ function styleHero(
   event: EventDisplayInfo['event'],
   clair: boolean,
   effectifSeul: boolean,
+  estompe: boolean,
 ) {
   const slotColor = event.color || '#2563eb'
   const hachure = clair ? hexToRGBA(slotColor, 0.35) : 'rgba(255,255,255,0.35)'
@@ -320,7 +323,7 @@ function styleHero(
     effectifSeul && event.extendedProps.archived
       ? { backgroundImage: hachuresDe(hachure) }
       : {}
-  if (!clair) {
+  if (!(clair || estompe)) {
     return { ...slotStyle(event), ...hachures }
   }
   return {

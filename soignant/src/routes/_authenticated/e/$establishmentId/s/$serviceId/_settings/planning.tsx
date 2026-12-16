@@ -991,10 +991,14 @@ function Planning() {
     if (!afficherInstancies) {
       return eventTemplates
     }
-    // Fond de l'événement transparent : seul le contenu, estompé, reste visible.
+    // Cadre transparent : seul le contenu, en teinte claire, reste visible.
     return [
       ...eventTemplates,
-      ...events.map((event) => ({ ...event, color: 'transparent' })),
+      ...events.map((event) => ({
+        ...event,
+        backgroundColor: 'transparent',
+        borderColor: 'transparent',
+      })),
     ]
   }, [events, eventTemplates, editMode, afficherInstancies])
 
