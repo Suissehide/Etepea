@@ -23,7 +23,9 @@ import {
 
 const LIEN =
   'group flex items-center gap-2 rounded-lg px-3 py-1.5 text-text-dark outline-none hover:bg-muted focus-visible:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary'
-const SOUS_LIEN = `${LIEN} ml-3`
+const SOUS_LIEN = LIEN
+// Trait vertical devant les sous-entrées d'une section dépliée.
+const SOUS_LISTE = 'ml-4 flex flex-col border-l-2 border-border-dark pl-1'
 
 const DEPLIABLES = new Set<SectionDuDossier>([
   'information',
@@ -66,7 +68,7 @@ function Diagnostics({ params }: { params: Params }) {
   const { diagnostics } = useDiagnosticsByPatientQuery(params.patientID)
   const { selectedId, setSelectedId } = useDiagnosticStore()
   return (
-    <div className="flex flex-col">
+    <div className={SOUS_LISTE}>
       {diagnostics?.map((d) => (
         <button
           aria-current={selectedId === d.id ? 'page' : undefined}
@@ -89,7 +91,7 @@ function Diagnostics({ params }: { params: Params }) {
         patientId={params.patientID}
         trigger={
           <button
-            className="ml-3 flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-left font-semibold text-primary text-sm outline-none hover:bg-muted focus-visible:bg-muted"
+            className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-left font-semibold text-primary text-sm outline-none hover:bg-muted focus-visible:bg-muted"
             type="button"
           >
             <Plus aria-hidden className="size-3.5" />
@@ -116,7 +118,7 @@ function Categories({
     ? categorie
     : onglets[0]?.id
   return (
-    <div className="flex flex-col">
+    <div className={SOUS_LISTE}>
       {onglets.map((c) => (
         <LienDossier
           actif={courant === c.id}
@@ -152,7 +154,7 @@ function RubriquesEspace({
     ...(data?.account ? [{ cle: 'activite' as const, label: 'Activité' }] : []),
   ]
   return (
-    <div className="flex flex-col">
+    <div className={SOUS_LISTE}>
       {rubriques.map((r) => (
         <LienDossier
           actif={rubrique === r.cle}
