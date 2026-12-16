@@ -7,20 +7,10 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { AlertTriangle } from 'lucide-react'
-import React from 'react'
 
 import { ApercuSquelette } from '../components/ui/skeleton.tsx'
 import { environment } from '../constants/config.constant.ts'
 import type { AuthState } from '../types/auth.ts'
-
-const TanStackRouterDevtools =
-  environment === 'development'
-    ? React.lazy(() =>
-        import('@tanstack/react-router-devtools').then((res) => ({
-          default: res.TanStackRouterDevtools,
-        })),
-      )
-    : () => null // Render nothing in production
 
 type RouterContext = {
   queryClient: QueryClient
@@ -99,9 +89,6 @@ function Root() {
       )}
       <Outlet />
       {environment === 'development' && <ApercuSquelette />}
-      <React.Suspense>
-        <TanStackRouterDevtools position="bottom-left" />
-      </React.Suspense>
     </>
   )
 }
