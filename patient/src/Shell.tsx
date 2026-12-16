@@ -7,14 +7,20 @@ import { CalendarDays, FileText, House, Phone, Route } from 'lucide-react'
 import { type ReactNode, useLayoutEffect } from 'react'
 
 import { json, type Me } from './api'
-import { ContactService, Lien } from './ui'
+import { ContactService, initiales, Lien } from './ui'
 
 const SECTIONS = [
   { to: '/', label: 'Accueil', Icone: House },
-  { to: '/agenda', label: 'Agenda', Icone: CalendarDays },
-  { to: '/parcours', label: 'Parcours', Icone: Route },
-  { to: '/documents', label: 'Documents', Icone: FileText },
-]
+  { to: '/agenda', label: 'Agenda', Icone: CalendarDays, scope: 'agenda' },
+  { to: '/parcours', label: 'Parcours', Icone: Route, scope: 'agenda' },
+  { to: '/documents', label: 'Documents', Icone: FileText, scope: 'documents' },
+] as const
+
+// Un proche ne voit que les sections que le patient lui a ouvertes (MDS-91).
+const sectionsDe = (me: Me) =>
+  SECTIONS.filter(
+    (s) => !(me.proche && 'scope' in s) || me.proche.scopes.includes(s.scope),
+  )
 
 const actif = (to: string, path: string) =>
   to === '/'
@@ -100,7 +106,7 @@ const Avatar = ({ me, path }: { me: Me; path: string }) => (
     className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary text-sm outline-none hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:ring-2 aria-[current=page]:ring-primary confort:size-11 confort:text-[15px]"
     to="/profil"
   >
-    {`${me.firstName[0] ?? ''}${me.lastName[0] ?? ''}`.toUpperCase()}
+    {initiales(me)}
   </Lien>
 )
 
@@ -115,14 +121,22 @@ const EntreeProfil = ({ me, path }: { me: Me; path: string }) => (
       aria-hidden
       className={`flex size-[26px] items-center justify-center rounded-full font-bold text-[11px] ${path === '/profil' ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}
     >
-      {`${me.firstName[0] ?? ''}${me.lastName[0] ?? ''}`.toUpperCase()}
+      {initiales(me)}
     </span>
     Profil
   </Lien>
 )
 
-const Sections = ({ path, className }: { path: string; className: string }) =>
-  SECTIONS.map(({ to, label, Icone }) => (
+const Sections = ({
+  me,
+  path,
+  className,
+}: {
+  me: Me
+  path: string
+  className: string
+}) =>
+  sectionsDe(me).map(({ to, label, Icone }) => (
     <Lien
       aria-current={actif(to, path) ? 'page' : undefined}
       className={`${classeSection(actif(to, path))} ${className}`}
@@ -149,7 +163,7 @@ const Rail = ({ me, path }: { me: Me; path: string }) => (
     <span className="mb-2" title={me.establishmentName}>
       <Marque className="h-11 w-11 rounded-xl text-[15px]" me={me} />
     </span>
-    <Sections className="h-[60px] w-[60px]" path={path} />
+    <Sections className="h-[60px] w-[60px]" me={me} path={path} />
     <div className="mt-auto">
       <EntreeProfil me={me} path={path} />
     </div>
@@ -195,12 +209,15 @@ const TeteMobile = ({ me, path }: { me: Me; path: string }) => {
   )
 }
 
-const BarreMobile = ({ path }: { path: string }) => (
+const BarreMobile = ({ me, path }: { me: Me; path: string }) => (
   <nav
     aria-label="Sections"
-    className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 gap-1 border-border border-t bg-white px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)] md:hidden"
+    style={{
+      gridTemplateColumns: `repeat(${sectionsDe(me).length}, minmax(0, 1fr))`,
+    }}
+    className="fixed inset-x-0 bottom-0 z-10 grid gap-1 border-border border-t bg-white px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)] md:hidden"
   >
-    <Sections className="h-[60px]" path={path} />
+    <Sections className="h-[60px]" me={me} path={path} />
   </nav>
 )
 
@@ -221,10 +238,15 @@ export const Shell = ({
       <TeteMobile me={me} path={path} />
       <ContactService.Provider value={<Contact me={me} />}>
         <main className="w-full px-4 pt-5 pb-28 md:px-6 md:pt-5 md:pb-10">
+          {me.proche && (
+            <p className="mb-4 rounded-lg bg-primary/10 px-3 py-2 font-semibold text-primary">
+              Espace de {me.firstName} {me.lastName}
+            </p>
+          )}
           {children}
         </main>
       </ContactService.Provider>
-      <BarreMobile path={path} />
+      <BarreMobile me={me} path={path} />
     </div>
   )
 }

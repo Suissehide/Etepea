@@ -22,7 +22,22 @@ export type ServiceInfo = {
   logoId: string | null
 }
 
+export type ScopeProche = 'agenda' | 'documents' | 'absence'
+
+export type Proche = {
+  id: string
+  name: string
+  relation: string | null
+  email: string
+  scopes: ScopeProche[]
+  createdAt: string
+  lastLoginAt: string | null
+  invitationPending: boolean
+}
+
 export type Me = {
+  // Connecté comme proche du patient (MDS-91) : son nom et ce qu'il peut voir.
+  proche: { name: string; scopes: ScopeProche[] } | null
   firstName: string
   lastName: string
   email: string

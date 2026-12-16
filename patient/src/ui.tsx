@@ -1,3 +1,4 @@
+import { Card } from '@etepea/ui/card'
 import { EtatVide } from '@etepea/ui/etatVide'
 import { PageEntete } from '@etepea/ui/page'
 import { ChevronLeft } from 'lucide-react'
@@ -8,6 +9,7 @@ import {
   useContext,
 } from 'react'
 
+import type { Me } from './api'
 import { dateParts } from './dates'
 import { navigate } from './router'
 
@@ -103,3 +105,34 @@ export const DateTuile = ({ iso }: { iso: string }) => {
     </span>
   )
 }
+
+// Un bloc de la page : titre, puis son contenu (maquettes 38l, 37v).
+export const Bloc = ({
+  titre,
+  danger = false,
+  children,
+}: {
+  titre: string
+  danger?: boolean
+  children: ReactNode
+}) => (
+  <Card className={`flex flex-col gap-3 ${danger ? 'border-red-200' : ''}`}>
+    <h2
+      className={`m-0 font-bold text-base confort:text-[19px] ${danger ? 'text-red-800' : ''}`}
+    >
+      {titre}
+    </h2>
+    {children}
+  </Card>
+)
+
+// Celles du proche connecté, sinon celles du patient.
+export const initiales = (me: Me) =>
+  (me.proche
+    ? me.proche.name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((m) => m[0] ?? '')
+        .join('')
+    : `${me.firstName[0] ?? ''}${me.lastName[0] ?? ''}`
+  ).toUpperCase()

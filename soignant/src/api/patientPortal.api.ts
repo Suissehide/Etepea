@@ -23,9 +23,20 @@ export type PortalStatus = {
   } | null
   logs: {
     id: string
+    // Nom du proche auteur de l'action (MDS-91), null pour le patient.
+    by: string | null
     action: string
     detail: string | null
     createdAt: string
+  }[]
+  // Proches invités par le patient depuis son espace, accès en cours.
+  caregivers: {
+    id: string
+    name: string
+    relation: string | null
+    email: string
+    scopes: string[]
+    lastLoginAt: string | null
   }[]
   documents: PortalDocument[]
   patientEmail: string | null

@@ -635,6 +635,105 @@ describe('espace patient', () => {
     expect(status.json().documents[0].readAt).not.toBeNull()
   })
 
+  it('ouvre a un proche ce que le patient choisit, et le coupe des qu il le retire', async () => {
+    const a = await connecter(patientA)
+    const invite = await t.app.inject({
+      method: 'POST',
+      url: '/patient/proches',
+      cookies: a,
+      payload: {
+        name: 'Claire Durand',
+        relation: 'Épouse',
+        email: 'proche@test.fr',
+        scopes: ['agenda'],
+      },
+    })
+    expect(invite.statusCode).toBe(200)
+    const [invitee] = invite.json()
+    expect(invitee).toMatchObject({ name: 'Claire Durand', scopes: ['agenda'] })
+    const mail = lastMail('patient-caregiver-invitation')
+    expect(mail.to).toBe('proche@test.fr')
+    expect(mail.text).toContain('Michel')
+    expect(mail.text).not.toContain('Cardio')
+
+    const token = tokenOf(mail)
+    await t.app.inject({
+      method: 'POST',
+      url: '/patient/auth/link',
+      payload: { token },
+    })
+    const login = await t.app.inject({
+      method: 'POST',
+      url: '/patient/auth/code',
+      payload: { token, code: codeOf(lastMail('patient-code')) },
+    })
+    expect(login.statusCode).toBe(200)
+    const proche = cookiesOf(login)
+    await t.app.inject({
+      method: 'POST',
+      url: '/patient/me/terms',
+      cookies: proche,
+      payload: { version: 'v1' },
+    })
+    const get = (url: string) =>
+      t.app.inject({ method: 'GET', url, cookies: proche })
+
+    const me = (await get('/patient/me')).json()
+    expect(me).toMatchObject({
+      firstName: 'Michel',
+      email: 'proche@test.fr',
+      proche: { name: 'Claire Durand', scopes: ['agenda'] },
+    })
+    const agenda = (await get('/patient/appointments')).json()
+    expect(agenda.map((r: { id: string }) => r.id)).toContain(apA)
+    expect(
+      agenda.every(
+        (r: { canAnnounceAbsence: boolean }) => !r.canAnnounceAbsence,
+      ),
+    ).toBe(true)
+    expect((await get('/patient/documents')).json()).toEqual([])
+    expect((await get('/patient/proches')).statusCode).toBe(403)
+    const absence = await t.app.inject({
+      method: 'POST',
+      url: `/patient/appointments/${apA}/absence`,
+      cookies: proche,
+      payload: { serviceId },
+    })
+    expect(absence.statusCode).toBe(403)
+
+    const ouvert = await t.app.inject({
+      method: 'PATCH',
+      url: `/patient/proches/${invitee.id}`,
+      cookies: a,
+      payload: { scopes: ['agenda', 'documents'] },
+    })
+    expect(ouvert.json()[0].scopes).toEqual(['agenda', 'documents'])
+    expect((await get('/patient/documents')).json().length).toBeGreaterThan(0)
+
+    const status = (
+      await t.app.inject({
+        method: 'GET',
+        url: portal(`/${patientA}`),
+        cookies: coordinateur,
+      })
+    ).json()
+    expect(status.caregivers).toHaveLength(1)
+    expect(status.logs).toContainEqual(
+      expect.objectContaining({
+        action: 'agenda.consulte',
+        by: 'Claire Durand',
+      }),
+    )
+
+    const retire = await t.app.inject({
+      method: 'DELETE',
+      url: `/patient/proches/${invitee.id}`,
+      cookies: a,
+    })
+    expect(retire.json()).toEqual([])
+    expect((await get('/patient/me')).statusCode).toBe(401)
+  })
+
   it('coupe la session en cours a la revocation', async () => {
     const a = await connecter(patientA)
     const revoque = await t.app.inject({

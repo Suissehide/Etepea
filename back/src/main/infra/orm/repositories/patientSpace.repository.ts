@@ -79,6 +79,46 @@ type AppointmentSelected = {
   }
 }
 
+const REVOKED = () => ({
+  revokedAt: new Date(),
+  tokenVersion: { increment: 1 },
+  linkTokenHash: null,
+  linkExpiresAt: null,
+  codeHash: null,
+  codeExpiresAt: null,
+})
+
+// Un proche n'a pas de dossier : il lit celui du patient qui l'a invité, et perd l'accès avec lui.
+const WITH_OWNER = {
+  include: { owner: { select: { patientId: true, revokedAt: true } } },
+} as const
+
+type AccountRow = Omit<PatientAccountEntity, 'patientId'> & {
+  patientId: string | null
+  owner: { patientId: string | null; revokedAt: Date | null } | null
+}
+
+function toEntity(row: AccountRow): PatientAccountEntity
+function toEntity(row: AccountRow | null): PatientAccountEntity | null
+function toEntity(row: AccountRow | null): PatientAccountEntity | null {
+  if (!row) {
+    return null
+  }
+  const { owner, ...account } = row
+  const patientId = account.patientId ?? owner?.patientId
+  if (!patientId) {
+    return null
+  }
+  return {
+    ...account,
+    patientId,
+    revokedAt: account.revokedAt ?? owner?.revokedAt ?? null,
+  }
+}
+
+const toEntities = (rows: AccountRow[]) =>
+  rows.flatMap((row) => toEntity(row) ?? [])
+
 const toRow = (row: AppointmentSelected): PatientAppointmentRow => ({
   id: row.id,
   serviceId: row.serviceId,
@@ -110,9 +150,12 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
     patientId: string,
   ): Promise<PatientAccountEntity | null> {
     const { establishmentId } = this.tenantContext.establishmentScope()
-    return this.prisma.patientAccount.findFirst({
-      where: { patientId, establishmentId },
-    })
+    return this.prisma.patientAccount
+      .findFirst({
+        where: { patientId, establishmentId },
+        ...WITH_OWNER,
+      })
+      .then(toEntity)
   }
 
   // Le patient doit être suivi par le service courant, pas seulement connu de l'établissement.
@@ -137,7 +180,7 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
     })
   }
 
-  upsertInvitation(input: {
+  async upsertInvitation(input: {
     patientId: string
     email: string
     createdBy: string
@@ -153,38 +196,47 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
       codeExpiresAt: null,
       codeAttempts: 0,
     }
-    return this.prisma.patientAccount.upsert({
-      where: { patientId: input.patientId },
-      create: {
-        ...lien,
-        establishmentId,
-        patientId: input.patientId,
-        createdBy: input.createdBy,
-      },
-      // Réinviter rouvre un accès révoqué ; le compte garde son journal.
-      update: { ...lien, revokedAt: null },
-    })
+    return toEntity(
+      await this.prisma.patientAccount.upsert({
+        where: { patientId: input.patientId },
+        create: {
+          ...lien,
+          establishmentId,
+          patientId: input.patientId,
+          createdBy: input.createdBy,
+        },
+        // Réinviter rouvre un accès révoqué ; le compte garde son journal.
+        update: { ...lien, revokedAt: null },
+        ...WITH_OWNER,
+      }),
+    )
   }
 
+  // Le compte et ceux de ses proches : leur accès tient à celui du patient.
   async revoke(accountId: string): Promise<void> {
     const { establishmentId } = this.scope
     await this.prisma.patientAccount.updateMany({
-      where: { id: accountId, establishmentId },
-      data: {
-        revokedAt: new Date(),
-        tokenVersion: { increment: 1 },
-        linkTokenHash: null,
-        linkExpiresAt: null,
-        codeHash: null,
-        codeExpiresAt: null,
+      where: {
+        establishmentId,
+        OR: [{ id: accountId }, { ownerId: accountId }],
       },
+      data: REVOKED(),
     })
   }
 
-  logsOf(accountId: string, take: number): Promise<PatientPortalLogEntity[]> {
+  logsOf(
+    accountIds: string[],
+    take: number,
+  ): Promise<PatientPortalLogEntity[]> {
     return this.prisma.patientPortalLog.findMany({
-      where: { accountId },
-      select: { id: true, action: true, detail: true, createdAt: true },
+      where: { accountId: { in: accountIds } },
+      select: {
+        id: true,
+        accountId: true,
+        action: true,
+        detail: true,
+        createdAt: true,
+      },
       orderBy: { createdAt: 'desc' },
       take,
     })
@@ -307,33 +359,104 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
   // ---- Côté patient, sans contexte ----
 
   findAccountById(id: string): Promise<PatientAccountEntity | null> {
-    return this.prisma.patientAccount.findUnique({ where: { id } })
+    return this.prisma.patientAccount
+      .findUnique({ where: { id }, ...WITH_OWNER })
+      .then(toEntity)
+  }
+
+  // Les retirés aussi pour l'équipe : leurs actions restent au journal du patient.
+  caregiversOf(
+    ownerId: string,
+    withRevoked = false,
+  ): Promise<PatientAccountEntity[]> {
+    return this.prisma.patientAccount
+      .findMany({
+        where: { ownerId, ...(withRevoked ? {} : { revokedAt: null }) },
+        orderBy: { createdAt: 'asc' },
+        ...WITH_OWNER,
+      })
+      .then(toEntities)
+  }
+
+  async createCaregiver(
+    owner: PatientAccountEntity,
+    input: {
+      email: string
+      name: string
+      relation: string | null
+      scopes: string[]
+      linkTokenHash: string
+      linkExpiresAt: Date
+    },
+  ): Promise<PatientAccountEntity> {
+    return toEntity(
+      await this.prisma.patientAccount.create({
+        data: {
+          establishmentId: owner.establishmentId,
+          ownerId: owner.id,
+          createdBy: `patient:${owner.id}`,
+          email: input.email,
+          caregiverName: input.name,
+          caregiverRelation: input.relation,
+          caregiverScopes: input.scopes,
+          linkTokenHash: input.linkTokenHash,
+          linkExpiresAt: input.linkExpiresAt,
+        },
+        ...WITH_OWNER,
+      }),
+    )
+  }
+
+  // Bornée au patient qui l'a invité : un proche d'un autre patient n'est jamais touché.
+  async updateCaregiver(
+    ownerId: string,
+    caregiverId: string,
+    data: { scopes: string[] } | 'revoke',
+  ): Promise<boolean> {
+    const { count } = await this.prisma.patientAccount.updateMany({
+      where: { id: caregiverId, ownerId, revokedAt: null },
+      data: data === 'revoke' ? REVOKED() : { caregiverScopes: data.scopes },
+    })
+    return count > 0
+  }
+
+  async revokeCaregiversOf(ownerId: string): Promise<void> {
+    await this.prisma.patientAccount.updateMany({
+      where: { ownerId, revokedAt: null },
+      data: REVOKED(),
+    })
   }
 
   findAccountByLinkHash(hash: string): Promise<PatientAccountEntity | null> {
-    return this.prisma.patientAccount.findUnique({
-      where: { linkTokenHash: hash },
-    })
+    return this.prisma.patientAccount
+      .findUnique({ where: { linkTokenHash: hash }, ...WITH_OWNER })
+      .then(toEntity)
   }
 
   findActiveAccountsByEmail(email: string): Promise<PatientAccountEntity[]> {
-    return this.prisma.patientAccount.findMany({
-      where: { email: email.toLowerCase(), revokedAt: null },
-    })
+    return this.prisma.patientAccount
+      .findMany({
+        where: { email: email.toLowerCase(), revokedAt: null },
+        ...WITH_OWNER,
+      })
+      .then((rows) => toEntities(rows).filter((a) => a.revokedAt === null))
   }
 
-  updateAccount(
+  async updateAccount(
     id: string,
     data: Parameters<PatientSpaceRepositoryInterface['updateAccount']>[1],
   ): Promise<PatientAccountEntity> {
     const { bumpTokenVersion, ...rest } = data
-    return this.prisma.patientAccount.update({
-      where: { id },
-      data: {
-        ...rest,
-        ...(bumpTokenVersion ? { tokenVersion: { increment: 1 } } : {}),
-      },
-    })
+    return toEntity(
+      await this.prisma.patientAccount.update({
+        where: { id },
+        data: {
+          ...rest,
+          ...(bumpTokenVersion ? { tokenVersion: { increment: 1 } } : {}),
+        },
+        ...WITH_OWNER,
+      }),
+    )
   }
 
   async log(accountId: string, action: string, detail?: string): Promise<void> {

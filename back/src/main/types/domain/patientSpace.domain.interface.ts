@@ -42,7 +42,28 @@ export type PatientLoginStart = {
   service: PatientServiceInfo | null
 }
 
+// Un proche tel que le patient le voit, et tel que l'équipe le voit.
+export type PatientCaregiver = {
+  id: string
+  name: string
+  relation: string | null
+  email: string
+  scopes: string[]
+  createdAt: Date
+  lastLoginAt: Date | null
+  invitationPending: boolean
+}
+
+export type PatientCaregiverInput = {
+  name: string
+  relation: string | null
+  email: string
+  scopes: string[]
+}
+
 export type PatientMe = {
+  // Connecté comme proche du patient : son nom et ce qu'il peut voir ; null pour le patient.
+  proche: { name: string; scopes: string[] } | null
   firstName: string
   lastName: string
   email: string
@@ -75,7 +96,9 @@ export type PatientPortalStatus = {
     termsVersion: string | null
     invitationPending: boolean
   } | null
-  logs: PatientPortalLogEntity[]
+  // `by` : nom du proche auteur de l'action, null pour le patient.
+  logs: (PatientPortalLogEntity & { by: string | null })[]
+  caregivers: PatientCaregiver[]
   documents: PatientDocumentSummary[]
   patientEmail: string | null
 }
@@ -122,6 +145,20 @@ export interface PatientSpaceDomainInterface {
     serviceId: string,
     documentId: string,
   ): Promise<PatientDocumentFile>
+  caregivers(account: PatientAccountEntity): Promise<PatientCaregiver[]>
+  inviteCaregiver(
+    account: PatientAccountEntity,
+    input: PatientCaregiverInput,
+  ): Promise<PatientCaregiver[]>
+  updateCaregiver(
+    account: PatientAccountEntity,
+    caregiverId: string,
+    scopes: string[],
+  ): Promise<PatientCaregiver[]>
+  removeCaregiver(
+    account: PatientAccountEntity,
+    caregiverId: string,
+  ): Promise<PatientCaregiver[]>
 
   // Côté soignant, sous le tenant de la requête.
   portalStatus(patientId: string): Promise<PatientPortalStatus>
