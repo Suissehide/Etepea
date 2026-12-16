@@ -16,7 +16,7 @@ export const LANG_NAMES: Record<Lang, string> = {
 export const VIDEO_URL = "/demo.mp4";
 export const VIDEO_POSTER = "/demo.jpg";
 // Page LinkedIn de la société : le lien du pied de page reste masqué tant qu'elle est vide.
-export const LINKEDIN_URL = "";
+export const LINKEDIN_URL = "https://www.linkedin.com/company/etepea";
 
 export const LEGAL_PAGES: LegalPage[] = ["privacy", "cookies", "notice"];
 export const PAGES: Page[] = ["home", "demo", ...LEGAL_PAGES, ...CONTENT_IDS];
