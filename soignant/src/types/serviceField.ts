@@ -33,6 +33,8 @@ export type ServiceField = {
   categoryId: string
   order: number
   clinical: boolean
+  // Obligatoire : la fiche ne s'enregistre pas tant qu'il est vide.
+  required?: boolean
   unit: string | null
   archived: boolean
   choices: ServiceFieldChoice[]
@@ -45,6 +47,7 @@ export type CreateServiceFieldParams = {
   type: ServiceFieldType
   categoryId: string
   clinical?: boolean
+  required?: boolean
   unit?: string | null
   choices?: string[]
 }
@@ -53,6 +56,7 @@ export type UpdateServiceFieldParams = {
   id: string
   label?: string
   unit?: string | null
+  required?: boolean
   archived?: boolean
   categoryId?: string
 }

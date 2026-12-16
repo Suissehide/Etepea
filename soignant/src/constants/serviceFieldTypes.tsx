@@ -11,6 +11,7 @@ import {
   Type,
 } from 'lucide-react'
 
+import type { FamilleType } from '../components/settings/editeur.tsx'
 import type {
   FieldValues,
   ServiceField,
@@ -37,6 +38,17 @@ export const SERVICE_FIELD_TYPE_ICONS: Record<ServiceFieldType, LucideIcon> = {
   choice: CircleDot,
   multichoice: ListChecks,
   boolean: ToggleLeft,
+}
+
+// Famille commune aux éditeurs de formulaire (icône et couleur du type).
+export const SERVICE_FIELD_FAMILLE: Record<ServiceFieldType, FamilleType> = {
+  text: 'court',
+  longtext: 'long',
+  number: 'nombre',
+  date: 'date',
+  choice: 'choix',
+  multichoice: 'multi',
+  boolean: 'ouiNon',
 }
 
 export const fieldValue = (

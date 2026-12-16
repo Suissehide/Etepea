@@ -1,5 +1,4 @@
 import { Button } from '@etepea/ui/button'
-import { cn } from '@etepea/ui/cn'
 import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { Page } from '@etepea/ui/page'
@@ -12,18 +11,9 @@ import {
   PopupTitle,
   PopupTrigger,
 } from '@etepea/ui/popup'
-import { Surtitre } from '@etepea/ui/surtitre'
 import { useToast } from '@etepea/ui/useToast'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import {
-  Check,
-  ChevronRight,
-  GripVertical,
-  Lock,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { Archive, Check, X } from 'lucide-react'
 import { type DragEvent, useState } from 'react'
 
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
@@ -31,29 +21,41 @@ import ServiceFieldForm from '@/components/custom/popup/serviceFieldForm.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { DetailChampFiche } from '@/components/settings/detailChampFiche.tsx'
 import {
+  CarteConteneur,
+  EtatEnregistrement,
+  GrilleEditeur,
+  Inspecteur,
+  InspecteurVide,
+  LigneElement,
+  type Marque,
+  PiedAjouter,
+  SommaireAjouter,
+  SommaireLigne,
+  SommaireSurtitre,
+  TexteModifiable,
+} from '@/components/settings/editeur.tsx'
+import {
   ActionSeparator,
   IconButton,
   MoveButtons,
   RestoreButton,
 } from '@/components/settings/iconButton.tsx'
 import {
-  CardFooterButton,
   poserImageDeGlisser,
-  SettingsCard,
-  SettingsRow,
+  type SettingsRow,
 } from '@/components/settings/settingsCard.tsx'
 import {
   DeletedBanner,
   SettingsPageHeader,
 } from '@/components/settings/settingsPageHeader.tsx'
-import { Tag } from '@/components/settings/tag.tsx'
 import {
-  SERVICE_FIELD_TYPE_ICONS,
+  SERVICE_FIELD_FAMILLE,
   SERVICE_FIELD_TYPE_LABELS,
 } from '@/constants/serviceFieldTypes.tsx'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
 import {
+  useEnregistrementFicheEnCours,
   useServiceFieldCategoriesQuery,
   useServiceFieldMutations,
   useServiceFieldsQuery,
@@ -64,6 +66,7 @@ import type {
 } from '@/types/serviceField.ts'
 import {
   BUILT_IN_FIELD_LABELS,
+  BUILT_IN_FIELD_TYPES,
   type CategoryItem,
   categoryItems,
   hiddenBuiltIns,
@@ -105,14 +108,9 @@ function AjouterCategorie() {
   return (
     <Popup modal open={open} onOpenChange={setOpen}>
       <PopupTrigger asChild>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-semibold text-primary cursor-pointer hover:bg-primary/5"
-        >
-          <Plus className="w-4 h-4" />
+        <SommaireAjouter onClick={() => setOpen(true)}>
           Nouvelle catégorie
-        </button>
+        </SommaireAjouter>
       </PopupTrigger>
 
       <PopupContent>
@@ -209,16 +207,16 @@ function CategoryActions({
           <ActionSeparator />
           <IconButton
             danger
-            label="Supprimer la catégorie"
+            label="Retirer la catégorie"
             title={
               hasActiveFields
-                ? "Déplacez ou supprimez d'abord ses champs"
+                ? "Déplacez ou retirez d'abord ses champs"
                 : undefined
             }
             disabled={hasActiveFields || isCategoryMutationPending}
             onClick={onDelete}
           >
-            <Trash2 className="w-4 h-4" />
+            <Archive className="w-4 h-4" />
           </IconButton>
         </>
       )}
@@ -231,7 +229,7 @@ type Dragged =
   | { kind: 'field'; id: string; categoryId: string }
   | { kind: 'category'; id: string }
 
-const itemLabel = (id: string, field?: ServiceField) =>
+const itemLabel = (id: string, field?: ServiceField): string =>
   field?.label ?? BUILT_IN_FIELD_LABELS[id] ?? id
 
 const activeCount = (category: ServiceFieldCategory, fields: ServiceField[]) =>
@@ -269,20 +267,21 @@ function Sommaire({
 }: SommaireProps) {
   const champGlisse = dragged?.kind === 'field'
   return (
-    <nav aria-label="Catégories" className="flex flex-col gap-0.5 lg:w-[240px]">
-      <Surtitre className="px-2.5 pb-1.5">Catégories</Surtitre>
+    <nav aria-label="Catégories" className="flex flex-col gap-0.5">
+      <SommaireSurtitre>Catégories</SommaireSurtitre>
       {categories.map((c) => {
-        const cible =
-          dropTargetId === c.id && !c.archived && dragged?.id !== c.id
-        const courante = c.id === selectedId
         const glissable = canManage && !c.archived
         return (
-          <button
+          <SommaireLigne
             key={c.id}
-            type="button"
             data-testid="sommaire-categorie"
-            aria-current={courante ? 'true' : undefined}
-            draggable={glissable}
+            libelle={c.label}
+            compte={activeCount(c, fields)}
+            courante={c.id === selectedId}
+            retiree={c.archived}
+            glissable={glissable}
+            cible={dropTargetId === c.id && !c.archived && dragged?.id !== c.id}
+            aDeposer={champGlisse}
             onClick={() => onSelect(c.id)}
             onDragStart={(e) => {
               e.dataTransfer.effectAllowed = 'move'
@@ -300,34 +299,7 @@ function Sommaire({
               onDrop(c)
             }}
             onDragEnd={onDragEnd}
-            className={cn(
-              'flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-sm border border-transparent cursor-pointer',
-              courante
-                ? 'bg-primary/10 text-primary-dark font-semibold'
-                : 'text-text-dark hover:bg-muted',
-              c.archived && 'text-text-light',
-              cible &&
-                champGlisse &&
-                'border-dashed border-primary bg-primary/5 text-primary-dark',
-              cible && !champGlisse && 'border-t-primary',
-            )}
-          >
-            <GripVertical
-              aria-hidden="true"
-              className={cn(
-                'w-3.5 h-3.5 shrink-0 text-[#cbd5e1]',
-                glissable ? 'cursor-grab' : 'invisible',
-              )}
-            />
-            <span className="flex-1 truncate">{c.label}</span>
-            {cible && champGlisse ? (
-              <span className="text-[11px] font-semibold">Déposer ici</span>
-            ) : (
-              <span className="text-xs font-medium text-[#94a3b8] tabular-nums">
-                {activeCount(c, fields)}
-              </span>
-            )}
-          </button>
+          />
         )
       })}
       {canManage && <AjouterCategorie />}
@@ -350,91 +322,73 @@ interface ItemRowProps {
   onRestore: () => void
 }
 
-function ItemActions({
+// Ce qu'on lit sous le libellé : les réponses d'un choix, l'unité d'un nombre, sinon le type.
+const apercuDe = (id: string, field?: ServiceField) => {
+  if (!field) {
+    const type = BUILT_IN_FIELD_TYPES[id]
+    return type
+      ? `${SERVICE_FIELD_TYPE_LABELS[type]} · champ natif`
+      : 'Champ natif'
+  }
+  const choix = field.choices.filter((c) => !c.archived).map((c) => c.label)
+  if (choix.length > 0) {
+    return choix.join(' · ')
+  }
+  const type = SERVICE_FIELD_TYPE_LABELS[field.type]
+  return field.unit ? `${type} · ${field.unit}` : type
+}
+
+const familleDe = (id: string, field?: ServiceField) => {
+  const type = field?.type ?? BUILT_IN_FIELD_TYPES[id]
+  return type ? SERVICE_FIELD_FAMILLE[type] : undefined
+}
+
+const marquesDe = (id: string, field?: ServiceField): Marque[] => [
+  ...(!field && REQUIRED_BUILT_IN_FIELDS.has(id)
+    ? ['verrouille' as const]
+    : []),
+  ...(field?.required ? ['obligatoire' as const] : []),
+  ...(field?.clinical ? ['clinique' as const] : []),
+]
+
+function ItemRow({
   id,
   field,
   deleted,
   categoryArchived,
+  selected,
   canManage,
   isPending,
+  drag,
+  dropHint,
+  dragging,
   onSelect,
   onRestore,
-}: Omit<ItemRowProps, 'selected' | 'drag' | 'dropHint' | 'dragging'>) {
-  const required = !field && REQUIRED_BUILT_IN_FIELDS.has(id)
-  if (deleted) {
-    if (!canManage) {
-      return null
-    }
-    return field && categoryArchived ? (
-      <span title="Restaurez d'abord sa catégorie">
-        <RestoreButton disabled />
-      </span>
-    ) : (
-      <RestoreButton disabled={isPending} onClick={onRestore} />
-    )
-  }
-  return (
-    <>
-      {required && (
-        <span
-          title="Champ obligatoire : il se déplace, mais ne se supprime pas"
-          className="flex w-8 h-8 items-center justify-center text-[#94a3b8]"
-        >
-          <Lock aria-label="Obligatoire" className="w-3.5 h-3.5" />
+}: ItemRowProps) {
+  const restaurer =
+    deleted && canManage ? (
+      field && categoryArchived ? (
+        <span title="Restaurez d'abord sa catégorie">
+          <RestoreButton disabled />
         </span>
-      )}
-      <IconButton
-        label={`Détail de ${itemLabel(id, field)}`}
-        onClick={(e) => {
-          e.stopPropagation()
-          onSelect()
-        }}
-      >
-        <ChevronRight className="w-4 h-4" />
-      </IconButton>
-    </>
-  )
-}
-
-function ItemRow(props: ItemRowProps) {
-  const { id, field, deleted, selected, drag, dropHint, dragging, onSelect } =
-    props
-  const TypeIcon = field ? SERVICE_FIELD_TYPE_ICONS[field.type] : null
+      ) : (
+        <RestoreButton disabled={isPending} onClick={onRestore} />
+      )
+    ) : undefined
   return (
-    <SettingsRow
-      drag={drag}
-      deleted={deleted}
-      selected={selected}
-      dropHint={dropHint}
-      dragging={dragging}
-      onSelect={deleted ? undefined : onSelect}
-      actions={<ItemActions {...props} />}
-    >
-      <span
-        className={cn(
-          'truncate text-[15px] font-medium',
-          deleted ? 'text-text-light' : 'text-foreground',
-        )}
-      >
-        {itemLabel(id, field)}
-      </span>
-      {field && TypeIcon && (
-        <Tag
-          icon={<TypeIcon aria-hidden="true" className="w-[13px] h-[13px]" />}
-        >
-          {SERVICE_FIELD_TYPE_LABELS[field.type]}
-        </Tag>
-      )}
-      {field?.clinical && (
-        <Tag
-          variant="primary"
-          icon={<Lock aria-hidden="true" className="w-3 h-3" />}
-          title="Contenu clinique : masqué aux rôles Secrétariat et Lecture"
-        >
-          Clinique
-        </Tag>
-      )}
-    </SettingsRow>
+    <LigneElement
+      libelle={itemLabel(id, field)}
+      apercu={apercuDe(id, field)}
+      type={familleDe(id, field)}
+      marques={marquesDe(id, field)}
+      selectionnee={selected}
+      retiree={deleted}
+      glisser={drag}
+      repere={dropHint}
+      enDeplacement={dragging}
+      onOuvrir={onSelect}
+      actions={deleted ? (restaurer ?? <span />) : undefined}
+    />
   )
 }
 
@@ -461,6 +415,7 @@ function FichePatientSettings() {
   const { update, reorder, updateCategory, reorderCategories, moveBuiltIn } =
     useServiceFieldMutations()
   const { toast } = useToast()
+  const enregistrement = useEnregistrementFicheEnCours()
   const [dragged, setDragged] = useState<Dragged | null>(null)
   const [dropTargetId, setDropTargetId] = useState<string | null>(null)
   // Ligne survolée pendant le glisser d'un champ : repère de l'endroit où il atterrira.
@@ -654,16 +609,24 @@ function FichePatientSettings() {
             setSelectedItemId(null)
           }}
           deletedCount={fields.filter((f) => f.archived).length + hidden.length}
+          libelles={['Actifs', 'Retirés']}
+          statut={
+            canManage && (
+              <EtatEnregistrement
+                etat={enregistrement ? 'en-cours' : 'enregistre'}
+              />
+            )
+          }
         />
 
         {showDeleted && (
           <DeletedBanner>
-            Vous voyez les champs supprimés. Les patients qui les portent
+            Vous voyez les champs retirés. Les patients qui les portent
             conservent leur valeur.
           </DeletedBanner>
         )}
 
-        <div className="flex flex-col lg:flex-row gap-5 items-start">
+        <GrilleEditeur>
           <Sommaire
             categories={shownCategories}
             fields={fields}
@@ -713,7 +676,7 @@ function FichePatientSettings() {
               isReorderCategoriesPending={reorderCategories.isPending}
             />
           )}
-        </div>
+        </GrilleEditeur>
 
         <ConfirmDeleteForm
           open={!!deleteFieldTarget}
@@ -732,8 +695,11 @@ function FichePatientSettings() {
             setDeleteFieldTarget(null)
           }}
           loading={update.isPending}
-          title="Supprimer le champ"
-          description="Il sort de la fiche. Les patients qui le portent conservent leur valeur, et il se restaure depuis le filtre « Supprimés »."
+          title="Retirer le champ"
+          description="Il sort de la fiche. Les patients qui le portent conservent leur valeur, et il se restaure depuis la vue « Retirés »."
+          confirmLabel="Retirer"
+          confirmLoadingLabel="Retrait..."
+          confirmIcon={<Archive className="w-4 h-4 text-destructive" />}
         />
 
         <ConfirmDeleteForm
@@ -753,8 +719,11 @@ function FichePatientSettings() {
             setDeleteCategoryTarget(null)
           }}
           loading={updateCategory.isPending}
-          title="Supprimer la catégorie"
-          description="Ses champs doivent déjà être déplacés ou supprimés. Elle se restaure depuis le filtre « Supprimés »."
+          title="Retirer la catégorie"
+          description="Ses champs doivent déjà être déplacés ou retirés. Elle se restaure depuis la vue « Retirés »."
+          confirmLabel="Retirer"
+          confirmLoadingLabel="Retrait..."
+          confirmIcon={<Archive className="w-4 h-4 text-destructive" />}
         />
       </Page>
     </DashboardLayout>
@@ -857,23 +826,29 @@ function CategorieOuverte({
       {/* Déposer sur la carte (hors ligne) range l'élément en fin d'onglet. */}
       <fieldset
         aria-label={category.label}
-        className="min-w-0 flex-1 w-full lg:flex-[3]"
+        className="min-w-0"
         onDragOver={(e) => dragged?.kind === 'field' && e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
           void dropOn(category)
         }}
       >
-        <SettingsCard
-          title={category.label}
-          onRename={
-            canManage
-              ? (label) => updateCategory.mutate({ id: category.id, label })
-              : undefined
+        <CarteConteneur
+          libelle={category.label}
+          titre={
+            <TexteModifiable
+              testId="carte-titre"
+              valeur={category.label}
+              onChange={
+                canManage
+                  ? (label) => updateCategory.mutate({ id: category.id, label })
+                  : undefined
+              }
+              libelleChamp="Libellé de la catégorie"
+              libelleBouton="Renommer la catégorie"
+            />
           }
-          renameLabel="Renommer la catégorie"
-          inputLabel="Libellé de la catégorie"
-          count={`${n} champ${n > 1 ? 's' : ''}`}
+          meta={`${n} champ${n > 1 ? 's' : ''}`}
           actions={
             canManage && (
               <CategoryActions
@@ -892,44 +867,42 @@ function CategorieOuverte({
               />
             )
           }
-          empty={
+          vide={
             shownItems.length === 0
               ? showDeleted
-                ? 'Aucun champ supprimé'
+                ? 'Aucun champ retiré'
                 : 'Aucun champ'
               : undefined
           }
-          footer={
+          pied={
             canManage &&
             !category.archived &&
             !showDeleted && (
               <ServiceFieldForm
                 categoryId={category.id}
-                trigger={<CardFooterButton>Ajouter un champ</CardFooterButton>}
+                trigger={<PiedAjouter>Ajouter un champ</PiedAjouter>}
               />
             )
           }
         >
-          <ul>
-            {shownItems.map((item) => (
-              <ItemRow
-                key={item.id}
-                id={item.id}
-                field={item.field}
-                deleted={showDeleted}
-                categoryArchived={category.archived}
-                selected={item.id === selected?.id}
-                canManage={canManage}
-                isPending={update.isPending || moveBuiltIn.isPending}
-                drag={rowDrag(category, item.id)}
-                dropHint={dropHint(item.id)}
-                dragging={dragged?.kind === 'field' && dragged.id === item.id}
-                onSelect={() => onSelectItem(item.id)}
-                onRestore={() => restore(item)}
-              />
-            ))}
-          </ul>
-        </SettingsCard>
+          {shownItems.map((item) => (
+            <ItemRow
+              key={item.id}
+              id={item.id}
+              field={item.field}
+              deleted={showDeleted}
+              categoryArchived={category.archived}
+              selected={item.id === selected?.id}
+              canManage={canManage}
+              isPending={update.isPending || moveBuiltIn.isPending}
+              drag={rowDrag(category, item.id)}
+              dropHint={dropHint(item.id)}
+              dragging={dragged?.kind === 'field' && dragged.id === item.id}
+              onSelect={() => onSelectItem(item.id)}
+              onRestore={() => restore(item)}
+            />
+          ))}
+        </CarteConteneur>
       </fieldset>
 
       {selected && canManage && (
@@ -955,6 +928,15 @@ function CategorieOuverte({
           }}
           onMoved={onFollowMove}
         />
+      )}
+      {!(selected && canManage) && (
+        <Inspecteur libelle="Aucun champ choisi">
+          <InspecteurVide>
+            {showDeleted
+              ? 'Un champ retiré se restaure depuis sa ligne.'
+              : 'Sélectionnez un champ pour le modifier.'}
+          </InspecteurVide>
+        </Inspecteur>
       )}
     </>
   )

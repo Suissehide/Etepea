@@ -41,6 +41,25 @@ const choiceOptions = (field: ServiceField, current: unknown) => {
   return [...active.map((c) => ({ value: c.key, label: c.label })), ...stale]
 }
 
+const estVide = (v: unknown) =>
+  v === null ||
+  v === undefined ||
+  (typeof v === 'string' && v.trim() === '') ||
+  (Array.isArray(v) && v.length === 0)
+
+// Champ obligatoire (Réglages › Fiche patient) : vide, la fiche ne s'enregistre pas.
+export const MESSAGE_OBLIGATOIRE = 'Ce champ est obligatoire'
+const validateurs = (f: ServiceField) =>
+  f.required
+    ? {
+        onSubmit: ({ value }: { value: unknown }) =>
+          estVide(value) ? MESSAGE_OBLIGATOIRE : undefined,
+      }
+    : undefined
+
+const libelleDe = (f: ServiceField, texte = f.label) =>
+  f.required ? `${texte} *` : texte
+
 const CATEGORY_ICONS = {
   identity: LayoutTemplate,
   profile: User,
@@ -134,39 +153,43 @@ export const CategoryFields = withForm({
     }
 
     const renderField = (f: ServiceField) => (
-      <form.AppField name={`fields.${f.key}`}>
+      <form.AppField name={`fields.${f.key}`} validators={validateurs(f)}>
         {(field) => {
+          const label = libelleDe(f)
           switch (f.type) {
             case 'text':
-              return <field.Input label={f.label} />
+              return <field.Input label={label} />
             case 'longtext':
-              return <field.TextArea label={f.label} />
+              return <field.TextArea label={label} />
             case 'number':
               return (
                 <field.Number
-                  label={f.unit ? `${f.label} (${f.unit})` : f.label}
+                  label={libelleDe(
+                    f,
+                    f.unit ? `${f.label} (${f.unit})` : f.label,
+                  )}
                 />
               )
             case 'date':
-              return <field.DatePicker label={f.label} />
+              return <field.DatePicker label={label} />
             case 'choice':
               return (
                 <field.Select
-                  label={f.label}
+                  label={label}
                   options={choiceOptions(f, field.state.value)}
                 />
               )
             case 'multichoice':
               return (
                 <field.MultiSelect
-                  label={f.label}
+                  label={label}
                   options={choiceOptions(f, field.state.value)}
                 />
               )
             case 'boolean':
               return (
                 <field.Select
-                  label={f.label}
+                  label={label}
                   options={BOOLEAN_OPTIONS}
                   clearable
                 />

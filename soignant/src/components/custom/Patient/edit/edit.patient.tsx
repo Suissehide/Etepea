@@ -203,6 +203,21 @@ export default function EditPatient({ patient }: PatientParam) {
     await patientForm.handleSubmit()
     if (serviceFileReady) {
       await serviceFileForm.handleSubmit()
+      await montrerChampObligatoireVide()
+    }
+  }
+
+  // Un champ obligatoire vide bloque l'enregistrement : on ouvre son onglet, il peut être caché.
+  const montrerChampObligatoireVide = async () => {
+    await serviceFileForm.validateAllFields('submit')
+    const enErreur = fields.find(
+      (f) =>
+        f.required &&
+        (serviceFileForm.getFieldMeta(`fields.${f.key}`)?.errors.length ?? 0) >
+          0,
+    )
+    if (enErreur) {
+      setSelected(enErreur.categoryId)
     }
   }
 

@@ -1,5 +1,10 @@
 import { useToast } from '@etepea/ui/useToast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { ServiceFieldApi } from '../api/serviceField.api.ts'
 import { PATIENT, SERVICE_FIELD } from '../constants/process.constant.ts'
@@ -14,6 +19,18 @@ import type {
 } from '../types/serviceField.ts'
 
 const NO_FIELDS: ServiceField[] = []
+
+const CLES_ECRITURE = new Set<unknown>(
+  Object.entries(SERVICE_FIELD)
+    .filter(([nom]) => !nom.startsWith('GET'))
+    .map(([, cle]) => cle),
+)
+
+// Une écriture de la fiche (champ, choix, catégorie) en cours : l'en-tête de l'éditeur affiche « Enregistrement… ».
+export const useEnregistrementFicheEnCours = () =>
+  useIsMutating({
+    predicate: (m) => CLES_ECRITURE.has(m.options.mutationKey?.[0]),
+  }) > 0
 
 export const useServiceFieldsQuery = () => {
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -85,12 +102,8 @@ export const useServiceFieldMutations = () => {
       toast({ title: `${nom} supprimé${e}`, severity: TOAST_SEVERITY.SUCCESS })
     } else if (archived === false) {
       toast({ title: `${nom} restauré${e}`, severity: TOAST_SEVERITY.SUCCESS })
-    } else {
-      toast({
-        title: `${nom} modifié${e} avec succès`,
-        severity: TOAST_SEVERITY.SUCCESS,
-      })
     }
+    // Une simple modification n'a pas de toast : l'éditeur affiche « Enregistré ».
   }
 
   const create = useMutation(
@@ -119,11 +132,6 @@ export const useServiceFieldMutations = () => {
       SERVICE_FIELD.CREATE_CHOICE,
       ServiceFieldApi.createChoice,
       'Erreur lors de l’ajout du choix',
-      () =>
-        toast({
-          title: 'Choix ajouté avec succès',
-          severity: TOAST_SEVERITY.SUCCESS,
-        }),
     ),
   )
   const updateChoice = useMutation(

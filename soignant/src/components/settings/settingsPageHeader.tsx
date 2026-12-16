@@ -10,6 +10,9 @@ interface SettingsPageHeaderProps {
   onShowDeletedChange: (checked: boolean) => void
   deletedCount: number
   action?: ReactNode
+  // Avant la bascule : l'état d'enregistrement des éditeurs.
+  statut?: ReactNode
+  libelles?: [string, string]
 }
 
 export function SettingsPageHeader({
@@ -19,6 +22,8 @@ export function SettingsPageHeader({
   onShowDeletedChange,
   deletedCount,
   action,
+  statut,
+  libelles,
 }: SettingsPageHeaderProps) {
   return (
     <div className="flex flex-wrap justify-between items-end gap-4">
@@ -27,9 +32,11 @@ export function SettingsPageHeader({
         <p className="text-sm text-text-light">{subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center gap-4">
+        {statut}
         <VueSupprimesToggle
           showDeleted={showDeleted}
           onShowDeletedChange={onShowDeletedChange}
+          libelles={libelles}
         >
           <span
             data-testid="compteur-supprimes"

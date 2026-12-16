@@ -25,6 +25,8 @@ export const questionSchema = z.object({
   maxLabel: z.string().max(100).nullish(),
   unit: z.string().max(40).nullish(),
   competenceId: z.string().nullish(),
+  // Obligatoire : signalée tant qu'elle est sans réponse.
+  required: z.boolean().nullish(),
   archivedAt: z.string().nullish(),
 })
 

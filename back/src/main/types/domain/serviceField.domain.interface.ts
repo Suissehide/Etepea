@@ -13,6 +13,7 @@ export type ServiceFieldCreateEntityDomain = {
   type: ServiceFieldType
   categoryId: string
   clinical?: boolean
+  required?: boolean
   unit?: string | null
   choices?: string[]
 }
@@ -20,6 +21,7 @@ export type ServiceFieldCreateEntityDomain = {
 export type ServiceFieldUpdateEntityDomain = {
   label?: string
   unit?: string | null
+  required?: boolean
   archived?: boolean
   categoryId?: string
 }

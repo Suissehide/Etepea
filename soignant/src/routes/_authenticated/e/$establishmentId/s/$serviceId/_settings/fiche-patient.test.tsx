@@ -384,7 +384,15 @@ describe('ecran de configuration de la fiche patient', () => {
       name: 'Détail du champ',
     })
     expect(within(detail).getByLabelText('Libellé')).toHaveValue('Orientation')
-    expect(within(detail).getByLabelText('Type')).toBeDisabled()
+    const types = within(detail).getByRole('group', {
+      name: 'Type de réponse',
+    })
+    expect(
+      within(types).getByRole('button', { pressed: true }),
+    ).toHaveTextContent('Choix unique')
+    expect(
+      within(types).getByRole('button', { name: /Texte court/ }),
+    ).toBeDisabled()
     expect(within(detail).getByLabelText('Clinique')).toBeDisabled()
 
     await userEvent.click(
@@ -395,7 +403,7 @@ describe('ecran de configuration de la fiche patient', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('le détail enregistre un nouveau libellé, et seulement lui', async () => {
+  it('le détail enregistre seul un nouveau libellé, et seulement lui, à la perte de focus', async () => {
     const fetchMock = monter([
       routeGetServiceFields([orientation]),
       routePatch('f1'),
@@ -403,14 +411,13 @@ describe('ecran de configuration de la fiche patient', () => {
 
     await screen.findByText('Orientation')
     const detail = await ouvrirDetail('Orientation')
-    const enregistrer = within(detail).getByRole('button', {
-      name: /^enregistrer$/i,
-    })
-    expect(enregistrer).toBeDisabled()
+    expect(
+      within(detail).queryByRole('button', { name: /^enregistrer$/i }),
+    ).toBeNull()
     const libelle = within(detail).getByLabelText('Libellé')
     await userEvent.clear(libelle)
     await userEvent.type(libelle, 'Orientation initiale')
-    await userEvent.click(enregistrer)
+    await userEvent.tab()
 
     await waitFor(() =>
       expect(bodyOf(fetchMock, '/service-fields/f1')).toEqual({
@@ -419,19 +426,50 @@ describe('ecran de configuration de la fiche patient', () => {
     )
   })
 
-  it('« Gérer les choix » ouvre la popup du champ, type et Clinique désactivés', async () => {
-    monter([routeGetServiceFields([orientation])])
+  it('les réponses se modifient dans le détail : renommer, ajouter, retirer', async () => {
+    const fetchMock = monter([
+      routeGetServiceFields([orientation]),
+      routePatch('f1'),
+    ])
 
     await screen.findByText('Orientation')
     const detail = await ouvrirDetail('Orientation')
-    expect(within(detail).getByText('Choix A')).toBeInTheDocument()
-    await userEvent.click(
-      within(detail).getByRole('button', { name: 'Gérer les choix' }),
-    )
+    const reponses = within(detail).getByRole('list', { name: 'Réponses' })
+    expect(within(reponses).getByDisplayValue('Choix A')).toBeInTheDocument()
 
-    const dialogue = await screen.findByRole('dialog')
-    expect(within(dialogue).getByLabelText('Type')).toBeDisabled()
-    expect(within(dialogue).getByLabelText('Clinique')).toBeDisabled()
+    await userEvent.type(
+      within(reponses).getByLabelText('Nouvelle réponse'),
+      'Choix C{enter}',
+    )
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/f1/choices')).toEqual({
+        label: 'Choix C',
+      }),
+    )
+  })
+
+  it('« Obligatoire » s’enregistre dès qu’on le coche, et marque la ligne', async () => {
+    const fetchMock = monter([
+      routeGetServiceFields([orientation, { ...comorbidite, required: true }]),
+      routePatch('f1'),
+    ])
+
+    const ligne = (await screen.findByText('Comorbidité')).closest(
+      'li',
+    ) as HTMLElement
+    expect(within(ligne).getByText('Obligatoire')).toBeInTheDocument()
+
+    const detail = await ouvrirDetail('Orientation')
+    const obligatoire = within(detail).getByRole('switch', {
+      name: 'Obligatoire',
+    })
+    expect(obligatoire).not.toBeChecked()
+    await userEvent.click(obligatoire)
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/f1')).toEqual({
+        required: true,
+      }),
+    )
   })
 
   it('la fleche descendre inverse deux identifiants, la date d’entrée en tête comprise', async () => {
@@ -550,11 +588,11 @@ describe('ecran de configuration de la fiche patient', () => {
     await screen.findByText('Orientation')
     const detail = await ouvrirDetail('Orientation')
     await userEvent.click(
-      within(detail).getByRole('button', { name: 'Supprimer du formulaire' }),
+      within(detail).getByRole('button', { name: 'Retirer de la fiche' }),
     )
     const dialogue = await screen.findByRole('dialog')
     await userEvent.click(
-      within(dialogue).getByRole('button', { name: /^supprimer$/i }),
+      within(dialogue).getByRole('button', { name: /^retirer$/i }),
     )
 
     await waitFor(() =>
@@ -568,7 +606,7 @@ describe('ecran de configuration de la fiche patient', () => {
     monter([routeGetServiceFields([ancienDiagnostic])])
 
     await ecranPret()
-    await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
+    await userEvent.click(screen.getByRole('radio', { name: /Retirés/ }))
 
     expect(await screen.findByText('Ancien diagnostic')).toBeInTheDocument()
     expect(
@@ -585,12 +623,7 @@ describe('ecran de configuration de la fiche patient', () => {
     await screen.findByText('Orientation')
     expect(document.body.textContent).not.toMatch(/archiv/i)
 
-    const detail = await ouvrirDetail('Orientation')
-    expect(document.body.textContent).not.toMatch(/archiv/i)
-    await userEvent.click(
-      within(detail).getByRole('button', { name: 'Gérer les choix' }),
-    )
-    await screen.findByRole('dialog')
+    await ouvrirDetail('Orientation')
     expect(document.body.textContent).not.toMatch(/archiv/i)
   })
 })
@@ -668,7 +701,7 @@ describe('ecran de configuration — sommaire des catégories', () => {
       within(detail).getByRole('button', { name: 'Descendre' }),
     ).toBeEnabled()
     expect(
-      within(detail).queryByRole('button', { name: /supprimer/i }),
+      within(detail).queryByRole('button', { name: /retirer/i }),
     ).not.toBeInTheDocument()
   })
 
@@ -687,7 +720,7 @@ describe('ecran de configuration — sommaire des catégories', () => {
     await ecranPret()
     expect(screen.queryByText('Suivi diététique')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
+    await userEvent.click(screen.getByRole('radio', { name: /Retirés/ }))
     await ouvrirCategorie('Suivi diététique')
 
     expect(
@@ -714,7 +747,7 @@ describe('ecran de configuration — sommaire des catégories', () => {
     )
 
     await ecranPret()
-    await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
+    await userEvent.click(screen.getByRole('radio', { name: /Retirés/ }))
     await ouvrirCategorie('Suivi diététique')
 
     expect(await screen.findByText('Comorbidité')).toBeInTheDocument()
@@ -819,7 +852,7 @@ describe('ecran de configuration — champs natifs', () => {
     // Ni distance ni profession ne sont obligatoires.
     expect(screen.queryByLabelText('Obligatoire')).toBeNull()
     expect(
-      screen.queryByRole('button', { name: 'Supprimer la catégorie' }),
+      screen.queryByRole('button', { name: 'Retirer la catégorie' }),
     ).toBeNull()
 
     const detail = await ouvrirDetail("Distance d'habitation")
@@ -854,18 +887,18 @@ describe('ecran de configuration — champs natifs', () => {
     const ligneNom = (await screen.findByText('Nom')).closest(
       'li',
     ) as HTMLElement
-    expect(within(ligneNom).getByLabelText('Obligatoire')).toBeInTheDocument()
+    expect(within(ligneNom).getByText('Verrouillé')).toBeInTheDocument()
     const detailNom = await ouvrirDetail('Nom')
     expect(
       within(detailNom).queryByRole('button', {
-        name: 'Supprimer du formulaire',
+        name: 'Retirer de la fiche',
       }),
     ).toBeNull()
 
     const detailTel = await ouvrirDetail('Téléphone 2')
     await userEvent.click(
       within(detailTel).getByRole('button', {
-        name: 'Supprimer du formulaire',
+        name: 'Retirer de la fiche',
       }),
     )
     await waitFor(() =>
@@ -907,7 +940,7 @@ describe('ecran de configuration — champs natifs', () => {
 
     await screen.findByText('Nom')
     expect(screen.getByTestId('compteur-supprimes')).toHaveTextContent('1')
-    await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
+    await userEvent.click(screen.getByRole('radio', { name: /Retirés/ }))
     const ligneTel = (await screen.findByText('Téléphone 2')).closest(
       'li',
     ) as HTMLElement
@@ -939,9 +972,6 @@ describe('ecran de configuration — champs natifs', () => {
     await choisirOption(
       within(detail).getByLabelText('Catégorie'),
       'Sortie & Bilan',
-    )
-    await userEvent.click(
-      within(detail).getByRole('button', { name: /^enregistrer$/i }),
     )
     await waitFor(() =>
       expect(bodyOf(fetchMock, '/built-in-fields/phone2')).toEqual({
@@ -1272,7 +1302,7 @@ describe('ecran de configuration — catégorie ouverte', () => {
 
     await ecranPret()
     expect(
-      screen.queryByRole('button', { name: /^supprimer la catégorie$/i }),
+      screen.queryByRole('button', { name: /^retirer la catégorie$/i }),
     ).not.toBeInTheDocument()
   })
 
@@ -1295,12 +1325,12 @@ describe('ecran de configuration — catégorie ouverte', () => {
     await ouvrirCategorie('Suivi diététique')
     await screen.findByText('Poids')
     const supprimer = screen.getByRole('button', {
-      name: /^supprimer la catégorie$/i,
+      name: /^retirer la catégorie$/i,
     })
     expect(supprimer).toBeDisabled()
     expect(supprimer).toHaveAttribute(
       'title',
-      "Déplacez ou supprimez d'abord ses champs",
+      "Déplacez ou retirez d'abord ses champs",
     )
   })
 
@@ -1323,14 +1353,14 @@ describe('ecran de configuration — catégorie ouverte', () => {
 
     await ouvrirCategorie('Suivi diététique')
     const supprimer = screen.getByRole('button', {
-      name: /^supprimer la catégorie$/i,
+      name: /^retirer la catégorie$/i,
     })
     expect(supprimer).not.toBeDisabled()
     await userEvent.click(supprimer)
 
     const dialogue = await screen.findByRole('dialog')
     await userEvent.click(
-      within(dialogue).getByRole('button', { name: /^supprimer$/i }),
+      within(dialogue).getByRole('button', { name: /^retirer$/i }),
     )
 
     await waitFor(() =>
@@ -1370,7 +1400,7 @@ describe('ecran de configuration — catégorie ouverte', () => {
     expect(
       screen.getByRole('button', { name: /ajouter un champ/i }),
     ).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: /Supprimés/ }))
+    await userEvent.click(screen.getByRole('radio', { name: /Retirés/ }))
     expect(
       screen.queryByRole('button', { name: /ajouter un champ/i }),
     ).not.toBeInTheDocument()
@@ -1415,9 +1445,6 @@ describe('ecran de configuration — catégorie ouverte', () => {
     await choisirOption(
       within(detail).getByLabelText('Catégorie'),
       'Sortie & Bilan',
-    )
-    await userEvent.click(
-      within(detail).getByRole('button', { name: /^enregistrer$/i }),
     )
 
     await waitFor(() =>

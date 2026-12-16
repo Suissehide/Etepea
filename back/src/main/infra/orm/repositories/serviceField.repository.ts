@@ -64,6 +64,7 @@ class ServiceFieldRepository implements ServiceFieldRepositoryInterface {
           categoryId: params.categoryId,
           order: params.order,
           clinical: params.clinical,
+          required: params.required,
           unit: params.unit,
           ...this.scope,
           // La ligne nestée refuse `serviceId` à l'exécution même si tsc l'accepte : seul `establishmentId` passe.
@@ -98,6 +99,7 @@ class ServiceFieldRepository implements ServiceFieldRepositoryInterface {
         data: {
           label: params.label,
           unit: params.unit,
+          required: params.required,
           archivedAt: params.archivedAt,
           categoryId: params.categoryId,
           order: params.order,

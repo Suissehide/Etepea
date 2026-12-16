@@ -1,14 +1,39 @@
-import { Button } from '@etepea/ui/button'
-import { cn } from '@etepea/ui/cn'
-import { Input } from '@etepea/ui/input'
-import { Label } from '@etepea/ui/label'
-import { Check, Plus, Trash2, Undo2 } from 'lucide-react'
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { Archive, Undo2 } from 'lucide-react'
+import {
+  type DragEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
-import { IconButton, MoveButtons } from '@/components/settings/iconButton.tsx'
+import {
+  CarteConteneur,
+  EtatEnregistrement,
+  type EtatSauvegarde,
+  type GlisserLigne,
+  GrilleEditeur,
+  Inspecteur,
+  InspecteurVide,
+  LigneElement,
+  PiedAjouter,
+  SommaireAjouter,
+  SommaireLigne,
+  SommaireSurtitre,
+  TexteModifiable,
+} from '@/components/settings/editeur.tsx'
+import {
+  IconButton,
+  MoveButtons,
+  RestoreButton,
+} from '@/components/settings/iconButton.tsx'
+import { poserImageDeGlisser } from '@/components/settings/settingsCard.tsx'
+import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import {
   nouvelId,
+  QUESTION_FAMILLE,
   QUESTION_TYPE_LABEL,
   questionParDefaut,
 } from '@/constants/diagnosticQuestion.constant.ts'
@@ -25,12 +50,15 @@ type Props = {
   readOnly?: boolean
   saving?: boolean
   onSave: (sections: DiagnosticSection[]) => Promise<unknown>
-  // Entête propre à l'écran (nom du modèle, boutons) au-dessus des trois colonnes.
+  // Entête propre à l'écran (nom du modèle, retour) au-dessus des trois colonnes.
   header?: ReactNode
 }
 
+// Pause de frappe avant l'enregistrement automatique du modèle.
+const DELAI_ENREGISTREMENT = 800
+
 const messageRetrait = (n: number) =>
-  `${n > 1 ? `Les ${n} diagnostics qui y ont répondu gardent leur réponse` : 'Le diagnostic qui y a répondu garde sa réponse'}, affichée grisée en fin de section. Les autres diagnostics, et les nouveaux, n'afficheront plus la question. Vous pourrez la remettre depuis l'onglet « Retirées ».`
+  `${n > 1 ? `Les ${n} diagnostics qui y ont répondu gardent leur réponse` : 'Le diagnostic qui y a répondu garde sa réponse'}, affichée grisée en fin de section. Les autres diagnostics, et les nouveaux, n'afficheront plus la question. Vous pourrez la remettre depuis la vue « Retirées ».`
 
 const maintenant = () => new Date().toISOString()
 
@@ -57,6 +85,192 @@ export const groupesDe = (sections: DiagnosticSection[]) => {
   return groupes
 }
 
+// Le back refuse un libellé vide : un modèle qui en a un attend d'être corrigé.
+const estValide = (sections: DiagnosticSection[]) =>
+  sections.every(
+    (s) => s.label.trim() && s.questions.every((q) => q.label.trim()),
+  )
+
+const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
+
+// Ce qu'on lit sous le libellé d'une question : ses réponses, son échelle, son unité.
+const apercuDe = (q: DiagnosticQuestion, reponses: number) => {
+  const details =
+    q.options?.join(' · ') ||
+    (q.type === 'scale' &&
+      [q.minLabel ?? q.min, q.maxLabel ?? q.max]
+        .filter((x) => x !== null && x !== undefined && x !== '')
+        .join(' → ')) ||
+    (q.type === 'number' && q.unit) ||
+    QUESTION_TYPE_LABEL[q.type]
+  return reponses > 0 ? `${details} · ${pluriel(reponses, 'réponse')}` : details
+}
+
+type Glisse = { kind: 'question' | 'section'; id: string }
+
+// Dépôt sur une section du sommaire : une section s'insère avant elle (et rejoint son groupe),
+// une question part en fin de section. Rien à faire : null.
+const deposer = (
+  sections: DiagnosticSection[],
+  source: Glisse,
+  cibleId: string,
+): DiagnosticSection[] | null => {
+  if (source.id === cibleId) {
+    return null
+  }
+  if (source.kind === 'section') {
+    const deplacee = sections.find((s) => s.id === source.id)
+    const avant = sections.find((s) => s.id === cibleId)
+    if (!deplacee || !avant) {
+      return null
+    }
+    const reste = sections.filter((s) => s.id !== source.id)
+    reste.splice(reste.indexOf(avant), 0, { ...deplacee, group: avant.group })
+    return reste
+  }
+  const origine = sections.find((s) =>
+    s.questions.some((q) => q.id === source.id),
+  )
+  const q = origine?.questions.find((x) => x.id === source.id)
+  if (!origine || !q || origine.id === cibleId) {
+    return null
+  }
+  return sections.map((s) => {
+    if (s.id === origine.id) {
+      return { ...s, questions: s.questions.filter((x) => x.id !== q.id) }
+    }
+    return s.id === cibleId ? { ...s, questions: [...s.questions, q] } : s
+  })
+}
+
+// Enregistrement automatique : après une pause de frappe, et en quittant l'éditeur.
+function useEnregistrementAuto(
+  sections: DiagnosticSection[],
+  aEnregistrer: boolean,
+  marquerEnregistre: () => void,
+  onSave: Props['onSave'],
+  readOnly: boolean,
+) {
+  const [erreur, setErreur] = useState(false)
+  const valide = estValide(sections)
+  const etat = useRef({ sections, aEnregistrer, valide, onSave })
+  etat.current = { sections, aEnregistrer, valide, onSave }
+
+  useEffect(() => {
+    if (readOnly || !aEnregistrer || !valide) {
+      return
+    }
+    // `onSave` lu au moment d'enregistrer : l'appelant en refait un à chaque rendu.
+    const minuteur = setTimeout(() => {
+      marquerEnregistre()
+      etat.current.onSave(sections).then(
+        () => setErreur(false),
+        () => setErreur(true),
+      )
+    }, DELAI_ENREGISTREMENT)
+    return () => clearTimeout(minuteur)
+  }, [sections, aEnregistrer, valide, readOnly, marquerEnregistre])
+
+  useEffect(
+    () => () => {
+      const e = etat.current
+      if (!readOnly && e.aEnregistrer && e.valide) {
+        void e.onSave(e.sections)
+      }
+    },
+    [readOnly],
+  )
+
+  const statut: { etat: EtatSauvegarde; message?: string } = valide
+    ? erreur
+      ? { etat: 'a-corriger' }
+      : aEnregistrer
+        ? { etat: 'en-cours' }
+        : { etat: 'enregistre' }
+    : { etat: 'a-corriger', message: 'Libellé vide : non enregistré' }
+  return statut
+}
+
+const messageVide = (n: number, retirees: boolean) => {
+  if (n > 0) {
+    return undefined
+  }
+  return retirees
+    ? 'Aucune question retirée dans cette section.'
+    : 'Aucune question dans cette section.'
+}
+
+// Glisser une question sur une autre la range à sa place (le dépôt sur le sommaire est géré par l'éditeur).
+function useGlisserQuestions(
+  section: DiagnosticSection | null,
+  fige: boolean,
+  changerQuestions: (questions: DiagnosticQuestion[]) => void,
+) {
+  const [glisse, setGlisse] = useState<Glisse | null>(null)
+  const [cible, setCible] = useState<string | null>(null)
+  const [survol, setSurvol] = useState<string | null>(null)
+  const questions = section?.questions ?? []
+
+  const finGlisser = () => {
+    setGlisse(null)
+    setCible(null)
+    setSurvol(null)
+  }
+
+  const deposerSurQuestion = (cibleId: string) => {
+    const source = glisse
+    finGlisser()
+    if (source?.kind !== 'question') {
+      return
+    }
+    const de = questions.findIndex((q) => q.id === source.id)
+    const vers = questions.findIndex((q) => q.id === cibleId)
+    if (de >= 0 && vers >= 0 && de !== vers) {
+      changerQuestions(deplacer(questions, de, vers))
+    }
+  }
+
+  const glisserQuestion = (q: DiagnosticQuestion): GlisserLigne | undefined =>
+    fige
+      ? undefined
+      : {
+          onDragStart: (e: DragEvent<HTMLLIElement>) => {
+            e.dataTransfer.effectAllowed = 'move'
+            poserImageDeGlisser(e.dataTransfer, q.label)
+            setGlisse({ kind: 'question', id: q.id })
+          },
+          onDragOver: (e: DragEvent<HTMLLIElement>) => {
+            if (glisse?.kind === 'question') {
+              e.preventDefault()
+              setSurvol(q.id)
+            }
+          },
+          onDrop: (e: DragEvent<HTMLLIElement>) => {
+            e.preventDefault()
+            deposerSurQuestion(q.id)
+          },
+          onDragEnd: finGlisser,
+        }
+
+  const repereDe = (id: string): 'before' | 'after' | undefined => {
+    if (glisse?.kind !== 'question' || survol !== id || glisse.id === id) {
+      return undefined
+    }
+    const ids = questions.map((q) => q.id)
+    return ids.indexOf(glisse.id) < ids.indexOf(id) ? 'after' : 'before'
+  }
+
+  return {
+    glisse,
+    setGlisse,
+    cible,
+    setCible,
+    finGlisser,
+    glisserQuestion,
+    repereDe,
+  }
+}
+
 export function ModeleEditor({
   sections: initiales,
   answerCounts,
@@ -66,33 +280,50 @@ export function ModeleEditor({
   header,
 }: Props) {
   const [sections, setSections] = useState(initiales)
-  const [modifie, setModifie] = useState(false)
-  const [enregistre, setEnregistre] = useState(false)
+  const [aEnregistrer, setAEnregistrer] = useState(false)
   const [sectionId, setSectionId] = useState<string | null>(
     initiales[0]?.id ?? null,
   )
   const [questionId, setQuestionId] = useState<string | null>(null)
-  const [onglet, setOnglet] = useState<'actives' | 'retirees'>('actives')
+  const [retirees, setRetirees] = useState(false)
   const [choixType, setChoixType] = useState(false)
   const [aRetirer, setARetirer] = useState<DiagnosticQuestion | null>(null)
 
+  // Une relecture du serveur ne remplace pas une saisie qui n'est pas encore partie.
+  const enAttente = useRef(false)
+  enAttente.current = aEnregistrer
   useEffect(() => {
-    setSections(initiales)
-    setModifie(false)
+    if (!enAttente.current) {
+      setSections(initiales)
+    }
   }, [initiales])
 
+  const marquerEnregistre = useMemo(() => () => setAEnregistrer(false), [])
+  const statut = useEnregistrementAuto(
+    sections,
+    aEnregistrer,
+    marquerEnregistre,
+    onSave,
+    readOnly,
+  )
+
   const reponsesDe = (id: string) => answerCounts[id] ?? 0
+  const visiblesSections = sections.filter(
+    (s) => retirees || !s.archivedAt || s.id === sectionId,
+  )
   const section = sections.find((s) => s.id === sectionId) ?? null
   const question = section?.questions.find((q) => q.id === questionId) ?? null
   const actives = section?.questions.filter((q) => !q.archivedAt) ?? []
-  const retirees = section?.questions.filter((q) => q.archivedAt) ?? []
-  const visibles = onglet === 'actives' ? actives : retirees
-  const groupes = useMemo(() => groupesDe(sections), [sections])
+  const questionsRetirees = section?.questions.filter((q) => q.archivedAt) ?? []
+  const visibles = retirees ? questionsRetirees : actives
+  const groupes = groupesDe(visiblesSections)
+  const nombreRetires =
+    sections.filter((s) => s.archivedAt).length +
+    sections.flatMap((s) => s.questions.filter((q) => q.archivedAt)).length
 
   const changer = (next: DiagnosticSection[]) => {
     setSections(next)
-    setModifie(true)
-    setEnregistre(false)
+    setAEnregistrer(true)
   }
   const changerSection = (patch: Partial<DiagnosticSection>) =>
     changer(sections.map((s) => (s.id === sectionId ? { ...s, ...patch } : s)))
@@ -102,6 +333,11 @@ export function ModeleEditor({
     changerQuestions(
       (section?.questions ?? []).map((x) => (x.id === q.id ? q : x)),
     )
+
+  const choisirSection = (id: string) => {
+    setSectionId(id)
+    setQuestionId(null)
+  }
 
   const ajouterSection = () => {
     const nouvelle: DiagnosticSection = {
@@ -114,8 +350,8 @@ export function ModeleEditor({
     const next = [...sections]
     next.splice(rang, 0, nouvelle)
     changer(next)
-    setSectionId(nouvelle.id)
-    setQuestionId(null)
+    setRetirees(false)
+    choisirSection(nouvelle.id)
   }
 
   // Une section qui a des réponses se retire (grisée côté patient), sinon elle disparaît.
@@ -132,14 +368,14 @@ export function ModeleEditor({
         : sections.filter((s) => s.id !== section.id),
     )
     if (!repondue) {
-      setSectionId(sections.find((s) => s.id !== section.id)?.id ?? null)
+      choisirSection(sections.find((s) => s.id !== section.id)?.id ?? '')
     }
   }
 
   const ajouterQuestion = (type: DiagnosticQuestion['type']) => {
     const nouvelle = questionParDefaut(type)
     changerQuestions([...(section?.questions ?? []), nouvelle])
-    setOnglet('actives')
+    setRetirees(false)
     setQuestionId(nouvelle.id)
     setChoixType(false)
   }
@@ -165,172 +401,139 @@ export function ModeleEditor({
     setARetirer(null)
   }
 
-  const deplacerQuestion = (q: DiagnosticQuestion, sens: -1 | 1) => {
-    const liste = section?.questions ?? []
-    const rang = liste.indexOf(q)
-    // On saute les questions de l'autre onglet : l'ordre visible est celui qui compte.
-    let cible = rang + sens
-    while (liste[cible] && !!liste[cible]?.archivedAt !== !!q.archivedAt) {
-      cible += sens
-    }
-    if (liste[cible]) {
-      changerQuestions(deplacer(liste, rang, cible))
+  const deplacerSection = (sens: -1 | 1) => {
+    if (section) {
+      const rang = sections.indexOf(section)
+      changer(deplacer(sections, rang, rang + sens))
     }
   }
 
-  const enregistrer = async () => {
-    await onSave(sections)
-    setModifie(false)
-    setEnregistre(true)
+  const {
+    glisse,
+    setGlisse,
+    cible,
+    setCible,
+    finGlisser,
+    glisserQuestion,
+    repereDe,
+  } = useGlisserQuestions(
+    section,
+    readOnly || retirees || !!section?.archivedAt,
+    changerQuestions,
+  )
+
+  const deposerSurSection = (cibleId: string) => {
+    const source = glisse
+    finGlisser()
+    const next = source && deposer(sections, source, cibleId)
+    if (next) {
+      changer(next)
+      if (source.kind === 'question' && questionId === source.id) {
+        setQuestionId(null)
+      }
+    }
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-3">
+    <div className="flex flex-1 min-h-0 flex-col gap-4 overflow-y-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">{header}</div>
-        {!readOnly && (
-          <div className="flex items-center gap-3">
-            {enregistre && !modifie && (
-              <span className="text-xs text-text-light flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" />
-                Modifications enregistrées
-              </span>
-            )}
-            <Button
-              onClick={enregistrer}
-              disabled={!modifie}
-              isLoading={saving}
-            >
-              Enregistrer
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-4">
+          {!readOnly && (
+            <EtatEnregistrement
+              etat={saving ? 'en-cours' : statut.etat}
+              message={statut.message}
+            />
+          )}
+          <VueSupprimesToggle
+            showDeleted={retirees}
+            onShowDeletedChange={(v) => {
+              setRetirees(v)
+              setQuestionId(null)
+            }}
+            label="Questions à afficher"
+            libelles={['Actives', 'Retirées']}
+          >
+            <span className="ml-1 rounded-full bg-border px-[7px] text-xs text-[#475569] tabular-nums">
+              {nombreRetires}
+            </span>
+          </VueSupprimesToggle>
+        </div>
       </div>
 
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[240px_1fr_320px] gap-3">
-        <nav
-          aria-label="Sommaire du modèle"
-          className="bg-white border border-border rounded-lg p-2 overflow-y-auto"
+      <GrilleEditeur>
+        <SommaireDuModele
+          groupes={groupes}
+          sectionId={sectionId}
+          readOnly={readOnly}
+          glisse={glisse}
+          cible={cible}
+          setCible={setCible}
+          onChoisir={choisirSection}
+          onGlisser={(id) => setGlisse({ kind: 'section', id })}
+          onDeposer={deposerSurSection}
+          onFin={finGlisser}
+          onAjouter={ajouterSection}
+        />
+
+        <CarteDeSection
+          section={section}
+          sections={sections}
+          visibles={visibles}
+          actives={actives.length}
+          retirees={retirees}
+          readOnly={readOnly}
+          onChange={changerSection}
+          onDeplacer={deplacerSection}
+          onRetirer={retirerSection}
+          onAjouter={() => setChoixType(true)}
         >
-          <SommaireDuModele
-            groupes={groupes}
-            sectionId={sectionId}
-            onChoisir={(id) => {
-              setSectionId(id)
-              setQuestionId(null)
-              setOnglet('actives')
-            }}
-          />
-          {!readOnly && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-3 w-full"
-              onClick={ajouterSection}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Ajouter une section
-            </Button>
-          )}
-        </nav>
-
-        <section className="bg-white border border-border rounded-lg p-4 overflow-y-auto flex flex-col gap-3">
-          {!section && (
-            <p className="text-sm text-text-light">
-              Ce modèle n'a pas encore de section.
-            </p>
-          )}
-          {section && (
-            <>
-              <EnteteDeSection
-                section={section}
-                readOnly={readOnly}
-                premiere={sections.indexOf(section) === 0}
-                derniere={sections.indexOf(section) === sections.length - 1}
-                onChange={changerSection}
-                onDeplacer={(sens) => {
-                  const rang = sections.indexOf(section)
-                  changer(deplacer(sections, rang, rang + sens))
-                }}
-                onRetirer={retirerSection}
-              />
-
-              <div className="flex gap-4 border-b border-border text-sm">
-                {(
-                  [
-                    ['actives', 'Questions', actives.length],
-                    ['retirees', 'Retirées', retirees.length],
-                  ] as const
-                ).map(([valeur, libelle, nombre]) => (
-                  <button
-                    key={valeur}
-                    type="button"
-                    aria-pressed={onglet === valeur}
-                    onClick={() => {
-                      setOnglet(valeur)
-                      setQuestionId(null)
-                    }}
-                    className={cn(
-                      'pb-2 -mb-px border-b-2 cursor-pointer',
-                      onglet === valeur
-                        ? 'border-primary text-primary'
-                        : 'border-transparent text-text-light',
-                    )}
-                  >
-                    {libelle} · {nombre}
-                  </button>
-                ))}
-              </div>
-
-              <ListeDesQuestions
-                questions={visibles}
-                questionId={questionId}
-                onglet={onglet}
-                readOnly={readOnly}
-                reponsesDe={reponsesDe}
-                onChoisir={setQuestionId}
-                onDeplacer={deplacerQuestion}
-              />
-
-              {!readOnly && onglet === 'actives' && !section.archivedAt && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="self-start"
-                  onClick={() => setChoixType(true)}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Ajouter une question
-                </Button>
-              )}
-            </>
-          )}
-        </section>
-
-        <aside className="bg-white border border-border rounded-lg p-4 overflow-y-auto">
-          {question ? (
-            <QuestionDetail
-              question={question}
-              reponses={reponsesDe(question.id)}
-              readOnly={readOnly}
-              onChange={remplacerQuestion}
-              onDupliquer={() => dupliquer(question)}
-              onRetirer={() =>
-                reponsesDe(question.id) > 0
-                  ? setARetirer(question)
-                  : retirer(question)
-              }
-              onRemettre={() =>
-                remplacerQuestion({ ...question, archivedAt: null })
+          {visibles.map((q) => (
+            <LigneQuestion
+              key={q.id}
+              question={q}
+              reponses={reponsesDe(q.id)}
+              selectionnee={q.id === questionId}
+              glisser={glisserQuestion(q)}
+              repere={repereDe(q.id)}
+              enDeplacement={glisse?.kind === 'question' && glisse.id === q.id}
+              onOuvrir={() => setQuestionId(q.id)}
+              onRemettre={
+                retirees && !readOnly
+                  ? () => remplacerQuestion({ ...q, archivedAt: null })
+                  : undefined
               }
             />
-          ) : (
-            <p className="text-sm text-text-light">
+          ))}
+        </CarteDeSection>
+
+        {question && section ? (
+          <QuestionDetail
+            key={question.id}
+            question={question}
+            section={section.label}
+            reponses={reponsesDe(question.id)}
+            readOnly={readOnly}
+            onChange={remplacerQuestion}
+            onDupliquer={() => dupliquer(question)}
+            onRetirer={() =>
+              reponsesDe(question.id) > 0
+                ? setARetirer(question)
+                : retirer(question)
+            }
+            onRemettre={() =>
+              remplacerQuestion({ ...question, archivedAt: null })
+            }
+            onFermer={() => setQuestionId(null)}
+          />
+        ) : (
+          <Inspecteur libelle="Aucune question choisie">
+            <InspecteurVide>
               Sélectionnez une question pour la modifier.
-            </p>
-          )}
-        </aside>
-      </div>
+            </InspecteurVide>
+          </Inspecteur>
+        )}
+      </GrilleEditeur>
 
       <TypePicker
         open={choixType}
@@ -353,171 +556,260 @@ export function ModeleEditor({
 function SommaireDuModele({
   groupes,
   sectionId,
+  readOnly,
+  glisse,
+  cible,
+  setCible,
   onChoisir,
+  onGlisser,
+  onDeposer,
+  onFin,
+  onAjouter,
 }: {
   groupes: ReturnType<typeof groupesDe>
   sectionId: string | null
+  readOnly: boolean
+  glisse: Glisse | null
+  cible: string | null
+  setCible: (f: (c: string | null) => string | null) => void
   onChoisir: (id: string) => void
+  onGlisser: (id: string) => void
+  onDeposer: (id: string) => void
+  onFin: () => void
+  onAjouter: () => void
+}) {
+  return (
+    <nav aria-label="Sommaire du modèle" className="flex flex-col gap-0.5">
+      {groupes.map((groupe) => (
+        <div
+          key={`${groupe.nom}-${groupe.sections[0]?.id}`}
+          className="flex flex-col gap-0.5"
+        >
+          {groupe.nom && <SommaireSurtitre>{groupe.nom}</SommaireSurtitre>}
+          {groupe.sections.map((s) => (
+            <SommaireLigne
+              key={s.id}
+              libelle={s.label || 'Sans libellé'}
+              compte={s.questions.filter((q) => !q.archivedAt).length}
+              courante={s.id === sectionId}
+              retiree={!!s.archivedAt}
+              glissable={!readOnly && !s.archivedAt}
+              cible={cible === s.id && glisse?.id !== s.id}
+              aDeposer={glisse?.kind === 'question'}
+              onClick={() => onChoisir(s.id)}
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = 'move'
+                onGlisser(s.id)
+              }}
+              onDragOver={(e) => {
+                if (glisse && !s.archivedAt) {
+                  e.preventDefault()
+                  setCible(() => s.id)
+                }
+              }}
+              onDragLeave={() => setCible((c) => (c === s.id ? null : c))}
+              onDrop={(e) => {
+                e.preventDefault()
+                onDeposer(s.id)
+              }}
+              onDragEnd={onFin}
+            />
+          ))}
+        </div>
+      ))}
+      {!readOnly && (
+        <SommaireAjouter onClick={onAjouter}>Nouvelle section</SommaireAjouter>
+      )}
+    </nav>
+  )
+}
+
+function MetaDeSection({
+  section,
+  questions,
+  readOnly,
+  onChange,
+}: {
+  section: DiagnosticSection
+  questions: number
+  readOnly: boolean
+  onChange: (patch: Partial<DiagnosticSection>) => void
 }) {
   return (
     <>
-      {groupes.map((groupe) => (
-        <div key={`${groupe.nom}-${groupe.sections[0]?.id}`}>
-          {groupe.nom && (
-            <p className="px-2 pt-3 pb-1 text-xs font-medium text-text-light uppercase">
-              {groupe.nom}
-            </p>
-          )}
-          <ul>
-            {groupe.sections.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => onChoisir(s.id)}
-                  className={cn(
-                    'w-full text-left px-2 py-1.5 rounded text-sm flex justify-between gap-2 cursor-pointer hover:bg-muted',
-                    s.id === sectionId && 'bg-primary/10 text-primary',
-                    s.archivedAt && 'text-text-light line-through',
-                  )}
-                >
-                  <span className="truncate">{s.label}</span>
-                  <span className="text-xs text-text-light shrink-0">
-                    {s.questions.filter((q) => !q.archivedAt).length}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <span>Groupe :</span>
+      <TexteModifiable
+        valeur={section.group}
+        onChange={
+          readOnly || section.archivedAt
+            ? undefined
+            : (group) => onChange({ group })
+        }
+        libelleChamp="Groupe de la section"
+        libelleBouton="Changer de groupe"
+        placeholder="Qu'est-ce qu'il sait ?"
+        className="text-text-dark"
+      >
+        {section.group || 'aucun'}
+      </TexteModifiable>
+      <span aria-hidden="true">·</span>
+      <span>{pluriel(questions, 'question')}</span>
     </>
   )
 }
 
-function ListeDesQuestions({
-  questions,
-  questionId,
-  onglet,
-  readOnly,
-  reponsesDe,
-  onChoisir,
-  onDeplacer,
-}: {
-  questions: DiagnosticQuestion[]
-  questionId: string | null
-  onglet: 'actives' | 'retirees'
-  readOnly: boolean
-  reponsesDe: (id: string) => number
-  onChoisir: (id: string) => void
-  onDeplacer: (q: DiagnosticQuestion, sens: -1 | 1) => void
-}) {
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {questions.map((q, rang) => (
-        <li
-          key={q.id}
-          className={cn(
-            'flex items-center gap-2 rounded border px-3 py-2',
-            q.id === questionId
-              ? 'border-primary bg-primary/5'
-              : 'border-border',
-          )}
-        >
-          <button
-            type="button"
-            onClick={() => onChoisir(q.id)}
-            className="flex-1 min-w-0 text-left cursor-pointer"
-          >
-            <span className="block text-sm truncate">{q.label}</span>
-            <span className="block text-xs text-text-light">
-              {QUESTION_TYPE_LABEL[q.type]}
-              {reponsesDe(q.id) > 0 &&
-                ` · ${reponsesDe(q.id)} réponse${reponsesDe(q.id) > 1 ? 's' : ''}`}
-            </span>
-          </button>
-          {!readOnly && onglet === 'actives' && (
-            <MoveButtons
-              upDisabled={rang === 0}
-              downDisabled={rang === questions.length - 1}
-              onUp={() => onDeplacer(q, -1)}
-              onDown={() => onDeplacer(q, 1)}
-            />
-          )}
-        </li>
-      ))}
-      {questions.length === 0 && (
-        <li className="text-sm text-text-light py-4 text-center">
-          {onglet === 'actives'
-            ? 'Aucune question dans cette section.'
-            : 'Aucune question retirée.'}
-        </li>
-      )}
-    </ul>
-  )
-}
-
-function EnteteDeSection({
+function ActionsDeSection({
   section,
-  readOnly,
-  premiere,
-  derniere,
-  onChange,
+  rang,
+  total,
   onDeplacer,
+  onChange,
   onRetirer,
 }: {
   section: DiagnosticSection
-  readOnly: boolean
-  premiere: boolean
-  derniere: boolean
-  onChange: (patch: Partial<DiagnosticSection>) => void
+  rang: number
+  total: number
   onDeplacer: (sens: -1 | 1) => void
+  onChange: (patch: Partial<DiagnosticSection>) => void
   onRetirer: () => void
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <div className="flex-[2] min-w-48 flex flex-col gap-1.5">
-        <Label htmlFor="section-label">Section</Label>
-        <Input
-          id="section-label"
-          value={section.label}
-          disabled={readOnly || !!section.archivedAt}
-          onChange={(e) => onChange({ label: e.target.value })}
-        />
-      </div>
-      <div className="flex-1 min-w-40 flex flex-col gap-1.5">
-        <Label htmlFor="section-group">Regroupement</Label>
-        <Input
-          id="section-group"
-          placeholder="Qu'est-ce qu'il sait ?"
-          value={section.group}
-          disabled={readOnly || !!section.archivedAt}
-          onChange={(e) => onChange({ group: e.target.value })}
-        />
-      </div>
-      {!readOnly && (
-        <div className="flex pb-0.5">
-          <MoveButtons
-            upLabel="Monter la section"
-            downLabel="Descendre la section"
-            upDisabled={premiere}
-            downDisabled={derniere}
-            onUp={() => onDeplacer(-1)}
-            onDown={() => onDeplacer(1)}
-          />
-          {section.archivedAt ? (
-            <IconButton
-              label="Remettre la section"
-              onClick={() => onChange({ archivedAt: null })}
-            >
-              <Undo2 className="w-4 h-4" />
-            </IconButton>
-          ) : (
-            <IconButton danger label="Retirer la section" onClick={onRetirer}>
-              <Trash2 className="w-4 h-4" />
-            </IconButton>
-          )}
-        </div>
+    <>
+      <MoveButtons
+        upLabel="Monter la section"
+        downLabel="Descendre la section"
+        upDisabled={rang === 0}
+        downDisabled={rang === total - 1}
+        onUp={() => onDeplacer(-1)}
+        onDown={() => onDeplacer(1)}
+      />
+      {section.archivedAt ? (
+        <IconButton
+          label="Remettre la section"
+          onClick={() => onChange({ archivedAt: null })}
+        >
+          <Undo2 className="w-4 h-4" />
+        </IconButton>
+      ) : (
+        <IconButton danger label="Retirer la section" onClick={onRetirer}>
+          <Archive className="w-4 h-4" />
+        </IconButton>
       )}
-    </div>
+    </>
+  )
+}
+
+function LigneQuestion({
+  question: q,
+  reponses,
+  onRemettre,
+  ...props
+}: {
+  question: DiagnosticQuestion
+  reponses: number
+  selectionnee: boolean
+  glisser?: GlisserLigne
+  repere?: 'before' | 'after'
+  enDeplacement: boolean
+  onOuvrir: () => void
+  onRemettre?: () => void
+}) {
+  return (
+    <LigneElement
+      {...props}
+      libelle={q.label || 'Sans libellé'}
+      apercu={apercuDe(q, reponses)}
+      type={QUESTION_FAMILLE[q.type]}
+      marques={q.required ? ['obligatoire'] : []}
+      actions={
+        onRemettre ? (
+          <RestoreButton
+            onClick={(e) => {
+              e.stopPropagation()
+              onRemettre()
+            }}
+          />
+        ) : undefined
+      }
+    />
+  )
+}
+
+function CarteDeSection({
+  section,
+  sections,
+  visibles,
+  actives,
+  retirees,
+  readOnly,
+  onChange,
+  onDeplacer,
+  onRetirer,
+  onAjouter,
+  children,
+}: {
+  section: DiagnosticSection | null
+  sections: DiagnosticSection[]
+  visibles: DiagnosticQuestion[]
+  actives: number
+  retirees: boolean
+  readOnly: boolean
+  onChange: (patch: Partial<DiagnosticSection>) => void
+  onDeplacer: (sens: -1 | 1) => void
+  onRetirer: () => void
+  onAjouter: () => void
+  children: ReactNode
+}) {
+  if (!section) {
+    return (
+      <CarteConteneur
+        libelle="Modèle vide"
+        titre="Aucune section"
+        vide="Ce modèle n'a pas encore de section."
+      />
+    )
+  }
+  const fige = readOnly || !!section.archivedAt
+  return (
+    <CarteConteneur
+      libelle={section.label}
+      titre={
+        <TexteModifiable
+          valeur={section.label}
+          onChange={fige ? undefined : (label) => onChange({ label })}
+          libelleChamp="Libellé de la section"
+          libelleBouton="Renommer la section"
+        />
+      }
+      meta={
+        <MetaDeSection
+          section={section}
+          questions={actives}
+          readOnly={readOnly}
+          onChange={onChange}
+        />
+      }
+      actions={
+        !readOnly && (
+          <ActionsDeSection
+            section={section}
+            rang={sections.indexOf(section)}
+            total={sections.length}
+            onDeplacer={onDeplacer}
+            onChange={onChange}
+            onRetirer={onRetirer}
+          />
+        )
+      }
+      vide={messageVide(visibles.length, retirees)}
+      pied={
+        !fige &&
+        !retirees && (
+          <PiedAjouter onClick={onAjouter}>Ajouter une question</PiedAjouter>
+        )
+      }
+    >
+      {children}
+    </CarteConteneur>
   )
 }

@@ -45,6 +45,12 @@ export const questionsAffichees = (
   return { actives, retirees }
 }
 
+// Questions obligatoires encore sans réponse : le diagnostic les signale sans bloquer l'enregistrement.
+export const obligatoiresSansReponse = (
+  questions: DiagnosticQuestion[],
+  a: DiagnosticAnswers,
+) => questions.filter((q) => q.required && !estRepondu(a[q.id]))
+
 const remplissage = (questions: DiagnosticQuestion[], a: DiagnosticAnswers) => {
   const faites = questions.filter((q) => estRepondu(a[q.id])).length
   if (faites === 0) {
@@ -94,6 +100,12 @@ export function DiagnosticForm({
   const remplies = sections.filter(
     (x) => remplissage(x.actives, answers) === 'plein',
   ).length
+  const manquantes = new Set(
+    obligatoiresSansReponse(
+      sections.flatMap((x) => x.actives),
+      answers,
+    ).map((q) => q.id),
+  )
 
   return (
     // La page défile au-dessus : le formulaire porte son propre défilement pour garder le sommaire visible.
@@ -113,6 +125,12 @@ export function DiagnosticForm({
               }
             />
           </div>
+          {manquantes.size > 0 && (
+            <span className="text-xs font-medium text-destructive">
+              {manquantes.size} question{manquantes.size > 1 ? 's' : ''}{' '}
+              obligatoire{manquantes.size > 1 ? 's' : ''} sans réponse
+            </span>
+          )}
           <span className="text-xs text-text-light" aria-live="polite">
             {savedAt
               ? `Enregistré à ${dayjs(savedAt).format('HH:mm')}`
@@ -154,6 +172,7 @@ export function DiagnosticForm({
                         question={q}
                         value={answers[q.id]}
                         readOnly={readOnly}
+                        manquante={!readOnly && manquantes.has(q.id)}
                         onChange={(v) => repondre(q.id, v)}
                       />
                     ))}
@@ -188,6 +207,7 @@ export function DiagnosticForm({
         </p>
         {sections.map(({ section, actives }) => {
           const etat = remplissage(actives, answers)
+          const aCompleter = actives.some((q) => manquantes.has(q.id))
           return (
             <a
               key={section.id}
@@ -204,6 +224,14 @@ export function DiagnosticForm({
                 )}
               />
               <span className="truncate">{section.label}</span>
+              {aCompleter && (
+                <span
+                  className="ml-auto text-destructive"
+                  title="Question obligatoire sans réponse"
+                >
+                  *
+                </span>
+              )}
               <span className="sr-only">
                 {etat === 'plein'
                   ? ' (remplie)'

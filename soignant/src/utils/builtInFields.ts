@@ -1,6 +1,7 @@
 import type {
   ServiceField,
   ServiceFieldCategory,
+  ServiceFieldType,
 } from '../types/serviceField.ts'
 
 // Champs natifs (colonnes de `Patient` et du sous-dossier), libellés figés.
@@ -20,6 +21,25 @@ export const BUILT_IN_FIELD_LABELS: Record<string, string> = {
   currentActivity: 'Activité actuelle',
   entryDate: "Date d'entrée",
   exitDate: 'Date de sortie',
+}
+
+// Type de réponse d'un champ natif, pour l'icône des éditeurs (Réglages › Fiche patient).
+export const BUILT_IN_FIELD_TYPES: Record<string, ServiceFieldType> = {
+  lastName: 'text',
+  firstName: 'text',
+  gender: 'choice',
+  birthDate: 'date',
+  phone1: 'text',
+  phone2: 'text',
+  email: 'text',
+  referringCaregiver: 'text',
+  notes: 'longtext',
+  distance: 'choice',
+  educationLevel: 'choice',
+  occupation: 'choice',
+  currentActivity: 'choice',
+  entryDate: 'date',
+  exitDate: 'date',
 }
 
 // Onglet fixe d'origine d'un champ natif (`builtIn` ou `dateField` de la catégorie) : il y revient quand on le restaure.

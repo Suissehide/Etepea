@@ -22,6 +22,8 @@ export type DiagnosticQuestion = {
   maxLabel?: string | null
   unit?: string | null
   competenceId?: string | null
+  // Obligatoire : signalée dans le diagnostic tant qu'elle est sans réponse.
+  required?: boolean | null
   archivedAt?: string | null
 }
 

@@ -629,6 +629,8 @@ model ServiceFieldDefinition {
   categoryId      String
   order           Int
   clinical        Boolean   @default(false)
+  // Obligatoire : la fiche ne s'enregistre pas tant qu'il est vide.
+  required        Boolean   @default(false)
   unit            String?
   createdAt       DateTime  @default(now())
   archivedAt      DateTime?

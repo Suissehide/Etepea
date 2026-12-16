@@ -6,7 +6,11 @@ import {
   PopupTitle,
 } from '@etepea/ui/popup'
 
-import { QUESTION_TYPES } from '@/constants/diagnosticQuestion.constant.ts'
+import { TypeIcone } from '@/components/settings/editeur.tsx'
+import {
+  QUESTION_FAMILLE,
+  QUESTION_TYPES,
+} from '@/constants/diagnosticQuestion.constant.ts'
 import type { QuestionType } from '@/types/diagnosticEducatif.ts'
 
 export function TypePicker({
@@ -31,11 +35,14 @@ export function TypePicker({
                 <button
                   type="button"
                   onClick={() => onChoisir(t.value)}
-                  className="w-full text-left rounded-lg border border-border px-3 py-2 cursor-pointer hover:border-primary hover:bg-primary/5"
+                  className="w-full flex items-center gap-3 text-left rounded-lg border border-border px-3 py-2 cursor-pointer hover:border-primary hover:bg-primary/5"
                 >
-                  <span className="block text-sm font-medium">{t.label}</span>
-                  <span className="block text-xs text-text-light">
-                    {t.description}
+                  <TypeIcone type={QUESTION_FAMILLE[t.value]} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{t.label}</span>
+                    <span className="block text-xs text-text-light">
+                      {t.description}
+                    </span>
                   </span>
                 </button>
               </li>

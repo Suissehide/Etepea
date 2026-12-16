@@ -23,6 +23,7 @@ export const serviceFieldResponseSchema = z.object({
   categoryId: cuid(),
   order: z.number(),
   clinical: z.boolean(),
+  required: z.boolean(),
   unit: z.string().nullable(),
   archived: z.boolean(),
   choices: z.array(serviceFieldChoiceResponseSchema),
@@ -45,6 +46,7 @@ export const createServiceFieldSchema = z.object({
   type: z.enum(SERVICE_FIELD_TYPES),
   categoryId: cuid(),
   clinical: z.boolean().optional(),
+  required: z.boolean().optional(),
   unit: z.string().trim().max(20).nullable().optional(),
   choices: z.array(z.string().trim().min(1).max(120)).optional(),
 })
@@ -53,6 +55,7 @@ export const updateServiceFieldSchema = z
   .object({
     label: z.string().trim().min(1).max(120).optional(),
     unit: z.string().trim().max(20).nullable().optional(),
+    required: z.boolean().optional(),
     archived: z.boolean().optional(),
     categoryId: cuid().optional(),
   })

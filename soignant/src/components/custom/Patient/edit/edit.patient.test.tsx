@@ -1665,3 +1665,70 @@ describe('EditPatient — l’onglet sélectionné disparaît après une relectu
     ).toHaveAttribute('data-state', 'on')
   })
 })
+
+describe('EditPatient — un champ obligatoire vide', () => {
+  it("bloque l'enregistrement du sous-dossier, le signale et ouvre son onglet", async () => {
+    const objectif: ServiceField = {
+      id: 'f-goal',
+      key: 'goal',
+      label: 'Objectif',
+      type: 'text',
+      categoryId: 'cat-parcours',
+      order: 0,
+      clinical: false,
+      required: true,
+      unit: null,
+      archived: false,
+      choices: [],
+    }
+    const fetchMock = buildFetchMock(
+      [
+        {
+          match: (url, method) =>
+            url.includes('/service-file') && method === 'GET',
+          respond: () => ({
+            ok: true,
+            status: 200,
+            json: async () => serviceFileFixture,
+          }),
+        },
+        {
+          match: (url, method) =>
+            url.includes('/service-file') && method === 'PATCH',
+          respond: () => ({
+            ok: true,
+            status: 200,
+            json: async () => serviceFileFixture,
+          }),
+        },
+      ],
+      [objectif],
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderEditPatient()
+
+    await userEvent.click(
+      await screen.findByRole('radio', { name: /Parcours & Inclusion/ }),
+    )
+    const champ = await screen.findByLabelText('Objectif *')
+    expect(champ).toHaveValue('objectif existant')
+    await userEvent.clear(champ)
+    // Retour sur un autre onglet : l'enregistrement doit ramener sur celui du champ vide.
+    await userEvent.click(
+      screen.getByRole('radio', { name: /Informations générales/ }),
+    )
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Sauvegarder/i }),
+    )
+
+    expect(await screen.findByText('Ce champ est obligatoire')).toBeVisible()
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) =>
+          url.toString().includes('/service-file') &&
+          (init as RequestInit)?.method === 'PATCH',
+      ),
+    ).toBe(false)
+  })
+})

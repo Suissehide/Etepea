@@ -21,6 +21,7 @@ export type ServiceFieldCreateEntityRepo = {
   categoryId: string
   order: number
   clinical: boolean
+  required: boolean
   unit: string | null
   choices: ServiceFieldChoiceCreateEntityRepo[]
 }
@@ -28,6 +29,7 @@ export type ServiceFieldCreateEntityRepo = {
 export type ServiceFieldUpdateEntityRepo = {
   label?: string
   unit?: string | null
+  required?: boolean
   archivedAt?: Date | null
   categoryId?: string
   order?: number

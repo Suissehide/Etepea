@@ -137,6 +137,8 @@ export type FieldDefinitionForValidation = {
   key: string
   type: ServiceFieldType
   clinical: boolean
+  // Absent : non obligatoire (définitions construites hors base, imports).
+  required?: boolean
   archivedAt: Date | null
   choices: { key: string; archivedAt: Date | null }[]
 }
@@ -217,6 +219,9 @@ export const mergeFieldPatch = (
       )
     }
     if (isEmpty(value)) {
+      if (def.required) {
+        throw Boom.badRequest(`Champ obligatoire : ${key}`)
+      }
       delete next[key]
       continue
     }

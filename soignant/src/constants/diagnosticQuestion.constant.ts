@@ -1,3 +1,4 @@
+import type { FamilleType } from '../components/settings/editeur.tsx'
 import type {
   DiagnosticQuestion,
   DiagnosticSection,
@@ -39,6 +40,19 @@ export const QUESTION_TYPES: {
     description: 'Du référentiel : non acquis, en cours, acquis',
   },
 ]
+
+// Famille commune aux éditeurs de formulaire (icône et couleur du type).
+export const QUESTION_FAMILLE: Record<QuestionType, FamilleType> = {
+  short_text: 'court',
+  long_text: 'long',
+  single_choice: 'choix',
+  multi_choice: 'multi',
+  scale: 'echelle',
+  yes_no: 'ouiNon',
+  number: 'nombre',
+  date: 'date',
+  competence: 'competence',
+}
 
 export const QUESTION_TYPE_LABEL = Object.fromEntries(
   QUESTION_TYPES.map((t) => [t.value, t.label]),

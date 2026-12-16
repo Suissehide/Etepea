@@ -6,6 +6,8 @@ interface VueSupprimesToggleProps {
   onShowDeletedChange: (showDeleted: boolean) => void
   feminin?: boolean
   label?: string
+  // Libellés des deux vues, quand « Existants / Supprimés » ne convient pas (éditeurs : « Actifs / Retirés »).
+  libelles?: [string, string]
   className?: string
   children?: ReactNode
 }
@@ -16,6 +18,7 @@ export function VueSupprimesToggle({
   onShowDeletedChange,
   feminin = false,
   label = 'Éléments à afficher',
+  libelles,
   className,
   children,
 }: VueSupprimesToggleProps) {
@@ -30,9 +33,12 @@ export function VueSupprimesToggle({
         valeur && onShowDeletedChange(valeur === 'supprimes')
       }
     >
-      <ToggleGroupItem value="actifs">Existant{e}s</ToggleGroupItem>
+      <ToggleGroupItem value="actifs">
+        {libelles?.[0] ?? `Existant${e}s`}
+      </ToggleGroupItem>
       <ToggleGroupItem value="supprimes">
-        Supprimé{e}s{children}
+        {libelles?.[1] ?? `Supprimé${e}s`}
+        {children}
       </ToggleGroupItem>
     </ToggleGroup>
   )

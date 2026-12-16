@@ -74,6 +74,7 @@ class ServiceFieldDomain implements ServiceFieldDomainInterface {
       type: params.type,
       categoryId: params.categoryId,
       clinical: params.clinical ?? false,
+      required: params.required ?? false,
       unit: params.type === 'number' ? (params.unit ?? null) : null,
       order,
       choices,
@@ -87,6 +88,7 @@ class ServiceFieldDomain implements ServiceFieldDomainInterface {
     const base = {
       label: params.label,
       unit: params.unit,
+      required: params.required,
       ...(params.archived !== undefined && {
         archivedAt: params.archived ? new Date() : null,
       }),

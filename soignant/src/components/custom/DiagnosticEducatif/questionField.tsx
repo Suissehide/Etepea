@@ -193,11 +193,14 @@ export function QuestionField({
   value,
   readOnly,
   onChange,
+  manquante = false,
 }: {
   question: DiagnosticQuestion
   value: AnswerValue | undefined
   readOnly: boolean
   onChange: (value: AnswerValue) => void
+  // Question obligatoire encore sans réponse : signalée, sans bloquer.
+  manquante?: boolean
 }) {
   const id = `diag-q-${question.id}`
   const Champ = CHAMPS[question.type]
@@ -205,7 +208,18 @@ export function QuestionField({
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm text-text-dark">
         {question.label}
+        {question.required && (
+          <span className="text-destructive" title="Question obligatoire">
+            {' '}
+            *
+          </span>
+        )}
       </label>
+      {manquante && (
+        <p className="text-xs text-destructive">
+          Question obligatoire, encore sans réponse.
+        </p>
+      )}
       {question.help && (
         <p className="text-xs text-text-light">{question.help}</p>
       )}
