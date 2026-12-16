@@ -627,6 +627,26 @@ describe('cartes', () => {
 })
 
 describe('popup d un indicateur', () => {
+  it('un clic sur la ligne ouvre la modification en panneau latéral', async () => {
+    const fetchMock = monter([
+      ...lecture(),
+      route('PATCH', '/indicator-sets/j1/indicators/i2', () => ok({})),
+    ])
+    await userEvent.click(await screen.findByText('Libellé i2'))
+    const panneau = await screen.findByRole('dialog', {
+      name: "Modifier l'indicateur",
+    })
+    expect(within(panneau).getByLabelText('Libellé')).toHaveValue('Libellé i2')
+    await userEvent.click(
+      within(panneau).getByRole('button', { name: /enregistrer/i }),
+    )
+    await waitFor(() =>
+      expect(
+        appels(fetchMock, 'PATCH', '/indicator-sets/j1/indicators/i2'),
+      ).toHaveLength(1),
+    )
+  })
+
   it('le parent exclut l indicateur et ses descendants', async () => {
     monter(lecture())
     const ligne = await ligneIndicateur('Libellé i2')

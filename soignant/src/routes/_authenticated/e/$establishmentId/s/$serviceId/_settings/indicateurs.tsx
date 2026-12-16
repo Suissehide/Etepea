@@ -272,6 +272,11 @@ function IndicateursSettings() {
     | { kind: 'indicator'; setId: string; indicator: Indicator }
     | null
   >(null)
+  const [enEdition, setEnEdition] = useState<{
+    jeu: IndicatorSet
+    indicateur: Indicator
+    key: number
+  }>()
   const { sets = [] } = useAllIndicatorSetsQuery()
   const { catalog } = useIndicatorCatalogQuery()
   const { fields } = useServiceFieldsQuery()
@@ -385,9 +390,23 @@ function IndicateursSettings() {
               onDelete={(i) =>
                 setASupprimer({ kind: 'indicator', setId: s.id, indicator: i })
               }
+              onEdit={(i) =>
+                setEnEdition({ jeu: s, indicateur: i, key: Date.now() })
+              }
             />
           )
         })}
+
+        {enEdition && (
+          <IndicatorForm
+            key={enEdition.key}
+            setId={enEdition.jeu.id}
+            indicators={enEdition.jeu.indicators}
+            catalog={catalog}
+            fields={fields}
+            indicator={enEdition.indicateur}
+          />
+        )}
 
         {settings && <ReglagesActivite initial={settings} fields={fields} />}
 
@@ -429,7 +448,6 @@ function IndicateursSettings() {
 
 function IndicateurLigne({
   indicateur: i,
-  jeu,
   catalog,
   fields,
   upDisabled,
@@ -439,9 +457,9 @@ function IndicateurLigne({
   restorePending,
   onRestore,
   onDelete,
+  onEdit,
 }: {
   indicateur: Indicator
-  jeu: IndicatorSet
   catalog: MeasureCatalogEntry[]
   fields: ServiceField[]
   upDisabled: boolean
@@ -451,11 +469,13 @@ function IndicateurLigne({
   restorePending: boolean
   onRestore: () => void
   onDelete: () => void
+  onEdit: () => void
 }) {
   const NatureIcon = NATURE_ICONS[i.nature]
   return (
     <SettingsRow
       deleted={i.archived}
+      onSelect={i.archived ? undefined : onEdit}
       actions={
         i.archived ? (
           <RestoreButton disabled={restorePending} onClick={onRestore} />
@@ -468,18 +488,9 @@ function IndicateurLigne({
               onDown={onDown}
             />
             <ActionSeparator />
-            <IndicatorForm
-              setId={jeu.id}
-              indicators={jeu.indicators}
-              catalog={catalog}
-              fields={fields}
-              indicator={i}
-              trigger={
-                <IconButton label="Modifier">
-                  <Pencil className="w-4 h-4 text-text-dark" />
-                </IconButton>
-              }
-            />
+            <IconButton label="Modifier" onClick={onEdit}>
+              <Pencil className="w-4 h-4 text-text-dark" />
+            </IconButton>
             <IconButton danger label="Supprimer" onClick={onDelete}>
               <Trash2 className="w-4 h-4" />
             </IconButton>
@@ -528,6 +539,7 @@ function JeuCarte({
   onMove,
   onRestore,
   onDelete,
+  onEdit,
 }: {
   jeu: IndicatorSet
   showArchived: boolean
@@ -540,6 +552,7 @@ function JeuCarte({
   onMove: (ids: string[]) => void
   onRestore: (i: Indicator) => void
   onDelete: (i: Indicator) => void
+  onEdit: (i: Indicator) => void
 }) {
   const actifs = jeu.indicators.filter((i) => !i.archived)
   const visibles = showArchived ? jeu.indicators : actifs
@@ -598,7 +611,6 @@ function JeuCarte({
                     <IndicateurLigne
                       key={i.id}
                       indicateur={i}
-                      jeu={jeu}
                       catalog={catalog}
                       fields={fields}
                       upDisabled={index <= 0 || reorderPending}
@@ -610,6 +622,7 @@ function JeuCarte({
                       restorePending={restorePending}
                       onRestore={() => onRestore(i)}
                       onDelete={() => onDelete(i)}
+                      onEdit={() => onEdit(i)}
                     />
                   )
                 })}

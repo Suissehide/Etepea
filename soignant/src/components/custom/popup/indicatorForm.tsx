@@ -11,11 +11,12 @@ import {
   PopupTrigger,
 } from '@etepea/ui/popup'
 import { Select } from '@etepea/ui/select'
-import { Check, Pencil, Plus, X } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
 import type React from 'react'
 import { useEffect, useId, useMemo, useState } from 'react'
 
 import { FilterEditor } from '@/components/custom/indicators/filterEditor.tsx'
+import { EditSheet } from '@/components/custom/sheet/editSheet.tsx'
 import { useAppForm } from '@/hooks/formConfig.tsx'
 import { isApiError } from '@/libs/httpErrorHandler.ts'
 import {
@@ -135,6 +136,7 @@ interface IndicatorFormProps {
   indicators: Indicator[]
   catalog: MeasureCatalogEntry[]
   fields: ServiceField[]
+  // Fourni : modification dans un panneau latéral, monté ouvert (clé côté page).
   indicator?: Indicator
   trigger?: React.ReactNode
 }
@@ -147,7 +149,7 @@ function IndicatorForm({
   indicator,
   trigger,
 }: IndicatorFormProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!indicator)
   const groupesId = useId()
   const { createIndicator, updateIndicator } = useIndicatorSetMutations()
   const enCours = indicator
@@ -219,27 +221,222 @@ function IndicatorForm({
       value.trim() ? undefined : `${nom} est nécessaire`,
   })
 
+  const champs = (
+    <>
+      <div className="grid grid-cols-[8rem_1fr] gap-3">
+        <form.AppField name="code" validators={requis('Le code')}>
+          {(f) => <f.Input label="Code" />}
+        </form.AppField>
+        <form.AppField name="label" validators={requis('Le libellé')}>
+          {(f) => <f.Input label="Libellé" />}
+        </form.AppField>
+      </div>
+
+      <form.Field name="group" validators={requis('Le groupe')}>
+        {(f) => (
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="group">Groupe</Label>
+            <Input
+              id="group"
+              list={groupesId}
+              value={f.state.value}
+              placeholder="Groupe existant ou nouveau"
+              onChange={(e) => f.handleChange(e.target.value)}
+            />
+            <datalist id={groupesId}>
+              {groupes.map((g) => (
+                <option key={g} value={g} />
+              ))}
+            </datalist>
+            {f.state.meta.errors.length > 0 && (
+              <p className="text-xs text-destructive">
+                {f.state.meta.errors.join(', ')}
+              </p>
+            )}
+          </div>
+        )}
+      </form.Field>
+
+      <form.AppField name="parentId">
+        {(f) => (
+          <f.Select
+            label="Parent (facultatif)"
+            options={parents}
+            placeholder="Aucun"
+          />
+        )}
+      </form.AppField>
+
+      <form.AppField name="nature">
+        {(f) => (
+          <f.Select label="Nature" options={NATURE_OPTIONS} clearable={false} />
+        )}
+      </form.AppField>
+
+      <form.Subscribe selector={(state) => state.values}>
+        {(values) => {
+          const mesure = catalog.find((m) => m.key === values.measure)
+          return (
+            <>
+              {values.nature === 'computed' && (
+                <>
+                  <form.AppField
+                    name="measure"
+                    listeners={{
+                      onChange: ({ value }) => {
+                        form.setFieldValue('options', {})
+                        const unite = catalog.find((m) => m.key === value)?.unit
+                        if (unite !== 'patients') {
+                          form.setFieldValue('breakdownField', '')
+                        }
+                      },
+                    }}
+                  >
+                    {(f) => (
+                      <f.Select
+                        label="Mesure"
+                        options={catalog.map((m) => ({
+                          value: m.key,
+                          label: m.label,
+                        }))}
+                        clearable={false}
+                        description={mesure?.description}
+                      />
+                    )}
+                  </form.AppField>
+
+                  {mesure?.options.map((option) => {
+                    const id = `option-${option.name}`
+                    const courant = values.options[option.name]
+                    const changer = (v: string | boolean) =>
+                      form.setFieldValue('options', {
+                        ...values.options,
+                        [option.name]: v,
+                      })
+                    return option.kind === 'boolean' ? (
+                      <div
+                        key={option.name}
+                        className="flex items-center gap-2"
+                      >
+                        <Checkbox
+                          id={id}
+                          checked={courant === true}
+                          onChange={(e) => changer(e.target.checked)}
+                        />
+                        <Label htmlFor={id}>{option.label}</Label>
+                      </div>
+                    ) : (
+                      <div key={option.name} className="flex flex-col gap-1">
+                        <Label htmlFor={id}>{option.label}</Label>
+                        <Select
+                          id={id}
+                          options={option.choices ?? []}
+                          value={typeof courant === 'string' ? courant : ''}
+                          clearable={false}
+                          onValueChange={changer}
+                        />
+                      </div>
+                    )
+                  })}
+
+                  <FilterEditor
+                    fields={fields}
+                    value={values.filters}
+                    onChange={(filters) =>
+                      form.setFieldValue('filters', filters)
+                    }
+                  />
+
+                  {mesure?.unit === 'patients' && (
+                    <form.AppField name="breakdownField">
+                      {(f) => (
+                        <f.Select
+                          label="Répartition (facultative)"
+                          options={fields
+                            .filter(
+                              (c) =>
+                                estChampAChoix(c) &&
+                                (!c.archived ||
+                                  c.key === values.breakdownField),
+                            )
+                            .map((c) => ({
+                              value: c.key,
+                              label: c.label,
+                            }))}
+                          placeholder="Aucune"
+                        />
+                      )}
+                    </form.AppField>
+                  )}
+                </>
+              )}
+
+              {values.nature === 'manual' && (
+                <form.AppField name="input">
+                  {(f) => (
+                    <f.Select
+                      label="Type de réponse"
+                      options={INPUT_OPTIONS}
+                      clearable={false}
+                    />
+                  )}
+                </form.AppField>
+              )}
+
+              {values.nature !== 'computed' && (
+                <form.AppField name="note">
+                  {(f) => (
+                    <f.TextArea
+                      label="Note"
+                      description={
+                        values.nature === 'unavailable'
+                          ? 'Affichée à la place de la valeur'
+                          : 'Affichée tant que la réponse manque'
+                      }
+                    />
+                  )}
+                </form.AppField>
+              )}
+
+              {values.nature === 'computed' && (
+                <Apercu setId={setId} definition={definitionDe(values)} />
+              )}
+            </>
+          )
+        }}
+      </form.Subscribe>
+    </>
+  )
+
+  if (indicator) {
+    return (
+      <EditSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Modifier l'indicateur"
+        onSave={() => form.handleSubmit()}
+        saving={enCours}
+      >
+        {champs}
+      </EditSheet>
+    )
+  }
+
   return (
     <Popup modal={true} open={open} onOpenChange={setOpen}>
       <PopupTrigger asChild>
-        {trigger ??
-          (indicator ? (
-            <Button variant="outline" size="sm">
-              <Pencil className="w-4 h-4" />
-              Modifier
-            </Button>
-          ) : (
-            <Button variant="default">
-              <Plus className="w-4 h-4" />
-              Ajouter un indicateur
-            </Button>
-          ))}
+        {trigger ?? (
+          <Button variant="default">
+            <Plus className="w-4 h-4" />
+            Ajouter un indicateur
+          </Button>
+        )}
       </PopupTrigger>
 
       <PopupContent>
         <PopupHeader>
           <PopupTitle className="font-bold text-xl">
-            {indicator ? "Modifier l'indicateur" : 'Ajouter un indicateur'}
+            Ajouter un indicateur
           </PopupTitle>
         </PopupHeader>
 
@@ -251,199 +448,7 @@ function IndicatorForm({
             }}
             className="space-y-4 max-w-xl"
           >
-            <div className="grid grid-cols-[8rem_1fr] gap-3">
-              <form.AppField name="code" validators={requis('Le code')}>
-                {(f) => <f.Input label="Code" />}
-              </form.AppField>
-              <form.AppField name="label" validators={requis('Le libellé')}>
-                {(f) => <f.Input label="Libellé" />}
-              </form.AppField>
-            </div>
-
-            <form.Field name="group" validators={requis('Le groupe')}>
-              {(f) => (
-                <div className="flex flex-col gap-1">
-                  <Label htmlFor="group">Groupe</Label>
-                  <Input
-                    id="group"
-                    list={groupesId}
-                    value={f.state.value}
-                    placeholder="Groupe existant ou nouveau"
-                    onChange={(e) => f.handleChange(e.target.value)}
-                  />
-                  <datalist id={groupesId}>
-                    {groupes.map((g) => (
-                      <option key={g} value={g} />
-                    ))}
-                  </datalist>
-                  {f.state.meta.errors.length > 0 && (
-                    <p className="text-xs text-destructive">
-                      {f.state.meta.errors.join(', ')}
-                    </p>
-                  )}
-                </div>
-              )}
-            </form.Field>
-
-            <form.AppField name="parentId">
-              {(f) => (
-                <f.Select
-                  label="Parent (facultatif)"
-                  options={parents}
-                  placeholder="Aucun"
-                />
-              )}
-            </form.AppField>
-
-            <form.AppField name="nature">
-              {(f) => (
-                <f.Select
-                  label="Nature"
-                  options={NATURE_OPTIONS}
-                  clearable={false}
-                />
-              )}
-            </form.AppField>
-
-            <form.Subscribe selector={(state) => state.values}>
-              {(values) => {
-                const mesure = catalog.find((m) => m.key === values.measure)
-                return (
-                  <>
-                    {values.nature === 'computed' && (
-                      <>
-                        <form.AppField
-                          name="measure"
-                          listeners={{
-                            onChange: ({ value }) => {
-                              form.setFieldValue('options', {})
-                              const unite = catalog.find(
-                                (m) => m.key === value,
-                              )?.unit
-                              if (unite !== 'patients') {
-                                form.setFieldValue('breakdownField', '')
-                              }
-                            },
-                          }}
-                        >
-                          {(f) => (
-                            <f.Select
-                              label="Mesure"
-                              options={catalog.map((m) => ({
-                                value: m.key,
-                                label: m.label,
-                              }))}
-                              clearable={false}
-                              description={mesure?.description}
-                            />
-                          )}
-                        </form.AppField>
-
-                        {mesure?.options.map((option) => {
-                          const id = `option-${option.name}`
-                          const courant = values.options[option.name]
-                          const changer = (v: string | boolean) =>
-                            form.setFieldValue('options', {
-                              ...values.options,
-                              [option.name]: v,
-                            })
-                          return option.kind === 'boolean' ? (
-                            <div
-                              key={option.name}
-                              className="flex items-center gap-2"
-                            >
-                              <Checkbox
-                                id={id}
-                                checked={courant === true}
-                                onChange={(e) => changer(e.target.checked)}
-                              />
-                              <Label htmlFor={id}>{option.label}</Label>
-                            </div>
-                          ) : (
-                            <div
-                              key={option.name}
-                              className="flex flex-col gap-1"
-                            >
-                              <Label htmlFor={id}>{option.label}</Label>
-                              <Select
-                                id={id}
-                                options={option.choices ?? []}
-                                value={
-                                  typeof courant === 'string' ? courant : ''
-                                }
-                                clearable={false}
-                                onValueChange={changer}
-                              />
-                            </div>
-                          )
-                        })}
-
-                        <FilterEditor
-                          fields={fields}
-                          value={values.filters}
-                          onChange={(filters) =>
-                            form.setFieldValue('filters', filters)
-                          }
-                        />
-
-                        {mesure?.unit === 'patients' && (
-                          <form.AppField name="breakdownField">
-                            {(f) => (
-                              <f.Select
-                                label="Répartition (facultative)"
-                                options={fields
-                                  .filter(
-                                    (c) =>
-                                      estChampAChoix(c) &&
-                                      (!c.archived ||
-                                        c.key === values.breakdownField),
-                                  )
-                                  .map((c) => ({
-                                    value: c.key,
-                                    label: c.label,
-                                  }))}
-                                placeholder="Aucune"
-                              />
-                            )}
-                          </form.AppField>
-                        )}
-                      </>
-                    )}
-
-                    {values.nature === 'manual' && (
-                      <form.AppField name="input">
-                        {(f) => (
-                          <f.Select
-                            label="Type de réponse"
-                            options={INPUT_OPTIONS}
-                            clearable={false}
-                          />
-                        )}
-                      </form.AppField>
-                    )}
-
-                    {values.nature !== 'computed' && (
-                      <form.AppField name="note">
-                        {(f) => (
-                          <f.TextArea
-                            label="Note"
-                            description={
-                              values.nature === 'unavailable'
-                                ? 'Affichée à la place de la valeur'
-                                : 'Affichée tant que la réponse manque'
-                            }
-                          />
-                        )}
-                      </form.AppField>
-                    )}
-
-                    {values.nature === 'computed' && (
-                      <Apercu setId={setId} definition={definitionDe(values)} />
-                    )}
-                  </>
-                )
-              }}
-            </form.Subscribe>
+            {champs}
           </form>
         </PopupBody>
 
@@ -459,7 +464,7 @@ function IndicatorForm({
             onClick={() => form.handleSubmit()}
           >
             <Check className="w-4 h-4" />
-            {indicator ? 'Enregistrer' : 'Ajouter'}
+            Ajouter
           </Button>
         </PopupFooter>
       </PopupContent>

@@ -200,7 +200,12 @@ export function SettingsRow({
       draggable={!!drag && !deleted}
       {...drag}
       aria-current={selected ? 'true' : undefined}
-      onClick={onSelect}
+      onClick={(e) => {
+        // Les boutons de la ligne gardent leur propre action.
+        if (!(e.target as Element).closest('button')) {
+          onSelect?.()
+        }
+      }}
       className={cn(
         'relative grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 min-h-[52px] pl-3.5 pr-3 border-b border-muted',
         dragging && 'opacity-40 bg-[#f8fafc]',
