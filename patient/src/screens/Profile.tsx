@@ -70,8 +70,17 @@ const MesInformations = ({ me }: { me: Me }) => (
   </Bloc>
 )
 
-const MonService = ({ service }: { service: ServiceInfo }) => (
-  <Bloc titre="Mon service">
+// Un service par patient le plus souvent ; suivi dans plusieurs, un seul encart les liste tous.
+const UnService = ({
+  service,
+  premier,
+}: {
+  service: ServiceInfo
+  premier: boolean
+}) => (
+  <div
+    className={`flex flex-col gap-3 ${premier ? '' : 'border-border border-t pt-3'}`}
+  >
     <p className="m-0 font-semibold">{service.name}</p>
     {service.phone && (
       <p className="m-0 flex items-center gap-2.5">
@@ -87,14 +96,26 @@ const MonService = ({ service }: { service: ServiceInfo }) => (
     )}
     {service.phone && (
       <Button asChild className="self-start" variant="gradient">
-        <a href={`tel:${service.phone.replace(/\s/g, '')}`}>
+        <a
+          aria-label={`Appeler ${service.name}`}
+          href={`tel:${service.phone.replace(/\s/g, '')}`}
+        >
           <Phone aria-hidden className="size-4" />
           Appeler le service
         </a>
       </Button>
     )}
-  </Bloc>
+  </div>
 )
+
+const MesServices = ({ services }: { services: ServiceInfo[] }) =>
+  services.length === 0 ? null : (
+    <Bloc titre={services.length > 1 ? 'Mes services' : 'Mon service'}>
+      {services.map((s, rang) => (
+        <UnService key={s.id} premier={rang === 0} service={s} />
+      ))}
+    </Bloc>
+  )
 
 const Conditions = ({ me }: { me: Me }) => {
   const [open, setOpen] = useState(false)
@@ -210,9 +231,7 @@ export const Profile = ({ me }: { me: Me }) => {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-5">
         <div className="flex flex-col gap-4">
           <MesInformations me={me} />
-          {me.services.map((s) => (
-            <MonService key={s.id} service={s} />
-          ))}
+          <MesServices services={me.services} />
         </div>
         <div className="flex flex-col gap-4">
           <Conditions me={me} />
