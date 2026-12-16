@@ -103,20 +103,12 @@ function RubriquesEspace({
   const { data } = usePatientPortalQuery(params.patientID)
   const nonLus = data?.documents.filter((d) => !d.readAt).length ?? 0
   const rubriques: { cle: RubriqueEspace; label: string; note?: string }[] = [
+    { cle: 'fiche', label: 'Fiche' },
     {
       cle: 'documents',
       label: 'Documents',
       note: nonLus > 0 ? `${nonLus} non lu${nonLus > 1 ? 's' : ''}` : undefined,
     },
-    ...(data?.caregivers.length
-      ? [
-          {
-            cle: 'proches' as const,
-            label: 'Proches',
-            note: String(data.caregivers.length),
-          },
-        ]
-      : []),
     ...(data?.account ? [{ cle: 'activite' as const, label: 'Activité' }] : []),
   ]
   return (
@@ -144,7 +136,7 @@ function RubriquesEspace({
 // Le sommaire de la fiche patient, à la place des onglets (maquette 47c).
 export function SommaireDossier() {
   const params = useParams({ strict: false }) as Partial<Params>
-  const { section = 'overview', rubrique = 'documents' } = useSearch({
+  const { section = 'overview', rubrique = 'fiche' } = useSearch({
     strict: false,
   }) as RechercheDuDossier
   const clinique = useCan('clinical:read')

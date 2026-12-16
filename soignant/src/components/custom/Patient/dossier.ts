@@ -13,7 +13,7 @@ export const SECTIONS_DU_DOSSIER = [
 export type SectionDuDossier = (typeof SECTIONS_DU_DOSSIER)[number]['cle']
 
 // Les rubriques de l'Espace patient, dépliées sous son entrée.
-export const RUBRIQUES_ESPACE = ['documents', 'proches', 'activite'] as const
+export const RUBRIQUES_ESPACE = ['fiche', 'documents', 'activite'] as const
 export type RubriqueEspace = (typeof RUBRIQUES_ESPACE)[number]
 
 export type RechercheDuDossier = {

@@ -96,6 +96,10 @@ export type PatientPortalStatus = {
     termsAcceptedAt: Date | null
     termsVersion: string | null
     invitationPending: boolean
+    // Rappels choisis par le patient (MDS-84), et appareils où la notification peut arriver.
+    reminderPush: boolean
+    reminderEmail: boolean
+    pushDevices: number
   } | null
   // `by` : nom du proche auteur de l'action, null pour le patient.
   logs: (PatientPortalLogEntity & { by: string | null })[]

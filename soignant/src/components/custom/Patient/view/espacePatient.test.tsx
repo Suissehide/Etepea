@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
+import {
   cleanup,
   render,
   screen,
@@ -39,6 +46,9 @@ const compte: NonNullable<PortalStatus['account']> = {
   termsAcceptedAt: '2026-11-05T10:00:00.000Z',
   termsVersion: 'v1',
   invitationPending: false,
+  reminderPush: true,
+  reminderEmail: false,
+  pushDevices: 0,
 }
 
 const statut = (patch: Partial<PortalStatus> = {}): PortalStatus => ({
@@ -77,6 +87,21 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </QueryClientProvider>
 )
 
+// La fiche porte des liens vers les autres rubriques : elle se monte sous un routeur.
+const monterLaFiche = () => {
+  const root = createRootRoute()
+  const fiche = createRoute({
+    getParentRoute: () => root,
+    path: '/e/$establishmentId/s/$serviceId/patient/$patientID',
+    component: () => <EspacePatient patient={patient} rubrique="fiche" />,
+  })
+  const router = createRouter({
+    routeTree: root.addChildren([fiche]),
+    history: createMemoryHistory({ initialEntries: ['/e/e1/s/s1/patient/p1'] }),
+  })
+  render(<RouterProvider router={router} />, { wrapper })
+}
+
 describe('Espace patient de la fiche', () => {
   beforeEach(() => {
     useAuthStore.setState({
@@ -91,10 +116,22 @@ describe('Espace patient de la fiche', () => {
   })
   afterEach(cleanup)
 
-  it('montre l accès en bandeau et les documents en tableau, avec leur lecture', async () => {
-    render(<EspacePatient patient={patient} rubrique="documents" />, {
-      wrapper,
-    })
+  it('la fiche résume l espace : accès, documents, rappels, aidants', async () => {
+    vi.mocked(PatientPortalApi.status).mockResolvedValue(
+      statut({
+        caregivers: [
+          {
+            id: 'c1',
+            name: 'Claire Durand',
+            relation: 'sa fille',
+            email: 'claire@test.fr',
+            scopes: ['agenda'],
+            lastLoginAt: null,
+          },
+        ],
+      }),
+    )
+    monterLaFiche()
     const bandeau = await screen.findByRole('region', {
       name: "Accès à l'espace patient",
     })
@@ -102,6 +139,29 @@ describe('Espace patient de la fiche', () => {
     expect(
       within(bandeau).getByRole('button', { name: "Couper l'accès" }),
     ).toBeInTheDocument()
+    const documents = screen.getByRole('region', { name: 'Documents' })
+    expect(documents).toHaveTextContent('2 partagés · 1 pas encore lu')
+    expect(
+      within(documents).getByRole('link', { name: 'Voir' }),
+    ).toHaveAttribute(
+      'href',
+      '/e/e1/s/s1/patient/p1?section=espace-patient&rubrique=documents',
+    )
+    const rappels = screen.getByRole('region', { name: 'Rappels' })
+    expect(rappels).toHaveTextContent(
+      'activée, mais aucun appareil ne les a acceptées',
+    )
+    expect(rappels).toHaveTextContent('désactivé par le patient')
+    expect(screen.getByRole('region', { name: 'Aidants' })).toHaveTextContent(
+      'Claire Durand · sa fille',
+    )
+  })
+
+  it('les documents en tableau, avec leur lecture', async () => {
+    render(<EspacePatient patient={patient} rubrique="documents" />, {
+      wrapper,
+    })
+    await screen.findByText('Documents partagés')
     const lignes = screen.getAllByRole('row').slice(1)
     expect(lignes).toHaveLength(2)
     expect(lignes[0]).toHaveTextContent('par Léo Couffinhal')
@@ -143,31 +203,48 @@ describe('Espace patient de la fiche', () => {
     )
   })
 
-  it('sans espace : invite d abord, et ne propose pas de partager', async () => {
+  it('sans espace : la fiche invite d abord ; les documents ne proposent pas de partager', async () => {
     vi.mocked(PatientPortalApi.status).mockResolvedValue(
       statut({ account: null, documents: [] }),
     )
-    render(<EspacePatient patient={patient} rubrique="documents" />, {
-      wrapper,
-    })
+    monterLaFiche()
     expect(
       await screen.findByText("Pas encore d'espace patient"),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Inviter le patient' }),
     ).toBeInTheDocument()
+    cleanup()
+    render(<EspacePatient patient={patient} rubrique="documents" />, {
+      wrapper,
+    })
     expect(
-      screen.getByText(/Invitez Michel pour lui remettre ses documents/),
+      await screen.findByText(/Invitez Michel pour lui remettre ses documents/),
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /Partager un document/ }),
     ).not.toBeInTheDocument()
   })
 
-  it('une rubrique sans objet retombe sur les documents', async () => {
-    render(<EspacePatient patient={patient} rubrique="proches" />, {
-      wrapper,
-    })
-    expect(await screen.findByText('Documents partagés')).toBeInTheDocument()
+  it('sans espace, l activité retombe sur la fiche', async () => {
+    vi.mocked(PatientPortalApi.status).mockResolvedValue(
+      statut({ account: null }),
+    )
+    render(
+      <RouterProvider
+        router={createRouter({
+          routeTree: createRootRoute({
+            component: () => (
+              <EspacePatient patient={patient} rubrique="activite" />
+            ),
+          }),
+          history: createMemoryHistory({ initialEntries: ['/'] }),
+        })}
+      />,
+      { wrapper },
+    )
+    expect(
+      await screen.findByRole('region', { name: 'Rappels' }),
+    ).toHaveTextContent('Sans espace, pas de rappel.')
   })
 })

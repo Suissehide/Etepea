@@ -629,6 +629,11 @@ describe('espace patient', () => {
       readAt: null,
       sharedByName: 'coord@test.fr',
     })
+    expect(avant.json().account).toMatchObject({
+      reminderPush: expect.any(Boolean),
+      reminderEmail: expect.any(Boolean),
+      pushDevices: expect.any(Number),
+    })
 
     const b = await connecter(patientB)
     const vuParB = await t.app.inject({

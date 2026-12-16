@@ -20,9 +20,12 @@ import {
 } from '@etepea/ui/popup'
 import type { Features } from '@etepea/ui/table/features'
 import { ReactTable } from '@etepea/ui/table/reactTable'
+import { Link, useParams } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import dayjs from 'dayjs'
 import {
+  ArrowRight,
+  Bell,
   Check,
   ChevronDown,
   ClipboardList,
@@ -30,13 +33,15 @@ import {
   Copy,
   Eye,
   FileText,
+  History,
   Info,
   Send,
   Trash2,
   Upload,
+  Users,
   UserX,
 } from 'lucide-react'
-import { type FormEvent, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react'
 
 import {
   PatientPortalApi,
@@ -715,26 +720,133 @@ function Documents({
   )
 }
 
-// Rubrique Proches (MDS-91) : invités et retirés par le patient lui-même.
-function Proches({ status }: { status: PortalStatus }) {
+type ParamsFiche = {
+  establishmentId: string
+  serviceId: string
+  patientID: string
+}
+
+// Vers une autre rubrique de l'espace, depuis la fiche.
+function VersRubrique({
+  rubrique,
+  children,
+}: {
+  rubrique: RubriqueEspace
+  children: ReactNode
+}) {
+  const params = useParams({ strict: false }) as ParamsFiche
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-col">
-        <h3 className="font-bold text-base text-foreground">Proches</h3>
-        <p className="text-text-light text-xs">
-          Invités et retirés par le patient depuis son espace.
-        </p>
+    <Link
+      className="flex items-center gap-1 font-semibold text-primary text-xs hover:underline"
+      params={params}
+      search={{ section: 'espace-patient', rubrique }}
+      to="/e/$establishmentId/s/$serviceId/patient/$patientID"
+    >
+      {children}
+      <ArrowRight aria-hidden className="size-3.5" />
+    </Link>
+  )
+}
+
+function Carte({
+  titre,
+  Icone,
+  action,
+  children,
+}: {
+  titre: string
+  Icone: typeof FileText
+  action?: ReactNode
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <section
+      aria-labelledby={id}
+      className="flex flex-col gap-3 rounded-xl border border-border bg-white p-4"
+    >
+      <div className="flex items-center gap-2">
+        <Icone aria-hidden className="size-4 text-text-light" />
+        <h3 className="flex-1 font-semibold text-foreground text-sm" id={id}>
+          {titre}
+        </h3>
+        {action}
       </div>
+      {children}
+    </section>
+  )
+}
+
+const RESUME = 'text-sm text-text-dark'
+const AIDE = 'text-text-light text-xs'
+
+function ResumeDocuments({ status }: { status: PortalStatus }) {
+  const { documents } = status
+  const nonLus = documents.filter((d) => !d.readAt)
+  return (
+    <Carte
+      action={<VersRubrique rubrique="documents">Voir</VersRubrique>}
+      Icone={FileText}
+      titre="Documents"
+    >
+      <p className={RESUME}>
+        <span className="font-bold text-2xl text-foreground">
+          {documents.length}
+        </span>{' '}
+        partagé{documents.length > 1 ? 's' : ''}
+        {nonLus.length > 0 &&
+          ` · ${nonLus.length} pas encore lu${nonLus.length > 1 ? 's' : ''}`}
+      </p>
+      {nonLus[0] ? (
+        <p className={AIDE}>Pas encore lu : {nonLus[0].title}</p>
+      ) : (
+        documents[0] && <p className={AIDE}>Dernier : {documents[0].title}</p>
+      )}
+    </Carte>
+  )
+}
+
+function Rappels({ account }: { account: PortalStatus['account'] }) {
+  const notification = account?.reminderPush
+    ? account.pushDevices > 0
+      ? `activée · ${account.pushDevices} appareil${account.pushDevices > 1 ? 's' : ''}`
+      : 'activée, mais aucun appareil ne les a acceptées'
+    : 'désactivée par le patient'
+  return (
+    <Carte Icone={Bell} titre="Rappels">
+      {account ? (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          <dt className="text-text-light">Notification</dt>
+          <dd className="m-0 text-text-dark">{notification}</dd>
+          <dt className="text-text-light">E-mail</dt>
+          <dd className="m-0 text-text-dark">
+            {account.reminderEmail ? 'activé' : 'désactivé par le patient'}
+          </dd>
+        </dl>
+      ) : (
+        <p className={AIDE}>Sans espace, pas de rappel.</p>
+      )}
+      <p className={AIDE}>
+        La veille de chaque séance. Le patient les règle dans son espace.
+      </p>
+    </Carte>
+  )
+}
+
+// Aidants (MDS-91) : invités et retirés par le patient lui-même.
+function Aidants({ status }: { status: PortalStatus }) {
+  return (
+    <Carte Icone={Users} titre="Aidants">
       {status.caregivers.length === 0 ? (
-        <EtatVide>Aucun proche n'a d'accès.</EtatVide>
+        <p className={AIDE}>
+          Aucun proche n'a d'accès. Le patient peut en inviter depuis son
+          espace.
+        </p>
       ) : (
         <ul className="flex flex-col gap-2">
           {status.caregivers.map((p) => (
-            <li
-              className="flex flex-col gap-0.5 rounded-xl border border-border bg-white p-3"
-              key={p.id}
-            >
-              <span className="font-medium">
+            <li className="flex flex-col" key={p.id}>
+              <span className="font-medium text-sm">
                 {p.name}
                 {p.relation && (
                   <span className="font-normal text-text-light">
@@ -743,7 +855,7 @@ function Proches({ status }: { status: PortalStatus }) {
                   </span>
                 )}
               </span>
-              <span className="text-xs text-text-light">
+              <span className={AIDE}>
                 {p.email} · accès :{' '}
                 {p.scopes.map((s) => DROITS[s] ?? s).join(', ')}
                 {p.lastLoginAt
@@ -754,11 +866,69 @@ function Proches({ status }: { status: PortalStatus }) {
           ))}
         </ul>
       )}
-    </section>
+    </Carte>
   )
 }
 
-// L'onglet Espace patient de la fiche : le bandeau d'accès, puis la rubrique choisie dans le panneau.
+function ActiviteRecente({ logs }: { logs: Log[] }) {
+  const recentes = logs
+    .filter((l) => SANS_CONSULTATIONS.includes(l.action))
+    .slice(0, 4)
+  return (
+    <Carte
+      action={<VersRubrique rubrique="activite">Tout voir</VersRubrique>}
+      Icone={History}
+      titre="Activité récente"
+    >
+      {recentes.length === 0 ? (
+        <p className={AIDE}>Aucune action pour l'instant.</p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
+          {recentes.map((l) => (
+            <li className="flex items-baseline gap-2 text-sm" key={l.id}>
+              <span className="w-24 shrink-0 text-text-light text-xs">
+                {dayjs(l.createdAt).format('DD/MM HH:mm')}
+              </span>
+              <span className="flex-1 text-text-dark">
+                {ACTIONS[l.action]?.label ?? l.action}
+                {l.by && <span className="text-text-light"> · {l.by}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Carte>
+  )
+}
+
+// Rubrique Fiche : le résumé de l'espace, avant les documents.
+function Fiche({
+  patient,
+  status,
+  peutGerer,
+}: {
+  patient: Patient
+  status: PortalStatus
+  peutGerer: boolean
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <BandeauAcces
+        patientID={patient.id}
+        peutGerer={peutGerer}
+        status={status}
+      />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ResumeDocuments status={status} />
+        <Rappels account={status.account} />
+        <Aidants status={status} />
+        {status.account && <ActiviteRecente logs={status.logs} />}
+      </div>
+    </div>
+  )
+}
+
+// L'onglet Espace patient de la fiche : la rubrique choisie dans le panneau (Fiche par défaut).
 export default function EspacePatient({
   patient,
   rubrique,
@@ -776,23 +946,16 @@ export default function EspacePatient({
     return <p className="text-destructive text-sm">{error?.message}</p>
   }
 
-  const vue =
-    (rubrique === 'activite' && !data.account) ||
-    (rubrique === 'proches' && data.caregivers.length === 0)
-      ? 'documents'
-      : rubrique
+  const vue = rubrique === 'activite' && !data.account ? 'fiche' : rubrique
 
   return (
     <div className="flex flex-col gap-5">
-      <BandeauAcces
-        patientID={patient.id}
-        peutGerer={peutGerer}
-        status={data}
-      />
+      {vue === 'fiche' && (
+        <Fiche patient={patient} peutGerer={peutGerer} status={data} />
+      )}
       {vue === 'documents' && (
         <Documents patient={patient} peutGerer={peutGerer} status={data} />
       )}
-      {vue === 'proches' && <Proches status={data} />}
       {vue === 'activite' && (
         <section className="flex flex-col gap-3">
           <h3 className="font-bold text-base text-foreground">

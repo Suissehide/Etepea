@@ -160,6 +160,9 @@ export const portalStatusSchema = z.object({
       termsAcceptedAt: z.coerce.date().nullable(),
       termsVersion: z.string().nullable(),
       invitationPending: z.boolean(),
+      reminderPush: z.boolean(),
+      reminderEmail: z.boolean(),
+      pushDevices: z.number().int(),
     })
     .nullable(),
   logs: z.array(

@@ -666,6 +666,9 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
         invitationPending:
           account.linkExpiresAt !== null &&
           account.linkExpiresAt.getTime() > Date.now(),
+        reminderPush: account.reminderPush,
+        reminderEmail: account.reminderEmail,
+        pushDevices: await this.repo.pushDeviceCount(account.id),
       },
       logs: logs.map((l) => ({ ...l, by: nomDe.get(l.accountId) ?? null })),
       caregivers: proches.filter((p) => isLive(p)).map(toCaregiver),

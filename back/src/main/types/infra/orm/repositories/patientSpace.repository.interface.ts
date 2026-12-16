@@ -133,6 +133,7 @@ export interface PatientSpaceRepositoryInterface {
   revokeCaregiversOf(ownerId: string): Promise<void>
   documentsOfPatient(patientId: string): Promise<PatientDocumentSummary[]>
   documentsForStaff(patientId: string): Promise<PatientDocumentForStaff[]>
+  pushDeviceCount(accountId: string): Promise<number>
   staffDocumentFile(
     patientId: string,
     documentId: string,

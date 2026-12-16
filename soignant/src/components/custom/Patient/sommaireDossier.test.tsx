@@ -111,12 +111,15 @@ describe('Sommaire du dossier dans le panneau', () => {
     expect(choix).toHaveAttribute('aria-current', 'page')
   })
 
-  it('déplie les rubriques de l espace patient, avec les non-lus', async () => {
+  it('déplie les rubriques de l espace patient, Fiche d abord', async () => {
     await monter(`${BASE}?section=espace-patient`)
-    const documents = screen.getByRole('link', { name: /Documents/ })
-    expect(documents).toHaveTextContent('1 non lu')
-    expect(documents).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Fiche' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getByRole('link', { name: /Documents/ })).toHaveTextContent(
+      '1 non lu',
+    )
     expect(screen.getByRole('link', { name: 'Activité' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Proches/ })).toBeNull()
   })
 })

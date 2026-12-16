@@ -102,7 +102,7 @@ function PatientDetails() {
   const canExportPdf = useCan('pdf:export')
   const canEnroll = useCan('appointment:write')
   const canReadClinical = useCan('clinical:read')
-  const { section = 'overview', rubrique = 'documents' } = Route.useSearch()
+  const { section = 'overview', rubrique = 'fiche' } = Route.useSearch()
   const [showPDF, setShowPDF] = useState(false)
   const [showBilan, setShowBilan] = useState(false)
   const [showDelete, setShowDelete] = useState(false)

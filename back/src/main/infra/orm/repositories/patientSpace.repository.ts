@@ -251,6 +251,10 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
     })
   }
 
+  pushDeviceCount(accountId: string): Promise<number> {
+    return this.prisma.patientPushSubscription.count({ where: { accountId } })
+  }
+
   // Côté soignant : avec l'auteur du partage, résolu en nom.
   async documentsForStaff(
     patientId: string,

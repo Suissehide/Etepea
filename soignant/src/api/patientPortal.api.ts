@@ -22,6 +22,10 @@ export type PortalStatus = {
     termsAcceptedAt: string | null
     termsVersion: string | null
     invitationPending: boolean
+    // Rappels choisis par le patient (MDS-84) et appareils joignables par notification.
+    reminderPush: boolean
+    reminderEmail: boolean
+    pushDevices: number
   } | null
   logs: {
     id: string
