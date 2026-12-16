@@ -716,6 +716,8 @@ describe('espace patient', () => {
       payload: { push: false, email: false },
     })
     expect(coupe.json()).toMatchObject({ push: false, email: false })
+  })
+
   it('ouvre a un proche ce que le patient choisit, et le coupe des qu il le retire', async () => {
     const a = await connecter(patientA)
     const invite = await t.app.inject({
