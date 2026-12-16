@@ -43,6 +43,7 @@ import {
 } from '@/components/settings/iconButton.tsx'
 import {
   CardFooterButton,
+  EditableTitle,
   poserImageDeGlisser,
   SettingsCard,
   SettingsRow,
@@ -579,6 +580,20 @@ function JeuCarte({
 
   // Changer de groupe passe par le groupe de la ligne visée, puis l'ordre complet du jeu.
   // ponytail: dépôt sur une ligne seulement, la fin d'un autre groupe se rejoint par un second glisser.
+  // ponytail: un PATCH par indicateur du groupe (supprimés compris), une route de groupe si les jeux grossissent.
+  const renommerGroupe = (ancien: string, nouveau: string) =>
+    Promise.all(
+      jeu.indicators
+        .filter((x) => x.group === ancien)
+        .map((x) =>
+          updateIndicator.mutateAsync({
+            setId: jeu.id,
+            id: x.id,
+            body: { group: nouveau },
+          }),
+        ),
+    )
+
   const deposer = async (cible: Indicator) => {
     const source = glisse
     setGlisse(null)
@@ -667,9 +682,19 @@ function JeuCarte({
         const actifsDuGroupe = actifs.filter((a) => a.group === groupe)
         return (
           <div key={groupe}>
-            <h3 className="px-5 pt-3 pb-1 text-[13px] font-semibold text-text-light">
-              {groupe}
-            </h3>
+            <div className="flex items-center gap-1.5 min-h-8 px-5 pt-3 pb-1">
+              <EditableTitle
+                sousTitre
+                title={groupe}
+                onRename={
+                  jeu.archived || showArchived
+                    ? undefined
+                    : (nom) => void renommerGroupe(groupe, nom)
+                }
+                renameLabel={`Renommer le groupe ${groupe}`}
+                inputLabel="Nom du groupe"
+              />
+            </div>
             <ul>
               {visibles
                 .filter((i) => i.group === groupe)

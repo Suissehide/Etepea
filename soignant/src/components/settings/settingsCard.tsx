@@ -15,17 +15,21 @@ interface SettingsCardProps {
   children?: ReactNode
 }
 
-function EditableTitle({
+export function EditableTitle({
   title,
   onRename,
   renameLabel,
   inputLabel,
+  sousTitre,
 }: {
   title: string
   onRename?: (title: string) => void
   renameLabel: string
   inputLabel: string
+  // Titre de section dans une carte (h3 discret) plutôt que titre de carte.
+  sousTitre?: boolean
 }) {
+  const Titre = sousTitre ? 'h3' : 'h2'
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState('')
   const skipBlurCommit = useRef(false)
@@ -73,9 +77,13 @@ function EditableTitle({
 
   return (
     <>
-      <h2
-        data-testid="carte-titre"
-        className="truncate text-base font-semibold text-foreground"
+      <Titre
+        data-testid={sousTitre ? undefined : 'carte-titre'}
+        className={
+          sousTitre
+            ? 'truncate text-[13px] font-semibold text-text-light'
+            : 'truncate text-base font-semibold text-foreground'
+        }
       >
         {onRename ? (
           // Hors tabulation : le crayon est le chemin clavier.
@@ -90,7 +98,7 @@ function EditableTitle({
         ) : (
           title
         )}
-      </h2>
+      </Titre>
       {onRename && (
         <button
           type="button"

@@ -46,7 +46,9 @@ function Formulaire({ initial }: { initial: PortalSettings }) {
   return (
     <div className="flex max-w-[640px] flex-col gap-5">
       <div>
-        <h1 className="font-bold text-2xl text-foreground">Contact et absences</h1>
+        <h1 className="font-bold text-2xl text-foreground">
+          Contact et absences
+        </h1>
         <p className="text-sm text-text-light">
           Ce que les patients du service {initial.name} voient dans leur espace
           : qui appeler et jusqu'à quand ils peuvent signaler une absence en

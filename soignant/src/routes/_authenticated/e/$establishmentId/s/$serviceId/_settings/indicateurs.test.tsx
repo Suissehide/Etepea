@@ -612,6 +612,30 @@ describe('un jeu', () => {
     ).toEqual([{ group: 'Résultats' }])
   })
 
+  it('renomme un groupe sur tous ses indicateurs, supprimés compris', async () => {
+    const fetchMock = monter([
+      ...lecture(),
+      route('PATCH', '/indicator-sets/j1/indicators/i1', () => ok({})),
+      route('PATCH', '/indicator-sets/j1/indicators/i2', () => ok({})),
+      route('PATCH', '/indicator-sets/j1/indicators/i4', () => ok({})),
+    ])
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Renommer le groupe Activité',
+      }),
+    )
+    const champ = screen.getByLabelText('Nom du groupe')
+    await userEvent.clear(champ)
+    await userEvent.type(champ, 'Volume{Enter}')
+    await waitFor(() => {
+      for (const id of ['i1', 'i2', 'i4']) {
+        expect(
+          appels(fetchMock, 'PATCH', `/indicator-sets/j1/indicators/${id}`),
+        ).toEqual([{ group: 'Volume' }])
+      }
+    })
+  })
+
   it('supprime un indicateur apres confirmation', async () => {
     const fetchMock = monter([
       ...lecture(),
