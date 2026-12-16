@@ -24,6 +24,21 @@ describe('IndicatorSetApi', () => {
     vi.unstubAllGlobals()
   })
 
+  it('accepte le 204 sans corps de la route d ordre', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 204,
+        url: 'http://localhost/e/e1/s/s1/indicator-sets/set1/indicators/order',
+        json: async () => JSON.parse(''),
+      }),
+    )
+    await expect(
+      IndicatorSetApi.reorderIndicators({ setId: 'set1', ids: ['a'] }),
+    ).resolves.toBeUndefined()
+  })
+
   it('envoie un PUT sur /indicator-sets/:setId/answers/:year/:indicatorId', async () => {
     const reponse = {
       numberValue: 3,
