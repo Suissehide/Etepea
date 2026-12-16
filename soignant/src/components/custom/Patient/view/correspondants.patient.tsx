@@ -8,7 +8,6 @@ import {
   PopoverTrigger,
 } from '@etepea/ui/popover'
 import { Tag } from '@etepea/ui/tag'
-import { useNavigate, useParams } from '@tanstack/react-router'
 import { Ellipsis, Plus } from 'lucide-react'
 import { useState } from 'react'
 
@@ -17,6 +16,7 @@ import {
   detailDe,
   PastilleCorrespondant,
 } from '@/components/custom/Correspondant/correspondant.tsx'
+import { PanneauCorrespondant } from '@/components/custom/Correspondant/panneauCorrespondant.tsx'
 import { useCan } from '@/hooks/useCan.ts'
 import {
   useCorrespondantMutations,
@@ -109,14 +109,9 @@ function LigneCorrespondant({
   patientID: string
   canWrite: boolean
 }) {
-  const navigate = useNavigate()
-  const { establishmentId, serviceId } = useParams({ strict: false }) as {
-    establishmentId: string
-    serviceId: string
-  }
   const { modifierLien, delier } = useCorrespondantMutations()
-  const gereCarnet = useCan('diagnostic-templates:write')
   const [menu, setMenu] = useState(false)
+  const [fiche, setFiche] = useState(false)
   const [role, setRole] = useState<string | null>(null)
   const c = lien.correspondent
 
@@ -132,7 +127,17 @@ function LigneCorrespondant({
       <PastilleCorrespondant specialty={c.specialty} className="size-8" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 text-sm font-semibold">
-          <span className="truncate">{c.name}</span>
+          {canWrite ? (
+            <button
+              type="button"
+              onClick={() => setFiche(true)}
+              className="cursor-pointer truncate text-left hover:text-primary hover:underline"
+            >
+              {c.name}
+            </button>
+          ) : (
+            <span className="truncate">{c.name}</span>
+          )}
           {lien.isTreatingPhysician && <Tag ton="info">Médecin traitant</Tag>}
         </div>
         <div className="truncate text-xs text-text-light">{detailDe(c)}</div>
@@ -194,19 +199,14 @@ function LigneCorrespondant({
             >
               Changer le rôle dans ce dossier
             </PopoverMenuItem>
-            {gereCarnet && (
-              <PopoverMenuItem
-                onClick={() =>
-                  navigate({
-                    to: '/e/$establishmentId/s/$serviceId/correspondants',
-                    params: { establishmentId, serviceId },
-                    search: { id: c.id },
-                  })
-                }
-              >
-                Modifier la fiche du carnet
-              </PopoverMenuItem>
-            )}
+            <PopoverMenuItem
+              onClick={() => {
+                setMenu(false)
+                setFiche(true)
+              }}
+            >
+              Modifier la fiche
+            </PopoverMenuItem>
             <PopoverSeparator />
             <PopoverMenuItem
               variant="destructive"
@@ -220,6 +220,10 @@ function LigneCorrespondant({
           </PopoverContent>
         </PopoverRoot>
       )}
+      <PanneauCorrespondant
+        correspondant={fiche ? c : null}
+        onClose={() => setFiche(false)}
+      />
     </li>
   )
 }

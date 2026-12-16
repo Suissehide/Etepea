@@ -5,7 +5,7 @@ import { Label } from '@etepea/ui/label'
 import { Page, PageEntete } from '@etepea/ui/page'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { Fragment, useRef, useState } from 'react'
 
 import DashboardLayout from '@/components/dashboard.layout.tsx'
@@ -231,7 +231,13 @@ function EditeurDeCourrier({
           <Apercu body={body} />
         )}
         <div className="flex justify-between gap-2">
-          <Button variant="outline" size="sm" onClick={onSupprimer}>
+          <Button
+            variant="destructive-outline"
+            size="sm"
+            className="border-red-200 bg-red-50 hover:bg-red-100"
+            onClick={onSupprimer}
+          >
+            <Trash2 aria-hidden className="size-4" />
             Supprimer
           </Button>
           <Button

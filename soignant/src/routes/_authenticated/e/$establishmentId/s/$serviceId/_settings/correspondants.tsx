@@ -4,23 +4,18 @@ import { Input } from '@etepea/ui/input'
 import { Page, PageEntete } from '@etepea/ui/page'
 import { Tag } from '@etepea/ui/tag'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { Check, Plus, Search, X } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import {
-  ChampsCorrespondant,
   NouveauCorrespondant,
   PastilleCorrespondant,
-  valeursDe,
 } from '@/components/custom/Correspondant/correspondant.tsx'
+import { PanneauCorrespondant } from '@/components/custom/Correspondant/panneauCorrespondant.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import { VueSupprimesToggle } from '@/components/settings/vueSupprimesToggle.tsx'
 import { can } from '@/hooks/useCan.ts'
-import {
-  useCorrespondantMutations,
-  useCorrespondantsQuery,
-  usePatientsDuCorrespondantQuery,
-} from '@/queries/useCorrespondant.ts'
+import { useCorrespondantsQuery } from '@/queries/useCorrespondant.ts'
 import type { Correspondant } from '@/types/correspondant.ts'
 import { resolveTenantContext } from '@/utils/tenantContext.ts'
 
@@ -63,7 +58,6 @@ function CorrespondantsSettings() {
   const [filtre, setFiltre] = useState<string | null>(null)
   const [nouveau, setNouveau] = useState(false)
   const { correspondants } = useCorrespondantsQuery(archives)
-  const { modifier } = useCorrespondantMutations()
 
   const principales = filtresDe(correspondants)
   const visibles = correspondants
@@ -220,22 +214,13 @@ function CorrespondantsSettings() {
               </p>
             )}
           </div>
-
-          {choisi && (
-            <FicheCorrespondant
-              key={choisi.id}
-              correspondant={choisi}
-              onFermer={() => choisir()}
-              onArchiver={(archived) =>
-                modifier.mutate(
-                  { id: choisi.id, archived },
-                  { onSuccess: () => choisir() },
-                )
-              }
-            />
-          )}
         </div>
       </Page>
+      <PanneauCorrespondant
+        correspondant={choisi ?? null}
+        onClose={() => choisir()}
+        archivable
+      />
       <NouveauCorrespondant
         open={nouveau}
         onOpenChange={setNouveau}
@@ -246,112 +231,5 @@ function CorrespondantsSettings() {
         }}
       />
     </DashboardLayout>
-  )
-}
-
-// Fiche à droite : chaque champ s'enregistre en quittant la saisie.
-function FicheCorrespondant({
-  correspondant,
-  onFermer,
-  onArchiver,
-}: {
-  correspondant: Correspondant
-  onFermer: () => void
-  onArchiver: (archived: boolean) => void
-}) {
-  const { modifier } = useCorrespondantMutations()
-  const [valeurs, setValeurs] = useState(valeursDe(correspondant))
-  const [enregistre, setEnregistre] = useState(false)
-  const patients = usePatientsDuCorrespondantQuery(correspondant.id)
-  const [tous, setTous] = useState(false)
-
-  const enregistrer = (cle: keyof typeof valeurs) => {
-    const valeur = valeurs[cle]?.trim() ?? ''
-    if (valeur === (correspondant[cle] ?? '')) {
-      return
-    }
-    if (cle === 'name' && !valeur) {
-      setValeurs((v) => ({ ...v, name: correspondant.name }))
-      return
-    }
-    modifier.mutate(
-      { id: correspondant.id, [cle]: valeur || null },
-      { onSuccess: () => setEnregistre(true) },
-    )
-  }
-
-  return (
-    <aside
-      aria-label={`Fiche de ${correspondant.name}`}
-      className="flex w-96 shrink-0 flex-col gap-4 self-start overflow-y-auto rounded-lg border border-border bg-white p-4"
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">{correspondant.name}</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Fermer la fiche"
-          onClick={onFermer}
-        >
-          <X aria-hidden className="size-4" />
-        </Button>
-      </div>
-      <ChampsCorrespondant
-        idPrefix="fiche-correspondant"
-        valeurs={valeurs}
-        onChange={(cle, v) => setValeurs((p) => ({ ...p, [cle]: v }))}
-        onBlur={enregistrer}
-      />
-      <div className="border-t border-border pt-3">
-        <h3 className="mb-1.5 text-sm font-semibold">
-          {patients.length === 0
-            ? 'Aucun dossier'
-            : `${patients.length} ${patients.length > 1 ? 'dossiers' : 'dossier'}`}
-        </h3>
-        <ul className="flex flex-col gap-1 text-sm">
-          {(tous ? patients : patients.slice(0, 5)).map((p) => (
-            <li key={p.patientId}>
-              {p.lastName.toUpperCase()} {p.firstName}
-              {(p.isTreatingPhysician || p.role) && (
-                <span className="text-text-light">
-                  {' '}
-                  · {p.isTreatingPhysician ? 'médecin traitant' : p.role}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-        {!tous && patients.length > 5 && (
-          <button
-            type="button"
-            onClick={() => setTous(true)}
-            className="mt-1 cursor-pointer text-sm font-semibold text-primary"
-          >
-            Voir les {patients.length - 5} autres
-          </button>
-        )}
-      </div>
-      <div className="flex items-center justify-between">
-        {correspondant.archivedAt ? (
-          <Button variant="outline" size="sm" onClick={() => onArchiver(false)}>
-            Restaurer
-          </Button>
-        ) : (
-          <Button
-            variant="destructive-outline"
-            size="sm"
-            onClick={() => onArchiver(true)}
-          >
-            Archiver
-          </Button>
-        )}
-        {enregistre && (
-          <span className="flex items-center gap-1.5 text-sm text-text-light">
-            <Check aria-hidden className="size-4 text-green-600" />
-            Enregistré
-          </span>
-        )}
-      </div>
-    </aside>
   )
 }
