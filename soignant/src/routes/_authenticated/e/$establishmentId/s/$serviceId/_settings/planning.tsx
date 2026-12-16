@@ -993,7 +993,11 @@ function Planning() {
     }
     // Cadre transparent : seul le contenu, en teinte claire, reste visible.
     return [
-      ...eventTemplates,
+      ...eventTemplates.map((event) => ({
+        ...event,
+        className:
+          'border-2 border-[color-mix(in_oklab,var(--fc-event-color)_55%,black)]',
+      })),
       ...events.map((event) => ({
         ...event,
         backgroundColor: 'transparent',
