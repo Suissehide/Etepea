@@ -24,7 +24,7 @@ export const EtiquetteEtatParcours = ({
 
 /** Calque hachuré posé sur un créneau d'un parcours en brouillon. */
 export const CalqueBrouillon = ({
-  visible = true,
+  visible,
   className,
 }: {
   visible?: boolean
