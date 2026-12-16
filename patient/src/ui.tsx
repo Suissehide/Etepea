@@ -1,7 +1,12 @@
 import { EtatVide } from '@etepea/ui/etatVide'
 import { PageEntete } from '@etepea/ui/page'
 import { ChevronLeft } from 'lucide-react'
-import type { AnchorHTMLAttributes, ReactNode } from 'react'
+import {
+  type AnchorHTMLAttributes,
+  createContext,
+  type ReactNode,
+  useContext,
+} from 'react'
 
 import { dateParts } from './dates'
 import { navigate } from './router'
@@ -24,6 +29,9 @@ export const Lien = ({
   />
 )
 
+// Numéro du service, posé par le cadre à droite du titre des pages (ordinateur).
+export const ContactService = createContext<ReactNode>(null)
+
 export const Ecran = ({
   titre,
   surtitre,
@@ -37,7 +45,7 @@ export const Ecran = ({
   actions?: ReactNode
   children: ReactNode
 }) => (
-  <div className="flex flex-col gap-5">
+  <div className="flex flex-col gap-5 md:gap-4">
     {retour && (
       <Lien
         className="-mb-2 flex items-center gap-1 self-start font-semibold text-primary"
@@ -53,11 +61,23 @@ export const Ecran = ({
           {surtitre}
         </p>
       )}
-      <PageEntete titre={titre}>{actions}</PageEntete>
+      <PageEntete titre={titre}>
+        <EnteteDroite actions={actions} />
+      </PageEntete>
     </div>
     {children}
   </div>
 )
+
+const EnteteDroite = ({ actions }: { actions?: ReactNode }) => {
+  const contact = useContext(ContactService)
+  return actions || contact ? (
+    <div className="flex flex-wrap items-center gap-4">
+      {actions}
+      {contact}
+    </div>
+  ) : null
+}
 
 export const ErrorText = ({ error }: { error: unknown }) =>
   error ? (
@@ -76,7 +96,9 @@ export const DateTuile = ({ iso }: { iso: string }) => {
       <span className="font-semibold text-[13px] uppercase leading-none">
         {weekday}
       </span>
-      <span className="font-bold text-[26px] leading-none">{day}</span>
+      <span className="font-bold text-xl leading-none confort:text-[26px]">
+        {day}
+      </span>
       <span className="text-[13px] leading-none">{month}</span>
     </span>
   )

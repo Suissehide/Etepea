@@ -39,7 +39,9 @@ const Service = ({ p }: { p: ParcoursT }) => {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="flex flex-col gap-1 self-start">
-          <h2 className="m-0 mb-1 font-bold text-[19px]">Mes ateliers</h2>
+          <h2 className="m-0 mb-1 font-bold text-base confort:text-[19px]">
+            Mes ateliers
+          </h2>
           {passes.length === 0 && (
             <EtatVide>Vos ateliers passés apparaîtront ici.</EtatVide>
           )}
@@ -50,7 +52,7 @@ const Service = ({ p }: { p: ParcoursT }) => {
             >
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-semibold">{s.title}</span>
-                <span className="text-[15px] text-text-light">
+                <span className="text-[13px] confort:text-[15px] text-text-light">
                   {day(s.startDate)}
                 </span>
               </span>
@@ -61,7 +63,9 @@ const Service = ({ p }: { p: ParcoursT }) => {
 
         {p.objectifs.length > 0 && (
           <Card className="flex flex-col gap-1 self-start">
-            <h2 className="m-0 mb-1 font-bold text-[19px]">Mes objectifs</h2>
+            <h2 className="m-0 mb-1 font-bold text-base confort:text-[19px]">
+              Mes objectifs
+            </h2>
             {p.objectifs.map((o) => (
               <div
                 className="flex items-start gap-3 border-border border-b py-2.5 last:border-0"
@@ -73,7 +77,7 @@ const Service = ({ p }: { p: ParcoursT }) => {
                 </Tag>
               </div>
             ))}
-            <p className="m-0 pt-2 text-[15px] text-text-light">
+            <p className="m-0 pt-2 text-[13px] confort:text-[15px] text-text-light">
               Fixés avec votre équipe soignante.
             </p>
           </Card>
@@ -112,11 +116,11 @@ export const Parcours = () => {
               <Card className="flex items-center gap-3 hover:border-primary/40">
                 <FileText
                   aria-hidden
-                  className="size-6 shrink-0 text-primary"
+                  className="size-5 confort:size-6 shrink-0 text-primary"
                 />
                 <span className="flex flex-col">
                   <span className="font-semibold">{d.title}</span>
-                  <span className="text-[15px] text-text-light">
+                  <span className="text-[13px] confort:text-[15px] text-text-light">
                     Partagé le {realDate(d.sharedAt)}
                   </span>
                 </span>

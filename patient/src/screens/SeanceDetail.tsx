@@ -101,7 +101,9 @@ const Prevenu = ({
     <span className="flex size-20 items-center justify-center rounded-full bg-green-100 text-termine">
       <Check aria-hidden className="size-10" strokeWidth={2.5} />
     </span>
-    <h1 className="m-0 font-bold text-[26px]">Le service est prévenu</h1>
+    <h1 className="m-0 font-bold text-xl confort:text-[26px]">
+      Le service est prévenu
+    </h1>
     <p className="m-0">
       Votre absence du{' '}
       <strong>

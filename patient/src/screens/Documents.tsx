@@ -48,11 +48,11 @@ export const Documents = () => {
               type="button"
             >
               <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <FileText aria-hidden className="size-6" />
+                <FileText aria-hidden className="size-5 confort:size-6" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-semibold">{d.title}</span>
-                <span className="text-[15px] text-text-light">
+                <span className="text-[13px] confort:text-[15px] text-text-light">
                   Partagé le {realDate(d.sharedAt)}
                 </span>
               </span>

@@ -1,10 +1,11 @@
 import { classeSection } from '@etepea/ui/lienSection'
+import { LogoMark } from '@etepea/ui/logo'
 import { Pastille } from '@etepea/ui/pastille'
 import { CalendarDays, FileText, House, Phone, Route } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useLayoutEffect } from 'react'
 
 import type { Me } from './api'
-import { Lien } from './ui'
+import { ContactService, Lien } from './ui'
 
 const SECTIONS = [
   { to: '/', label: 'Accueil', Icone: House },
@@ -22,11 +23,33 @@ const actif = (to: string, path: string) =>
 export const serviceDe = (me: Me) =>
   me.services.find((s) => s.phone) ?? me.services[0]
 
+// Sur ordinateur, le cadre et la densité de l'app soignant ; sur téléphone, la densité confort (MDS-100).
+const ECRAN_LARGE = '(min-width: 768px)'
+const useDensiteSelonEcran = () =>
+  useLayoutEffect(() => {
+    const ecran = window.matchMedia(ECRAN_LARGE)
+    const racine = document.documentElement
+    const appliquer = () => {
+      if (ecran.matches) {
+        delete racine.dataset.densite
+      } else {
+        racine.dataset.densite = 'confort'
+      }
+    }
+    appliquer()
+    ecran.addEventListener('change', appliquer)
+    // Hors du cadre (connexion, invitation), la densité confort revient.
+    return () => {
+      ecran.removeEventListener('change', appliquer)
+      racine.dataset.densite = 'confort'
+    }
+  }, [])
+
 const Avatar = ({ me, path }: { me: Me; path: string }) => (
   <Lien
     aria-current={path === '/profil' ? 'page' : undefined}
     aria-label="Mon profil"
-    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-[15px] text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:ring-2 aria-[current=page]:ring-primary"
+    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary text-sm outline-none hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:ring-2 aria-[current=page]:ring-primary confort:size-11 confort:text-[15px]"
     to="/profil"
   >
     {`${me.firstName[0] ?? ''}${me.lastName[0] ?? ''}`.toUpperCase()}
@@ -41,49 +64,55 @@ const Sections = ({ path, className }: { path: string; className: string }) =>
       key={to}
       to={to}
     >
-      <Icone aria-hidden className="size-6" />
+      <Icone aria-hidden className="size-[22px] confort:size-6" />
       {label}
     </Lien>
   ))
 
+// Même rail que l'app soignant : logo, établissement, sections, compte en bas.
 const Rail = ({ me, path }: { me: Me; path: string }) => (
   <nav
     aria-label="Sections"
-    className="fixed inset-y-0 left-0 hidden w-24 flex-col items-center gap-2 border-border border-r bg-white py-4 md:flex"
+    className="fixed inset-y-0 left-0 hidden w-[76px] flex-col items-center gap-1.5 border-border border-r bg-white py-3 md:flex"
   >
-    <Pastille id={me.establishmentName} nom={me.establishmentName} />
-    <div className="mt-4 flex flex-col gap-2">
-      <Sections className="h-[68px] w-[80px]" path={path} />
-    </div>
+    <h2 className="mb-1">
+      <span className="sr-only">etepea</span>
+      <Lien className="block p-1" title="Accueil" to="/">
+        <LogoMark className="size-7 text-foreground" />
+      </Lien>
+    </h2>
+    <span className="mb-2" title={me.establishmentName}>
+      <Pastille
+        className="h-11 w-11 rounded-xl text-[15px]"
+        id={me.establishmentName}
+        nom={me.establishmentName}
+      />
+    </span>
+    <Sections className="h-[60px] w-[60px]" path={path} />
     <div className="mt-auto">
       <Avatar me={me} path={path} />
     </div>
   </nav>
 )
 
-const Bandeau = ({ me }: { me: Me }) => {
+// Numéro du service, à droite du titre de chaque page (ordinateur).
+const Contact = ({ me }: { me: Me }) => {
   const service = serviceDe(me)
+  if (!service?.phone) {
+    return null
+  }
   return (
-    <header className="hidden min-h-16 items-center justify-between gap-4 border-border border-b bg-white px-8 md:flex">
-      <p className="flex flex-wrap items-baseline gap-x-3">
-        <strong>{me.establishmentName}</strong>
-        {service && (
-          <span className="text-[15px] text-text-light">{service.name}</span>
-        )}
-      </p>
-      {service?.phone && (
-        <p className="flex items-center gap-2 text-[15px] text-text-light">
-          <Phone aria-hidden className="size-5 text-primary" />
-          <a
-            className="font-bold text-[17px] text-foreground"
-            href={`tel:${service.phone.replace(/\s/g, '')}`}
-          >
-            {service.phone}
-          </a>
-          {service.hours}
-        </p>
-      )}
-    </header>
+    <p className="hidden items-center gap-1.5 text-[13px] text-text-light md:flex">
+      <Phone aria-hidden className="size-3.5" />
+      {service.name} ·
+      <a
+        className="font-semibold text-foreground"
+        href={`tel:${service.phone.replace(/\s/g, '')}`}
+      >
+        {service.phone}
+      </a>
+      {service.hours && <span>· {service.hours}</span>}
+    </p>
   )
 }
 
@@ -122,14 +151,18 @@ export const Shell = ({
   me: Me
   path: string
   children: ReactNode
-}) => (
-  <div className="min-h-dvh md:pl-24">
-    <Rail me={me} path={path} />
-    <Bandeau me={me} />
-    <TeteMobile me={me} path={path} />
-    <main className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-28 md:px-10 md:pt-9 md:pb-12">
-      {children}
-    </main>
-    <BarreMobile path={path} />
-  </div>
-)
+}) => {
+  useDensiteSelonEcran()
+  return (
+    <div className="min-h-dvh md:bg-white md:pl-[76px] md:text-sm md:leading-normal">
+      <Rail me={me} path={path} />
+      <TeteMobile me={me} path={path} />
+      <ContactService.Provider value={<Contact me={me} />}>
+        <main className="w-full px-4 pt-5 pb-28 md:px-6 md:pt-5 md:pb-10">
+          {children}
+        </main>
+      </ContactService.Provider>
+      <BarreMobile path={path} />
+    </div>
+  )
+}

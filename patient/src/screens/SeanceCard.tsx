@@ -11,7 +11,9 @@ export const SeanceSummary = ({ seance }: { seance: Seance }) => (
   <div className="flex items-start gap-4">
     <DateTuile iso={seance.startDate} />
     <div className="flex min-w-0 flex-col gap-1">
-      <p className="font-bold text-[19px] leading-snug">{hours(seance)}</p>
+      <p className="font-bold text-base confort:text-[19px] leading-snug">
+        {hours(seance)}
+      </p>
       <p className="font-semibold">{seance.title}</p>
       {seance.location && (
         <p className="flex items-center gap-1.5 text-text-light">
@@ -43,7 +45,7 @@ export const SeanceLigne = ({ seance }: { seance: Seance }) => (
     className="flex items-center gap-4 rounded-lg px-2 py-3 hover:bg-muted"
     to={seanceUrl(seance)}
   >
-    <span className="w-16 shrink-0 text-[15px] text-text-light">
+    <span className="w-16 shrink-0 text-[13px] confort:text-[15px] text-text-light">
       {shortDay(seance.startDate)}
     </span>
     <span className="w-14 shrink-0 font-bold">

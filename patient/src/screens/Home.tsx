@@ -40,7 +40,7 @@ export const ServiceContact = ({ service }: { service: ServiceInfo }) => (
       <p className="font-semibold">{service.name}</p>
       {service.phone && (
         <a
-          className="font-bold text-[19px] text-primary"
+          className="font-bold text-base confort:text-[19px] text-primary"
           href={`tel:${service.phone.replace(/\s/g, '')}`}
         >
           {service.phone}
@@ -56,7 +56,7 @@ const Progression = ({ p }: { p: Parcours }) => {
   const total = p.seances.length
   return (
     <div className="flex flex-col gap-2">
-      <p className="font-bold text-[22px]">
+      <p className="font-bold text-lg confort:text-[22px]">
         {faites} atelier{faites > 1 ? 's' : ''} sur {total}
       </p>
       <div
@@ -91,7 +91,7 @@ const Cote = () => {
           <Card className="flex flex-col gap-3 hover:border-primary/40">
             <Surtitre>Mon parcours</Surtitre>
             <Progression p={premier} />
-            <p className="text-[15px] text-text-light">
+            <p className="text-[13px] confort:text-[15px] text-text-light">
               Compté sur vos présences
             </p>
           </Card>
@@ -100,10 +100,13 @@ const Cote = () => {
       {nouveaux.map((d) => (
         <Lien className="block" key={`${d.serviceId}-${d.id}`} to="/documents">
           <Card className="flex items-center gap-3 hover:border-primary/40">
-            <FileText aria-hidden className="size-6 shrink-0 text-primary" />
+            <FileText
+              aria-hidden
+              className="size-5 confort:size-6 shrink-0 text-primary"
+            />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-semibold">{d.title}</span>
-              <span className="text-[15px] text-text-light">
+              <span className="text-[13px] confort:text-[15px] text-text-light">
                 Nouveau document
               </span>
             </span>
@@ -153,7 +156,9 @@ export const Home = ({ me }: { me: Me }) => {
           )}
           {ensuite.length > 0 && (
             <Card className="flex flex-col gap-1">
-              <h2 className="m-0 mb-1 font-bold text-[19px]">Ensuite</h2>
+              <h2 className="m-0 mb-1 font-bold text-base confort:text-[19px]">
+                Ensuite
+              </h2>
               {ensuite.slice(0, 3).map((s) => (
                 <SeanceLigne key={`${s.serviceId}-${s.id}`} seance={s} />
               ))}

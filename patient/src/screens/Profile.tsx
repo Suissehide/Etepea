@@ -84,15 +84,15 @@ export const Profile = ({ me }: { me: Me }) => {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <Card className="flex items-center gap-4">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-[19px] text-primary">
+            <span className="flex size-11 confort:size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-base confort:text-[19px] text-primary">
               {`${me.firstName[0] ?? ''}${me.lastName[0] ?? ''}`.toUpperCase()}
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="font-bold text-[19px]">
+              <span className="font-bold text-base confort:text-[19px]">
                 {me.firstName} {me.lastName}
               </span>
               <span className="truncate text-text-light">{me.maskedEmail}</span>
-              <span className="text-[15px] text-text-light">
+              <span className="text-[13px] confort:text-[15px] text-text-light">
                 {me.establishmentName}
               </span>
             </span>
