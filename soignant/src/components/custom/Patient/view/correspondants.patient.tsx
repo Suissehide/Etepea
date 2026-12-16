@@ -25,13 +25,19 @@ import {
 import type { CorrespondantDuDossier } from '@/types/correspondant.ts'
 import type { Patient } from '@/types/patient.ts'
 
-// Informations › Correspondants (maquette 51b) : les médecins du patient, liés au carnet du
-// service, avec leur rôle dans ce dossier ; proposés en premier dans ses courriers.
+// Aperçu général › Correspondants : les médecins du patient, liés au carnet du service,
+// avec leur rôle dans ce dossier ; proposés en premier dans ses courriers.
 export default function CorrespondantsPatient({
   patient,
 }: {
-  patient: Patient
+  patient?: Patient
 }) {
+  // Les médecins d'un patient relèvent du dossier clinique.
+  const canRead = useCan('clinical:read')
+  return canRead && patient ? <ListeCorrespondants patient={patient} /> : null
+}
+
+function ListeCorrespondants({ patient }: { patient: Patient }) {
   const canWrite = useCan('clinical:write')
   const { liens } = useCorrespondantsDuDossierQuery(patient.id)
   const { lier } = useCorrespondantMutations()
@@ -39,17 +45,16 @@ export default function CorrespondantsPatient({
   return (
     <section
       aria-labelledby="correspondants-titre"
-      className="flex flex-col rounded-lg border border-border bg-white p-4"
+      className="flex min-w-0 flex-col gap-3"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 id="correspondants-titre" className="text-sm font-semibold">
-            Correspondants
-          </h2>
-          <p className="text-xs text-text-light">
-            Proposés en premier dans les courriers de ce patient.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h4
+          id="correspondants-titre"
+          className="text-base font-semibold text-foreground"
+        >
+          Correspondants{' '}
+          <span className="font-normal text-text-light">({liens.length})</span>
+        </h4>
         {canWrite && (
           <ChoixCorrespondant
             exclus={new Set(liens.map((l) => l.correspondentId))}
@@ -79,23 +84,23 @@ export default function CorrespondantsPatient({
           </ChoixCorrespondant>
         )}
       </div>
-      {liens.length === 0 ? (
-        <p className="mt-3 text-sm text-text-light">
-          Aucun correspondant : ajoutez le médecin traitant pour lui adresser
-          les courriers.
-        </p>
-      ) : (
-        <ul className="mt-2 flex flex-col divide-y divide-border">
-          {liens.map((l) => (
+      <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-[10px] border border-border">
+        {liens.length === 0 ? (
+          <li className="p-5 text-sm text-text-light">
+            Aucun correspondant. Ajoutez le médecin traitant pour lui adresser
+            les courriers.
+          </li>
+        ) : (
+          liens.map((l) => (
             <LigneCorrespondant
               key={l.id}
               lien={l}
               patientID={patient.id}
               canWrite={canWrite}
             />
-          ))}
-        </ul>
-      )}
+          ))
+        )}
+      </ul>
     </section>
   )
 }
@@ -123,7 +128,7 @@ function LigneCorrespondant({
   }
 
   return (
-    <li className="flex items-center gap-3 py-2.5">
+    <li className="flex items-center gap-3 px-4 py-3">
       <PastilleCorrespondant specialty={c.specialty} className="size-8" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 text-sm font-semibold">
@@ -140,31 +145,35 @@ function LigneCorrespondant({
           )}
           {lien.isTreatingPhysician && <Tag ton="info">Médecin traitant</Tag>}
         </div>
-        <div className="truncate text-xs text-text-light">{detailDe(c)}</div>
+        {role === null ? (
+          <div className="truncate text-xs text-text-light">
+            {lien.role && (
+              <span className="font-medium text-foreground">
+                {lien.role} ·{' '}
+              </span>
+            )}
+            {detailDe(c)}
+          </div>
+        ) : (
+          <Input
+            autoFocus
+            aria-label={`Rôle de ${c.name} dans ce dossier`}
+            placeholder="Adresseur, suivi diététique…"
+            className="mt-1 h-8"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+            onBlur={enregistrerRole}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                enregistrerRole()
+              }
+              if (e.key === 'Escape') {
+                setRole(null)
+              }
+            }}
+          />
+        )}
       </div>
-      {role === null ? (
-        <span className="w-44 shrink-0 truncate text-sm text-foreground">
-          {lien.role ?? ''}
-        </span>
-      ) : (
-        <Input
-          autoFocus
-          aria-label={`Rôle de ${c.name} dans ce dossier`}
-          placeholder="Adresseur, suivi diététique…"
-          className="w-44 shrink-0"
-          value={role}
-          onChange={(e) => setRole(e.target.value)}
-          onBlur={enregistrerRole}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              enregistrerRole()
-            }
-            if (e.key === 'Escape') {
-              setRole(null)
-            }
-          }}
-        />
-      )}
       {canWrite && (
         <PopoverRoot open={menu} onOpenChange={setMenu}>
           <PopoverTrigger asChild>
