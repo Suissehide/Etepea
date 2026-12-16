@@ -18,6 +18,7 @@ import {
   useEducationMutation,
 } from '@/queries/useCompetence.ts'
 import { useDiagnosticTemplatesQuery } from '@/queries/useDiagnosticEducatif.ts'
+import { usePatientPortalSettingsQuery } from '@/queries/usePatientPortal.ts'
 import { usePatientSlotsQuery } from '@/queries/useSlot.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
@@ -78,6 +79,17 @@ const etatDeLaSuite = (
   return mutation.isError ? 'a-corriger' : 'enregistre'
 }
 
+// La première séance du patient : début de son programme, dans l'identité du document.
+const premiereSeance = (slots: Slot[], patientId: string): string | null =>
+  slots
+    .filter((slot) =>
+      slot.appointments?.some((rdv) =>
+        rdv.appointmentPatients?.some((ap) => ap.patient?.id === patientId),
+      ),
+    )
+    .map((slot) => slot.startDate)
+    .sort()[0] ?? null
+
 export default function BilanPdfModal({
   patient,
   onClose,
@@ -120,6 +132,9 @@ export default function BilanPdfModal({
     }
   })
 
+  // Le téléphone du service, en tête du document (Réglages › Espace patient).
+  const { data: reglages } = usePatientPortalSettingsQuery()
+
   const document = useMemo(() => {
     if (!bilan) {
       return null
@@ -148,9 +163,11 @@ export default function BilanPdfModal({
         education={{ ...edu, suiteProposee: suite ?? edu.suiteProposee }}
         competences={competences}
         seances={[...parThematique]
-          .filter(([, v]) => v.suivies)
+          .filter(([, v]) => v.prevues)
           .map(([id, v]) => ({ nom: nom.get(id) ?? 'Sans thématique', ...v }))
-          .sort((a, b) => b.suivies - a.suivies)}
+          .sort((a, b) => b.prevues - a.prevues)}
+        telephone={reglages?.phone ?? null}
+        debut={premiereSeance(slots ?? [], patient.id)}
         total={[...parThematique.values()].reduce(
           (acc, v) => ({
             suivies: acc.suivies + v.suivies,
@@ -172,6 +189,7 @@ export default function BilanPdfModal({
     patient,
     user,
     context,
+    reglages,
   ])
 
   const fileName = `bilan-${patient.lastName}-${patient.firstName}-${dayjs().format('YYYY-MM-DD')}.pdf`

@@ -40,6 +40,7 @@ vi.mock('@/queries/useThematic.ts', () => ({
 vi.mock('@/queries/usePatientPortal.ts', () => ({
   usePatientPortalQuery: () => ({ data: undefined }),
   usePatientPortalMutations: () => ({ share: {}, remove: {} }),
+  usePatientPortalSettingsQuery: () => ({ data: undefined }),
 }))
 
 const patient = { id: 'p1', firstName: 'Michel', lastName: 'Durand' } as Patient
