@@ -30,6 +30,9 @@ export const LOGGED_PATIENT_ROUTES: Record<string, AccessAction> = {
   '/e/:establishmentId/s/:serviceId/patient/:patientID/bilan': 'bilan.exporte',
   '/e/:establishmentId/s/:serviceId/patient/:patientID/letter':
     'sousDossier.ouvert',
+  // Les médecins d'un patient nommé (et le médecin traitant) : un élément du dossier.
+  '/e/:establishmentId/s/:serviceId/patient/:patientID/correspondent':
+    'sousDossier.ouvert',
   // Le PDF remis au patient, relu par l'équipe : c'est un contenu du dossier.
   '/e/:establishmentId/s/:serviceId/patient-portal/:patientID/documents/:documentId/file':
     'sousDossier.ouvert',

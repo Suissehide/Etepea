@@ -10,6 +10,10 @@ export const CHAMPS_DE_FUSION: {
       { cle: 'patient.nom', label: 'nom' },
       { cle: 'patient.naissance', label: 'naissance' },
       { cle: 'patient.ins', label: 'INS' },
+      { cle: 'patient.votre', label: '« Votre patient(e) »' },
+      { cle: 'patient.ne', label: '« né(e) »' },
+      { cle: 'patient.il', label: '« Il / Elle »' },
+      { cle: 'patient.lui', label: '« lui / elle »' },
     ],
   },
   {
@@ -28,6 +32,14 @@ export const CHAMPS_DE_FUSION: {
       { cle: 'education.objectifs', label: 'objectifs négociés' },
       { cle: 'education.competences', label: 'compétences acquises' },
       { cle: 'education.suite', label: 'suite proposée' },
+    ],
+  },
+  {
+    groupe: 'Destinataire',
+    champs: [
+      { cle: 'destinataire.nom', label: 'nom' },
+      { cle: 'destinataire.qualite', label: 'qualité' },
+      { cle: 'destinataire.adresse', label: 'adresse' },
     ],
   },
   {

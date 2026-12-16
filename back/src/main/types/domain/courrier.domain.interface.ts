@@ -12,9 +12,19 @@ export type LetterTemplateUpdate = Partial<LetterTemplateWrite> & {
   displayOrder?: number
   archived?: boolean
 }
+export type LetterRecipient = {
+  copie: boolean
+  nom: string
+  qualite?: string | null
+  adresse?: string | null
+  mssante?: string | null
+  correspondentId?: string | null
+  patient?: boolean
+}
 export type PatientDocumentCreate = {
   title: string
   recipient?: string | null
+  recipients?: LetterRecipient[]
   content: string
 }
 

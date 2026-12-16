@@ -127,8 +127,9 @@ describe('visibilite des entrees par permission', () => {
     )
     expect(ouverts).toEqual([
       'Diagnostics éducatifs',
+      'Modèles',
+      'Correspondants',
       'Compétences',
-      'Courriers types',
     ])
   })
 

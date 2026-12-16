@@ -45,7 +45,7 @@ function CourriersSettings() {
   return (
     <DashboardLayout>
       <Page>
-        <PageEntete titre="Courriers types">
+        <PageEntete titre="Modèles de courrier">
           <VueSupprimesToggle
             showDeleted={supprimes}
             onShowDeletedChange={setSupprimes}
@@ -53,8 +53,8 @@ function CourriersSettings() {
           />
         </PageEntete>
         <p className="text-sm text-text-light">
-          Modèles de courrier au médecin traitant, remplis depuis le dossier du
-          patient.
+          Remplis depuis le dossier du patient. Le destinataire et les copies se
+          choisissent dans le courrier, parmi les correspondants.
         </p>
 
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-4">
@@ -120,7 +120,7 @@ function CourriersSettings() {
             />
           ) : (
             <p className="text-sm text-text-light">
-              {supprimes ? 'Aucun courrier supprimé.' : 'Aucun courrier type.'}
+              {supprimes ? 'Aucun courrier supprimé.' : 'Aucun modèle.'}
             </p>
           )}
         </div>

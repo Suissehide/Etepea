@@ -9,6 +9,7 @@ import { ActivityReportDomain } from '../../../domain/activityReport.domain'
 import { AppointmentDomain } from '../../../domain/appointment.domain'
 import { AuthDomain } from '../../../domain/auth.domain'
 import { CompetenceDomain } from '../../../domain/competence.domain'
+import { CorrespondentDomain } from '../../../domain/correspondent.domain'
 import { CourrierDomain } from '../../../domain/courrier.domain'
 import { DiagnosticEducatifDomain } from '../../../domain/diagnosticEducatif.domain'
 import { DiagnosticEducatifPresetDomain } from '../../../domain/diagnosticEducatifPreset.domain'
@@ -52,6 +53,7 @@ import { AccessLinkRepository } from '../../../infra/orm/repositories/accessLink
 import { ActivityLogRepository } from '../../../infra/orm/repositories/activityLog.repository'
 import { AppointmentRepository } from '../../../infra/orm/repositories/appointment.repository'
 import { CompetenceRepository } from '../../../infra/orm/repositories/competence.repository'
+import { CorrespondentRepository } from '../../../infra/orm/repositories/correspondent.repository'
 import { CourrierRepository } from '../../../infra/orm/repositories/courrier.repository'
 import { DiagnosticEducatifRepository } from '../../../infra/orm/repositories/diagnosticEducatif.repository'
 import { DiagnosticEducatifPresetRepository } from '../../../infra/orm/repositories/diagnosticEducatifPreset.repository'
@@ -194,6 +196,14 @@ class AwilixIocContainer {
     this.#registerDiagnosticEducatifTemplateDomain()
     this.#registerDiagnosticEducatifTemplateRepository()
     this.register('competenceDomain', asClass(CompetenceDomain).singleton())
+    this.register(
+      'correspondentDomain',
+      asClass(CorrespondentDomain).singleton(),
+    )
+    this.register(
+      'correspondentRepository',
+      asClass(CorrespondentRepository).singleton(),
+    )
     this.register('courrierDomain', asClass(CourrierDomain).singleton())
     this.register('courrierRepository', asClass(CourrierRepository).singleton())
     this.register(

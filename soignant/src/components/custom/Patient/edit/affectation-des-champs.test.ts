@@ -58,13 +58,8 @@ const CONFIGURABLE_COLUMNS = new Set(['data', 'clinicalData'])
 // Colonnes conservées en base mais retirées de la fiche (Profil & Contexte, 2026-11-29).
 const HIDDEN_COLUMNS = new Set(['followUpToDo', 'details'])
 
-// Colonnes éditées hors de la fiche : onglets Objectifs (education) et Courriers (médecin traitant).
-const OTHER_TAB_COLUMNS = new Set([
-  'education',
-  'treatingPhysicianName',
-  'treatingPhysicianRpps',
-  'treatingPhysicianAddress',
-])
+// Colonnes éditées hors de la fiche : onglet Objectifs (education).
+const OTHER_TAB_COLUMNS = new Set(['education'])
 
 const scalarFieldsOf = (modelName: string): Set<string> => {
   const body = modelBody(modelName)

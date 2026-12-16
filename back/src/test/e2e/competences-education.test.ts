@@ -211,15 +211,6 @@ describe('compétences et suivi éducatif', () => {
   })
 
   it('range un courrier dans le dossier, réservé aux droits cliniques', async () => {
-    const medecin = await inject(
-      coordo,
-      'PATCH',
-      serviceA,
-      `/patient/${patientId}`,
-      { treatingPhysicianName: 'Dr Anne Martin' },
-    )
-    expect(medecin.json().treatingPhysicianName).toBe('Dr Anne Martin')
-
     const cree = await inject(
       coordo,
       'POST',
@@ -228,11 +219,20 @@ describe('compétences et suivi éducatif', () => {
       {
         title: 'Synthèse',
         recipient: 'Dr Anne Martin',
+        recipients: [
+          { copie: false, nom: 'Dr Anne Martin', qualite: 'Médecin traitant' },
+          { copie: true, nom: 'M. Paul Test', patient: true },
+        ],
         content: 'Cher confrère',
       },
     )
     expect(cree.statusCode).toBe(201)
     expect(cree.json().title).toBe('Synthèse')
+    expect(cree.json().recipients).toHaveLength(2)
+    expect(cree.json().recipients[1]).toMatchObject({
+      copie: true,
+      patient: true,
+    })
 
     const refus = await inject(
       secretariat,

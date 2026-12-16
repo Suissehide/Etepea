@@ -7,6 +7,7 @@ import type { ActivityReportDomainInterface } from '../domain/activityReport.dom
 import type { AppointmentDomainInterface } from '../domain/appointment.domain.interface'
 import type { AuthDomainInterface } from '../domain/auth.domain.interface'
 import type { CompetenceDomainInterface } from '../domain/competence.domain.interface'
+import type { CorrespondentDomainInterface } from '../domain/correspondent.domain.interface'
 import type { CourrierDomainInterface } from '../domain/courrier.domain.interface'
 import type { DiagnosticEducatifDomainInterface } from '../domain/diagnosticEducatif.domain.interface'
 import type { DiagnosticEducatifPresetDomainInterface } from '../domain/diagnosticEducatifPreset.domain.interface'
@@ -54,6 +55,7 @@ import type { AccessLinkRepositoryInterface } from '../infra/orm/repositories/ac
 import type { ActivityLogRepositoryInterface } from '../infra/orm/repositories/activityLog.repository.interface'
 import type { AppointmentRepositoryInterface } from '../infra/orm/repositories/appointment.repository.interface'
 import type { CompetenceRepositoryInterface } from '../infra/orm/repositories/competence.repository.interface'
+import type { CorrespondentRepositoryInterface } from '../infra/orm/repositories/correspondent.repository.interface'
 import type { CourrierRepositoryInterface } from '../infra/orm/repositories/courrier.repository.interface'
 import type { DiagnosticEducatifRepositoryInterface } from '../infra/orm/repositories/diagnosticEducatif.repository.interface'
 import type { DiagnosticEducatifPresetRepositoryInterface } from '../infra/orm/repositories/diagnosticEducatifPreset.repository.interface'
@@ -178,6 +180,8 @@ export interface IocContainer {
   readonly diagnosticEducatifTemplateRepository: DiagnosticEducatifTemplateRepositoryInterface
   readonly competenceDomain: CompetenceDomainInterface
   readonly competenceRepository: CompetenceRepositoryInterface
+  readonly correspondentDomain: CorrespondentDomainInterface
+  readonly correspondentRepository: CorrespondentRepositoryInterface
   readonly courrierDomain: CourrierDomainInterface
   readonly courrierRepository: CourrierRepositoryInterface
   // EnrollmentIssue

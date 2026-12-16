@@ -543,11 +543,6 @@ model Patient {
   occupation      String? // Profession
   currentActivity String? // Activité actuelle
 
-  // Médecin traitant (MDS-41), destinataire des courriers.
-  treatingPhysicianName    String?
-  treatingPhysicianRpps    String?
-  treatingPhysicianAddress String?
-
   createDate DateTime
 
   establishment       Establishment            @relation(fields: [establishmentId], references: [id])
@@ -593,6 +588,7 @@ model PatientServiceFile {
   diagnostics      DiagnosticEducatif[]
   enrollmentIssues EnrollmentIssue[]
   letters          PatientLetter[]
+  correspondents   PatientCorrespondent[]
 
   @@unique([patientId, serviceId])
   @@unique([id, serviceId])
@@ -942,6 +938,8 @@ model PatientLetter {
   patientId       String
   title           String
   recipient       String?
+  // Destinataires figés à la génération : [{ copie, nom, qualite, adresse, mssante, correspondentId?, patient? }].
+  recipients      Json     @default("[]")
   content         String
   authorName      String?
   createdAt       DateTime @default(now())
@@ -951,6 +949,47 @@ model PatientLetter {
   @@unique([id, serviceId])
   @@index([serviceId])
   @@index([patientId])
+}
+
+// Carnet des correspondants du service (médecins, spécialistes, paramédicaux) à qui il écrit.
+model Correspondent {
+  id              String    @id @default(cuid())
+  establishmentId String
+  serviceId       String
+  name            String
+  specialty       String?
+  rpps            String?
+  address         String?
+  phone           String?
+  mssante         String?
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now()) @updatedAt
+
+  patients PatientCorrespondent[]
+
+  @@unique([id, serviceId])
+  @@index([serviceId])
+}
+
+// Correspondant d'un dossier : son rôle pour ce patient ; un seul médecin traitant par dossier.
+model PatientCorrespondent {
+  id                  String   @id @default(cuid())
+  establishmentId     String
+  serviceId           String
+  patientId           String
+  correspondentId     String
+  role                String?
+  isTreatingPhysician Boolean  @default(false)
+  createdAt           DateTime @default(now())
+
+  correspondent Correspondent      @relation(fields: [correspondentId, serviceId], references: [id, serviceId], onDelete: Cascade)
+  serviceFile   PatientServiceFile @relation(fields: [patientId, serviceId], references: [patientId, serviceId], onDelete: Cascade)
+
+  @@unique([id, serviceId])
+  @@unique([patientId, serviceId, correspondentId])
+  @@index([serviceId])
+  @@index([correspondentId])
 }
 
 model DiagnosticEducatifPreset {

@@ -307,6 +307,12 @@ export const BILAN = {
   GET: 'get_bilan_educatif',
 }
 
+export const CORRESPONDANT = {
+  LISTE: 'get_correspondants',
+  PATIENTS: 'get_correspondant_patients',
+  DU_DOSSIER: 'get_correspondants_du_dossier',
+}
+
 export const COURRIER = {
   TEMPLATES: 'get_letter_templates',
   DOCUMENTS: 'get_patient_documents',

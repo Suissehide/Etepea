@@ -50,7 +50,7 @@ export const CourrierApi = {
   createDocument: ({
     patientID,
     ...body
-  }: Pick<PatientDocument, 'title' | 'recipient' | 'content'> & {
+  }: Pick<PatientDocument, 'title' | 'recipient' | 'recipients' | 'content'> & {
     patientID: string
   }) =>
     json<PatientDocument>(

@@ -34,3 +34,17 @@ export const seancesParThematique = (
   }
   return parThematique
 }
+
+// La première séance du patient : début de son programme, dans l'identité du document.
+export const premiereSeance = (
+  slots: Slot[],
+  patientId: string,
+): string | null =>
+  slots
+    .filter((slot) =>
+      slot.appointments?.some((rdv) =>
+        rdv.appointmentPatients?.some((ap) => ap.patient?.id === patientId),
+      ),
+    )
+    .map((slot) => slot.startDate)
+    .sort()[0] ?? null

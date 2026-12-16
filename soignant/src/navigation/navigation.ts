@@ -71,6 +71,7 @@ export type NavItem = {
 export const RUBRIQUES = [
   'Organisation',
   'Patients',
+  'Courriers',
   'Espace patient',
   'Équipe',
 ] as const
@@ -264,6 +265,24 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       rubrique: 'Patients',
       description: 'Modèles de bilan',
     },
+    // Ce qu'on écrit, et à qui (maquette 51a).
+    {
+      label: 'Modèles',
+      to: '/e/$establishmentId/s/$serviceId/courriers',
+      permission: 'diagnostic-templates:write',
+      group: 'Administration',
+      rubrique: 'Courriers',
+      description: 'Inclusion, bilan, fin de programme',
+    },
+    {
+      label: 'Correspondants',
+      to: '/e/$establishmentId/s/$serviceId/correspondants',
+      // Gérer le carnet relève des réglages ; tout soignant peut y ajouter depuis un dossier.
+      permission: 'diagnostic-templates:write',
+      group: 'Administration',
+      rubrique: 'Courriers',
+      description: 'Médecins et professionnels',
+    },
     {
       label: 'Réglages de l’espace',
       to: '/e/$establishmentId/s/$serviceId/espace-patient',
@@ -279,14 +298,6 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       group: 'Administration',
       rubrique: 'Espace patient',
       description: 'Référentiel du programme',
-    },
-    {
-      label: 'Courriers types',
-      to: '/e/$establishmentId/s/$serviceId/courriers',
-      permission: 'diagnostic-templates:write',
-      group: 'Administration',
-      rubrique: 'Patients',
-      description: 'Inclusion, fin de programme',
     },
     {
       label: 'Document patient',

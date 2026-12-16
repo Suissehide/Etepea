@@ -5,9 +5,14 @@ import type { Patient } from '../types/patient.ts'
 
 const CHAMP = /\{\{\s*([a-z.]+)\s*\}\}/g
 
-// Champ inconnu ou vide : laissé à blanc, le soignant complète avant de générer.
+// Une date vide emporte le « le » qui l'annonce (« débute le  le programme ») ;
+// tout autre champ inconnu ou vide reste à blanc, le soignant complète avant de générer.
 export const fusionner = (body: string, valeurs: Record<string, string>) =>
-  body.replace(CHAMP, (_, cle: string) => valeurs[cle] ?? '')
+  body
+    .replace(/ le \{\{\s*([a-z.]+)\s*\}\}/g, (tout, cle: string) =>
+      valeurs[cle] ? tout : '',
+    )
+    .replace(CHAMP, (_, cle: string) => valeurs[cle] ?? '')
 
 export const champsDe = (body: string) =>
   [...body.matchAll(CHAMP)].map((m) => m[1])
@@ -15,6 +20,20 @@ export const champsDe = (body: string) =>
 const date = (d?: string | null) => (d ? dayjs(d).format('DD/MM/YYYY') : '')
 
 const CIVILITE: Record<string, string> = { male: 'M.', female: 'Mme' }
+
+// Accords du texte au genre du patient ; le masculin par défaut, comme les modèles livrés.
+const ACCORDS = {
+  female: { votre: 'Votre patiente', ne: 'née', il: 'Elle', lui: 'elle' },
+  male: { votre: 'Votre patient', ne: 'né', il: 'Il', lui: 'lui' },
+}
+
+// Le destinataire principal et le médecin traitant, tels que le courrier les adresse.
+export type Adresse = {
+  nom: string
+  qualite?: string | null
+  adresse?: string | null
+  rpps?: string | null
+}
 
 export const valeursDeFusion = ({
   patient,
@@ -25,7 +44,11 @@ export const valeursDeFusion = ({
   education,
   competences,
   signature,
+  destinataire,
+  medecin,
 }: {
+  destinataire?: Adresse | null
+  medecin?: Adresse | null
   patient: Patient
   programme: string
   debut?: string | null
@@ -41,11 +64,16 @@ export const valeursDeFusion = ({
       return (e?.fin ?? e?.en_cours)?.niveau === 'acquis'
     })
     .map((c) => c.label.charAt(0).toLowerCase() + c.label.slice(1))
+  const accord = patient.gender === 'female' ? ACCORDS.female : ACCORDS.male
   return {
     'patient.civilite': CIVILITE[patient.gender ?? ''] ?? '',
     'patient.nom': `${patient.firstName} ${patient.lastName}`.trim(),
     'patient.naissance': date(patient.birthDate),
     'patient.ins': 'en attente',
+    'patient.votre': accord.votre,
+    'patient.ne': accord.ne,
+    'patient.il': accord.il,
+    'patient.lui': accord.lui,
     'programme.nom': programme,
     'programme.debut': date(debut),
     'programme.fin': date(fin),
@@ -59,9 +87,12 @@ export const valeursDeFusion = ({
       .join('\n'),
     'education.competences': acquises.join(', '),
     'education.suite': education.suiteProposee ?? '',
-    'medecin.nom': patient.treatingPhysicianName ?? '',
-    'medecin.rpps': patient.treatingPhysicianRpps ?? '',
-    'medecin.adresse': patient.treatingPhysicianAddress ?? '',
+    'destinataire.nom': destinataire?.nom ?? '',
+    'destinataire.qualite': destinataire?.qualite ?? '',
+    'destinataire.adresse': destinataire?.adresse ?? '',
+    'medecin.nom': medecin?.nom ?? '',
+    'medecin.rpps': medecin?.rpps ?? '',
+    'medecin.adresse': medecin?.adresse ?? '',
     'soignant.signature': signature,
   }
 }

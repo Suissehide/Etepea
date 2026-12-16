@@ -21,9 +21,6 @@ export type Patient = {
   currentActivity?: string // Activité actuelle
 
   // Médecin traitant (MDS-41), destinataire des courriers.
-  treatingPhysicianName?: string | null
-  treatingPhysicianRpps?: string | null
-  treatingPhysicianAddress?: string | null
 
   // Enrollment
   enrollmentIssues?: EnrollmentIssue[]

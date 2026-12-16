@@ -11,7 +11,11 @@ import {
   useSaisieDifferee,
 } from '@/components/settings/editeur.tsx'
 import { useCan } from '@/hooks/useCan.ts'
-import { educationDe, seancesParThematique } from '@/libs/education.ts'
+import {
+  educationDe,
+  premiereSeance,
+  seancesParThematique,
+} from '@/libs/education.ts'
 import {
   useBilanQuery,
   useCompetencesQuery,
@@ -78,17 +82,6 @@ const etatDeLaSuite = (
   }
   return mutation.isError ? 'a-corriger' : 'enregistre'
 }
-
-// La première séance du patient : début de son programme, dans l'identité du document.
-const premiereSeance = (slots: Slot[], patientId: string): string | null =>
-  slots
-    .filter((slot) =>
-      slot.appointments?.some((rdv) =>
-        rdv.appointmentPatients?.some((ap) => ap.patient?.id === patientId),
-      ),
-    )
-    .map((slot) => slot.startDate)
-    .sort()[0] ?? null
 
 export default function BilanPdfModal({
   patient,
