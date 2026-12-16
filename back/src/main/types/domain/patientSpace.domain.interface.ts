@@ -1,6 +1,7 @@
 import type {
   PatientAccountEntity,
   PatientDocumentFile,
+  PatientDocumentForStaff,
   PatientDocumentSummary,
   PatientPortalLogEntity,
 } from '../infra/orm/repositories/patientSpace.repository.interface'
@@ -99,7 +100,7 @@ export type PatientPortalStatus = {
   // `by` : nom du proche auteur de l'action, null pour le patient.
   logs: (PatientPortalLogEntity & { by: string | null })[]
   caregivers: PatientCaregiver[]
-  documents: PatientDocumentSummary[]
+  documents: PatientDocumentForStaff[]
   patientEmail: string | null
 }
 
@@ -178,6 +179,10 @@ export interface PatientSpaceDomainInterface {
     },
   ): Promise<PatientDocumentSummary>
   deleteDocument(patientId: string, documentId: string): Promise<void>
+  staffDocumentFile(
+    patientId: string,
+    documentId: string,
+  ): Promise<PatientDocumentFile>
   settings(): Promise<PatientPortalSettings>
   updateSettings(
     input: PatientPortalSettingsInput,

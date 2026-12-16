@@ -1,5 +1,5 @@
 import { BriefcaseMedical } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { useCan } from '../../../../hooks/useCan.ts'
 import {
@@ -27,6 +27,13 @@ export default function DiagnosticPatient({ patient }: Props) {
   )
 
   const selected = diagnostics?.find((d) => d.id === selectedId) ?? null
+  // En arrivant sur la section, le diagnostic le plus récent s'ouvre (la liste est dans le panneau).
+  const premier = diagnostics?.[0]?.id
+  useEffect(() => {
+    if (!selectedId && premier) {
+      setSelectedId(premier)
+    }
+  }, [selectedId, premier, setSelectedId])
   const template = [...(templates ?? []), ...(supprimes ?? [])].find(
     (t) => t.id === selected?.templateId,
   )
@@ -37,7 +44,7 @@ export default function DiagnosticPatient({ patient }: Props) {
         <div className="flex flex-col items-center justify-center h-full gap-3 text-text-light">
           <BriefcaseMedical className="h-7 w-7" />
           <p className="text-sm">
-            Sélectionnez ou créez un diagnostic dans la barre latérale
+            Créez un diagnostic depuis le panneau : « Nouveau diagnostic ».
           </p>
         </div>
       )}

@@ -6,6 +6,7 @@ import type {
   PatientAccountEntity,
   PatientAppointmentRow,
   PatientDocumentFile,
+  PatientDocumentForStaff,
   PatientDocumentSummary,
   PatientParcoursRow,
   PatientPortalLogEntity,
@@ -247,6 +248,42 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
       where: { ...this.scope, patientId },
       select: DOCUMENT_SUMMARY,
       orderBy: { sharedAt: 'desc' },
+    })
+  }
+
+  // Côté soignant : avec l'auteur du partage, résolu en nom.
+  async documentsForStaff(
+    patientId: string,
+  ): Promise<PatientDocumentForStaff[]> {
+    const rows = await this.prisma.patientDocument.findMany({
+      where: { ...this.scope, patientId },
+      select: { ...DOCUMENT_SUMMARY, sharedBy: true },
+      orderBy: { sharedAt: 'desc' },
+    })
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(rows.map((r) => r.sharedBy))] } },
+      select: { id: true, firstName: true, lastName: true, email: true },
+    })
+    const nom = new Map(
+      users.map((u) => [
+        u.id,
+        [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email,
+      ]),
+    )
+    return rows.map(({ sharedBy, ...r }) => ({
+      ...r,
+      sharedByName: nom.get(sharedBy) ?? null,
+    }))
+  }
+
+  // Côté soignant : le fichier tel que remis, sans le marquer lu.
+  staffDocumentFile(
+    patientId: string,
+    documentId: string,
+  ): Promise<PatientDocumentFile | null> {
+    return this.prisma.patientDocument.findFirst({
+      where: { ...this.scope, patientId, id: documentId },
+      select: { fileName: true, mimeType: true, bytes: true },
     })
   }
 

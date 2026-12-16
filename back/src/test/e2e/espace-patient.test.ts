@@ -612,6 +612,24 @@ describe('espace patient', () => {
     expect(partage.statusCode).toBe(201)
     const documentId = partage.json().id
 
+    // L'équipe relit le PDF remis : nommé par son auteur, jamais compté comme lu.
+    const relu = await t.app.inject({
+      method: 'GET',
+      url: portal(`/${patientA}/documents/${documentId}/file`),
+      cookies: lecture,
+    })
+    expect(relu.statusCode).toBe(200)
+    expect(relu.body).toBe('%PDF-1.4 test')
+    const avant = await t.app.inject({
+      method: 'GET',
+      url: portal(`/${patientA}`),
+      cookies: coordinateur,
+    })
+    expect(avant.json().documents[0]).toMatchObject({
+      readAt: null,
+      sharedByName: 'coord@test.fr',
+    })
+
     const b = await connecter(patientB)
     const vuParB = await t.app.inject({
       method: 'GET',

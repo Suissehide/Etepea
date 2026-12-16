@@ -12,11 +12,11 @@ import MiniCalendrier from './custom/agenda/miniCalendrier.tsx'
 import PanneauAgenda from './custom/agenda/panneauAgenda.tsx'
 import { EncartInfosDuService } from './custom/infosDuService.tsx'
 import OptionsAffichage, { type Option } from './custom/optionsAffichage.tsx'
+import { SommaireDossier } from './custom/Patient/sommaireDossier.tsx'
 import { PeriodPicker } from './custom/periodPicker.tsx'
 import AddPatientForm from './custom/popup/addPatientForm.tsx'
 import AddPatientToSlotForm from './custom/popup/addPatientToSlotForm.tsx'
 import SidebarDashboardFilter from './custom/sidebar/dashboardFilter.sidebar.tsx'
-import SidebarDiagnostic from './custom/sidebar/diagnostic.sidebar.tsx'
 import SidebarPathway from './custom/sidebar/pathway.sidebar.tsx'
 import { cle, useNavigation } from './rail.tsx'
 
@@ -25,7 +25,11 @@ const CONTENUS: Record<string, () => JSX.Element> = {
   semaine: () => <PanneauAgenda page="semaine" />,
   dashboardFilter: () => <SidebarDashboardFilter />,
   pathway: () => <SidebarPathway />,
-  diagnostic: () => <SidebarDiagnostic />,
+  dossier: () => (
+    <div className="flex-1 min-h-0 overflow-y-auto">
+      <SommaireDossier />
+    </div>
+  ),
 }
 
 // Interrupteurs d'affichage, en bas du panneau.

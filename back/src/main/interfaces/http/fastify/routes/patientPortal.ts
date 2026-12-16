@@ -79,6 +79,25 @@ const patientPortalRouter: FastifyPluginAsyncZod = (fastify) => {
     },
   )
 
+  // Le PDF remis, relu par l'équipe (aperçu du tableau des documents).
+  fastify.get(
+    '/:patientID/documents/:documentId/file',
+    {
+      schema: { params: portalDocumentParamsSchema },
+      config: { permission: 'patient:read' },
+    },
+    async (request, reply) => {
+      const file = await patientSpaceDomain.staffDocumentFile(
+        request.params.patientID,
+        request.params.documentId,
+      )
+      return reply
+        .header('Content-Type', file.mimeType)
+        .header('Cache-Control', 'no-store')
+        .send(Buffer.from(file.bytes))
+    },
+  )
+
   fastify.delete(
     '/:patientID/documents/:documentId',
     {

@@ -1,9 +1,13 @@
 import { Button } from '@etepea/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@etepea/ui/tabs'
 import { createFileRoute, useNavigate, useParams } from '@tanstack/react-router'
 import { ArrowLeft, FileDown } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import {
+  lireRechercheDuDossier,
+  type RubriqueEspace,
+  type SectionDuDossier,
+} from '@/components/custom/Patient/dossier.ts'
 import EditPatient from '@/components/custom/Patient/edit/edit.patient.tsx'
 import { PatientMoreActions } from '@/components/custom/Patient/patientMoreActions.tsx'
 import BilanPdfModal from '@/components/custom/Patient/pdf/bilan-pdf-modal.tsx'
@@ -26,6 +30,7 @@ import {
 } from '@/queries/usePatient.tsx'
 import { usePatientSlotsQuery } from '@/queries/useSlot.ts'
 import { useDiagnosticStore } from '@/store/useDiagnosticStore.ts'
+import type { Patient } from '@/types/patient.ts'
 
 // CE FICHIER A ÉTÉ DÉPLACÉ (`$patientID.tsx` → `$patientID/index.tsx`),
 // PAS SEULEMENT RENOMMÉ :
@@ -47,8 +52,47 @@ import { useDiagnosticStore } from '@/store/useDiagnosticStore.ts'
 export const Route = createFileRoute(
   '/_authenticated/e/$establishmentId/s/$serviceId/patient/$patientID/',
 )({
+  validateSearch: lireRechercheDuDossier,
   component: PatientDetails,
 })
+
+// La section choisie dans le sommaire du panneau (maquette 47c).
+function ContenuDuDossier({
+  patient,
+  section,
+  rubrique,
+  canReadClinical,
+  onOpenPlanning,
+}: {
+  patient: Patient
+  section: SectionDuDossier
+  rubrique: RubriqueEspace
+  canReadClinical: boolean
+  onOpenPlanning: () => void
+}) {
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      {/* Toujours monté : les saisies en cours survivent au passage d'une section à l'autre. */}
+      <div className={section === 'information' ? '' : 'hidden'}>
+        <EditPatient patient={patient} />
+      </div>
+      {section === 'overview' && (
+        <OverviewPatient patient={patient} onOpenPlanning={onOpenPlanning} />
+      )}
+      {section === 'planning' && <PlanningPatient patient={patient} />}
+      {section === 'diagnostic' && <DiagnosticPatient patient={patient} />}
+      {section === 'objectifs' && canReadClinical && (
+        <ObjectifsPatient patient={patient} />
+      )}
+      {section === 'documents' && canReadClinical && (
+        <DocumentsPatient patient={patient} />
+      )}
+      {section === 'espace-patient' && (
+        <EspacePatient patient={patient} rubrique={rubrique} />
+      )}
+    </div>
+  )
+}
 
 function PatientDetails() {
   const navigate = useNavigate()
@@ -58,7 +102,7 @@ function PatientDetails() {
   const canExportPdf = useCan('pdf:export')
   const canEnroll = useCan('appointment:write')
   const canReadClinical = useCan('clinical:read')
-  const [selected, setSelected] = useState<string>('overview')
+  const { section = 'overview', rubrique = 'documents' } = Route.useSearch()
   const [showPDF, setShowPDF] = useState(false)
   const [showBilan, setShowBilan] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
@@ -71,6 +115,12 @@ function PatientDetails() {
     from: '/_authenticated/e/$establishmentId/s/$serviceId/patient/$patientID/',
   })
   const { patient, isError, isFetched } = usePatientByIDQuery(patientID)
+  const ouvrir = (s: SectionDuDossier) =>
+    navigate({
+      to: '/e/$establishmentId/s/$serviceId/patient/$patientID',
+      params: { establishmentId, serviceId, patientID },
+      search: { section: s },
+    })
 
   // Résumé sous le nom. Les deux lectures sont déjà en cache : l'aperçu les monte avec les mêmes
   // clés, et le découpage à venir/passés est la fonction qu'il utilise lui-même.
@@ -81,9 +131,11 @@ function PatientDetails() {
     [slots, patientID],
   )
 
+  // Un diagnostic choisi ou créé depuis le panneau ouvre sa section.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: seul le choix d'un diagnostic déclenche
   useEffect(() => {
-    if (diagnosticSelectedId) {
-      setSelected('diagnostic')
+    if (diagnosticSelectedId && section !== 'diagnostic') {
+      void ouvrir('diagnostic')
     }
   }, [diagnosticSelectedId])
 
@@ -102,7 +154,7 @@ function PatientDetails() {
   }
 
   return (
-    <DashboardLayout components={['diagnostic']}>
+    <DashboardLayout components={['dossier']}>
       <div className="flex-1 bg-background flex flex-col w-full">
         <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-4 min-h-0">
           {/* `flex-wrap` : sans lui, le bloc titre est le SEUL element flexible de la ligne,
@@ -172,58 +224,15 @@ function PatientDetails() {
             </div>
           </div>
 
-          <Tabs
-            value={selected}
-            onValueChange={setSelected}
-            className="flex-1 flex flex-col gap-4 min-h-0"
-          >
-            <TabsList>
-              <TabsTrigger value="overview">Aperçu général</TabsTrigger>
-              <TabsTrigger value="information">Informations</TabsTrigger>
-              <TabsTrigger value="planning">Planning</TabsTrigger>
-              <TabsTrigger value="diagnostic">Diagnostic éducatif</TabsTrigger>
-              {canReadClinical && (
-                <TabsTrigger value="objectifs">Objectifs</TabsTrigger>
-              )}
-              {canReadClinical && (
-                <TabsTrigger value="documents">Courriers</TabsTrigger>
-              )}
-              <TabsTrigger value="espace-patient">Espace patient</TabsTrigger>
-            </TabsList>
-
-            {patient && (
-              <>
-                <TabsContent value="overview">
-                  <OverviewPatient
-                    patient={patient}
-                    onOpenPlanning={() => setSelected('planning')}
-                  />
-                </TabsContent>
-                <TabsContent value="information" forceMount>
-                  <EditPatient patient={patient} />
-                </TabsContent>
-                <TabsContent value="planning">
-                  <PlanningPatient patient={patient} />
-                </TabsContent>
-                <TabsContent value="diagnostic">
-                  <DiagnosticPatient patient={patient} />
-                </TabsContent>
-                {canReadClinical && (
-                  <TabsContent value="objectifs">
-                    <ObjectifsPatient patient={patient} />
-                  </TabsContent>
-                )}
-                {canReadClinical && (
-                  <TabsContent value="documents">
-                    <DocumentsPatient patient={patient} />
-                  </TabsContent>
-                )}
-                <TabsContent value="espace-patient">
-                  <EspacePatient patientID={patientID} />
-                </TabsContent>
-              </>
-            )}
-          </Tabs>
+          {patient && (
+            <ContenuDuDossier
+              canReadClinical={canReadClinical}
+              onOpenPlanning={() => ouvrir('planning')}
+              patient={patient}
+              rubrique={rubrique}
+              section={section}
+            />
+          )}
         </div>
       </div>
 

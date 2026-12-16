@@ -9,6 +9,8 @@ export type PortalDocument = {
   mimeType: string
   sharedAt: string
   readAt: string | null
+  // Auteur du partage (côté soignant seulement).
+  sharedByName?: string | null
 }
 
 export type PortalStatus = {
@@ -112,6 +114,24 @@ export const PatientPortalApi = {
       { method: 'POST', body: JSON.stringify(body) },
       'Impossible de partager le document',
     ),
+
+  // Le PDF remis, pour l'aperçu de l'équipe (n'est pas compté comme lu par le patient).
+  documentFile: async (
+    patientID: string,
+    documentId: string,
+  ): Promise<Blob> => {
+    const response = await fetchWithAuth(
+      `${tenantApiUrl()}${portal(patientID)}/documents/${encodeURIComponent(documentId)}/file`,
+    )
+    if (!response.ok) {
+      throw new ApiError(response.status, "Impossible d'ouvrir le document", {
+        message:
+          (await messageDuServeur(response)) ??
+          "Impossible d'ouvrir le document",
+      })
+    }
+    return response.blob()
+  },
 
   deleteDocument: (patientID: string, documentId: string) =>
     call<null>(

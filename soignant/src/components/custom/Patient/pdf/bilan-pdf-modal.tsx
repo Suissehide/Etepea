@@ -6,6 +6,7 @@ import { Download, Share2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { useCan } from '@/hooks/useCan.ts'
+import { toBase64 } from '@/libs/base64.ts'
 import { educationDe, seancesParThematique } from '@/libs/education.ts'
 import {
   useBilanQuery,
@@ -18,7 +19,6 @@ import { usePatientSlotsQuery } from '@/queries/useSlot.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { Patient } from '@/types/patient.ts'
-import { toBase64 } from '../view/espacePatient.tsx'
 import BilanPDF, { type PartiesDuBilan } from './bilan.pdf.tsx'
 
 const PARTIES: { cle: keyof PartiesDuBilan; label: string }[] = [

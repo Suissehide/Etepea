@@ -43,6 +43,10 @@ export type PatientDocumentSummary = {
   readAt: Date | null
 }
 
+export type PatientDocumentForStaff = PatientDocumentSummary & {
+  sharedByName: string | null
+}
+
 export type PatientDocumentFile = {
   fileName: string
   mimeType: string
@@ -128,6 +132,11 @@ export interface PatientSpaceRepositoryInterface {
   ): Promise<boolean>
   revokeCaregiversOf(ownerId: string): Promise<void>
   documentsOfPatient(patientId: string): Promise<PatientDocumentSummary[]>
+  documentsForStaff(patientId: string): Promise<PatientDocumentForStaff[]>
+  staffDocumentFile(
+    patientId: string,
+    documentId: string,
+  ): Promise<PatientDocumentFile | null>
   createDocument(input: {
     patientId: string
     title: string

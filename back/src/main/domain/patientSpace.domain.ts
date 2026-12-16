@@ -669,7 +669,7 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
       },
       logs: logs.map((l) => ({ ...l, by: nomDe.get(l.accountId) ?? null })),
       caregivers: proches.filter((p) => isLive(p)).map(toCaregiver),
-      documents: await this.repo.documentsOfPatient(patientId),
+      documents: await this.repo.documentsForStaff(patientId),
       patientEmail: patient.email,
     }
   }
@@ -736,6 +736,15 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
       bytes,
       sharedBy: input.sharedBy,
     })
+  }
+
+  // Le soignant relit ce qu'il a remis : jamais compté comme une lecture du patient.
+  async staffDocumentFile(patientId: string, documentId: string) {
+    const file = await this.repo.staffDocumentFile(patientId, documentId)
+    if (!file) {
+      throw Boom.notFound()
+    }
+    return file
   }
 
   async deleteDocument(patientId: string, documentId: string): Promise<void> {

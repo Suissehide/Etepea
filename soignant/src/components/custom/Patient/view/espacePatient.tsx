@@ -4,20 +4,54 @@ import { EtatVide } from '@etepea/ui/etatVide'
 import { Etiquette, type TonEtiquette } from '@etepea/ui/etiquette'
 import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
-import { Surtitre } from '@etepea/ui/surtitre'
+import {
+  PopoverContent,
+  PopoverMenuItem,
+  PopoverRoot,
+  PopoverTrigger,
+} from '@etepea/ui/popover'
+import {
+  Popup,
+  PopupBody,
+  PopupContent,
+  PopupFooter,
+  PopupHeader,
+  PopupTitle,
+} from '@etepea/ui/popup'
 import type { Features } from '@etepea/ui/table/features'
 import { ReactTable } from '@etepea/ui/table/reactTable'
 import { createColumnHelper } from '@tanstack/react-table'
 import dayjs from 'dayjs'
-import { Copy, FileText, X } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  ClipboardList,
+  Clock,
+  Copy,
+  Eye,
+  FileText,
+  Info,
+  Send,
+  Trash2,
+  Upload,
+  UserX,
+} from 'lucide-react'
 import { type FormEvent, useRef, useState } from 'react'
 
-import type { PortalStatus } from '@/api/patientPortal.api.ts'
+import {
+  PatientPortalApi,
+  type PortalDocument,
+  type PortalStatus,
+} from '@/api/patientPortal.api.ts'
 import { useCan } from '@/hooks/useCan.ts'
+import { toBase64 } from '@/libs/base64.ts'
 import {
   usePatientPortalMutations,
   usePatientPortalQuery,
 } from '@/queries/usePatientPortal.ts'
+import type { Patient } from '@/types/patient.ts'
+import type { RubriqueEspace } from '../dossier.ts'
+import BilanPdfModal from '../pdf/bilan-pdf-modal.tsx'
 
 const MAX_BYTES = 8 * 1024 * 1024
 
@@ -152,8 +186,7 @@ function Journal({ logs }: { logs: Log[] }) {
   }))
 
   return (
-    <section className="flex flex-col gap-3 lg:col-span-2">
-      <Surtitre>Journal de l'espace</Surtitre>
+    <section className="flex flex-col gap-3">
       <ReactTable<Log>
         columns={colonnes}
         data={lignes}
@@ -183,107 +216,36 @@ function Journal({ logs }: { logs: Log[] }) {
 
 const le = (iso: string) => dayjs(iso).format('DD/MM/YYYY à HH:mm')
 
-export const toBase64 = async (file: Blob) => {
-  const bytes = new Uint8Array(await file.arrayBuffer())
-  let binary = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  }
-  return btoa(binary)
-}
+const date = (iso: string) => dayjs(iso).format('DD/MM/YYYY')
 
-const Bloc = ({
-  titre,
-  children,
-}: {
-  titre: string
-  children: React.ReactNode
-}) => (
-  <section className="flex flex-col gap-3 rounded-xl border border-border bg-background p-5">
-    <Surtitre>{titre}</Surtitre>
-    {children}
-  </section>
-)
-
-function Partage({ patientID }: { patientID: string }) {
-  const { share } = usePatientPortalMutations(patientID)
-  const [titre, setTitre] = useState('')
-  const [fichier, setFichier] = useState<File | null>(null)
-  const champ = useRef<HTMLInputElement>(null)
-  const tropGros = (fichier?.size ?? 0) > MAX_BYTES
-
-  const envoyer = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!fichier) {
-      return
-    }
-    await share.mutateAsync({
-      title: titre.trim(),
-      fileName: fichier.name,
-      mimeType: 'application/pdf',
-      base64: await toBase64(fichier),
-    })
-    setTitre('')
-    setFichier(null)
-    if (champ.current) {
-      champ.current.value = ''
-    }
-  }
-
-  return (
-    <form className="flex flex-col gap-3" onSubmit={envoyer}>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="portail-titre">Titre vu par le patient</Label>
-        <Input
-          id="portail-titre"
-          maxLength={120}
-          onChange={(e) => setTitre(e.target.value)}
-          placeholder="Programme de vos séances"
-          value={titre}
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="portail-fichier">Fichier PDF (8 Mo au plus)</Label>
-        <input
-          accept="application/pdf"
-          className="text-sm"
-          id="portail-fichier"
-          onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
-          ref={champ}
-          type="file"
-        />
-        {tropGros && (
-          <p className="text-destructive text-xs">Ce fichier dépasse 8 Mo.</p>
-        )}
-      </div>
-      <Button
-        className="self-start"
-        disabled={!(fichier && titre.trim()) || tropGros}
-        isLoading={share.isPending}
-        type="submit"
-      >
-        Partager
-      </Button>
-    </form>
-  )
-}
-
+// État de l'accès, en une phrase.
 const statutDe = (account: PortalStatus['account']) => {
   if (!account) {
-    return "Ce patient n'a pas encore d'espace."
+    return "Pas encore d'espace patient"
   }
   if (account.revokedAt) {
-    return `Accès coupé le ${le(account.revokedAt)}.`
+    return `Accès coupé le ${le(account.revokedAt)}`
   }
   if (account.termsAcceptedAt) {
-    return 'Espace actif.'
+    return 'Espace actif'
   }
   return account.invitationPending
-    ? "Invitation envoyée, en attente d'une première connexion."
-    : "Invitation expirée, le patient ne s'est jamais connecté."
+    ? 'Invitation envoyée, en attente de première connexion'
+    : 'Invitation expirée, jamais connecté'
 }
 
-function Acces({
+const tonDe = (account: PortalStatus['account']) => {
+  if (account?.termsAcceptedAt && !account.revokedAt) {
+    return 'bg-green-50 text-green-700'
+  }
+  if (account?.revokedAt) {
+    return 'bg-red-50 text-red-700'
+  }
+  return 'bg-muted text-text-light'
+}
+
+// Bandeau d'accès (maquette 45b) : l'état en une ligne, les actions à droite.
+function BandeauAcces({
   patientID,
   status,
   peutGerer,
@@ -297,31 +259,75 @@ function Acces({
   const [lien, setLien] = useState<string | null>(null)
   const { account } = status
   const adresse = email ?? account?.email ?? status.patientEmail ?? ''
+  const details = [
+    account?.email,
+    account?.lastLoginAt && `dernière connexion le ${le(account.lastLoginAt)}`,
+    account?.termsAcceptedAt &&
+      `conditions acceptées le ${date(account.termsAcceptedAt)}`,
+  ].filter(Boolean)
+  const inviter = () =>
+    invite.mutate(adresse.trim() || undefined, {
+      onSuccess: ({ link }) => setLien(link),
+    })
 
   return (
-    <Bloc titre="Accès">
-      <p className="font-medium text-foreground">{statutDe(account)}</p>
-      {(account?.lastLoginAt || account?.termsAcceptedAt) && (
-        <p className="flex flex-col text-sm text-text-light">
-          {account.lastLoginAt && (
-            <span>Dernière connexion le {le(account.lastLoginAt)}</span>
+    <section
+      aria-label="Accès à l'espace patient"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-white px-4 py-3"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <span
+          className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${tonDe(account)}`}
+        >
+          {account && !account.revokedAt ? (
+            <Check aria-hidden className="size-4" />
+          ) : (
+            <UserX aria-hidden className="size-4" />
           )}
-          {account.termsAcceptedAt && (
-            <span>Conditions acceptées le {le(account.termsAcceptedAt)}</span>
+        </span>
+        <span className="flex min-w-48 flex-1 flex-col">
+          <span className="font-semibold text-foreground text-sm">
+            {statutDe(account)}
+          </span>
+          {details.length > 0 && (
+            <span className="text-text-light text-xs">
+              {details.join(' · ')}
+            </span>
           )}
-        </p>
-      )}
-      {peutGerer && (
+        </span>
+        {peutGerer && account && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              isLoading={invite.isPending}
+              onClick={inviter}
+              size="sm"
+              variant="outline"
+            >
+              Renvoyer l'invitation
+            </Button>
+            {!account.revokedAt && (
+              <Button
+                className="text-destructive"
+                isLoading={revoke.isPending}
+                onClick={() => revoke.mutate()}
+                size="sm"
+                variant="outline"
+              >
+                Couper l'accès
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      {peutGerer && !account && (
         <form
-          className="flex flex-col gap-3"
+          className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault()
-            invite.mutate(adresse.trim() || undefined, {
-              onSuccess: ({ link }) => setLien(link),
-            })
+            inviter()
           }}
         >
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-64 flex-1 flex-col gap-1.5">
             <Label htmlFor="portail-email">Adresse e-mail du patient</Label>
             <Input
               id="portail-email"
@@ -330,36 +336,24 @@ function Acces({
               value={adresse}
             />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              disabled={!adresse.trim()}
-              isLoading={invite.isPending}
-              type="submit"
-            >
-              {account ? "Renvoyer l'invitation" : 'Inviter le patient'}
-            </Button>
-            {account && !account.revokedAt && (
-              <Button
-                isLoading={revoke.isPending}
-                onClick={() => revoke.mutate()}
-                type="button"
-                variant="outline"
-              >
-                Couper l'accès
-              </Button>
-            )}
-          </div>
+          <Button
+            disabled={!adresse.trim()}
+            isLoading={invite.isPending}
+            type="submit"
+          >
+            Inviter le patient
+          </Button>
         </form>
       )}
       {lien && (
-        <div className="flex flex-col gap-1.5 rounded-lg bg-card p-3 text-sm">
-          <p>
+        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-card p-3 text-sm">
+          <p className="flex-1">
             Lien envoyé par e-mail, valable 30 jours. Vous pouvez aussi le
             transmettre en main propre.
           </p>
           <Button
-            className="self-start"
             onClick={() => navigator.clipboard.writeText(lien)}
+            size="sm"
             type="button"
             variant="outline"
           >
@@ -368,13 +362,411 @@ function Acces({
           </Button>
         </div>
       )}
-    </Bloc>
+    </section>
   )
 }
 
-export default function EspacePatient({ patientID }: { patientID: string }) {
-  const { data, isPending, error } = usePatientPortalQuery(patientID)
-  const { remove } = usePatientPortalMutations(patientID)
+const titreDuFichier = (nom: string) =>
+  nom
+    .replace(/\.pdf$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .trim()
+
+// « Déposer un PDF… » (maquette 45d) : le formulaire n'est plus affiché en permanence.
+function DeposerUnPdf({
+  patientID,
+  prenom,
+  open,
+  onOpenChange,
+}: {
+  patientID: string
+  prenom: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { share } = usePatientPortalMutations(patientID)
+  const [titre, setTitre] = useState('')
+  const [fichier, setFichier] = useState<File | null>(null)
+  const champ = useRef<HTMLInputElement>(null)
+  const tropGros = (fichier?.size ?? 0) > MAX_BYTES
+  const fermer = (o: boolean) => {
+    if (!o) {
+      setTitre('')
+      setFichier(null)
+    }
+    onOpenChange(o)
+  }
+  const choisir = (f: File | undefined) => {
+    if (!f) {
+      return
+    }
+    setFichier(f)
+    if (!titre.trim()) {
+      setTitre(titreDuFichier(f.name))
+    }
+  }
+  const envoyer = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!fichier) {
+      return
+    }
+    await share.mutateAsync({
+      title: titre.trim(),
+      fileName: fichier.name,
+      mimeType: 'application/pdf',
+      base64: await toBase64(fichier),
+    })
+    fermer(false)
+  }
+
+  return (
+    <Popup modal onOpenChange={fermer} open={open}>
+      <PopupContent>
+        <form className="flex min-h-0 flex-col" onSubmit={envoyer}>
+          <PopupHeader>
+            <PopupTitle>Déposer un PDF</PopupTitle>
+          </PopupHeader>
+          <PopupBody className="flex flex-col gap-4">
+            <input
+              accept="application/pdf"
+              aria-label="Fichier PDF"
+              className="hidden"
+              onChange={(e) => choisir(e.target.files?.[0])}
+              ref={champ}
+              type="file"
+            />
+            <button
+              className="flex cursor-pointer items-center gap-3 rounded-lg border border-border-dark border-dashed bg-surface-douce p-4 text-left"
+              onClick={() => champ.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault()
+                choisir(e.dataTransfer.files[0])
+              }}
+              type="button"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <FileText aria-hidden className="size-5" />
+              </span>
+              <span className="flex flex-1 flex-col">
+                <span className="font-semibold text-sm">
+                  {fichier ? fichier.name : 'Choisir ou glisser un PDF'}
+                </span>
+                <span className="text-text-light text-xs">
+                  {fichier
+                    ? `${Math.round(fichier.size / 1024)} Ko · PDF`
+                    : '8 Mo au plus'}
+                </span>
+              </span>
+            </button>
+            {tropGros && (
+              <p className="text-destructive text-xs">
+                Ce fichier dépasse 8 Mo.
+              </p>
+            )}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="portail-titre">Titre vu par le patient</Label>
+              <Input
+                id="portail-titre"
+                maxLength={120}
+                onChange={(e) => setTitre(e.target.value)}
+                value={titre}
+              />
+            </div>
+            <p className="flex items-start gap-1.5 text-text-light text-xs">
+              <Info aria-hidden className="mt-px size-3.5 shrink-0" />
+              {prenom} le verra dans « Documents » de son espace, marqué
+              Nouveau.
+            </p>
+          </PopupBody>
+          <PopupFooter>
+            <Button
+              onClick={() => fermer(false)}
+              type="button"
+              variant="outline"
+            >
+              Annuler
+            </Button>
+            <Button
+              disabled={!(fichier && titre.trim()) || tropGros}
+              isLoading={share.isPending}
+              type="submit"
+            >
+              <Send aria-hidden className="size-4" />
+              Partager
+            </Button>
+          </PopupFooter>
+        </form>
+      </PopupContent>
+    </Popup>
+  )
+}
+
+// Ouvre le PDF remis dans un nouvel onglet, sans le compter comme lu par le patient.
+const ouvrirLeDocument = async (patientID: string, documentId: string) => {
+  const fenetre = window.open('', '_blank')
+  try {
+    const blob = await PatientPortalApi.documentFile(patientID, documentId)
+    const url = URL.createObjectURL(blob)
+    if (fenetre) {
+      fenetre.location.href = url
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch {
+    fenetre?.close()
+  }
+}
+
+function LigneDocument({
+  document: d,
+  patientID,
+  peutGerer,
+  onRetirer,
+}: {
+  document: PortalDocument
+  patientID: string
+  peutGerer: boolean
+  onRetirer: () => void
+}) {
+  return (
+    <tr className="border-border border-t">
+      <td className="px-4 py-2.5">
+        <span className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <FileText aria-hidden className="size-4" />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-semibold">{d.title}</span>
+            <span className="truncate text-text-light text-xs">
+              {d.fileName}
+            </span>
+          </span>
+        </span>
+      </td>
+      <td className="px-4 py-2.5">
+        {date(d.sharedAt)}
+        {d.sharedByName && (
+          <span className="block text-text-light text-xs">
+            par {d.sharedByName}
+          </span>
+        )}
+      </td>
+      <td className="px-4 py-2.5">
+        {d.readAt ? (
+          <Etiquette ton="succes">
+            <Check aria-hidden className="size-3" />
+            Lu le {dayjs(d.readAt).format('DD/MM à HH:mm')}
+          </Etiquette>
+        ) : (
+          <Etiquette ton="neutre">
+            <Clock aria-hidden className="size-3" />
+            Pas encore lu
+          </Etiquette>
+        )}
+      </td>
+      <td className="px-2 py-2.5">
+        <span className="flex justify-end gap-1">
+          <Button
+            aria-label={`Ouvrir ${d.title}`}
+            onClick={() => void ouvrirLeDocument(patientID, d.id)}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <Eye className="size-4" />
+          </Button>
+          {peutGerer && (
+            <Button
+              aria-label={`Retirer ${d.title}`}
+              className="text-destructive"
+              onClick={onRetirer}
+              size="icon"
+              type="button"
+              variant="ghost"
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          )}
+        </span>
+      </td>
+    </tr>
+  )
+}
+
+// Rubrique Documents (maquette 45b) : tableau pleine largeur, partage par un seul bouton.
+function Documents({
+  patient,
+  status,
+  peutGerer,
+}: {
+  patient: Patient
+  status: PortalStatus
+  peutGerer: boolean
+}) {
+  const { remove } = usePatientPortalMutations(patient.id)
+  const peutBilan = useCan('pdf:export')
+  const [depot, setDepot] = useState(false)
+  const [bilan, setBilan] = useState(false)
+  const { account, documents } = status
+  const actif = Boolean(account && !account.revokedAt)
+  const lus = documents.filter((d) => d.readAt).length
+  const partager = peutGerer && actif && (
+    <PopoverRoot>
+      <PopoverTrigger asChild>
+        <Button>
+          <Send aria-hidden className="size-4" />
+          Partager un document
+          <ChevronDown aria-hidden className="size-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 p-1">
+        {peutBilan && (
+          <PopoverMenuItem
+            icon={<ClipboardList className="size-4" />}
+            onClick={() => setBilan(true)}
+          >
+            Bilan éducatif
+          </PopoverMenuItem>
+        )}
+        <PopoverMenuItem
+          icon={<Upload className="size-4" />}
+          onClick={() => setDepot(true)}
+        >
+          Déposer un PDF…
+        </PopoverMenuItem>
+      </PopoverContent>
+    </PopoverRoot>
+  )
+
+  return (
+    <section aria-labelledby="titre-documents" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-1 flex-col">
+          <h3
+            className="flex items-center gap-2 font-bold text-base text-foreground"
+            id="titre-documents"
+          >
+            Documents partagés
+            <span className="rounded-full bg-muted px-2 font-semibold text-text-light text-xs">
+              {documents.length}
+            </span>
+          </h3>
+          <p className="text-text-light text-xs">
+            Ce que {patient.firstName} retrouve dans « Documents » de son
+            espace.
+            {documents.length > 0 &&
+              ` ${lus} lu${lus > 1 ? 's' : ''} sur ${documents.length}.`}
+          </p>
+        </div>
+        {documents.length > 0 && partager}
+      </div>
+      {documents.length > 0 ? (
+        <div className="overflow-x-auto rounded-xl border border-border bg-white">
+          <table className="w-full text-sm">
+            <thead className="bg-surface-douce text-left text-text-light text-xs">
+              <tr>
+                <th className="px-4 py-2 font-semibold">Document</th>
+                <th className="w-44 px-4 py-2 font-semibold">Partagé</th>
+                <th className="w-44 px-4 py-2 font-semibold">Lecture</th>
+                <th className="w-24 px-2 py-2">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {documents.map((d) => (
+                <LigneDocument
+                  document={d}
+                  key={d.id}
+                  onRetirer={() => remove.mutate(d.id)}
+                  patientID={patient.id}
+                  peutGerer={peutGerer}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-white px-6 py-8 text-center">
+          <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <FileText aria-hidden className="size-5" />
+          </span>
+          <p className="font-semibold text-foreground">
+            Aucun document partagé
+          </p>
+          <p className="max-w-md text-sm text-text-light">
+            {actif
+              ? 'Programme, consignes ou bilan : partagez-les ici plutôt que de les imprimer.'
+              : `Invitez ${patient.firstName} pour lui remettre ses documents sans papier.`}
+          </p>
+          {partager}
+        </div>
+      )}
+      <DeposerUnPdf
+        onOpenChange={setDepot}
+        open={depot}
+        patientID={patient.id}
+        prenom={patient.firstName}
+      />
+      {bilan && (
+        <BilanPdfModal onClose={() => setBilan(false)} patient={patient} />
+      )}
+    </section>
+  )
+}
+
+// Rubrique Proches (MDS-91) : invités et retirés par le patient lui-même.
+function Proches({ status }: { status: PortalStatus }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-col">
+        <h3 className="font-bold text-base text-foreground">Proches</h3>
+        <p className="text-text-light text-xs">
+          Invités et retirés par le patient depuis son espace.
+        </p>
+      </div>
+      {status.caregivers.length === 0 ? (
+        <EtatVide>Aucun proche n'a d'accès.</EtatVide>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {status.caregivers.map((p) => (
+            <li
+              className="flex flex-col gap-0.5 rounded-xl border border-border bg-white p-3"
+              key={p.id}
+            >
+              <span className="font-medium">
+                {p.name}
+                {p.relation && (
+                  <span className="font-normal text-text-light">
+                    {' '}
+                    · {p.relation}
+                  </span>
+                )}
+              </span>
+              <span className="text-xs text-text-light">
+                {p.email} · accès :{' '}
+                {p.scopes.map((s) => DROITS[s] ?? s).join(', ')}
+                {p.lastLoginAt
+                  ? ` · dernière connexion le ${le(p.lastLoginAt)}`
+                  : ' · jamais connecté'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+// L'onglet Espace patient de la fiche : le bandeau d'accès, puis la rubrique choisie dans le panneau.
+export default function EspacePatient({
+  patient,
+  rubrique,
+}: {
+  patient: Patient
+  rubrique: RubriqueEspace
+}) {
+  const { data, isPending, error } = usePatientPortalQuery(patient.id)
   const peutGerer = useCan('patient-portal:manage')
 
   if (isPending) {
@@ -384,82 +776,31 @@ export default function EspacePatient({ patientID }: { patientID: string }) {
     return <p className="text-destructive text-sm">{error?.message}</p>
   }
 
-  const { account } = data
-  const actif = account && !account.revokedAt
+  const vue =
+    (rubrique === 'activite' && !data.account) ||
+    (rubrique === 'proches' && data.caregivers.length === 0)
+      ? 'documents'
+      : rubrique
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <Acces patientID={patientID} peutGerer={peutGerer} status={data} />
-
-      <Bloc titre="Documents partagés">
-        {data.documents.length === 0 && (
-          <p className="text-sm text-text-light">Aucun document partagé.</p>
-        )}
-        <ul className="flex flex-col gap-2">
-          {data.documents.map((d) => (
-            <li
-              className="flex items-center gap-3 rounded-lg border border-border p-3"
-              key={d.id}
-            >
-              <FileText className="h-5 w-5 shrink-0 text-primary" />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium">{d.title}</span>
-                <span className="text-xs text-text-light">
-                  Partagé le {le(d.sharedAt)}
-                  {d.readAt ? `, lu le ${le(d.readAt)}` : ', pas encore lu'}
-                </span>
-              </div>
-              {peutGerer && (
-                <Button
-                  aria-label={`Retirer ${d.title}`}
-                  onClick={() => remove.mutate(d.id)}
-                  size="icon"
-                  type="button"
-                  variant="outline"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-        {peutGerer && actif && <Partage patientID={patientID} />}
-      </Bloc>
-
-      {data.caregivers.length > 0 && (
-        <Bloc titre="Proches">
-          <ul className="flex flex-col gap-2">
-            {data.caregivers.map((p) => (
-              <li
-                className="flex flex-col gap-0.5 rounded-lg border border-border p-3"
-                key={p.id}
-              >
-                <span className="font-medium">
-                  {p.name}
-                  {p.relation && (
-                    <span className="font-normal text-text-light">
-                      {' '}
-                      · {p.relation}
-                    </span>
-                  )}
-                </span>
-                <span className="text-xs text-text-light">
-                  {p.email} · accès :{' '}
-                  {p.scopes.map((s) => DROITS[s] ?? s).join(', ')}
-                  {p.lastLoginAt
-                    ? ` · dernière connexion le ${le(p.lastLoginAt)}`
-                    : ' · jamais connecté'}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-text-light">
-            Invités et retirés par le patient depuis son espace.
-          </p>
-        </Bloc>
+    <div className="flex flex-col gap-5">
+      <BandeauAcces
+        patientID={patient.id}
+        peutGerer={peutGerer}
+        status={data}
+      />
+      {vue === 'documents' && (
+        <Documents patient={patient} peutGerer={peutGerer} status={data} />
       )}
-
-      {account && <Journal logs={data.logs} />}
+      {vue === 'proches' && <Proches status={data} />}
+      {vue === 'activite' && (
+        <section className="flex flex-col gap-3">
+          <h3 className="font-bold text-base text-foreground">
+            Activité de l'espace
+          </h3>
+          <Journal logs={data.logs} />
+        </section>
+      )}
     </div>
   )
 }

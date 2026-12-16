@@ -172,7 +172,9 @@ export const portalStatusSchema = z.object({
     }),
   ),
   caregivers: z.array(patientCaregiverSchema),
-  documents: z.array(patientDocumentSchema),
+  documents: z.array(
+    patientDocumentSchema.extend({ sharedByName: z.string().nullable() }),
+  ),
   patientEmail: z.string().nullable(),
 })
 
