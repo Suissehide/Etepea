@@ -45,6 +45,10 @@ class Mailer implements MailerInterface {
     this.from = config.smtpFrom
   }
 
+  get enabled(): boolean {
+    return this.mailTransport !== null
+  }
+
   send(kind: string, mail: Mail): void {
     if (!this.mailTransport) {
       this.logger.info(`Mail ${kind} non envoyé : envoi désactivé (SMTP_HOST)`)

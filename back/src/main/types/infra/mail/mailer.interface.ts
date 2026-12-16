@@ -14,4 +14,6 @@ export interface MailerInterface {
   // Met en file et rend la main : l'envoi et ses reprises se font en arrière-plan.
   // `kind` est ce qui part au journal, jamais le contenu (qui porte le jeton).
   send: (kind: string, mail: Mail) => void
+  // Faux sans SMTP_HOST : `send` n'envoie rien.
+  readonly enabled: boolean
 }
