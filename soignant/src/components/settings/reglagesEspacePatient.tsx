@@ -576,25 +576,30 @@ function Absences({
       >
         <fieldset
           aria-label="Qui est prévenu"
-          className="flex max-w-[360px] flex-wrap justify-end gap-1.5"
+          className="flex basis-full flex-wrap gap-1.5"
         >
           {choix.map((c) => {
             const actif = destinataires.includes(c.id)
             return (
-              <button
-                aria-pressed={actif}
-                className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[13px] ${actif ? 'bg-primary/10 font-semibold text-primary' : 'border border-border border-dashed text-text-light hover:text-foreground'}`}
+              <Etiquette
+                asChild
+                className={`cursor-pointer text-[13px] ${actif ? '' : 'border-dashed bg-transparent hover:text-foreground'}`}
                 key={c.id}
-                onClick={() => basculer(c.id)}
-                type="button"
+                ton={actif ? 'primaire' : 'neutre'}
               >
-                {actif ? (
-                  <Check aria-hidden className="size-3.5" />
-                ) : (
-                  <Plus aria-hidden className="size-3.5" />
-                )}
-                {c.nom}
-              </button>
+                <button
+                  aria-pressed={actif}
+                  onClick={() => basculer(c.id)}
+                  type="button"
+                >
+                  {actif ? (
+                    <Check aria-hidden className="size-3.5" />
+                  ) : (
+                    <Plus aria-hidden className="size-3.5" />
+                  )}
+                  {c.nom}
+                </button>
+              </Etiquette>
             )
           })}
         </fieldset>
