@@ -555,7 +555,7 @@ export function MenuDuCompte() {
     <PopoverRoot>
       <PopoverTrigger
         aria-label="Menu du compte"
-        className="cursor-pointer w-10 h-10 rounded-full bg-primary/10 text-primary text-sm font-bold flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="cursor-pointer w-10 h-10 rounded-full bg-primary/10 text-primary text-sm font-bold flex items-center justify-center outline-none transition hover:bg-primary/20 hover:ring-2 hover:ring-primary/30 aria-expanded:bg-primary/20 aria-expanded:ring-2 aria-expanded:ring-primary/30 focus-visible:ring-2 focus-visible:ring-ring"
       >
         {initialesCompte || '?'}
       </PopoverTrigger>
