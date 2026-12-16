@@ -33,6 +33,7 @@ import {
   ChevronUp,
   Copy,
   Ellipsis,
+  FilePen,
   GanttChart,
   History,
   Printer,
@@ -55,7 +56,6 @@ import {
   useState,
 } from 'react'
 
-import { EtiquetteEtatParcours } from '@/components/custom/brouillon.tsx'
 import {
   BarreCalendrier,
   SEGMENT,
@@ -1205,10 +1205,6 @@ function Planning() {
                     style={{ backgroundColor: currentPathwayTemplate?.color }}
                   />{' '}
                   {currentPathwayTemplate?.name}
-                  <EtiquetteEtatParcours
-                    brouillon={estBrouillon(currentPathwayTemplate)}
-                    className="ml-2 align-middle"
-                  />
                 </p>
                 <p className="truncate text-xs text-text-light">
                   Les modifications portent sur le modèle, pas sur le planning
@@ -1217,13 +1213,38 @@ function Planning() {
               </div>
               <span className="flex-1" />
               {undoButton}
-              {estBrouillon(currentPathwayTemplate) && (
-                <Button size="sm" onClick={() => setEtatParcoursOpen(true)}>
+              <ToggleGroup
+                aria-label="État du parcours"
+                className={SEGMENTS}
+                value={
+                  estBrouillon(currentPathwayTemplate) ? 'brouillon' : 'publie'
+                }
+                onValueChange={(v: string) => {
+                  if (v) {
+                    setEtatParcoursOpen(true)
+                  }
+                }}
+              >
+                <ToggleGroupItem
+                  value="brouillon"
+                  className={`${SEGMENT} data-[state=on]:text-amber-700`}
+                >
+                  <FilePen size={14} />
+                  Brouillon
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="publie"
+                  className={`${SEGMENT} data-[state=on]:text-green-700`}
+                >
                   <Send size={14} />
-                  Publier
-                </Button>
-              )}
-              <Button size="sm" onClick={clearPathwayTemplate}>
+                  Publié
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <Button
+                size="sm"
+                className="h-[38px] whitespace-nowrap"
+                onClick={clearPathwayTemplate}
+              >
                 <X size={14} />
                 Terminer l'édition
               </Button>
