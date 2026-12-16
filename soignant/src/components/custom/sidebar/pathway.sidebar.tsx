@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
+  LibraryBig,
   Loader2Icon,
   Pencil,
   Plus,
@@ -24,6 +25,7 @@ import { usePlanningStore } from '../../../store/usePlanningStore.ts'
 import type { PathwayTemplate } from '../../../types/pathwayTemplate.ts'
 import { EtiquetteEtatParcours } from '../brouillon.tsx'
 import AddPathwayForm from '../popup/addPathwayForm.tsx'
+import PathwayFromModelForm from '../popup/pathwayFromModelForm.tsx'
 import PathwayTemplatesSummary from '../popup/pathwayTemplatesSummary.tsx'
 import PathwayTemplateSheet from '../sheet/pathwayTemplateSheet.tsx'
 
@@ -95,6 +97,20 @@ function SidebarPathway() {
               canEditTemplates && setPathwayTemplate(template, viewStart)
             }
           />
+          {canEditTemplates && (
+            <PathwayFromModelForm
+              trigger={
+                <Button
+                  variant="outline"
+                  size="icon"
+                  title="Créer depuis un modèle"
+                  aria-label="Créer depuis un modèle"
+                >
+                  <LibraryBig className="w-5 h-5" />
+                </Button>
+              }
+            />
+          )}
           {canEditTemplates && (
             <AddPathwayForm
               trigger={
