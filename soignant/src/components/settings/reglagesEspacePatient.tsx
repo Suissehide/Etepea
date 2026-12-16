@@ -553,7 +553,7 @@ function Absences({
       titre="Absences"
     >
       <Ligne
-        aide="Jusqu'à quand il peut l'annoncer dans l'application ; ensuite, il appelle"
+        aide="Délai pour prévenir d'une absence dans l'application. Passé ce délai, le patient doit appeler le service."
         id="portail-delai"
         libelle="Délai"
         premier
