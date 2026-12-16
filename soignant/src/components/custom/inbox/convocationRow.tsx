@@ -1,4 +1,6 @@
-import { CaseACocher } from '@etepea/ui/caseACocher'
+import { Button } from '@etepea/ui/button'
+import { cn } from '@etepea/ui/cn'
+import { Link } from '@tanstack/react-router'
 import { Mail } from 'lucide-react'
 
 import { APPOINTMENT_TYPE } from '@/constants/appointment.constant.ts'
@@ -13,11 +15,13 @@ export function ConvocationRow({
   showService,
   done,
   onToggle,
+  onOpen,
 }: {
   convocation: InboxConvocation
   showService: boolean
   done: boolean
   onToggle?: () => void
+  onOpen: () => void
 }) {
   const name = `${c.patient.lastName.toUpperCase()} ${c.patient.firstName}`
   const thematic = [
@@ -31,15 +35,40 @@ export function ConvocationRow({
       data-convocation={c.id}
       className="flex gap-3 px-[18px] py-3 border-b border-muted bg-white"
     >
-      <CaseACocher
-        coche={done}
-        onChange={onToggle}
-        disabled={!onToggle}
+      {/* Même bouton que dans l'agenda. */}
+      <Button
+        type="button"
+        variant="icon"
+        size="icon-sm"
         aria-label={`Convocation envoyée à ${name}`}
-        className="mt-0.5"
-      />
-      <div
-        className={`flex-1 min-w-0 text-sm ${done ? 'line-through text-[#94a3b8]' : 'text-foreground'}`}
+        aria-pressed={done}
+        title={done ? 'Convocation envoyée' : 'Convocation non envoyée'}
+        disabled={!onToggle}
+        onClick={onToggle}
+        className={cn(
+          'mt-0.5 shrink-0 h-5 w-5 p-0.5 disabled:opacity-100 disabled:cursor-default',
+          done && 'bg-primary hover:bg-primary/90 disabled:hover:bg-primary',
+        )}
+      >
+        <Mail
+          className={cn(
+            'w-3.5 h-3.5',
+            done ? 'text-white' : 'text-border-dark',
+          )}
+        />
+      </Button>
+      <Link
+        to="/e/$establishmentId/s/$serviceId/agenda"
+        params={{
+          establishmentId: c.service.establishmentId,
+          serviceId: c.service.serviceId,
+        }}
+        search={{
+          date: c.appointment.startDate.slice(0, 10),
+          rdv: c.appointment.id,
+        }}
+        onClick={onOpen}
+        className={`flex-1 min-w-0 text-sm hover:opacity-80 ${done ? 'line-through text-[#94a3b8]' : 'text-foreground'}`}
       >
         <p>
           <span className="font-semibold">{name}</span>
@@ -71,7 +100,7 @@ export function ConvocationRow({
           {thematic || 'Sans thématique'}
           {showService ? ` · ${c.service.name}` : ''}
         </p>
-      </div>
+      </Link>
     </div>
   )
 }

@@ -174,7 +174,7 @@ export function NotificationsPanel({
           </button>
         }
       />
-      <FilterBar>
+      <FilterBar stacked>
         <ServiceChips
           services={services}
           counts={counts}
@@ -188,6 +188,7 @@ export function NotificationsPanel({
           ]}
           value={scope}
           onChange={setScope}
+          stacked
         />
       </FilterBar>
       <div className="flex-1 overflow-y-auto">

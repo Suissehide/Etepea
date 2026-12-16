@@ -33,7 +33,7 @@ type Portee = 'mine' | 'all' | 'convocations' | 'absences'
 const PIEDS: Record<Portee, string> = {
   mine: 'Les soignants mentionnés reçoivent une notification.',
   all: 'Les soignants mentionnés reçoivent une notification.',
-  convocations: 'Cochez une fois la convocation envoyée.',
+  convocations: "Cliquez sur l'enveloppe une fois la convocation envoyée.",
   absences: 'Cochez quand la place est réattribuée ou le patient rappelé.',
 }
 
@@ -72,12 +72,14 @@ export function TasksPanel({
   focus,
   onFocusDone,
   onSubPopupOpenChange,
+  onClose,
 }: {
   services: InboxService[]
   tasks: InboxTask[]
   focus: Focus
   onFocusDone: () => void
   onSubPopupOpenChange?: (open: boolean) => void
+  onClose: () => void
 }) {
   const me = useAuthStore((state) => state.user?.id)
   const courant = useCurrentScale()
@@ -283,6 +285,7 @@ export function TasksPanel({
                       ? () => toggleConvocation(c)
                       : undefined
                   }
+                  onOpen={onClose}
                 />
               ))
           )}

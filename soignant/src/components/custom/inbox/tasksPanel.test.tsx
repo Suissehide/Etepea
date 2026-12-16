@@ -41,6 +41,19 @@ vi.mock('@/api/inbox.api.ts', () => ({
 
 // useMatchRoute leve hors d'un RouterProvider ; un seul service ici, le repli services[0] suffit.
 vi.mock('@/navigation/navigation.ts', () => ({ useCurrentScale: () => null }))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    className,
+  }: {
+    children: ReactNode
+    className?: string
+  }) => (
+    <a href="/agenda" className={className}>
+      {children}
+    </a>
+  ),
+}))
 
 const s1: InboxService = {
   establishmentId: 'e1',
@@ -144,6 +157,7 @@ describe('TasksPanel', () => {
         tasks={[]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -170,6 +184,7 @@ describe('TasksPanel', () => {
         tasks={[]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -190,6 +205,7 @@ describe('TasksPanel', () => {
         tasks={[]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -207,6 +223,7 @@ describe('TasksPanel', () => {
         tasks={[t]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -218,6 +235,7 @@ describe('TasksPanel', () => {
         tasks={[done]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
     )
     expect(
@@ -236,6 +254,7 @@ describe('TasksPanel', () => {
         tasks={[{ ...task('t1', ['u1']), service: lecteur }]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -252,6 +271,7 @@ describe('TasksPanel', () => {
         tasks={[sansAuteur]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -271,6 +291,7 @@ describe('TasksPanel', () => {
         tasks={[autre]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -288,6 +309,7 @@ describe('TasksPanel', () => {
         tasks={[autre]}
         focus={focus}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />
     )
     const first = render(panel({ serviceId: 's1', taskId: 't2' }), { wrapper })
@@ -312,6 +334,7 @@ describe('TasksPanel', () => {
         tasks={[t]}
         focus={{ serviceId: 's1', taskId: 't1' }}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -334,6 +357,7 @@ describe('TasksPanel', () => {
         tasks={[ouverte, terminee]}
         focus={{ serviceId: 's1', taskId: 't1' }}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -353,6 +377,7 @@ describe('TasksPanel', () => {
         tasks={[]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -381,6 +406,7 @@ describe('TasksPanel', () => {
         tasks={[]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -414,6 +440,7 @@ describe('TasksPanel', () => {
         tasks={[autre]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -429,6 +456,7 @@ describe('TasksPanel', () => {
           tasks={[]}
           focus={null}
           onFocusDone={() => undefined}
+          onClose={() => undefined}
         />
       </LocalizationProvider>,
       { wrapper },
@@ -471,11 +499,12 @@ describe('TasksPanel', () => {
         tasks={[]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
     await u.click(screen.getByRole('button', { name: 'Convocations' }))
-    const boxes = await screen.findAllByRole('checkbox', {
+    const boxes = await screen.findAllByRole('button', {
       name: /Convocation envoyée à/,
     })
     expect(boxes.map((b) => b.getAttribute('aria-label'))).toEqual([
@@ -497,17 +526,17 @@ describe('TasksPanel', () => {
     vi.mocked(InboxApi.convocations).mockResolvedValue([
       convocation('2', '2026-12-20T14:30:00.000Z', 'Loin'),
     ])
-    const box = screen.getByRole('checkbox', {
+    const box = screen.getByRole('button', {
       name: 'Convocation envoyée à PROCHE Lou',
     })
-    expect(box).toBeChecked()
+    expect(box).toHaveAttribute('aria-pressed', 'true')
     await u.click(box)
     expect(InboxApi.setConvocationSent).toHaveBeenLastCalledWith(
       s1,
       expect.objectContaining({ id: '1' }),
       false,
     )
-    expect(box).not.toBeChecked()
+    expect(box).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('Absences : celles annoncées par les patients, cochées une fois traitées', async () => {
@@ -542,6 +571,7 @@ describe('TasksPanel', () => {
         tasks={[]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -602,16 +632,17 @@ describe('TasksPanel', () => {
         tasks={[]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
     await u.click(screen.getByRole('button', { name: 'Convocations' }))
     expect(
-      await screen.findAllByRole('checkbox', { name: /Convocation envoyée à/ }),
+      await screen.findAllByRole('button', { name: /Convocation envoyée à/ }),
     ).toHaveLength(50)
     act(() => reveal?.())
     expect(
-      screen.getAllByRole('checkbox', { name: /Convocation envoyée à/ }),
+      screen.getAllByRole('button', { name: /Convocation envoyée à/ }),
     ).toHaveLength(60)
     vi.unstubAllGlobals()
   })
@@ -643,25 +674,26 @@ describe('TasksPanel', () => {
         tasks={[]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
     await u.click(screen.getByRole('button', { name: 'Convocations' }))
-    const [first] = await screen.findAllByRole('checkbox', {
+    const [first] = await screen.findAllByRole('button', {
       name: /Convocation envoyée à/,
     })
     await u.click(first as HTMLElement)
     await vi.waitFor(() =>
       expect(InboxApi.convocations).toHaveBeenCalledTimes(2),
     )
-    const boxes = screen.getAllByRole('checkbox', {
+    const boxes = screen.getAllByRole('button', {
       name: /Convocation envoyée à/,
     })
     expect(boxes.map((b) => b.getAttribute('aria-label'))).toEqual([
       'Convocation envoyée à ALPHA Lou',
       'Convocation envoyée à BETA Lou',
     ])
-    expect(boxes[0]).toBeChecked()
+    expect(boxes[0]).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('cliquer sur une tache la modifie ; Enregistrer envoie le texte et garde les mentions', async () => {
@@ -673,6 +705,7 @@ describe('TasksPanel', () => {
         tasks={[{ ...task('t1', ['u1']), service: s1 }]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )
@@ -706,6 +739,7 @@ describe('TasksPanel', () => {
         tasks={[{ ...task('t8', ['u1']), service: s1 }, finie]}
         focus={null}
         onFocusDone={() => undefined}
+        onClose={() => undefined}
       />,
       { wrapper },
     )

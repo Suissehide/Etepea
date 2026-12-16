@@ -141,6 +141,7 @@ export function Inbox({ vertical = false }: { vertical?: boolean }) {
               focus={focus}
               onFocusDone={onFocusDone}
               onSubPopupOpenChange={setSubPopupOpen}
+              onClose={() => setOpen(null)}
             />
           </PopoverContent>
         </PopoverRoot>
