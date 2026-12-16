@@ -33,6 +33,8 @@ import {
   ChevronUp,
   Copy,
   Ellipsis,
+  Eye,
+  EyeOff,
   FilePen,
   GanttChart,
   History,
@@ -380,6 +382,7 @@ function Planning() {
   const [selectedDate, setSelectedDate] = useState<DateSelectInfo | null>(null)
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [eventTemplates, setEventTemplates] = useState<CalendarEvent[]>([])
+  const [afficherInstancies, setAfficherInstancies] = useState(false)
   const [selectedSlotIds, setSelectedSlotIds] = useState<Set<string>>(new Set())
   const [hiddenPathwayIds, setHiddenPathwayIds] = useState<Set<string>>(
     new Set(),
@@ -982,8 +985,18 @@ function Planning() {
   }
 
   const mergedEvents = useMemo(() => {
-    return editMode ? (eventTemplates ?? []) : events
-  }, [events, eventTemplates, editMode])
+    if (!editMode) {
+      return events
+    }
+    if (!afficherInstancies) {
+      return eventTemplates
+    }
+    // Fond de l'événement transparent : seul le contenu, estompé, reste visible.
+    return [
+      ...eventTemplates,
+      ...events.map((event) => ({ ...event, color: 'transparent' })),
+    ]
+  }, [events, eventTemplates, editMode, afficherInstancies])
 
   useEffect(() => {
     if (editMode) {
@@ -1213,6 +1226,17 @@ function Planning() {
               </div>
               <span className="flex-1" />
               {undoButton}
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-[38px] whitespace-nowrap"
+                aria-pressed={afficherInstancies}
+                title={`${afficherInstancies ? 'Masquer' : 'Afficher'} les créneaux déjà placés au planning`}
+                onClick={() => setAfficherInstancies((v) => !v)}
+              >
+                {afficherInstancies ? <EyeOff size={14} /> : <Eye size={14} />}
+                Créneaux placés
+              </Button>
               <ToggleGroup
                 aria-label="État du parcours"
                 className={SEGMENTS}
