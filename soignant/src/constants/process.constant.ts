@@ -129,9 +129,6 @@ export const PATHWAY_TEMPLATE = {
   REORDER: 'reorder_pathway_templates',
   DUPLICATE: 'duplicate_pathway_template',
   SET_DRAFT: 'set_draft_pathway_template',
-  LIBRARY: 'pathway_template_library',
-  IMPORT: 'import_pathway_template',
-  EXPORT: 'export_pathway_template',
 }
 
 export const THEMATIC = {

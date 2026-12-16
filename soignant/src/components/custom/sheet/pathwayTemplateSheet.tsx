@@ -9,7 +9,6 @@ import dayjs from 'dayjs'
 import {
   ChevronDown,
   Copy,
-  FileDown,
   FilePen,
   Loader2Icon,
   Route,
@@ -52,7 +51,6 @@ export default function PathwayTemplateSheet({
     updatePathwayTemplate,
     deletePathwayTemplate,
     duplicatePathwayTemplate,
-    exportProgramme,
   } = usePathwayTemplateMutations()
   const { pathwayTemplates } = usePathwayTemplateQueries({ brouillons: true })
 
@@ -290,15 +288,6 @@ export default function PathwayTemplateSheet({
                       >
                         <Copy size={14} />
                         Dupliquer
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Item
-                        onSelect={() =>
-                          exportProgramme.mutate(pathwayTemplateID)
-                        }
-                        className="flex items-center gap-2 px-3 py-2 rounded cursor-pointer outline-none data-[highlighted]:bg-primary/20 text-sm select-none"
-                      >
-                        <FileDown size={14} />
-                        Exporter le modèle
                       </DropdownMenu.Item>
                       <DropdownMenu.Item
                         onSelect={() => setShowDeleteConfirm(true)}

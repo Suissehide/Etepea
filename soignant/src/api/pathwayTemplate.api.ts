@@ -5,10 +5,6 @@ import type {
   PathwayTemplate,
   UpdatePathwayTemplateParams,
 } from '../types/pathwayTemplate.ts'
-import type {
-  ProgrammeBibliotheque,
-  ProgrammeType,
-} from '../types/programmeType.ts'
 import { fetchWithAuth } from './fetchWithAuth.ts'
 
 export const PathwayTemplateApi = {
@@ -148,59 +144,6 @@ export const PathwayTemplateApi = {
         {},
         'Impossible de dupliquer le template de parcours',
       )
-    }
-    return response.json()
-  },
-
-  library: async (): Promise<ProgrammeBibliotheque[]> => {
-    const response = await fetchWithAuth(
-      `${tenantApiUrl()}/pathway-template/library`,
-    )
-    if (!response.ok) {
-      handleHttpError(response, {}, 'Impossible de charger la bibliothèque')
-    }
-    return response.json()
-  },
-
-  // Un modèle de la bibliothèque (`programmeId`) ou un fichier exporté (`programme`).
-  importProgramme: async (
-    source: { programmeId: string } | { programme: unknown },
-  ): Promise<PathwayTemplate[]> => {
-    const response = await fetchWithAuth(
-      'programmeId' in source
-        ? `${tenantApiUrl()}/pathway-template/library/${source.programmeId}/import`
-        : `${tenantApiUrl()}/pathway-template/import`,
-      'programmeId' in source
-        ? { method: 'POST' }
-        : {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(source.programme),
-          },
-    )
-    if (!response.ok) {
-      handleHttpError(
-        response,
-        {
-          400: {
-            title: 'Fichier refusé',
-            message: 'Ce fichier n’est pas un programme Etepea valide',
-          },
-        },
-        'Impossible d’importer le programme',
-      )
-    }
-    return response.json()
-  },
-
-  exportProgramme: async (
-    pathwayTemplateID: string,
-  ): Promise<ProgrammeType> => {
-    const response = await fetchWithAuth(
-      `${tenantApiUrl()}/pathway-template/${pathwayTemplateID}/export`,
-    )
-    if (!response.ok) {
-      handleHttpError(response, {}, 'Impossible d’exporter le parcours')
     }
     return response.json()
   },

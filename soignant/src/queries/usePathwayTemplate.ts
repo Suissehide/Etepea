@@ -17,7 +17,6 @@ import {
   type OptionsBrouillons,
   sansParcoursBrouillons,
 } from '../libs/brouillon.ts'
-import { slugify, telecharger } from '../libs/csv.ts'
 import type {
   CreatePathwayTemplateParams,
   PathwayTemplate,
@@ -236,50 +235,6 @@ export const usePathwayTemplateMutations = () => {
     },
   })
 
-  const exportProgramme = useMutation({
-    mutationKey: [PATHWAY_TEMPLATE.EXPORT],
-    mutationFn: async (pathwayTemplateID: string) => {
-      const programme =
-        await PathwayTemplateApi.exportProgramme(pathwayTemplateID)
-      telecharger(
-        new Blob([JSON.stringify(programme, null, 2)], {
-          type: 'application/json',
-        }),
-        `${slugify(programme.name)}.etepea.json`,
-      )
-    },
-    onError: (error) => {
-      toast({
-        title: 'Export impossible',
-        message: error.message,
-        severity: TOAST_SEVERITY.ERROR,
-      })
-    },
-  })
-
-  // Crée aussi thématiques et compétences : tout est rechargé.
-  const importProgramme = useMutation({
-    mutationKey: [PATHWAY_TEMPLATE.IMPORT],
-    mutationFn: PathwayTemplateApi.importProgramme,
-    onSuccess: (crees) => {
-      toast({
-        title:
-          crees.length > 1
-            ? `${crees.length} parcours créés en brouillon`
-            : 'Parcours créé en brouillon',
-        severity: TOAST_SEVERITY.SUCCESS,
-      })
-    },
-    onError: (error) => {
-      toast({
-        title: 'Import impossible',
-        message: error.message,
-        severity: TOAST_SEVERITY.ERROR,
-      })
-    },
-    onSettled: () => queryClient.invalidateQueries(),
-  })
-
   const reorderPathwayTemplates = useMutation({
     mutationKey: [PATHWAY_TEMPLATE.REORDER],
     // Deux reorders en vol se bloquent mutuellement en base : on les enchaîne.
@@ -362,7 +317,5 @@ export const usePathwayTemplateMutations = () => {
     updatePathwayTemplate,
     reorderPathwayTemplates,
     duplicatePathwayTemplate,
-    importProgramme,
-    exportProgramme,
   }
 }
