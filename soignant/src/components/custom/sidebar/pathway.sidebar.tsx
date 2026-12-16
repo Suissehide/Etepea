@@ -150,10 +150,10 @@ function SidebarPathway() {
                     ...(brouillon && {
                       borderLeftStyle: 'solid',
                       borderLeftColor: 'transparent',
-                      backgroundImage: `repeating-linear-gradient(${pathwayTemplate.color} 0 6px, transparent 6px 10px)`,
+                      backgroundImage: `linear-gradient(transparent 20%, ${pathwayTemplate.color} 20% 80%, transparent 80%)`,
                       backgroundOrigin: 'border-box',
-                      backgroundSize: '6px 100%',
-                      backgroundRepeat: 'no-repeat',
+                      backgroundSize: '6px 10px',
+                      backgroundRepeat: 'no-repeat round',
                     }),
                     ...(isSelected && {
                       backgroundColor: hexToRGBA(pathwayTemplate.color, 0.15),
