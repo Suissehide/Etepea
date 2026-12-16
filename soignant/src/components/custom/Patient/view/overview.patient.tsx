@@ -42,6 +42,7 @@ import type { Slot } from '../../../../types/slot.ts'
 import { StatutPresence } from '../../pastillePresence.tsx'
 import { ConfirmDeleteForm } from '../../popup/confirmDeleteForm.tsx'
 import AppointmentSheet from '../../sheet/appointmentSheet.tsx'
+import CorrespondantsPatient from './correspondants.patient.tsx'
 
 interface OverviewPatientProps {
   patient?: Patient
@@ -557,51 +558,54 @@ export default function OverviewPatient({
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-6 items-start">
-          <section className="flex flex-col gap-3 min-w-0">
-            <div className="flex items-baseline justify-between gap-3">
-              <h4 className="text-base font-semibold text-foreground">
-                Parcours{' '}
-                <span className="font-normal text-text-light">
-                  ({patientPathways.length})
-                </span>
-              </h4>
-              {canReorder && patientPathways.length > 1 && (
-                <span className="text-xs text-text-light">
-                  Glisser pour changer la priorité
-                </span>
-              )}
-            </div>
+          <div className="flex flex-col gap-6 min-w-0">
+            <section className="flex flex-col gap-3 min-w-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <h4 className="text-base font-semibold text-foreground">
+                  Parcours{' '}
+                  <span className="font-normal text-text-light">
+                    ({patientPathways.length})
+                  </span>
+                </h4>
+                {canReorder && patientPathways.length > 1 && (
+                  <span className="text-xs text-text-light">
+                    Glisser pour changer la priorité
+                  </span>
+                )}
+              </div>
 
-            <ul className="flex flex-col border border-border rounded-[10px] overflow-hidden">
-              {patientPathways.length > 0 ? (
-                patientPathways.map((pathway, index) => (
-                  <PathwayRow
-                    key={pathway.pathwayID}
-                    pathway={pathway}
-                    startDate={
-                      pathwayStartDates.get(pathway.pathwayID) ??
-                      pathway.startDate
-                    }
-                    progress={pathwayProgress.get(pathway.pathwayID)}
-                    index={index}
-                    isDragged={draggedIndex === index}
-                    onDragStart={handleDragStart}
-                    onDragOver={handleDragOver}
-                    onDragEnd={handleDragEnd}
-                    draggable={canReorder}
-                    onRemove={
-                      canWriteAppointment ? handleRemoveClick : undefined
-                    }
-                  />
-                ))
-              ) : (
-                <li className="p-5 text-sm text-text-light">
-                  Aucun parcours. Inscrivez le patient à un parcours pour
-                  planifier ses rendez-vous.
-                </li>
-              )}
-            </ul>
-          </section>
+              <ul className="flex flex-col border border-border rounded-[10px] overflow-hidden">
+                {patientPathways.length > 0 ? (
+                  patientPathways.map((pathway, index) => (
+                    <PathwayRow
+                      key={pathway.pathwayID}
+                      pathway={pathway}
+                      startDate={
+                        pathwayStartDates.get(pathway.pathwayID) ??
+                        pathway.startDate
+                      }
+                      progress={pathwayProgress.get(pathway.pathwayID)}
+                      index={index}
+                      isDragged={draggedIndex === index}
+                      onDragStart={handleDragStart}
+                      onDragOver={handleDragOver}
+                      onDragEnd={handleDragEnd}
+                      draggable={canReorder}
+                      onRemove={
+                        canWriteAppointment ? handleRemoveClick : undefined
+                      }
+                    />
+                  ))
+                ) : (
+                  <li className="p-5 text-sm text-text-light">
+                    Aucun parcours. Inscrivez le patient à un parcours pour
+                    planifier ses rendez-vous.
+                  </li>
+                )}
+              </ul>
+            </section>
+            <CorrespondantsPatient patient={patient} />
+          </div>
 
           <section className="flex flex-col gap-3 min-w-0">
             <div className="flex items-center justify-between gap-3">

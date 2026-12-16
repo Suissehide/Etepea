@@ -12,7 +12,6 @@ import EditPatient from '@/components/custom/Patient/edit/edit.patient.tsx'
 import { PatientMoreActions } from '@/components/custom/Patient/patientMoreActions.tsx'
 import BilanPdfModal from '@/components/custom/Patient/pdf/bilan-pdf-modal.tsx'
 import ProgrammePDFModal from '@/components/custom/Patient/pdf/programme-pdf-modal.tsx'
-import CorrespondantsPatient from '@/components/custom/Patient/view/correspondants.patient.tsx'
 import DiagnosticPatient from '@/components/custom/Patient/view/diagnostic.patient.tsx'
 import DocumentsPatient from '@/components/custom/Patient/view/documents.patient.tsx'
 import EspacePatient from '@/components/custom/Patient/view/espacePatient.tsx'
@@ -74,13 +73,8 @@ function ContenuDuDossier({
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Toujours monté : les saisies en cours survivent au passage d'une section à l'autre. */}
-      <div
-        className={
-          section === 'information' ? 'flex flex-col gap-4 pb-4' : 'hidden'
-        }
-      >
+      <div className={section === 'information' ? '' : 'hidden'}>
         <EditPatient patient={patient} />
-        {canReadClinical && <CorrespondantsPatient patient={patient} />}
       </div>
       {section === 'overview' && (
         <OverviewPatient patient={patient} onOpenPlanning={onOpenPlanning} />

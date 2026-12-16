@@ -37,7 +37,8 @@ const ecrire = async <T>(
       erreur,
     )
   }
-  return await response.json()
+  // Les routes d'ordre répondent 204, sans corps.
+  return response.status === 204 ? (undefined as T) : await response.json()
 }
 
 export const IndicatorSetApi = {
