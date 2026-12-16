@@ -73,14 +73,18 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  stacked = false,
 }: {
   options: [T, string][]
   value: T
   onChange: (v: T) => void
+  stacked?: boolean
 }) {
   return (
-    <div className="ml-auto shrink-0 flex items-center gap-[5px]">
-      <span aria-hidden className="w-px h-5 bg-border" />
+    <div
+      className={`shrink-0 flex items-center gap-[5px] ${stacked ? '' : 'ml-auto'}`}
+    >
+      {stacked ? null : <span aria-hidden className="w-px h-5 bg-border" />}
       <div className="flex rounded-lg border border-border p-0.5">
         {options.map(([k, label]) => (
           <button
@@ -98,8 +102,16 @@ export function Segmented<T extends string>({
   )
 }
 
-export const FilterBar = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-wrap items-center gap-[5px] px-[18px] py-2.5 border-b border-muted">
+export const FilterBar = ({
+  children,
+  stacked = false,
+}: {
+  children: ReactNode
+  stacked?: boolean
+}) => (
+  <div
+    className={`flex px-[18px] py-2.5 border-b border-muted ${stacked ? 'flex-col gap-2' : 'flex-wrap items-center gap-[5px]'}`}
+  >
     {children}
   </div>
 )

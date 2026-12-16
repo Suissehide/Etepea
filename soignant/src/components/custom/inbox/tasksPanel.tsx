@@ -238,7 +238,7 @@ export function TasksPanel({
   return (
     <>
       <PanelHeader icon={ListTodo} title="Tâches" count={myOpen} />
-      <FilterBar>
+      <FilterBar stacked>
         <ServiceChips
           services={services}
           counts={counts}
@@ -253,6 +253,7 @@ export function TasksPanel({
           ]}
           value={scope}
           onChange={setScope}
+          stacked
         />
       </FilterBar>
       {absencesMode ? (
