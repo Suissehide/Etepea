@@ -16,8 +16,20 @@ export type PathwayTemplateCreateEntityRepo = Omit<
   'establishmentId' | 'serviceId' | 'pathways' | 'slotTemplates'
 > & {
   slotTemplateIDs?: string[]
+  // Étapes créées avec le parcours (import d'un programme type), sans soignant ni salle.
+  newSlotTemplates?: NewSlotTemplateRepo[]
   secondaryTags?: string[]
   prerequisiteIDs?: string[]
+}
+export type NewSlotTemplateRepo = {
+  startTime: Date
+  endTime: Date
+  offsetDays: number
+  isIndividual: boolean
+  capacity: number | null
+  thematicId: string | null
+  description: string | null
+  color: string
 }
 export type PathwayTemplateUpdateEntityRepo = Omit<
   Prisma.PathwayTemplateUncheckedUpdateInput,
