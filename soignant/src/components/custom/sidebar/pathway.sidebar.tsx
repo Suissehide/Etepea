@@ -147,6 +147,14 @@ function SidebarPathway() {
                   style={{
                     borderLeftColor: pathwayTemplate.color,
                     borderLeftWidth: '6px',
+                    ...(brouillon && {
+                      borderLeftStyle: 'solid',
+                      borderLeftColor: 'transparent',
+                      backgroundImage: `repeating-linear-gradient(${pathwayTemplate.color} 0 6px, transparent 6px 10px)`,
+                      backgroundOrigin: 'border-box',
+                      backgroundSize: '6px 100%',
+                      backgroundRepeat: 'no-repeat',
+                    }),
                     ...(isSelected && {
                       backgroundColor: hexToRGBA(pathwayTemplate.color, 0.15),
                     }),
