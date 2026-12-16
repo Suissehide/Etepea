@@ -13,6 +13,13 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Sur ordinateur (cadre sans densité confort), la taille de l'app soignant, y compris dans les
+   modales et les toasts rendus hors du cadre. */
+html:not([data-densite]) body {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 /* Carrés du décor de connexion : même mouvement lent que la page des soignants. */
 @keyframes flotte {
   0%,
