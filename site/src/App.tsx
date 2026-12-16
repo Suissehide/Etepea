@@ -361,6 +361,8 @@ function Nav({
         </a>
         <a
           href={page === "home" ? "#demo" : pagePath(lang, "demo")}
+          data-umami-event="cta-demo"
+          data-umami-event-position="menu"
           className={`${BTN_DARK} px-4 py-2 text-sm`}
         >
           {t.nav.cta}
@@ -423,7 +425,12 @@ function Hero({ t }: { t: Copy }) {
           <Rich text={h.lead} />
         </p>
         <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-          <a href="#demo" className={BTN_DARK}>
+          <a
+            href="#demo"
+            data-umami-event="cta-demo"
+            data-umami-event-position="accueil"
+            className={BTN_DARK}
+          >
             {h.primary}
           </a>
           {VIDEO_URL ? (
@@ -456,6 +463,7 @@ function VideoButton({ label, close }: { label: string; close: string }) {
     <>
       <button
         type="button"
+        data-umami-event="video-demo"
         onClick={() => {
           dialog.current?.showModal();
           video.current?.play();
