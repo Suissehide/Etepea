@@ -7,13 +7,20 @@ import type {
   ServiceFieldCategoryUpdateEntityDomain,
 } from '../types/domain/serviceFieldCategory.domain.interface'
 import type { ServiceFieldRepositoryInterface } from '../types/infra/orm/repositories/serviceField.repository.interface'
-import type { ServiceFieldCategoryRepositoryInterface } from '../types/infra/orm/repositories/serviceFieldCategory.repository.interface'
+import type {
+  BuiltInUpdate,
+  ServiceFieldCategoryRepositoryInterface,
+} from '../types/infra/orm/repositories/serviceFieldCategory.repository.interface'
 import {
+  builtInFullWidthOf,
   builtInOrderOf,
   nextFieldOrder,
   REQUIRED_BUILT_IN_FIELDS,
   sameIds,
 } from '../utils/service-field-types'
+
+const without = <T>(map: Record<string, T>, key: string) =>
+  Object.fromEntries(Object.entries(map).filter(([k]) => k !== key))
 
 class ServiceFieldCategoryDomain
   implements ServiceFieldCategoryDomainInterface
@@ -97,14 +104,17 @@ class ServiceFieldCategoryDomain
     if (target && key in builtInOrderOf(target)) {
       return
     }
-    const updates = categories
-      .filter((c) => key in builtInOrderOf(c))
-      .map((c) => ({
-        id: c.id,
-        builtInOrder: Object.fromEntries(
-          Object.entries(builtInOrderOf(c)).filter(([k]) => k !== key),
-        ),
-      }))
+    const source = categories.find((c) => key in builtInOrderOf(c))
+    const width = source && builtInFullWidthOf(source)[key]
+    const updates: BuiltInUpdate[] = source
+      ? [
+          {
+            id: source.id,
+            builtInOrder: without(builtInOrderOf(source), key),
+            builtInFullWidth: without(builtInFullWidthOf(source), key),
+          },
+        ]
+      : []
     if (target) {
       updates.push({
         id: target.id,
@@ -112,9 +122,32 @@ class ServiceFieldCategoryDomain
           ...builtInOrderOf(target),
           [key]: nextFieldOrder(target, fields),
         },
+        // La largeur suit le champ d'un onglet à l'autre.
+        ...(width !== undefined && {
+          builtInFullWidth: { ...builtInFullWidthOf(target), [key]: width },
+        }),
       })
     }
     await this.serviceFieldCategoryRepository.updateBuiltInOrders(updates)
+  }
+
+  async setBuiltInFieldWidth(
+    key: string,
+    fullWidth: boolean | null,
+  ): Promise<void> {
+    const categories = await this.serviceFieldCategoryRepository.findAll()
+    const category = categories.find((c) => key in builtInOrderOf(c))
+    if (!category) {
+      throw Boom.badRequest("Ce champ n'est pas sur la fiche.")
+    }
+    const widths = without(builtInFullWidthOf(category), key)
+    await this.serviceFieldCategoryRepository.updateBuiltInOrders([
+      {
+        id: category.id,
+        builtInFullWidth:
+          fullWidth === null ? widths : { ...widths, [key]: fullWidth },
+      },
+    ])
   }
 
   async reorder(ids: string[]): Promise<void> {

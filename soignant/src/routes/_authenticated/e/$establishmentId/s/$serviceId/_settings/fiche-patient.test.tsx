@@ -472,6 +472,54 @@ describe('ecran de configuration de la fiche patient', () => {
     )
   })
 
+  it('« Pleine largeur » suit le type par défaut et s’enregistre, champ ajouté comme natif', async () => {
+    const identite = category({
+      id: 'cat-identite',
+      label: 'Informations générales',
+      order: -2,
+      builtIn: 'identity',
+      builtInOrder: { lastName: 0, notes: 1 },
+    })
+    const fetchMock = monter(
+      [
+        routeGetServiceFields([orientation]),
+        routePatch('f1'),
+        {
+          match: (url, method) =>
+            url.endsWith('/built-in-fields/lastName/width') && method === 'PUT',
+          respond: () => ({ ok: true, status: 204, json: async () => ({}) }),
+        },
+      ],
+      [identite, ...categories],
+    )
+
+    const pleine = (detail: HTMLElement) =>
+      within(detail).getByRole('switch', { name: 'Pleine largeur' })
+
+    await screen.findByText('Nom')
+    expect(pleine(await ouvrirDetail('Notes'))).toBeChecked()
+    const nom = pleine(await ouvrirDetail('Nom'))
+    expect(nom).not.toBeChecked()
+    await userEvent.click(nom)
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/built-in-fields/lastName/width')).toEqual({
+        fullWidth: true,
+      }),
+    )
+
+    await userEvent.click(
+      screen
+        .getAllByTestId('sommaire-categorie')
+        .find((el) => el.textContent?.includes('Parcours')) as HTMLElement,
+    )
+    await userEvent.click(pleine(await ouvrirDetail('Orientation')))
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/service-fields/f1')).toEqual({
+        fullWidth: true,
+      }),
+    )
+  })
+
   it('la fleche descendre inverse deux identifiants, la date d’entrée en tête comprise', async () => {
     const fetchMock = monter([
       routeGetServiceFields([orientation, comorbidite]),

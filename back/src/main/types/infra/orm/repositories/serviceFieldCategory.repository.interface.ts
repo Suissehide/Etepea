@@ -13,6 +13,12 @@ export type ServiceFieldCategoryUpdateEntityRepo = {
   builtInOrder?: Record<string, number>
 }
 
+export type BuiltInUpdate = {
+  id: string
+  builtInOrder?: Record<string, number>
+  builtInFullWidth?: Record<string, boolean>
+}
+
 export interface ServiceFieldCategoryRepositoryInterface {
   findAll: () => Promise<ServiceFieldCategoryEntityRepo[]>
   findByID: (categoryID: string) => Promise<ServiceFieldCategoryEntityRepo>
@@ -25,7 +31,5 @@ export interface ServiceFieldCategoryRepositoryInterface {
     params: ServiceFieldCategoryUpdateEntityRepo,
   ) => Promise<ServiceFieldCategoryEntityRepo>
   reorder: (ids: string[]) => Promise<void>
-  updateBuiltInOrders: (
-    updates: { id: string; builtInOrder: Record<string, number> }[],
-  ) => Promise<void>
+  updateBuiltInOrders: (updates: BuiltInUpdate[]) => Promise<void>
 }

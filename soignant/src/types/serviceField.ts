@@ -14,6 +14,8 @@ export type ServiceFieldCategory = {
   dateField: 'entryDate' | 'exitDate' | null
   builtIn: 'identity' | 'profile' | null
   builtInOrder: Record<string, number> | null
+  // Largeur des champs natifs ; absent = selon le type (voir pleineLargeur).
+  builtInFullWidth?: Record<string, boolean> | null
   archived: boolean
 }
 
@@ -35,6 +37,8 @@ export type ServiceField = {
   clinical: boolean
   // Obligatoire : la fiche ne s'enregistre pas tant qu'il est vide.
   required?: boolean
+  // Pleine largeur sur la fiche ; null = selon le type (voir pleineLargeur).
+  fullWidth?: boolean | null
   unit: string | null
   archived: boolean
   choices: ServiceFieldChoice[]
@@ -57,6 +61,7 @@ export type UpdateServiceFieldParams = {
   label?: string
   unit?: string | null
   required?: boolean
+  fullWidth?: boolean | null
   archived?: boolean
   categoryId?: string
 }

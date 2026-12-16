@@ -23,6 +23,7 @@ import type {
 import {
   BUILT_IN_FIELD_LABELS,
   BUILT_IN_FIELD_TYPES,
+  pleineLargeur,
   REQUIRED_BUILT_IN_FIELDS,
 } from '@/utils/builtInFields.ts'
 
@@ -181,7 +182,7 @@ export function DetailChampFiche({
   onDelete,
   onMoved,
 }: DetailChampFicheProps) {
-  const { update, moveBuiltIn } = useServiceFieldMutations()
+  const { update, moveBuiltIn, setBuiltInWidth } = useServiceFieldMutations()
   const titre = field?.label ?? BUILT_IN_FIELD_LABELS[itemId] ?? itemId
   const verrouille = !field && REQUIRED_BUILT_IN_FIELDS.has(itemId)
   const options = categories
@@ -278,6 +279,19 @@ export function DetailChampFiche({
               onChange={(required) => update.mutate({ id: field.id, required })}
             />
           </>
+        )}
+        {categorie && (
+          <OptionInterrupteur
+            id="detail-pleine-largeur"
+            libelle="Pleine largeur"
+            description="Occupe toute la ligne de la fiche. Sinon, deux champs se placent côte à côte."
+            checked={pleineLargeur(categorie, { id: itemId, field })}
+            onChange={(fullWidth) =>
+              field
+                ? update.mutate({ id: field.id, fullWidth })
+                : setBuiltInWidth.mutate({ key: itemId, fullWidth })
+            }
+          />
         )}
         <div className="flex items-center gap-1">
           <span className="flex-1 text-sm font-semibold text-text-dark">

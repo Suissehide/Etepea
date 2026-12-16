@@ -100,6 +100,7 @@ class ServiceFieldRepository implements ServiceFieldRepositoryInterface {
           label: params.label,
           unit: params.unit,
           required: params.required,
+          fullWidth: params.fullWidth,
           archivedAt: params.archivedAt,
           categoryId: params.categoryId,
           order: params.order,

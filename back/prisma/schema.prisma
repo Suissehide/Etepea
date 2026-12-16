@@ -609,6 +609,8 @@ model ServiceFieldCategory {
   builtIn         String?
   // Rang de chaque champ natif, dans la meme suite que ServiceFieldDefinition.order
   builtInOrder    Json?
+  // Champs natifs : clé -> pleine largeur (true) ou demi (false) ; absent = selon le type
+  builtInFullWidth Json?
   createdAt       DateTime  @default(now())
   archivedAt      DateTime?
 
@@ -634,6 +636,8 @@ model ServiceFieldDefinition {
   clinical        Boolean   @default(false)
   // Obligatoire : la fiche ne s'enregistre pas tant qu'il est vide.
   required        Boolean   @default(false)
+  // Pleine largeur sur la fiche ; null = selon le type (texte long en pleine largeur)
+  fullWidth       Boolean?
   unit            String?
   createdAt       DateTime  @default(now())
   archivedAt      DateTime?

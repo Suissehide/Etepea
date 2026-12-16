@@ -1004,6 +1004,14 @@ describe('EditPatient — titres des blocs', () => {
       await screen.findByRole('heading', { name: 'Informations générales' }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Téléphone 1')).toBeInTheDocument()
+    // Nom et Prénom se partagent une ligne ; les notes (texte long) la prennent entière.
+    const case_ = (key: string) =>
+      document.querySelector(`[data-field="${key}"]`) as HTMLElement
+    expect(case_('lastName').className).not.toContain('col-span-2')
+    expect(case_('firstName').className).not.toContain('col-span-2')
+    await waitFor(() =>
+      expect(case_('notes').className).toContain('col-span-2'),
+    )
   })
 
   it('chaque onglet de catégorie dit qu’il est propre au service', async () => {

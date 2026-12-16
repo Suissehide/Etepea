@@ -197,8 +197,17 @@ export const useServiceFieldMutations = () => {
     ),
   )
 
+  const setBuiltInWidth = useMutation(
+    options(
+      SERVICE_FIELD.SET_BUILT_IN_WIDTH,
+      ServiceFieldApi.setBuiltInWidth,
+      'Erreur lors du changement de largeur',
+    ),
+  )
+
   return {
     moveBuiltIn,
+    setBuiltInWidth,
     create,
     update,
     createChoice,

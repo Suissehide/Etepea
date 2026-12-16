@@ -1,6 +1,7 @@
 import { Prisma } from '../../../../generated/client'
 import type { IocContainer } from '../../../types/application/ioc'
 import type {
+  BuiltInUpdate,
   ServiceFieldCategoryCreateEntityRepo,
   ServiceFieldCategoryEntityRepo,
   ServiceFieldCategoryRepositoryInterface,
@@ -137,14 +138,12 @@ class ServiceFieldCategoryRepository
     }
   }
 
-  async updateBuiltInOrders(
-    updates: { id: string; builtInOrder: Record<string, number> }[],
-  ): Promise<void> {
+  async updateBuiltInOrders(updates: BuiltInUpdate[]): Promise<void> {
     await this.prisma.$transaction(
-      updates.map(({ id, builtInOrder }) =>
+      updates.map(({ id, builtInOrder, builtInFullWidth }) =>
         this.prisma.serviceFieldCategory.update({
           where: { id_serviceId: { id, serviceId: this.scope.serviceId } },
-          data: { builtInOrder },
+          data: { builtInOrder, builtInFullWidth },
         }),
       ),
     )

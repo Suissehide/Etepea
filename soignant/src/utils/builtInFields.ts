@@ -134,3 +134,11 @@ export const categoryItems = (
       .filter((f) => f.categoryId === category.id)
       .map((f) => ({ id: f.id, order: f.order, field: f })),
   ].sort((a, b) => a.order - b.order)
+
+// Pleine largeur sur la fiche : réglée dans Réglages › Fiche patient, sinon le texte long seul ; le reste va par deux.
+export const pleineLargeur = (
+  category: ServiceFieldCategory,
+  { id, field }: Pick<CategoryItem, 'id' | 'field'>,
+) =>
+  (field ? field.fullWidth : category.builtInFullWidth?.[id]) ??
+  (field?.type ?? BUILT_IN_FIELD_TYPES[id]) === 'longtext'

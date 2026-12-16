@@ -170,6 +170,23 @@ export const ServiceFieldApi = {
     }
   },
 
+  // `fullWidth` null : revient à la largeur par défaut du type.
+  setBuiltInWidth: async ({
+    key,
+    fullWidth,
+  }: {
+    key: string
+    fullWidth: boolean | null
+  }): Promise<void> => {
+    const response = await fetchWithAuth(
+      `${tenantApiUrl()}/service-field-categories/built-in-fields/${key}/width`,
+      send('PUT', { fullWidth }),
+    )
+    if (!response.ok) {
+      handleHttpError(response, {}, 'Impossible de changer la largeur')
+    }
+  },
+
   reorderCategories: async (params: { ids: string[] }): Promise<void> => {
     const response = await fetchWithAuth(
       `${tenantApiUrl()}/service-field-categories/order`,

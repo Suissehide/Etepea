@@ -14,6 +14,7 @@ export const serviceFieldCategoryResponseSchema = z.object({
   dateField: z.enum(CATEGORY_DATE_FIELDS).nullable(),
   builtIn: z.enum(BUILT_IN_CATEGORIES).nullable(),
   builtInOrder: z.record(z.string(), z.number()).nullable(),
+  builtInFullWidth: z.record(z.string(), z.boolean()).nullable(),
   archived: z.boolean(),
 })
 
@@ -49,6 +50,15 @@ export const moveBuiltInFieldSchema = {
   params: z.object({ key: z.enum(BUILT_IN_FIELD_KEYS) }),
   body: z.object({ categoryId: cuid().nullable() }).strict(),
 }
+
+export const setBuiltInFieldWidthSchema = {
+  params: moveBuiltInFieldSchema.params,
+  body: z.object({ fullWidth: z.boolean().nullable() }).strict(),
+}
+
+export type SetBuiltInFieldWidthBody = z.infer<
+  typeof setBuiltInFieldWidthSchema.body
+>
 
 export type MoveBuiltInFieldParams = z.infer<
   typeof moveBuiltInFieldSchema.params

@@ -22,6 +22,7 @@ export type ServiceFieldUpdateEntityDomain = {
   label?: string
   unit?: string | null
   required?: boolean
+  fullWidth?: boolean | null
   archived?: boolean
   categoryId?: string
 }

@@ -100,6 +100,11 @@ export const builtInOrderOf = (category: {
 }): Record<string, number> =>
   (category.builtInOrder ?? {}) as Record<string, number>
 
+export const builtInFullWidthOf = (category: {
+  builtInFullWidth: unknown
+}): Record<string, boolean> =>
+  (category.builtInFullWidth ?? {}) as Record<string, boolean>
+
 // Rang suivant dans une catégorie, après ses champs (supprimés compris) et ses champs natifs.
 export const nextFieldOrder = (
   category: { id: string; builtInOrder: unknown },

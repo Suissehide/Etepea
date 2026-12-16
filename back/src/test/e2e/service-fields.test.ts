@@ -176,6 +176,25 @@ describe('definitions des champs de la fiche', () => {
     expect((restaure.json() as ServiceFieldResponse).archived).toBe(false)
   })
 
+  it('PATCH fullWidth regle la largeur sur la fiche, null revient au defaut', async () => {
+    const patch = (fullWidth: boolean | null) =>
+      testApp.app.inject({
+        method: 'PATCH',
+        url: url(`/service-fields/${premierChampId}`),
+        cookies: coordinateurCookies,
+        payload: { fullWidth } as never,
+      })
+    const pleine = await patch(true)
+    expect(pleine.statusCode).toBe(200)
+    expect((pleine.json() as { fullWidth: boolean | null }).fullWidth).toBe(
+      true,
+    )
+    const defaut = await patch(null)
+    expect((defaut.json() as { fullWidth: boolean | null }).fullWidth).toBe(
+      null,
+    )
+  })
+
   it('ajoute un choix, puis l archive', async () => {
     const ajout = await testApp.app.inject({
       method: 'POST',

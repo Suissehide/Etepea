@@ -30,6 +30,7 @@ export type ServiceFieldUpdateEntityRepo = {
   label?: string
   unit?: string | null
   required?: boolean
+  fullWidth?: boolean | null
   archivedAt?: Date | null
   categoryId?: string
   order?: number

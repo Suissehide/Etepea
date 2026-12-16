@@ -10,8 +10,10 @@ import {
   moveBuiltInFieldSchema,
   type ReorderServiceFieldCategoriesBody,
   reorderServiceFieldCategoriesSchema,
+  type SetBuiltInFieldWidthBody,
   serviceFieldCategoriesResponseSchema,
   serviceFieldCategoryResponseSchema,
+  setBuiltInFieldWidthSchema,
   type UpdateServiceFieldCategoryBody,
   type UpdateServiceFieldCategoryParams,
   updateServiceFieldCategoryByIdSchema,
@@ -86,6 +88,25 @@ const serviceFieldCategoryRouter: FastifyPluginAsync = (fastify) => {
       await serviceFieldCategoryDomain.moveBuiltInField(
         request.params.key,
         request.body.categoryId,
+      )
+      reply.code(204).send()
+    },
+  )
+
+  // Largeur d'un champ natif sur la fiche ; null revient au défaut de son type
+  fastify.put<{
+    Params: MoveBuiltInFieldParams
+    Body: SetBuiltInFieldWidthBody
+  }>(
+    '/built-in-fields/:key/width',
+    {
+      schema: { ...setBuiltInFieldWidthSchema, response: { 204: z.null() } },
+      config: { permission: 'patient-form:write' },
+    },
+    async (request, reply) => {
+      await serviceFieldCategoryDomain.setBuiltInFieldWidth(
+        request.params.key,
+        request.body.fullWidth,
       )
       reply.code(204).send()
     },

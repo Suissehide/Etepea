@@ -1,3 +1,4 @@
+import { cn } from '@etepea/ui/cn'
 import {
   Bookmark,
   LayoutList,
@@ -5,7 +6,6 @@ import {
   Route as RouteIcon,
   User,
 } from 'lucide-react'
-import { Fragment } from 'react'
 
 import { withForm } from '../../../../hooks/formConfig.tsx'
 import { useCan } from '../../../../hooks/useCan.ts'
@@ -16,6 +16,7 @@ import type {
 import {
   BUILT_IN_FIELD_LABELS,
   categoryItems,
+  pleineLargeur,
   SERVICE_FILE_BUILT_INS,
 } from '../../../../utils/builtInFields.ts'
 import { patientServiceFileFormOpts } from './form.patient.ts'
@@ -202,18 +203,28 @@ export const CategoryFields = withForm({
     return (
       <div
         data-category={category.id}
-        className="h-fit flex-1 flex flex-col gap-2"
+        className="@container h-fit flex-1 flex flex-col gap-2"
       >
         <div className="flex items-center gap-2 mt-2">
           <h4 className="relative text-sm font-semibold">{category.label}</h4>
           <div className="mt-1 ml-1 flex-1 border-t border-border" />
         </div>
         {note}
-        <div className="mt-2 bg-input rounded-lg p-6 flex flex-col gap-3">
-          {items.map(({ id, field: f }) => (
-            <Fragment key={id}>
-              {f ? serviceFileReady && renderField(f) : renderBuiltIn(id)}
-            </Fragment>
+        {/* Deux champs « demi » de suite se partagent la ligne ; étroit, tout repasse en pleine largeur. */}
+        <div className="mt-2 bg-input rounded-lg p-6 grid grid-cols-1 @md:grid-cols-2 gap-3">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              data-field={item.id}
+              className={cn(
+                'min-w-0 empty:hidden',
+                pleineLargeur(category, item) && '@md:col-span-2',
+              )}
+            >
+              {item.field
+                ? serviceFileReady && renderField(item.field)
+                : renderBuiltIn(item.id)}
+            </div>
           ))}
         </div>
       </div>

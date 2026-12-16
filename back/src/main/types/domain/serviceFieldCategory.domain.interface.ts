@@ -16,4 +16,8 @@ export interface ServiceFieldCategoryDomainInterface {
   ) => Promise<ServiceFieldCategoryEntityDomain>
   reorder: (ids: string[]) => Promise<void>
   moveBuiltInField: (key: string, categoryId: string | null) => Promise<void>
+  setBuiltInFieldWidth: (
+    key: string,
+    fullWidth: boolean | null,
+  ) => Promise<void>
 }

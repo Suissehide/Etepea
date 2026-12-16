@@ -89,6 +89,7 @@ class ServiceFieldDomain implements ServiceFieldDomainInterface {
       label: params.label,
       unit: params.unit,
       required: params.required,
+      fullWidth: params.fullWidth,
       ...(params.archived !== undefined && {
         archivedAt: params.archived ? new Date() : null,
       }),

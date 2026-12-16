@@ -17,6 +17,7 @@ type CategoryResponse = {
   dateField: 'entryDate' | 'exitDate' | null
   builtIn: 'identity' | 'profile' | null
   builtInOrder: Record<string, number> | null
+  builtInFullWidth: Record<string, boolean> | null
   archived: boolean
 }
 
@@ -502,6 +503,47 @@ describe('categories de la fiche', () => {
     })
     expect(refus.statusCode).toBe(400)
     expect((await move('email', identityId)).statusCode).toBe(204)
+  })
+
+  it('la largeur d un champ natif se regle, suit son changement d onglet et revient au defaut', async () => {
+    const put = (path: string, payload: object) =>
+      testApp.app.inject({
+        method: 'PUT',
+        url: url(`/service-field-categories/built-in-fields/${path}`),
+        cookies: coordinateurCookies,
+        payload: payload as never,
+      })
+    const largeurs = async (id: string) =>
+      (
+        (await listCategories(coordinateurCookies)).json() as CategoryResponse[]
+      ).find((c) => c.id === id)?.builtInFullWidth
+
+    expect((await put('phone2/width', { fullWidth: true })).statusCode).toBe(
+      204,
+    )
+    expect((await largeurs(identityId))?.phone2).toBe(true)
+
+    expect((await put('phone2', { categoryId: profileId })).statusCode).toBe(
+      204,
+    )
+    expect(await largeurs(identityId)).not.toHaveProperty('phone2')
+    expect((await largeurs(profileId))?.phone2).toBe(true)
+
+    expect((await put('phone2/width', { fullWidth: null })).statusCode).toBe(
+      204,
+    )
+    expect(await largeurs(profileId)).not.toHaveProperty('phone2')
+    expect((await put('phone2', { categoryId: identityId })).statusCode).toBe(
+      204,
+    )
+
+    expect((await put('phone2', { categoryId: null })).statusCode).toBe(204)
+    expect((await put('phone2/width', { fullWidth: true })).statusCode).toBe(
+      400,
+    )
+    expect((await put('phone2', { categoryId: identityId })).statusCode).toBe(
+      204,
+    )
   })
 
   it('la date d entree est un champ natif obligatoire : en tete de son onglet, deplacable, jamais retiree', async () => {
