@@ -19,6 +19,8 @@ export type RubriqueEspace = (typeof RUBRIQUES_ESPACE)[number]
 export type RechercheDuDossier = {
   section?: SectionDuDossier
   rubrique?: RubriqueEspace
+  // Onglet des Informations (id de catégorie) ; absent ou disparu = le premier.
+  categorie?: string
 }
 
 const parmi = <T extends string>(
@@ -38,4 +40,6 @@ export const lireRechercheDuDossier = (
     search.section,
   ),
   rubrique: parmi(RUBRIQUES_ESPACE, search.rubrique),
+  categorie:
+    typeof search.categorie === 'string' ? search.categorie : undefined,
 })

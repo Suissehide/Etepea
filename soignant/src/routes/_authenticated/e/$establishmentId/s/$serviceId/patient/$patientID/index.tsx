@@ -61,12 +61,16 @@ function ContenuDuDossier({
   patient,
   section,
   rubrique,
+  categorie,
+  onCategorie,
   canReadClinical,
   onOpenPlanning,
 }: {
   patient: Patient
   section: SectionDuDossier
   rubrique: RubriqueEspace
+  categorie?: string
+  onCategorie: (id: string) => void
   canReadClinical: boolean
   onOpenPlanning: () => void
 }) {
@@ -74,7 +78,11 @@ function ContenuDuDossier({
     <div className="flex-1 flex flex-col min-h-0">
       {/* Toujours monté : les saisies en cours survivent au passage d'une section à l'autre. */}
       <div className={section === 'information' ? '' : 'hidden'}>
-        <EditPatient patient={patient} />
+        <EditPatient
+          categorie={categorie}
+          onCategorie={onCategorie}
+          patient={patient}
+        />
       </div>
       {section === 'overview' && (
         <OverviewPatient patient={patient} onOpenPlanning={onOpenPlanning} />
@@ -102,7 +110,11 @@ function PatientDetails() {
   const canExportPdf = useCan('pdf:export')
   const canEnroll = useCan('appointment:write')
   const canReadClinical = useCan('clinical:read')
-  const { section = 'overview', rubrique = 'fiche' } = Route.useSearch()
+  const {
+    section = 'overview',
+    rubrique = 'fiche',
+    categorie,
+  } = Route.useSearch()
   const [showPDF, setShowPDF] = useState(false)
   const [showBilan, setShowBilan] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
@@ -230,6 +242,14 @@ function PatientDetails() {
               onOpenPlanning={() => ouvrir('planning')}
               patient={patient}
               rubrique={rubrique}
+              categorie={categorie}
+              onCategorie={(id) =>
+                navigate({
+                  to: '/e/$establishmentId/s/$serviceId/patient/$patientID',
+                  params: { establishmentId, serviceId, patientID },
+                  search: { section: 'information', categorie: id },
+                })
+              }
               section={section}
             />
           )}

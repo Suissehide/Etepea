@@ -1,11 +1,9 @@
 import { Button } from '@etepea/ui/button'
 import { FixedBar } from '@etepea/ui/fixedbar'
-import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import { LoaderCircle, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { SqueletteLignes } from '@/components/ui/skeleton.tsx'
-import type { MenuItem } from '../../../../constants/ui.constant.ts'
 import { useAppForm } from '../../../../hooks/formConfig.tsx'
 import { useCan } from '../../../../hooks/useCan.ts'
 import { usePatientMutations } from '../../../../queries/usePatient.tsx'
@@ -24,7 +22,7 @@ import type {
 } from '../../../../types/patientServiceFile.ts'
 import { formCategories } from '../../../../utils/builtInFields.ts'
 import { PatientBuiltInField } from './builtInFields.patient.tsx'
-import { CategoryFields, categoryIcon } from './categoryFields.patient.tsx'
+import { CategoryFields } from './categoryFields.patient.tsx'
 import {
   buildPatientDefaults,
   buildServiceFileDefaults,
@@ -35,6 +33,9 @@ import {
 
 type PatientParam = {
   patient?: Patient
+  // Onglet ouvert, choisi dans le sommaire du panneau ; absent ou disparu = le premier.
+  categorie?: string
+  onCategorie?: (id: string) => void
 }
 
 const Section = ({
@@ -47,10 +48,13 @@ const Section = ({
   <div className={`flex-col gap-4 ${show ? 'flex' : 'hidden'}`}>{children}</div>
 )
 
-export default function EditPatient({ patient }: PatientParam) {
+export default function EditPatient({
+  patient,
+  categorie,
+  onCategorie = () => undefined,
+}: PatientParam) {
   const { updatePatient } = usePatientMutations()
   const { updatePatientServiceFile } = usePatientServiceFileMutations()
-  const [selected, setSelected] = useState<string>('')
 
   const {
     serviceFile,
@@ -64,20 +68,10 @@ export default function EditPatient({ patient }: PatientParam) {
   const canWrite = useCan('patient:write')
   // Une catégorie supprimée, ou sans date, champ natif ni champ visible, n'a pas d'onglet ; tri par `order` car les fixtures de test ne le sont pas forcément.
   const shownCategories = formCategories(categories, fields, canReadClinical)
-  const menuItems: MenuItem[] = shownCategories.map((c) => ({
-    id: c.id,
-    label: c.label,
-    icon: categoryIcon(c),
-  }))
-
-  // Un onglet sélectionné peut disparaître après une relecture : repli sur le premier plutôt qu'un écran vide.
-  const firstTab = menuItems[0]?.id
-  const selectedTabExists = menuItems.some((item) => item.id === selected)
-  useEffect(() => {
-    if (!selectedTabExists && firstTab) {
-      setSelected(firstTab)
-    }
-  }, [selectedTabExists, firstTab])
+  // Un onglet choisi peut disparaître après une relecture : repli sur le premier plutôt qu'un écran vide.
+  const selected = shownCategories.some((c) => c.id === categorie)
+    ? categorie
+    : shownCategories[0]?.id
 
   // Sous-dossier absent (normal) ou en échec : ses blocs restent démontés et ne sont jamais soumis,
   // sinon seize défauts vides partiraient au back (voir `form.patient.ts`).
@@ -217,7 +211,7 @@ export default function EditPatient({ patient }: PatientParam) {
           0,
     )
     if (enErreur) {
-      setSelected(enErreur.categoryId)
+      onCategorie(enErreur.categoryId)
     }
   }
 
@@ -231,24 +225,6 @@ export default function EditPatient({ patient }: PatientParam) {
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleFormSubmit}>
-      <div className="mt-4">
-        <ToggleGroup
-          value={selected}
-          onValueChange={(v: string) => {
-            if (v) {
-              setSelected(v)
-            }
-          }}
-        >
-          {menuItems.map(({ id, label, icon: Icon }) => (
-            <ToggleGroupItem key={id} value={id}>
-              {Icon && <Icon className="h-4 w-4" />}
-              {label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
-
       {(isFieldsPending || isCategoriesPending) && <SqueletteLignes />}
 
       {/* Sans patient:write, tous les champs sont figés (fieldset natif). */}

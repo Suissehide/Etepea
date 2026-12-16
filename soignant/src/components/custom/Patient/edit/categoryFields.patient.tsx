@@ -211,14 +211,14 @@ export const CategoryFields = withForm({
         </div>
         {note}
         {/* Deux champs « demi » de suite se partagent la ligne ; étroit, tout repasse en pleine largeur. */}
-        <div className="mt-2 bg-input rounded-lg p-6 grid grid-cols-1 @md:grid-cols-2 gap-3">
+        <div className="mt-2 bg-input rounded-lg p-6 grid grid-cols-1 @2xl:grid-cols-2 gap-3">
           {items.map((item) => (
             <div
               key={item.id}
               data-field={item.id}
               className={cn(
                 'min-w-0 empty:hidden',
-                pleineLargeur(category, item) && '@md:col-span-2',
+                pleineLargeur(category, item) && '@2xl:col-span-2',
               )}
             >
               {item.field

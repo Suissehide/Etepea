@@ -40,6 +40,31 @@ vi.mock('@/queries/usePatientPortal.ts', () => ({
     },
   }),
 }))
+vi.mock('@/queries/useServiceField.ts', () => ({
+  useServiceFieldsQuery: () => ({ fields: [] }),
+  useServiceFieldCategoriesQuery: () => ({
+    categories: [
+      {
+        id: 'cat-profil',
+        label: 'Profil & Contexte',
+        order: 1,
+        dateField: null,
+        builtIn: 'profile',
+        builtInOrder: { distance: 0 },
+        archived: false,
+      },
+      {
+        id: 'cat-identite',
+        label: 'Informations générales',
+        order: 0,
+        dateField: null,
+        builtIn: 'identity',
+        builtInOrder: { lastName: 0 },
+        archived: false,
+      },
+    ],
+  }),
+}))
 vi.mock('../popup/addDiagnosticForm.tsx', () => ({
   default: ({ trigger }: { trigger: React.ReactNode }) => trigger,
 }))
@@ -109,6 +134,24 @@ describe('Sommaire du dossier dans le panneau', () => {
     await userEvent.click(choix)
     expect(useDiagnosticStore.getState().selectedId).toBe('g2')
     expect(choix).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('déplie les onglets de la fiche sous « Informations », le premier ouvert', async () => {
+    const router = await monter(`${BASE}?section=information`)
+    const nav = screen.getByRole('navigation', { name: 'Dossier du patient' })
+    expect(
+      within(nav).getByRole('link', { current: 'page' }),
+    ).toHaveTextContent('Informations générales')
+    await userEvent.click(
+      within(nav).getByRole('link', { name: 'Profil & Contexte' }),
+    )
+    expect(router.state.location.search).toEqual({
+      section: 'information',
+      categorie: 'cat-profil',
+    })
+    expect(
+      within(nav).getByRole('link', { current: 'page' }),
+    ).toHaveTextContent('Profil & Contexte')
   })
 
   it('déplie les rubriques de l espace patient, Fiche d abord', async () => {

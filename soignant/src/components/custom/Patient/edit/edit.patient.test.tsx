@@ -145,14 +145,17 @@ const buildFetchMock = (
     return { ...result, url }
   })
 
-const renderEditPatient = (patient: Patient = patientFixture) => {
+const renderEditPatient = (
+  patient: Patient = patientFixture,
+  onCategorie?: (id: string) => void,
+) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   })
   return render(
     <QueryClientProvider client={queryClient}>
       <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="fr">
-        <EditPatient patient={patient} />
+        <EditPatient onCategorie={onCategorie} patient={patient} />
       </LocalizationProvider>
     </QueryClientProvider>,
   )
@@ -1426,8 +1429,9 @@ describe('EditPatient — champs configurables du service', () => {
 })
 
 describe('EditPatient — un onglet par catégorie', () => {
+  // Les onglets sont au sommaire du panneau ; ici, un bloc titré par catégorie affichée.
   const tabLabels = () =>
-    screen.getAllByRole('radio').map((tab) => tab.textContent)
+    screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
 
   it('suit l’ordre des catégories et ne garde que les actives qui ont un champ visible ou une date', async () => {
     const categories = [
@@ -1648,14 +1652,19 @@ describe('EditPatient — l’onglet sélectionné disparaît après une relectu
     render(
       <QueryClientProvider client={queryClient}>
         <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="fr">
-          <EditPatient patient={patientFixture} />
+          <EditPatient categorie="cat-suivi" patient={patientFixture} />
         </LocalizationProvider>
       </QueryClientProvider>,
     )
 
-    const ongletSuivi = await screen.findByRole('radio', { name: 'Suivi' })
-    await userEvent.click(ongletSuivi)
+    // Bloc affiché : sa section porte `flex`, les autres `hidden`.
+    const visible = (label: string) =>
+      screen
+        .getByRole('heading', { name: label })
+        .closest('[data-category]')
+        ?.parentElement?.classList.contains('flex')
     expect(await screen.findByLabelText('Poids')).toBeInTheDocument()
+    expect(visible('Suivi')).toBe(true)
 
     // Le champ est supprimé : sa catégorie perd son dernier champ visible, elle n'a pas de date.
     fieldsState = [{ ...fieldsState[0], archived: true }]
@@ -1665,12 +1674,10 @@ describe('EditPatient — l’onglet sélectionné disparaît après une relectu
 
     await waitFor(() =>
       expect(
-        screen.queryByRole('radio', { name: 'Suivi' }),
+        screen.queryByRole('heading', { name: 'Suivi' }),
       ).not.toBeInTheDocument(),
     )
-    expect(
-      screen.getByRole('radio', { name: 'Informations générales' }),
-    ).toHaveAttribute('data-state', 'on')
+    expect(visible('Informations générales')).toBe(true)
   })
 })
 
@@ -1714,18 +1721,13 @@ describe('EditPatient — un champ obligatoire vide', () => {
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    renderEditPatient()
+    // Ouvert sur « Informations générales » : l'enregistrement doit ramener sur l'onglet du champ vide.
+    const onCategorie = vi.fn()
+    renderEditPatient(patientFixture, onCategorie)
 
-    await userEvent.click(
-      await screen.findByRole('radio', { name: /Parcours & Inclusion/ }),
-    )
     const champ = await screen.findByLabelText('Objectif *')
     expect(champ).toHaveValue('objectif existant')
     await userEvent.clear(champ)
-    // Retour sur un autre onglet : l'enregistrement doit ramener sur celui du champ vide.
-    await userEvent.click(
-      screen.getByRole('radio', { name: /Informations générales/ }),
-    )
     await userEvent.click(
       await screen.findByRole('button', { name: /Sauvegarder/i }),
     )
@@ -1738,5 +1740,6 @@ describe('EditPatient — un champ obligatoire vide', () => {
           (init as RequestInit)?.method === 'PATCH',
       ),
     ).toBe(false)
+    expect(onCategorie).toHaveBeenCalledWith('cat-parcours')
   })
 })

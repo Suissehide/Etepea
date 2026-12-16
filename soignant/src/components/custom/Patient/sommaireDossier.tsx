@@ -7,7 +7,12 @@ import type { ReactNode } from 'react'
 import { useCan } from '@/hooks/useCan.ts'
 import { useDiagnosticsByPatientQuery } from '@/queries/useDiagnosticEducatif.ts'
 import { usePatientPortalQuery } from '@/queries/usePatientPortal.ts'
+import {
+  useServiceFieldCategoriesQuery,
+  useServiceFieldsQuery,
+} from '@/queries/useServiceField.ts'
 import { useDiagnosticStore } from '@/store/useDiagnosticStore.ts'
+import { formCategories } from '@/utils/builtInFields.ts'
 import AddDiagnosticForm from '../popup/addDiagnosticForm.tsx'
 import {
   type RechercheDuDossier,
@@ -20,7 +25,11 @@ const LIEN =
   'group flex items-center gap-2 rounded-lg px-3 py-1.5 text-text-dark outline-none hover:bg-muted focus-visible:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary'
 const SOUS_LIEN = `${LIEN} ml-3`
 
-const DEPLIABLES = new Set<SectionDuDossier>(['diagnostic', 'espace-patient'])
+const DEPLIABLES = new Set<SectionDuDossier>([
+  'information',
+  'diagnostic',
+  'espace-patient',
+])
 
 type Params = { establishmentId: string; serviceId: string; patientID: string }
 
@@ -92,6 +101,37 @@ function Diagnostics({ params }: { params: Params }) {
   )
 }
 
+// Sous « Informations » : les onglets de la fiche, réglés dans Réglages › Fiche patient.
+function Categories({
+  params,
+  categorie,
+}: {
+  params: Params
+  categorie?: string
+}) {
+  const { fields } = useServiceFieldsQuery()
+  const { categories } = useServiceFieldCategoriesQuery()
+  const onglets = formCategories(categories, fields, useCan('clinical:read'))
+  const courant = onglets.some((c) => c.id === categorie)
+    ? categorie
+    : onglets[0]?.id
+  return (
+    <div className="flex flex-col">
+      {onglets.map((c) => (
+        <LienDossier
+          actif={courant === c.id}
+          key={c.id}
+          params={params}
+          search={{ section: 'information', categorie: c.id }}
+          sous
+        >
+          <span className="flex-1 truncate text-sm font-medium">{c.label}</span>
+        </LienDossier>
+      ))}
+    </div>
+  )
+}
+
 // Sous « Espace patient » : ses rubriques, selon ce que l'espace contient.
 function RubriquesEspace({
   params,
@@ -136,7 +176,11 @@ function RubriquesEspace({
 // Le sommaire de la fiche patient, à la place des onglets (maquette 47c).
 export function SommaireDossier() {
   const params = useParams({ strict: false }) as Partial<Params>
-  const { section = 'overview', rubrique = 'fiche' } = useSearch({
+  const {
+    section = 'overview',
+    rubrique = 'fiche',
+    categorie,
+  } = useSearch({
     strict: false,
   }) as RechercheDuDossier
   const clinique = useCan('clinical:read')
@@ -170,6 +214,9 @@ export function SommaireDossier() {
                 </span>
               )}
             </LienDossier>
+          )}
+          {s.cle === 'information' && section === 'information' && (
+            <Categories categorie={categorie} params={p} />
           )}
           {s.cle === 'diagnostic' && section === 'diagnostic' && (
             <Diagnostics params={p} />
