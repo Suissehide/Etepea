@@ -13,7 +13,7 @@ import {
 import { Select } from '@etepea/ui/select'
 import { Check, Plus, X } from 'lucide-react'
 import type React from 'react'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { FilterEditor } from '@/components/custom/indicators/filterEditor.tsx'
 import { EditSheet } from '@/components/custom/sheet/editSheet.tsx'
@@ -86,6 +86,8 @@ const definitionDe = (v: Valeurs): IndicatorDefinition => {
   }
 }
 
+const NOUVEAU_GROUPE = '__nouveau__'
+
 const ANNEE = new Date().getFullYear()
 
 function Apercu({
@@ -150,7 +152,7 @@ function IndicatorForm({
   trigger,
 }: IndicatorFormProps) {
   const [open, setOpen] = useState(!!indicator)
-  const groupesId = useId()
+  const [nouveauGroupe, setNouveauGroupe] = useState(false)
   const { createIndicator, updateIndicator } = useIndicatorSetMutations()
   const enCours = indicator
     ? updateIndicator.isPending
@@ -198,6 +200,7 @@ function IndicatorForm({
   useEffect(() => {
     if (open) {
       form.reset(defaultValues)
+      setNouveauGroupe(false)
     }
   }, [open, defaultValues, form])
 
@@ -236,18 +239,32 @@ function IndicatorForm({
         {(f) => (
           <div className="flex flex-col gap-1">
             <Label htmlFor="group">Groupe</Label>
-            <Input
+            <Select
               id="group"
-              list={groupesId}
-              value={f.state.value}
-              placeholder="Groupe existant ou nouveau"
-              onChange={(e) => f.handleChange(e.target.value)}
+              options={[
+                ...groupes.map((g) => ({ value: g, label: g })),
+                { value: NOUVEAU_GROUPE, label: 'Nouveau groupe…' },
+              ]}
+              value={
+                nouveauGroupe || groupes.length === 0
+                  ? NOUVEAU_GROUPE
+                  : f.state.value
+              }
+              placeholder="Choisir un groupe"
+              clearable={false}
+              onValueChange={(v) => {
+                setNouveauGroupe(v === NOUVEAU_GROUPE)
+                f.handleChange(v === NOUVEAU_GROUPE ? '' : v)
+              }}
             />
-            <datalist id={groupesId}>
-              {groupes.map((g) => (
-                <option key={g} value={g} />
-              ))}
-            </datalist>
+            {(nouveauGroupe || groupes.length === 0) && (
+              <Input
+                aria-label="Nom du nouveau groupe"
+                value={f.state.value}
+                placeholder="Nom du nouveau groupe"
+                onChange={(e) => f.handleChange(e.target.value)}
+              />
+            )}
             {f.state.meta.errors.length > 0 && (
               <p className="text-xs text-destructive">
                 {f.state.meta.errors.join(', ')}

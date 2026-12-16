@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react'
 import type React from 'react'
-import { useState } from 'react'
+import { type DragEvent, useState } from 'react'
 
 import { resumeFiltre } from '@/components/custom/indicators/filterEditor.tsx'
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
@@ -43,6 +43,7 @@ import {
 } from '@/components/settings/iconButton.tsx'
 import {
   CardFooterButton,
+  poserImageDeGlisser,
   SettingsCard,
   SettingsRow,
 } from '@/components/settings/settingsCard.tsx'
@@ -458,6 +459,9 @@ function IndicateurLigne({
   onRestore,
   onDelete,
   onEdit,
+  drag,
+  dropHint,
+  dragging,
 }: {
   indicateur: Indicator
   catalog: MeasureCatalogEntry[]
@@ -470,11 +474,17 @@ function IndicateurLigne({
   onRestore: () => void
   onDelete: () => void
   onEdit: () => void
-}) {
+} & Pick<
+  React.ComponentProps<typeof SettingsRow>,
+  'drag' | 'dropHint' | 'dragging'
+>) {
   const NatureIcon = NATURE_ICONS[i.nature]
   return (
     <SettingsRow
       deleted={i.archived}
+      drag={drag}
+      dropHint={dropHint}
+      dragging={dragging}
       onSelect={i.archived ? undefined : onEdit}
       actions={
         i.archived ? (
@@ -558,6 +568,64 @@ function JeuCarte({
   const visibles = showArchived ? jeu.indicators : actifs
   const groupes = [...new Set(visibles.map((i) => i.group))]
   const n = actifs.length
+  const { updateIndicator } = useIndicatorSetMutations()
+  const [glisse, setGlisse] = useState<Indicator | null>(null)
+  const [survol, setSurvol] = useState<string | null>(null)
+  const ordre = jeu.indicators.map((x) => x.id)
+  // Même groupe et en descendant : après la ligne visée ; sinon avant.
+  const apres = (source: Indicator, cible: Indicator) =>
+    source.group === cible.group &&
+    ordre.indexOf(source.id) < ordre.indexOf(cible.id)
+
+  // Changer de groupe passe par le groupe de la ligne visée, puis l'ordre complet du jeu.
+  // ponytail: dépôt sur une ligne seulement, la fin d'un autre groupe se rejoint par un second glisser.
+  const deposer = async (cible: Indicator) => {
+    const source = glisse
+    setGlisse(null)
+    setSurvol(null)
+    if (!source || source.id === cible.id || reorderPending) {
+      return
+    }
+    if (source.group !== cible.group) {
+      await updateIndicator.mutateAsync({
+        setId: jeu.id,
+        id: source.id,
+        body: { group: cible.group },
+      })
+    }
+    const ids = ordre.filter((id) => id !== source.id)
+    ids.splice(
+      ids.indexOf(cible.id) + (apres(source, cible) ? 1 : 0),
+      0,
+      source.id,
+    )
+    onMove(ids)
+  }
+
+  const glisser = (i: Indicator) =>
+    jeu.archived || showArchived || i.archived
+      ? undefined
+      : {
+          onDragStart: (e: DragEvent<HTMLLIElement>) => {
+            e.dataTransfer.effectAllowed = 'move'
+            poserImageDeGlisser(e.dataTransfer, i.label)
+            setGlisse(i)
+          },
+          onDragOver: (e: DragEvent<HTMLLIElement>) => {
+            if (glisse) {
+              e.preventDefault()
+              setSurvol(i.id)
+            }
+          },
+          onDrop: (e: DragEvent<HTMLLIElement>) => {
+            e.preventDefault()
+            void deposer(i)
+          },
+          onDragEnd: () => {
+            setGlisse(null)
+            setSurvol(null)
+          },
+        }
 
   const deplacer = (i: Indicator, sens: -1 | 1) => {
     const groupe = actifs.filter((a) => a.group === i.group)
@@ -623,6 +691,15 @@ function JeuCarte({
                       onRestore={() => onRestore(i)}
                       onDelete={() => onDelete(i)}
                       onEdit={() => onEdit(i)}
+                      drag={glisser(i)}
+                      dropHint={
+                        glisse && survol === i.id && glisse.id !== i.id
+                          ? apres(glisse, i)
+                            ? 'after'
+                            : 'before'
+                          : undefined
+                      }
+                      dragging={glisse?.id === i.id}
                     />
                   )
                 })}

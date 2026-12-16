@@ -9,7 +9,13 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
@@ -563,6 +569,49 @@ describe('un jeu', () => {
     )
   })
 
+  it('glisser une ligne la place dans son groupe', async () => {
+    const fetchMock = monter([
+      ...lecture(),
+      route('PUT', '/indicator-sets/j1/indicators/order'),
+    ])
+    const source = (await screen.findByText('Entrées hors hôpital')).closest(
+      'li',
+    ) as HTMLElement
+    const cible = screen.getByText('Libellé i2').closest('li') as HTMLElement
+    fireEvent.dragStart(source, { dataTransfer: { effectAllowed: '' } })
+    fireEvent.dragOver(cible)
+    expect(within(cible).getByTestId('repere-depot')).toBeInTheDocument()
+    fireEvent.drop(cible)
+    await waitFor(() =>
+      expect(
+        appels(fetchMock, 'PUT', '/indicator-sets/j1/indicators/order'),
+      ).toEqual([{ ids: ['i2', 'i1', 'i3', 'i4'] }]),
+    )
+  })
+
+  it('glisser une ligne sur un autre groupe change son groupe', async () => {
+    const fetchMock = monter([
+      ...lecture(),
+      route('PATCH', '/indicator-sets/j1/indicators/i1', () => ok({})),
+      route('PUT', '/indicator-sets/j1/indicators/order'),
+    ])
+    const source = (await screen.findByText('Entrées hors hôpital')).closest(
+      'li',
+    ) as HTMLElement
+    const cible = screen.getByText('Libellé i3').closest('li') as HTMLElement
+    fireEvent.dragStart(source, { dataTransfer: { effectAllowed: '' } })
+    fireEvent.dragOver(cible)
+    fireEvent.drop(cible)
+    await waitFor(() =>
+      expect(
+        appels(fetchMock, 'PUT', '/indicator-sets/j1/indicators/order'),
+      ).toEqual([{ ids: ['i2', 'i1', 'i3', 'i4'] }]),
+    )
+    expect(
+      appels(fetchMock, 'PATCH', '/indicator-sets/j1/indicators/i1'),
+    ).toEqual([{ group: 'Résultats' }])
+  })
+
   it('supprime un indicateur apres confirmation', async () => {
     const fetchMock = monter([
       ...lecture(),
@@ -615,7 +664,11 @@ describe('cartes', () => {
     const dialogue = await ouvrirAjout('Qualité')
     await userEvent.type(within(dialogue).getByLabelText('Code'), 'Q1')
     await userEvent.type(within(dialogue).getByLabelText('Libellé'), 'Avis')
-    await userEvent.type(within(dialogue).getByLabelText('Groupe'), 'Qualité')
+    // Jeu vide : pas de groupe à choisir, le nom se saisit directement.
+    await userEvent.type(
+      within(dialogue).getByLabelText('Nom du nouveau groupe'),
+      'Qualité',
+    )
     await choisir('Nature', 'Non disponible')
     await userEvent.click(screen.getByRole('button', { name: /^ajouter$/i }))
     await waitFor(() =>
@@ -738,7 +791,7 @@ describe('popup d un indicateur', () => {
     const dialogue = await ouvrirAjout()
     await userEvent.type(within(dialogue).getByLabelText('Code'), 'A1')
     await userEvent.type(within(dialogue).getByLabelText('Libellé'), 'Entrées')
-    await userEvent.type(within(dialogue).getByLabelText('Groupe'), 'Activité')
+    await choisir('Groupe', 'Activité')
     await choisir('Mesure', 'Patients entrés')
     await userEvent.click(
       screen.getByLabelText('Diagnostic éducatif à distance'),
