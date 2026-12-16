@@ -153,8 +153,12 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   PatientAccount: {
     patient: one('Patient'),
     logs: many('PatientPortalLog'),
+    pushSubscriptions: many('PatientPushSubscription'),
   },
   PatientPortalLog: {
+    account: one('PatientAccount'),
+  },
+  PatientPushSubscription: {
     account: one('PatientAccount'),
   },
   // Modèles d'établissement.
@@ -458,6 +462,8 @@ export const NO_CONTEXT_GLOBAL_OPERATIONS: Readonly<
   PatientAccount: ['findUnique', 'findMany', 'update', 'updateMany'],
   // `PatientSpaceRepository.log` : connexions et actions du patient, sous la garde patient.
   PatientPortalLog: ['create'],
+  // Abonnements push du patient connecté : enregistrer un appareil, l'oublier.
+  PatientPushSubscription: ['upsert', 'deleteMany'],
   // Absent à dessein : ses emplois tournent tous sous runAsSuperAdmin ou sous un contexte tenant.
 }
 

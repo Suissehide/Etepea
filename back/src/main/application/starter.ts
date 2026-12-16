@@ -57,16 +57,24 @@ const schedulePatientAccessLogCleanup = (instances: IocContainer): void => {
 
 const FIFTEEN_MIN_MS = 15 * 60 * 1000
 
-// Planification des notifications (rappels, diagnostic, fin de parcours, echeances, purge) — troisieme appel de runAsSystem de ce fichier.
+// Planification des notifications (rappels, diagnostic, fin de parcours, echeances, purge) et des rappels patients — troisieme appel de runAsSystem de ce fichier.
 const scheduleNotifications = (instances: IocContainer): void => {
-  const { notificationScheduler, logger, tenantContext } = instances
+  const {
+    notificationScheduler,
+    patientReminderDomain,
+    logger,
+    tenantContext,
+  } = instances
   const run = (): void => {
     tenantContext
-      .runAsSystem(async () => {
-        return await notificationScheduler.runOnce(new Date())
-      })
-      .then(({ created, purged }) =>
-        logger.info(`Notifications: ${created} créées, ${purged} purgées`),
+      .runAsSystem(async () => ({
+        ...(await notificationScheduler.runOnce(new Date())),
+        patients: await patientReminderDomain.runOnce(new Date()),
+      }))
+      .then(({ created, purged, patients }) =>
+        logger.info(
+          `Notifications: ${created} créées, ${purged} purgées ; rappels patients : ${patients.push} notifications, ${patients.email} e-mails`,
+        ),
       )
       .catch((err) => {
         const errorClass =

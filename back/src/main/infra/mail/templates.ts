@@ -170,3 +170,24 @@ export const patientCodeMail = ({
     }),
   }
 }
+
+// Texte neutre : ni service, ni séance, ni soin ; l'e-mail peut être lu par un autre.
+export const patientReminderMail = ({
+  to,
+  text,
+  link,
+}: {
+  to: string
+  text: string
+  link: string
+}): Mail => ({
+  to,
+  subject: 'Rappel de rendez-vous',
+  text: `${text}\n\nLe détail est dans votre espace Etepea : ${link}`,
+  html: layout({
+    preheader: text,
+    title: 'Rappel de rendez-vous',
+    paragraphs: [escapeHtml(text)],
+    action: { link, label: 'Ouvrir mon espace' },
+  }),
+})

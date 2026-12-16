@@ -24,6 +24,7 @@ import { PathwayDomain } from '../../../domain/pathway.domain'
 import { PathwayTemplateDomain } from '../../../domain/pathwayTemplate.domain'
 import { PatientDomain } from '../../../domain/patient.domain'
 import { PatientAccessLogDomain } from '../../../domain/patientAccessLog.domain'
+import { PatientReminderDomain } from '../../../domain/patientReminder.domain'
 import { PatientServiceFileDomain } from '../../../domain/patientServiceFile.domain'
 import { PatientSpaceDomain } from '../../../domain/patientSpace.domain'
 import { PdfAssetDomain } from '../../../domain/pdfAsset.domain'
@@ -71,6 +72,7 @@ import { PathwayRepository } from '../../../infra/orm/repositories/pathway.repos
 import { PathwayTemplateRepository } from '../../../infra/orm/repositories/pathwayTemplate.repository'
 import { PatientRepository } from '../../../infra/orm/repositories/patient.repository'
 import { PatientAccessLogRepository } from '../../../infra/orm/repositories/patientAccessLog.repository'
+import { PatientReminderRepository } from '../../../infra/orm/repositories/patientReminder.repository'
 import { PatientServiceFileRepository } from '../../../infra/orm/repositories/patientServiceFile.repository'
 import { PatientSpaceRepository } from '../../../infra/orm/repositories/patientSpace.repository'
 import { PdfAssetRepository } from '../../../infra/orm/repositories/pdfAsset.repository'
@@ -157,6 +159,14 @@ class AwilixIocContainer {
     this.register(
       'patientSpaceRepository',
       asClass(PatientSpaceRepository).singleton(),
+    )
+    this.register(
+      'patientReminderDomain',
+      asClass(PatientReminderDomain).singleton(),
+    )
+    this.register(
+      'patientReminderRepository',
+      asClass(PatientReminderRepository).singleton(),
     )
     // Soignant
     this.#registerSoignantDomain()

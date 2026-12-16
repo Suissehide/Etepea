@@ -97,6 +97,10 @@ const configSchema = z.object({
   legacyRdvToken: z.string().optional(),
   legacyRdvEstablishmentId: z.string().optional(),
   legacyRdvServiceId: z.string().optional(),
+
+  // Notifications web push de l'espace patient (`npx web-push generate-vapid-keys`) ; sans clés, rappels par e-mail seulement.
+  vapidPublicKey: z.string().optional(),
+  vapidPrivateKey: z.string().optional(),
 })
 const envVarNames = [
   'CORS_ORIGIN',
@@ -123,6 +127,8 @@ const envVarNames = [
   'LEGACY_RDV_TOKEN',
   'LEGACY_RDV_ESTABLISHMENT_ID',
   'LEGACY_RDV_SERVICE_ID',
+  'VAPID_PUBLIC_KEY',
+  'VAPID_PRIVATE_KEY',
 ]
 
 // `env` optionnel : `process.env` par defaut, pour que tout appelant de

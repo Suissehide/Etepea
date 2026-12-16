@@ -1180,6 +1180,9 @@ model PatientAccount {
   termsVersion    String?
   // Porté par les jetons : l'incrémenter coupe les sessions en cours.
   tokenVersion    Int       @default(0)
+  // Rappel la veille d'une séance : notification sur l'appareil, e-mail à défaut.
+  reminderPush    Boolean   @default(true)
+  reminderEmail   Boolean   @default(true)
 
   // Lien magique (empreinte) puis code à 6 chiffres (empreinte), même échéance.
   linkTokenHash  String?   @unique
@@ -1190,6 +1193,7 @@ model PatientAccount {
 
   patient Patient            @relation(fields: [patientId, establishmentId], references: [id, establishmentId], onDelete: Cascade)
   logs    PatientPortalLog[]
+  pushSubscriptions PatientPushSubscription[]
 
   @@unique([patientId, establishmentId])
   @@index([email])
@@ -1209,6 +1213,20 @@ model PatientPortalLog {
 }
 
 // Document remis dans l'espace patient : octets figés au moment du partage.
+// Appareil abonné aux notifications web push ; oublié quand le navigateur le déclare expiré.
+model PatientPushSubscription {
+  id        String   @id @default(cuid())
+  accountId String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  account PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+}
+
 model PatientDocument {
   id              String    @id @default(cuid())
   establishmentId String

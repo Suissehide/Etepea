@@ -11,6 +11,8 @@ export type PatientAccountEntity = {
   termsAcceptedAt: Date | null
   termsVersion: string | null
   tokenVersion: number
+  reminderPush: boolean
+  reminderEmail: boolean
   linkTokenHash: string | null
   linkExpiresAt: Date | null
   codeHash: string | null
@@ -142,6 +144,8 @@ export interface PatientSpaceRepositoryInterface {
         | 'termsAcceptedAt'
         | 'termsVersion'
         | 'revokedAt'
+        | 'reminderPush'
+        | 'reminderEmail'
       >
     > & { bumpTokenVersion?: boolean },
   ): Promise<PatientAccountEntity>

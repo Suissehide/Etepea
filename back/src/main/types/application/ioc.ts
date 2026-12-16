@@ -25,6 +25,7 @@ import type { PathwayDomainInterface } from '../domain/pathway.domain.interface'
 import type { PathwayTemplateDomainInterface } from '../domain/pathwayTemplate.domain.interface'
 import type { PatientDomainInterface } from '../domain/patient.domain.interface'
 import type { PatientAccessLogDomainInterface } from '../domain/patientAccessLog.domain.interface'
+import type { PatientReminderDomainInterface } from '../domain/patientReminder.domain.interface'
 import type { PatientServiceFileDomainInterface } from '../domain/patientServiceFile.domain.interface'
 import type { PatientSpaceDomainInterface } from '../domain/patientSpace.domain.interface'
 import type { PdfAssetDomainInterface } from '../domain/pdfAsset.domain.interface'
@@ -73,6 +74,7 @@ import type { PathwayRepositoryInterface } from '../infra/orm/repositories/pathw
 import type { PathwayTemplateRepositoryInterface } from '../infra/orm/repositories/pathwayTemplate.repository.interface'
 import type { PatientRepositoryInterface } from '../infra/orm/repositories/patient.repository.interface'
 import type { PatientAccessLogRepositoryInterface } from '../infra/orm/repositories/patientAccessLog.repository.interface'
+import type { PatientReminderRepositoryInterface } from '../infra/orm/repositories/patientReminder.repository.interface'
 import type { PatientServiceFileRepositoryInterface } from '../infra/orm/repositories/patientServiceFile.repository.interface'
 import type { PatientSpaceRepositoryInterface } from '../infra/orm/repositories/patientSpace.repository.interface'
 import type { PdfAssetRepositoryInterface } from '../infra/orm/repositories/pdfAsset.repository.interface'
@@ -159,6 +161,8 @@ export interface IocContainer {
   readonly pdfAssetDomain: PdfAssetDomainInterface
   readonly patientSpaceDomain: PatientSpaceDomainInterface
   readonly patientSpaceRepository: PatientSpaceRepositoryInterface
+  readonly patientReminderDomain: PatientReminderDomainInterface
+  readonly patientReminderRepository: PatientReminderRepositoryInterface
   readonly pdfDesignPresetDomain: PdfDesignPresetDomainInterface
   readonly locationRepository: LocationRepositoryInterface
   readonly pdfDesignRepository: PdfDesignRepositoryInterface

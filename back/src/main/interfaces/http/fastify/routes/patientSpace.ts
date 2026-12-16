@@ -22,6 +22,7 @@ import {
   patientTermsSchema,
   patientVerifyCodeSchema,
 } from '../schemas/patientSpace.schema'
+import { patientReminderRouter } from './patientReminder'
 
 declare module 'fastify' {
   export interface FastifyRequest {
@@ -172,6 +173,7 @@ const patientSpaceRouter: FastifyPluginAsyncZod = async (fastify) => {
   })
 
   await fastify.register(patientAuthRouter, { prefix: '/auth' })
+  await fastify.register(patientReminderRouter)
 
   fastify.get(
     '/me',

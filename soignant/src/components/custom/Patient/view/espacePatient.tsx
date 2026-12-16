@@ -58,6 +58,21 @@ const ACTIONS: Record<
     type: 'Document',
     ton: 'primaire',
   },
+  'rappels.modifies': {
+    label: 'Rappels modifiés',
+    type: 'Compte',
+    ton: 'neutre',
+  },
+  'rappel.notification': {
+    label: 'Rappel envoyé par notification',
+    type: 'Séance',
+    ton: 'neutre',
+  },
+  'rappel.email': {
+    label: 'Rappel envoyé par e-mail',
+    type: 'Séance',
+    ton: 'neutre',
+  },
 }
 
 type Log = PortalStatus['logs'][number]

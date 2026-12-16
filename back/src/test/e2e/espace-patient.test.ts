@@ -1,3 +1,7 @@
+import dayjs from 'dayjs'
+import timezone from 'dayjs/plugin/timezone'
+import utc from 'dayjs/plugin/utc'
+
 import type { Mail } from '../../main/types/infra/mail/mailer.interface'
 import { buildTestApp, type TestApp } from './setup/app'
 import { futur } from './setup/dates'
@@ -10,6 +14,9 @@ import {
   signIn,
   tenantUrl,
 } from './setup/fixtures'
+
+dayjs.extend(utc)
+dayjs.extend(timezone)
 
 type Cookies = Record<string, string>
 
@@ -633,6 +640,82 @@ describe('espace patient', () => {
       cookies: coordinateur,
     })
     expect(status.json().documents[0].readAt).not.toBeNull()
+  })
+
+  it('rappelle la veille par e-mail sans appareil abonne, une seule fois', async () => {
+    const b = await connecter(patientB)
+    const prefs = await t.app.inject({
+      method: 'GET',
+      url: '/patient/me/reminders',
+      cookies: b,
+    })
+    expect(prefs.json()).toMatchObject({ push: true, email: true })
+
+    const endpoint = 'https://push.exemple.fr/abc'
+    const abonne = await t.app.inject({
+      method: 'PUT',
+      url: '/patient/me/push',
+      cookies: b,
+      payload: { endpoint, keys: { p256dh: 'cle', auth: 'secret' } },
+    })
+    expect(abonne.statusCode).toBe(204)
+    const oublie = await t.app.inject({
+      method: 'DELETE',
+      url: '/patient/me/push',
+      cookies: b,
+      payload: { endpoint },
+    })
+    expect(oublie.statusCode).toBe(204)
+    expect(await testDb.patientPushSubscription.count()).toBe(0)
+
+    const slot = await testDb.slot.create({
+      data: {
+        establishmentId: estId,
+        serviceId,
+        startDate: futur(9, '08:30'),
+        endDate: futur(9, '09:30'),
+        isIndividual: true,
+        color: '#000000',
+      },
+    })
+    const rdv = await testDb.appointment.create({
+      data: {
+        establishmentId: estId,
+        serviceId,
+        slotID: slot.id,
+        startDate: futur(9, '08:30'),
+        endDate: futur(9, '09:30'),
+      },
+    })
+    await testDb.appointmentPatient.create({
+      data: {
+        establishmentId: estId,
+        serviceId,
+        appointmentId: rdv.id,
+        patientId: patientB,
+      },
+    })
+    // 18 h 30 à Paris la veille, quel que soit l'horaire d'été.
+    const soir = dayjs
+      .tz(`${futur(8).slice(0, 10)} 18:30`, 'Europe/Paris')
+      .toDate()
+    const { patientReminderDomain, tenantContext } = t.instances
+    const run = () =>
+      tenantContext.runAsSystem(() => patientReminderDomain.runOnce(soir))
+    expect(await run()).toEqual({ push: 0, email: 1 })
+    expect(lastMail('patient-reminder').to).toBe('claire@test.fr')
+    expect(lastMail('patient-reminder').text).toContain(
+      'vous avez rendez-vous demain à 8 h 30',
+    )
+    expect(await run()).toEqual({ push: 0, email: 0 })
+
+    const coupe = await t.app.inject({
+      method: 'PUT',
+      url: '/patient/me/reminders',
+      cookies: b,
+      payload: { push: false, email: false },
+    })
+    expect(coupe.json()).toMatchObject({ push: false, email: false })
   })
 
   it('coupe la session en cours a la revocation', async () => {

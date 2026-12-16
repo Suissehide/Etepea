@@ -47,6 +47,7 @@ if (root) {
   )
 }
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// Aussi en développement : il ne met rien en cache et porte les notifications des rappels.
+if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js')
 }

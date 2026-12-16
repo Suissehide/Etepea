@@ -19,6 +19,7 @@ import { json, ME_KEY, type Me, post, type ServiceInfo } from '../api'
 import { realDate } from '../dates'
 import { navigate } from '../router'
 import { Ecran } from '../ui'
+import { Rappels } from './Rappels'
 import { TermsText } from './Terms'
 
 // Un bloc de la page : titre, puis son contenu (maquettes 38l, 37v).
@@ -215,6 +216,7 @@ export const Profile = ({ me }: { me: Me }) => {
         </div>
         <div className="flex flex-col gap-4">
           <Conditions me={me} />
+          <Rappels />
           <Bloc titre="Session">
             <p className="m-0 text-text-light">
               Sur un ordinateur partagé, pensez à vous déconnecter.
