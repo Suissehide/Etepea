@@ -1,8 +1,7 @@
 // Réglages › Espace patient (maquette 44b) : l'application des patients du service, en un écran.
 import { Button } from '@etepea/ui/button'
+import { ColorPicker } from '@etepea/ui/colorPicker'
 import {
-  COULEURS_ESPACE_PATIENT,
-  type CouleurEspacePatient,
   contraste,
   couleurEspacePatient,
 } from '@etepea/ui/couleursEspacePatient'
@@ -357,6 +356,7 @@ function Apparence({
   onLogo: (logoId: string | null) => void
 }) {
   const choisie = couleurEspacePatient(couleur)
+  const [saisieCouleur, setSaisieCouleur] = useState<string>(choisie.principale)
   const ratio = contraste(choisie.principale, '#ffffff')
   return (
     <Encart
@@ -388,34 +388,20 @@ function Apparence({
       </Ligne>
       <Ligne aide="Boutons, liens et section active" libelle="Couleur">
         <span className="flex flex-wrap items-center gap-3">
-          <fieldset aria-label="Couleur" className="flex gap-2">
-            {Object.entries(COULEURS_ESPACE_PATIENT).map(([cle, c]) => {
-              const active = (couleur ?? 'bleu') === cle
-              return (
-                <button
-                  aria-label={c.nom}
-                  aria-pressed={active}
-                  className={`flex size-7 cursor-pointer items-center justify-center rounded-full outline-offset-2 focus-visible:ring-2 focus-visible:ring-ring ${active ? 'outline-2 outline-foreground' : ''}`}
-                  key={cle}
-                  onClick={() =>
-                    onCouleur(
-                      cle === 'bleu' ? null : (cle as CouleurEspacePatient),
-                    )
-                  }
-                  style={{ backgroundColor: c.principale }}
-                  title={c.nom}
-                  type="button"
-                >
-                  {active && (
-                    <Check aria-hidden className="size-4 text-white" />
-                  )}
-                </button>
-              )
-            })}
-          </fieldset>
+          <ColorPicker
+            aria-label="Choisir la couleur"
+            onChange={(v) => {
+              setSaisieCouleur(v)
+              if (/^#[0-9a-f]{6}$/i.test(v)) {
+                onCouleur(v)
+              }
+            }}
+            value={saisieCouleur}
+          />
           <Etiquette ton={ratio >= 4.5 ? 'succes' : 'alerte'}>
             <Check aria-hidden className="size-3" />
-            Lisible · contraste {ratio.toFixed(1).replace('.', ',')}:1
+            {ratio >= 4.5 ? 'Lisible' : 'Peu lisible'} · contraste{' '}
+            {ratio.toFixed(1).replace('.', ',')}:1
           </Etiquette>
         </span>
       </Ligne>

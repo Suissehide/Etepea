@@ -161,7 +161,9 @@ export const portalSettingsSchema = z.object({
   phone: z.string().trim().max(40).nullable(),
   hours: z.string().trim().max(80).nullable(),
   absenceDelayHours: z.number().int().min(0).max(168),
-  color: z.enum(PORTAL_COLORS).nullable(),
+  color: z
+    .union([z.enum(PORTAL_COLORS), z.string().regex(/^#[0-9a-fA-F]{6}$/)])
+    .nullable(),
   logoId: z.string().max(40).nullable(),
   // « SESSION » (soignants de la séance) et des rôles du service.
   absenceNotify: z.array(z.string().max(40)).max(30),

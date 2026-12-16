@@ -1,5 +1,6 @@
-// Couleurs proposées pour l'espace patient (Réglages › Espace patient). Les clés sont celles
-// que le back accepte (utils/patient-portal.ts) ; `null` garde le bleu Etepea.
+import { darkenHex, tintOnWhite } from './color'
+
+// Teintes de l'espace patient : une clé (anciens réglages) ou un #rrggbb libre ; `null` garde le bleu Etepea.
 export const COULEURS_ESPACE_PATIENT = {
   bleu: {
     nom: 'Bleu',
@@ -42,11 +43,17 @@ export const COULEURS_ESPACE_PATIENT = {
 export type CouleurEspacePatient = keyof typeof COULEURS_ESPACE_PATIENT
 
 export const couleurEspacePatient = (cle: string | null | undefined) =>
-  COULEURS_ESPACE_PATIENT[
-    (cle && cle in COULEURS_ESPACE_PATIENT
-      ? cle
-      : 'bleu') as CouleurEspacePatient
-  ]
+  cle && /^#[0-9a-f]{6}$/i.test(cle)
+    ? {
+        principale: cle,
+        foncee: darkenHex(cle, 0.25),
+        claire: tintOnWhite(cle, 0.6),
+      }
+    : COULEURS_ESPACE_PATIENT[
+        (cle && cle in COULEURS_ESPACE_PATIENT
+          ? cle
+          : 'bleu') as CouleurEspacePatient
+      ]
 
 // Contraste WCAG entre deux couleurs #rrggbb (1 à 21).
 const luminance = (hex: string) => {

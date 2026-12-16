@@ -1,5 +1,5 @@
-// Couleurs proposées pour l'espace patient : toutes lisibles en texte blanc (contraste AA,
-// vérifié côté front). Les teintes elles-mêmes vivent dans @etepea/ui/couleursEspacePatient.
+// Anciennes clés de couleur de l'espace patient, encore lues ; un #rrggbb libre est aussi accepté.
+// Les teintes vivent dans @etepea/ui/couleursEspacePatient.
 export const PORTAL_COLORS = [
   'bleu',
   'sarcelle',
