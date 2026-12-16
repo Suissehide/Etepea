@@ -30,7 +30,7 @@ export function PageTitre({
   return (
     <h1
       className={cn(
-        'h-9 flex items-center text-text-dark text-xl font-semibold confort:h-auto confort:text-[26px] confort:font-bold confort:text-foreground',
+        'h-9 flex items-center text-2xl font-bold text-foreground confort:h-auto confort:text-[26px]',
         className,
       )}
       {...props}

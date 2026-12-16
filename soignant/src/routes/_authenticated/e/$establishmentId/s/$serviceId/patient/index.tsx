@@ -225,7 +225,7 @@ function PatientList() {
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-text-dark text-xl font-semibold">
+          <h1 className="text-2xl font-bold text-foreground">
             Liste des patients
           </h1>
         </div>

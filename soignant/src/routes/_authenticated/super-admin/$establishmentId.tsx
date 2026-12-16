@@ -148,7 +148,7 @@ function SuperAdminEstablishmentDetail() {
       <div className="flex-1 bg-background rounded-lg flex flex-col w-full gap-5">
         <div className="flex flex-col">
           <p className="text-sm text-text-light">{establishment.name}</p>
-          <h1 className="text-xl font-semibold text-text-dark">
+          <h1 className="text-2xl font-bold text-foreground">
             {TITRES[section]}
           </h1>
         </div>
