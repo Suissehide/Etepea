@@ -1,11 +1,12 @@
 import { Button } from '@etepea/ui/button'
 import { Select } from '@etepea/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
-import { PDFDownloadLink, PDFViewer } from '@react-pdf/renderer'
+import { PDFDownloadLink } from '@react-pdf/renderer'
 import dayjs from 'dayjs'
-import { Download, X } from 'lucide-react'
+import { CalendarRange, Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { useCan } from '../../../../hooks/useCan.ts'
 import { useForbiddenWeekQueries } from '../../../../queries/useForbiddenWeek.ts'
 import { usePatientPathwaysQuery } from '../../../../queries/usePatient.tsx'
 import { useSourcesImages } from '../../../../queries/usePdfAsset.ts'
@@ -21,6 +22,12 @@ import type { Patient } from '../../../../types/patient.ts'
 import type { PdfDesignSummary } from '../../../../types/pdfDesignList.ts'
 import type { Slot } from '../../../../types/slot.ts'
 import { assetIdsDe } from '../../pdf-design/assets.ts'
+import {
+  FenetrePdf,
+  NoteDuDocument,
+  PartieDuDocument,
+  RemiseEspacePatient,
+} from './fenetrePdf.tsx'
 import ProgrammePDF from './programme.pdf.tsx'
 
 // Ceux du service d'abord, puis les presets. Un BROUILLON n'apparait pas : il se compose dans
@@ -114,6 +121,7 @@ export default function ProgrammePDFModal({
   const { forbiddenWeeks } = useForbiddenWeekQueries()
   const { thematics } = useThematicQueries()
   const { presets, designs } = usePdfDesignQueries()
+  const canShare = useCan('patient-portal:manage')
 
   // Le nom du service vient du contexte de tenant, pose par le layout de route.
   const serviceName = useAuthStore((state) => state.context?.serviceName) ?? ''
@@ -200,98 +208,120 @@ export default function ProgrammePDFModal({
     ],
   )
 
+  const choisirDesign = (value: string) => {
+    setSelectedDesignId(value)
+    try {
+      localStorage.setItem(designMemoKey(), value)
+    } catch {
+      // Stockage indisponible : le choix vaut pour cette ouverture seulement.
+    }
+  }
+  const aVenir = creneauxDuProgramme(slots, patient.id, 'a-venir').length
+  const tous = creneauxDuProgramme(slots, patient.id, 'tous').length
+
   return (
-    <div className="fixed inset-0 z-150 flex items-center justify-center bg-black/50">
-      <div className="bg-background rounded-lg shadow-xl w-[90vw] h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-          <h2 className="text-lg font-semibold">
-            Aperçu du programme - {patient.lastName} {patient.firstName}
-          </h2>
-          <div className="flex items-center gap-4">
+    <FenetrePdf
+      actions={
+        <>
+          {pdfDocument ? (
+            <PDFDownloadLink document={pdfDocument} fileName={fileName}>
+              {({ loading }) => (
+                // `loading` ne parle que du blob, jamais des octets des images en vol — et
+                // le premier blob est rapide PRECISEMENT parce qu'il n'a aucune image a
+                // decoder. Sans `imagesEnAttente`, un clic dans la seconde remet au patient
+                // un programme sans le logo du service, sans aucun signe.
+                <Button
+                  className="w-full"
+                  disabled={loading || imagesEnAttente}
+                >
+                  <Download className="h-4 w-4" />
+                  {loading || imagesEnAttente
+                    ? 'Génération...'
+                    : 'Télécharger le PDF'}
+                </Button>
+              )}
+            </PDFDownloadLink>
+          ) : (
+            <Button className="w-full" disabled>
+              <Download className="h-4 w-4" />
+              Télécharger le PDF
+            </Button>
+          )}
+          {canShare && (
+            <RemiseEspacePatient
+              document={pdfDocument}
+              fileName={fileName}
+              patientId={patient.id}
+              pret={!imagesEnAttente}
+              titre="Programme de vos séances"
+            />
+          )}
+        </>
+      }
+      apercu={previewMode}
+      document={pdfDocument}
+      icone={CalendarRange}
+      onClose={onClose}
+      reglages={
+        <>
+          <div className="flex flex-col gap-1.5">
+            <span className="font-semibold text-foreground text-sm">
+              Rendez-vous
+            </span>
             <ToggleGroup
               aria-label="Rendez-vous à inclure"
-              value={portee}
               onValueChange={(valeur) =>
                 valeur && setPortee(valeur as PorteeRdv)
               }
+              value={portee}
             >
-              <ToggleGroupItem value="a-venir">À venir</ToggleGroupItem>
-              <ToggleGroupItem value="tous">Programme complet</ToggleGroupItem>
+              <ToggleGroupItem value="a-venir">
+                À venir · {aVenir}
+              </ToggleGroupItem>
+              <ToggleGroupItem value="tous">
+                Programme complet · {tous}
+              </ToggleGroupItem>
             </ToggleGroup>
-            <label className="flex items-center gap-2 text-sm whitespace-nowrap">
-              <input
-                type="checkbox"
-                checked={showTimeAxis}
-                onChange={(event) => setShowTimeAxis(event.target.checked)}
+          </div>
+          <PartieDuDocument
+            coche={showTimeAxis}
+            detail="Les heures en marge du calendrier"
+            id="programme-echelle"
+            libelle="Échelle horaire"
+            onChange={setShowTimeAxis}
+          />
+          {availableDesigns.length > 1 && (
+            <div className="flex flex-col gap-1.5">
+              <label
+                className="font-semibold text-foreground text-sm"
+                htmlFor="programme-design"
+              >
+                Mise en page
+              </label>
+              <Select
+                clearable={false}
+                id="programme-design"
+                onValueChange={choisirDesign}
+                options={availableDesigns.map((design) => ({
+                  value: design.id,
+                  label: design.name,
+                }))}
+                value={selectedDesign?.id ?? ''}
               />
-              Afficher l'échelle horaire
-            </label>
-            {availableDesigns.length > 1 && (
-              <div className="w-56">
-                <label htmlFor="programme-design" className="sr-only">
-                  Design du document
-                </label>
-                <Select
-                  id="programme-design"
-                  clearable={false}
-                  value={selectedDesign?.id ?? ''}
-                  onValueChange={(value) => {
-                    setSelectedDesignId(value)
-                    try {
-                      localStorage.setItem(designMemoKey(), value)
-                    } catch {
-                      // Stockage indisponible : le choix vaut pour cette ouverture seulement.
-                    }
-                  }}
-                  options={availableDesigns.map((design) => ({
-                    value: design.id,
-                    label: design.name,
-                  }))}
-                />
-              </div>
-            )}
-            {pdfDocument && (
-              <PDFDownloadLink document={pdfDocument} fileName={fileName}>
-                {({ loading }) => (
-                  // `loading` ne parle que du blob, jamais des octets des images en vol — et
-                  // le premier blob est rapide PRECISEMENT parce qu'il n'a aucune image a
-                  // decoder. Sans `imagesEnAttente`, un clic dans la seconde remet au patient
-                  // un programme sans le logo du service, sans aucun signe.
-                  <Button
-                    variant="default"
-                    size="default"
-                    disabled={loading || imagesEnAttente}
-                  >
-                    <Download className="h-4 w-4" />
-                    {loading || imagesEnAttente
-                      ? 'Génération...'
-                      : 'Télécharger'}
-                  </Button>
-                )}
-              </PDFDownloadLink>
-            )}
-            <Button variant="outline" size="icon" onClick={onClose}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* PDF Viewer */}
-        {previewMode && (
-          <div className="flex-1 overflow-hidden">
-            {pdfDocument ? (
-              <PDFViewer width="100%" height="100%" showToolbar={false}>
-                {pdfDocument}
-              </PDFViewer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-muted-foreground">
-                Aucun design de document disponible pour ce service.
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+              <p className="text-text-light text-xs">
+                Les mises en page se composent dans Réglages › Document patient.
+              </p>
+            </div>
+          )}
+          <NoteDuDocument>
+            Les consignes des thématiques et les fermetures du service sont
+            ajoutées d'elles-mêmes.
+          </NoteDuDocument>
+        </>
+      }
+      sousTitre={`${patient.lastName.toUpperCase()} ${patient.firstName} · à remettre au patient, imprimé ou dans son espace`}
+      titre="Programme du patient"
+      vide="Aucune mise en page de document disponible pour ce service."
+    />
   )
 }

@@ -1,12 +1,15 @@
 import { Button } from '@etepea/ui/button'
 import { TextArea } from '@etepea/ui/input'
-import { PDFDownloadLink, PDFViewer, pdf } from '@react-pdf/renderer'
+import { PDFDownloadLink } from '@react-pdf/renderer'
 import dayjs from 'dayjs'
-import { Download, Share2, X } from 'lucide-react'
+import { ClipboardList, Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import {
+  EtatEnregistrement,
+  type EtatSauvegarde,
+} from '@/components/settings/editeur.tsx'
 import { useCan } from '@/hooks/useCan.ts'
-import { toBase64 } from '@/libs/base64.ts'
 import { educationDe, seancesParThematique } from '@/libs/education.ts'
 import {
   useBilanQuery,
@@ -14,12 +17,19 @@ import {
   useEducationMutation,
 } from '@/queries/useCompetence.ts'
 import { useDiagnosticTemplatesQuery } from '@/queries/useDiagnosticEducatif.ts'
-import { usePatientPortalMutations } from '@/queries/usePatientPortal.ts'
 import { usePatientSlotsQuery } from '@/queries/useSlot.ts'
 import { useThematicQueries } from '@/queries/useThematic.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type { Patient } from '@/types/patient.ts'
+import type { Slot } from '@/types/slot.ts'
 import BilanPDF, { type PartiesDuBilan } from './bilan.pdf.tsx'
+import {
+  EnvoiMssante,
+  FenetrePdf,
+  NoteDuDocument,
+  PartieDuDocument,
+  RemiseEspacePatient,
+} from './fenetrePdf.tsx'
 
 const PARTIES: { cle: keyof PartiesDuBilan; label: string }[] = [
   { cle: 'diagnostic', label: 'Diagnostic éducatif' },
@@ -27,6 +37,45 @@ const PARTIES: { cle: keyof PartiesDuBilan; label: string }[] = [
   { cle: 'seances', label: 'Séances suivies' },
   { cle: 'suite', label: 'Suite proposée' },
 ]
+
+// Ce que chaque partie ajoute, lu dans les mêmes données que le PDF.
+const detailsDuBilan = (
+  diagnostics: { title?: string | null; createdAt: string }[],
+  education: ReturnType<typeof educationDe>,
+  { slots, patientId }: { slots: Slot[]; patientId: string },
+): Record<keyof PartiesDuBilan, string> => {
+  const dernier = [...diagnostics].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  )[0]
+  const objectifs = education.objectifs.filter((o) => o.statut !== 'abandonne')
+  const atteints = objectifs.filter((o) => o.statut === 'atteint').length
+  const totaux = [...seancesParThematique(slots, patientId).values()].reduce(
+    (acc, v) => ({
+      suivies: acc.suivies + v.suivies,
+      prevues: acc.prevues + v.prevues,
+    }),
+    { suivies: 0, prevues: 0 },
+  )
+  const s = (n: number) => (n > 1 ? 's' : '')
+  return {
+    diagnostic: dernier
+      ? `${dernier.title ?? 'Sans titre'} du ${dayjs(dernier.createdAt).format('DD/MM/YYYY')}`
+      : 'Aucun diagnostic pour ce patient',
+    competences: `${objectifs.length} objectif${s(objectifs.length)} · ${atteints} atteint${s(atteints)}`,
+    seances: `${totaux.suivies} sur ${totaux.prevues} prévue${s(totaux.prevues)}`,
+    suite: 'Texte libre, ci-dessous',
+  }
+}
+
+const etatDeLaSuite = (
+  enSaisie: boolean,
+  mutation: { isPending: boolean; isError: boolean },
+): EtatSauvegarde => {
+  if (enSaisie || mutation.isPending) {
+    return 'en-cours'
+  }
+  return mutation.isError ? 'a-corriger' : 'enregistre'
+}
 
 export default function BilanPdfModal({
   patient,
@@ -38,7 +87,6 @@ export default function BilanPdfModal({
   const canWrite = useCan('clinical:write')
   const canReadClinical = useCan('clinical:read')
   const canShare = useCan('patient-portal:manage')
-  const { share } = usePatientPortalMutations(patient.id)
   const { bilan } = useBilanQuery(patient.id)
   const { competences } = useCompetencesQuery()
   const { templates } = useDiagnosticTemplatesQuery()
@@ -116,59 +164,83 @@ export default function BilanPdfModal({
 
   const fileName = `bilan-${patient.lastName}-${patient.firstName}-${dayjs().format('YYYY-MM-DD')}.pdf`
 
-  return (
-    <div className="fixed inset-0 z-150 flex items-center justify-center bg-black/50">
-      <div className="bg-background rounded-lg shadow-xl w-[90vw] h-[90vh] flex">
-        <aside className="w-80 shrink-0 border-r border-border p-4 flex flex-col gap-4 overflow-y-auto">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-semibold">Bilan éducatif</h2>
-              <p className="text-xs text-text-light">
-                Un PDF à importer dans le DPI ou à remettre au médecin traitant.
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Fermer"
-              onClick={onClose}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+  const details = detailsDuBilan(bilan?.diagnostics ?? [], education, {
+    slots: slots ?? [],
+    patientId: patient.id,
+  })
+  const etat = etatDeLaSuite(saisie !== null, enregistrer)
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium mb-1">Contenu</legend>
-            {PARTIES.map(({ cle, label }) => {
-              const clinique = cle !== 'seances'
-              return (
-                <label key={cle} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={parties[cle]}
-                    disabled={clinique && !canReadClinical}
-                    onChange={(e) =>
-                      setParties((p) => ({ ...p, [cle]: e.target.checked }))
-                    }
-                  />
-                  {label}
-                </label>
-              )
-            })}
-          </fieldset>
+  return (
+    <FenetrePdf
+      actions={
+        <>
+          {document ? (
+            <PDFDownloadLink document={document} fileName={fileName}>
+              {({ loading }) => (
+                <Button className="w-full" disabled={loading}>
+                  <Download className="h-4 w-4" />
+                  {loading ? 'Génération…' : 'Télécharger le PDF'}
+                </Button>
+              )}
+            </PDFDownloadLink>
+          ) : (
+            <Button className="w-full" disabled>
+              <Download className="h-4 w-4" />
+              Télécharger le PDF
+            </Button>
+          )}
+          {canShare && (
+            <RemiseEspacePatient
+              document={document}
+              fileName={fileName}
+              patientId={patient.id}
+              pret
+              titre="Bilan éducatif"
+            />
+          )}
+          <EnvoiMssante />
+        </>
+      }
+      document={document}
+      icone={ClipboardList}
+      onClose={onClose}
+      reglages={
+        <>
+          <div className="flex flex-col">
+            {PARTIES.map(({ cle, label }) => (
+              <PartieDuDocument
+                bloquee={cle !== 'seances' && !canReadClinical}
+                coche={parties[cle]}
+                detail={
+                  cle !== 'seances' && !canReadClinical
+                    ? 'Réservé aux personnes qui lisent le clinique'
+                    : details[cle]
+                }
+                id={`bilan-${cle}`}
+                key={cle}
+                libelle={label}
+                onChange={(coche) =>
+                  setParties((p) => ({ ...p, [cle]: coche }))
+                }
+              />
+            ))}
+          </div>
 
           {parties.suite && (
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="bilan-suite" className="text-sm font-medium">
-                Suite proposée
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  className="font-semibold text-foreground text-sm"
+                  htmlFor="bilan-suite"
+                >
+                  Suite proposée
+                </label>
+                {canWrite && <EtatEnregistrement etat={etat} />}
+              </div>
               <TextArea
-                id="bilan-suite"
-                rows={4}
                 className="h-auto"
                 disabled={!canWrite}
-                value={saisie ?? suite ?? education.suiteProposee ?? ''}
-                onChange={(e) => setSaisie(e.target.value)}
+                id="bilan-suite"
                 onBlur={() => {
                   if (saisie === null) {
                     return
@@ -179,62 +251,27 @@ export default function BilanPdfModal({
                     enregistrer.mutate({ ...education, suiteProposee: saisie })
                   }
                 }}
+                onChange={(e) => setSaisie(e.target.value)}
+                rows={4}
+                value={saisie ?? suite ?? education.suiteProposee ?? ''}
               />
+              <p className="text-text-light text-xs">
+                Gardée dans le dossier : elle reviendra au prochain bilan.
+              </p>
             </div>
           )}
 
-          <p className="text-xs text-text-light">
+          <NoteDuDocument>
             {canReadClinical
-              ? 'Les réponses cliniques sont incluses car vous avez le droit de les lire.'
+              ? 'Réponses cliniques incluses : vous avez le droit de les lire.'
               : 'Sans le droit de lire les données cliniques, le bilan ne contient que les séances suivies.'}{' '}
             L'export est noté dans le journal des consultations.
-          </p>
-
-          {document && (
-            <PDFDownloadLink document={document} fileName={fileName}>
-              {({ loading }) => (
-                <Button className="w-full" disabled={loading}>
-                  <Download className="h-4 w-4" />
-                  {loading ? 'Génération...' : 'Télécharger le PDF'}
-                </Button>
-              )}
-            </PDFDownloadLink>
-          )}
-          {document && canShare && (
-            <Button
-              className="w-full"
-              variant="outline"
-              isLoading={share.isPending}
-              onClick={async () =>
-                share.mutate({
-                  title: 'Bilan éducatif',
-                  fileName,
-                  mimeType: 'application/pdf',
-                  base64: await toBase64(await pdf(document).toBlob()),
-                })
-              }
-            >
-              <Share2 className="h-4 w-4" />
-              Remettre dans l'espace patient
-            </Button>
-          )}
-          <p className="text-xs text-text-light">
-            Envoi MSSanté : bientôt, après l'INS qualifiée.
-          </p>
-        </aside>
-
-        <div className="flex-1 overflow-hidden">
-          {document ? (
-            <PDFViewer width="100%" height="100%" showToolbar={false}>
-              {document}
-            </PDFViewer>
-          ) : (
-            <div className="h-full flex items-center justify-center text-text-light">
-              Préparation du bilan…
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+          </NoteDuDocument>
+        </>
+      }
+      sousTitre={`${patient.lastName.toUpperCase()} ${patient.firstName} · à importer dans le DPI ou à remettre au médecin traitant`}
+      titre="Bilan éducatif"
+      vide="Préparation du bilan…"
+    />
   )
 }
