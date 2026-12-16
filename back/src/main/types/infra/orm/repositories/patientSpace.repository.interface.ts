@@ -47,6 +47,24 @@ export type PatientServiceBranding = {
   portalPhone: string | null
   portalHours: string | null
   portalAbsenceDelayHours: number
+  portalColor: string | null
+  portalLogoAssetId: string | null
+}
+
+export type PatientServiceSettings = PatientServiceBranding & {
+  portalAbsenceNotify: string[]
+}
+
+export type PatientPortalStats = {
+  invites: number
+  ouverts: number
+  absences: number
+}
+
+export type AnnouncedAbsence = {
+  row: PatientAppointmentRow
+  appointmentId: string
+  created: boolean
 }
 
 export type PatientAppointmentRow = {
@@ -90,12 +108,21 @@ export interface PatientSpaceRepositoryInterface {
     sharedBy: string
   }): Promise<PatientDocumentSummary>
   deleteDocument(patientId: string, documentId: string): Promise<boolean>
-  serviceSettings(): Promise<PatientServiceBranding>
+  serviceSettings(): Promise<PatientServiceSettings>
   updateServiceSettings(input: {
     portalPhone: string | null
     portalHours: string | null
     portalAbsenceDelayHours: number
-  }): Promise<PatientServiceBranding>
+    portalColor: string | null
+    portalLogoAssetId: string | null
+    portalAbsenceNotify: string[]
+  }): Promise<PatientServiceSettings>
+  imageOfService(assetId: string): Promise<boolean>
+  rolesOfService(ids: string[]): Promise<string[]>
+  portalStats(since: Date): Promise<PatientPortalStats>
+  serviceLogo(
+    serviceId: string,
+  ): Promise<{ mimeType: string; bytes: Uint8Array } | null>
 
   // Côté patient, avant tout contexte (connexion, garde de session).
   findAccountById(id: string): Promise<PatientAccountEntity | null>
@@ -139,7 +166,7 @@ export interface PatientSpaceRepositoryInterface {
     patientId: string
     appointmentPatientId: string
     note: string | null
-  }): Promise<PatientAppointmentRow | null>
+  }): Promise<AnnouncedAbsence | null>
   documentFile(
     patientId: string,
     documentId: string,

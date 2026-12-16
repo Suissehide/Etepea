@@ -68,6 +68,13 @@ export const NOTIFICATION_TYPES: Record<
     kind: 'Absence',
     cta: 'Ouvrir la fiche',
   },
+  ABSENCE_ANNOUNCED: {
+    icon: UserX,
+    color: '#be185d',
+    tint: '#fdf2f8',
+    kind: 'Absence annoncée',
+    cta: 'Ouvrir le RDV',
+  },
   SLOT_ALMOST_FULL: {
     icon: Users,
     color: '#0891b2',
@@ -193,6 +200,16 @@ const bold = (text: string): ReactNode => (
 const theme = (p: Record<string, unknown>, fallback = 'séance'): string =>
   str(p, 'thematicName') || fallback
 
+const motif = (note: string) => (note ? ` : « ${note} »` : '')
+
+const absenceAnnoncee = (p: Record<string, unknown>): ReactNode => (
+  <>
+    {bold(str(p, 'patientName'))} ne viendra pas à {bold(theme(p))} du{' '}
+    {sessionDate(str(p, 'startDate'))}
+    {motif(str(p, 'note'))}
+  </>
+)
+
 export const notificationText = (
   n: Notification,
   members: ServiceMember[],
@@ -269,6 +286,8 @@ export const notificationText = (
         </>
       )
     }
+    case 'ABSENCE_ANNOUNCED':
+      return absenceAnnoncee(p)
     case 'SLOT_ALMOST_FULL': {
       return (
         <>

@@ -27,6 +27,7 @@ const USEFUL: Record<string, Record<string, unknown>> = {
   PATIENT_ADDED: { firstStartDate: START, count: 1 },
   APPOINTMENT_CANCELLED: { startDate: START },
   ABSENT: { startDate: START },
+  ABSENCE_ANNOUNCED: { startDate: START },
   SLOT_ALMOST_FULL: { startDate: START },
   DIAGNOSTIC_DUE: { entryDate: '2026-10-22' },
   PATHWAY_END: {},
@@ -85,6 +86,7 @@ describe('notification-templates', () => {
     ['APPOINTMENT_MOVED', 'Etepea : séance modifiée'],
     ['APPOINTMENT_CANCELLED', 'Etepea : séance annulée'],
     ['ABSENT', 'Etepea : absence'],
+    ['ABSENCE_ANNOUNCED', 'Etepea : absence annoncée'],
     ['SLOT_ALMOST_FULL', 'Etepea : créneau presque complet'],
     ['DIAGNOSTIC_DUE', 'Etepea : diagnostic à réaliser'],
     ['PATHWAY_END', 'Etepea : fin de parcours'],
@@ -186,6 +188,17 @@ describe('notification-templates', () => {
     )
   })
 
+  it('ABSENCE_ANNOUNCED', () => {
+    expect(
+      notificationLine({
+        type: 'ABSENCE_ANNOUNCED',
+        payload: { startDate: START },
+      }),
+    ).toBe(
+      "Un patient a prévenu qu'il ne viendra pas à votre séance du jeu. 22/10 à 09:00.",
+    )
+  })
+
   it('SLOT_ALMOST_FULL', () => {
     expect(
       notificationLine({
@@ -280,6 +293,7 @@ describe('notification-templates', () => {
       },
       APPOINTMENT_CANCELLED: {},
       ABSENT: {},
+      ABSENCE_ANNOUNCED: {},
       SLOT_ALMOST_FULL: {},
       DIAGNOSTIC_DUE: {},
       PATHWAY_END: {},

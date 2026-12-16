@@ -452,6 +452,7 @@ describe('section Reglages', () => {
       'Courriers types',
       'Document patient',
       'Indicateurs',
+      'Réglages de l’espace',
       'Compétences',
       'Membres',
       "Journal d'activité",

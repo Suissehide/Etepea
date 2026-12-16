@@ -57,6 +57,7 @@ const SUBJECTS: Record<NotificationType, string> = {
   APPOINTMENT_MOVED: 'Etepea : séance modifiée',
   APPOINTMENT_CANCELLED: 'Etepea : séance annulée',
   ABSENT: 'Etepea : absence',
+  ABSENCE_ANNOUNCED: 'Etepea : absence annoncée',
   SLOT_ALMOST_FULL: 'Etepea : créneau presque complet',
   DIAGNOSTIC_DUE: 'Etepea : diagnostic à réaliser',
   PATHWAY_END: 'Etepea : fin de parcours',
@@ -115,6 +116,8 @@ export const notificationLine = ({
       return `Votre séance ${withDate('du', payload.startDate)} est annulée.`
     case 'ABSENT':
       return `Un patient était absent à votre séance ${withDate('du', payload.startDate)}, sans justification.`
+    case 'ABSENCE_ANNOUNCED':
+      return `Un patient a prévenu qu'il ne viendra pas à votre séance ${withDate('du', payload.startDate)}.`
     case 'SLOT_ALMOST_FULL':
       return `Il ne reste qu'une place sur votre séance ${withDate('du', payload.startDate)}.`
     case 'DIAGNOSTIC_DUE': {

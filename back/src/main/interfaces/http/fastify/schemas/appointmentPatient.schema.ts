@@ -7,6 +7,9 @@ import { patientResponseSchema } from './patient.schema'
 export const appointmentPatientResponseSchema = appointmentPatientSchema.extend(
   {
     id: cuid(),
+    // Lecture seule : annoncée par le patient depuis son espace, jamais saisie ici.
+    absenceAnnouncedAt: z.coerce.date().nullable().optional(),
+    absenceNote: z.string().nullable().optional(),
     patient: patientResponseSchema.extend({
       id: cuid(),
     }),
@@ -52,6 +55,11 @@ export const setConvocationSentSchema = {
   body: z.object({ convocationSent: z.boolean() }),
 }
 
+export const setAbsenceHandledSchema = {
+  params: setConvocationSentSchema.params,
+  body: z.object({ handled: z.boolean() }),
+}
+
 export const setPresenceStatusSchema = {
   params: setConvocationSentSchema.params,
   body: z.object({ status: appointmentStatusSchema }),
@@ -83,3 +91,4 @@ export type SetConvocationSentBody = z.infer<
   typeof setConvocationSentSchema.body
 >
 export type SetPresenceStatusBody = z.infer<typeof setPresenceStatusSchema.body>
+export type SetAbsenceHandledBody = z.infer<typeof setAbsenceHandledSchema.body>

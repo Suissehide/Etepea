@@ -58,9 +58,21 @@ export type ConvocationToSendRepo = {
   }
 }
 
+export type AnnouncedAbsenceRepo = ConvocationToSendRepo & {
+  absenceAnnouncedAt: Date
+  absenceNote: string | null
+  absenceHandledAt: Date | null
+}
+
 export interface AppointmentRepositoryInterface {
   findAll: () => Promise<AppointmentEntityRepo[]>
   findConvocationsToSend: (from: Date) => Promise<ConvocationToSendRepo[]>
+  findAnnouncedAbsences: (from: Date) => Promise<AnnouncedAbsenceRepo[]>
+  setAbsenceHandled: (
+    appointmentID: string,
+    appointmentPatientID: string,
+    handled: boolean,
+  ) => Promise<void>
   findByID: (
     id: string,
   ) => Promise<

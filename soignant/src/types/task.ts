@@ -27,6 +27,13 @@ export type ConvocationToSend = {
   }
 }
 
+// Absence annoncée par le patient depuis son espace (onglet « Absences » des Tâches).
+export type AnnouncedAbsence = ConvocationToSend & {
+  absenceAnnouncedAt: string
+  absenceNote: string | null
+  absenceHandledAt: string | null
+}
+
 export type NotificationType =
   | 'MENTION'
   | 'REMINDER'
@@ -34,6 +41,7 @@ export type NotificationType =
   | 'APPOINTMENT_MOVED'
   | 'APPOINTMENT_CANCELLED'
   | 'ABSENT'
+  | 'ABSENCE_ANNOUNCED'
   | 'DIAGNOSTIC_DUE'
   | 'PATHWAY_END'
   | 'SLOT_ALMOST_FULL'

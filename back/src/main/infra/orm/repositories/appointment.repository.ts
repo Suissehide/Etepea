@@ -1,5 +1,8 @@
+import Boom from '@hapi/boom'
+
 import type { IocContainer } from '../../../types/application/ioc'
 import type {
+  AnnouncedAbsenceRepo,
   AppointmentCreateEntityRepo,
   AppointmentEntityRepo,
   AppointmentRepositoryInterface,
@@ -97,6 +100,60 @@ class AppointmentRepository implements AppointmentRepositoryInterface {
         { patient: { firstName: 'asc' } },
       ],
     })
+  }
+
+  // Absences annoncées par les patients : en cours, et traitées depuis peu (repliées à l'écran).
+  findAnnouncedAbsences(from: Date) {
+    return this.prisma.appointmentPatient.findMany({
+      where: {
+        ...this.scope,
+        absenceAnnouncedAt: { not: null },
+        appointment: { startDate: { gte: from } },
+      },
+      select: {
+        id: true,
+        absenceAnnouncedAt: true,
+        absenceNote: true,
+        absenceHandledAt: true,
+        patient: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            birthDate: true,
+          },
+        },
+        appointment: {
+          select: {
+            id: true,
+            startDate: true,
+            type: true,
+            subThematic: { select: { name: true } },
+            slot: { select: { thematic: { select: { name: true } } } },
+          },
+        },
+      },
+      orderBy: [{ appointment: { startDate: 'asc' } }, { id: 'asc' }],
+    }) as Promise<AnnouncedAbsenceRepo[]>
+  }
+
+  async setAbsenceHandled(
+    appointmentID: string,
+    appointmentPatientID: string,
+    handled: boolean,
+  ): Promise<void> {
+    const { count } = await this.prisma.appointmentPatient.updateMany({
+      where: {
+        ...this.scope,
+        id: appointmentPatientID,
+        appointmentId: appointmentID,
+        absenceAnnouncedAt: { not: null },
+      },
+      data: { absenceHandledAt: handled ? new Date() : null },
+    })
+    if (count === 0) {
+      throw Boom.notFound('Absence annoncée introuvable')
+    }
   }
 
   async findByID(appointmentID: string) {

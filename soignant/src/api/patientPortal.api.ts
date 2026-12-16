@@ -31,12 +31,21 @@ export type PortalStatus = {
   patientEmail: string | null
 }
 
-export type PortalSettings = {
-  id: string
-  name: string
+export type PortalSettingsInput = {
   phone: string | null
   hours: string | null
   absenceDelayHours: number
+  // Clé de @etepea/ui/couleursEspacePatient (null : bleu Etepea), image du service.
+  color: string | null
+  logoId: string | null
+  // « SESSION » (soignants de la séance) et des identifiants de rôles du service.
+  absenceNotify: string[]
+}
+
+export type PortalSettings = PortalSettingsInput & {
+  id: string
+  name: string
+  stats: { invites: number; ouverts: number; absences: number }
 }
 
 const call = async <T>(
@@ -107,7 +116,7 @@ export const PatientPortalApi = {
       "Impossible de charger les réglages de l'espace patient",
     ),
 
-  updateSettings: (body: Omit<PortalSettings, 'id' | 'name'>) =>
+  updateSettings: (body: PortalSettingsInput) =>
     call<PortalSettings>(
       '/patient-portal-settings',
       { method: 'PUT', body: JSON.stringify(body) },

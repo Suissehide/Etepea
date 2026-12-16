@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   PatientPortalApi,
-  type PortalSettings,
+  type PortalSettingsInput,
   type PortalStatus,
 } from '../api/patientPortal.api.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
@@ -69,20 +69,12 @@ export const usePatientPortalMutations = (patientID: string) => {
 export const usePatientPortalSettingsQuery = () =>
   useQuery({ queryKey: SETTINGS_KEY, queryFn: PatientPortalApi.settings })
 
+// Enregistrement automatique : pas de toast à chaque frappe, l'état est affiché dans l'en-tête.
 export const useUpdatePatientPortalSettingsMutation = () => {
   const queryClient = useQueryClient()
-  const { toast } = useToast()
   return useMutation({
-    mutationFn: (body: Omit<PortalSettings, 'id' | 'name'>) =>
+    mutationFn: (body: PortalSettingsInput) =>
       PatientPortalApi.updateSettings(body),
-    onSuccess: (settings) => {
-      queryClient.setQueryData(SETTINGS_KEY, settings)
-      toast({
-        title: 'Réglages enregistrés',
-        severity: TOAST_SEVERITY.SUCCESS,
-      })
-    },
-    onError: (error: Error) =>
-      toast({ title: error.message, severity: TOAST_SEVERITY.ERROR }),
+    onSuccess: (settings) => queryClient.setQueryData(SETTINGS_KEY, settings),
   })
 }

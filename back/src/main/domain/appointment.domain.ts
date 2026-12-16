@@ -1,4 +1,5 @@
 import Boom from '@hapi/boom'
+import dayjs from 'dayjs'
 
 import type { IocContainer } from '../types/application/ioc'
 import type {
@@ -50,6 +51,33 @@ class AppointmentDomain implements AppointmentDomainInterface {
     return this.appointmentRepository.findConvocationsToSend(
       new Date(`${now}Z`),
     )
+  }
+
+  // Une semaine en arrière : une absence traitée reste visible le temps qu'on la retrouve.
+  findAnnouncedAbsences() {
+    return this.appointmentRepository.findAnnouncedAbsences(
+      dayjs().subtract(7, 'day').startOf('day').toDate(),
+    )
+  }
+
+  async setAbsenceHandled(
+    appointmentID: string,
+    appointmentPatientID: string,
+    handled: boolean,
+    userID: string,
+  ): Promise<void> {
+    await this.appointmentRepository.setAbsenceHandled(
+      appointmentID,
+      appointmentPatientID,
+      handled,
+    )
+    this.appEventBus.emit('appointment.updated', {
+      userID,
+      appointmentId: appointmentID,
+      detail: handled
+        ? 'absence annoncée traitée'
+        : 'absence annoncée à traiter',
+    })
   }
 
   findByID(appointmentID: string): Promise<AppointmentEntityDomain> {

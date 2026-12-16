@@ -408,11 +408,13 @@ export default function AppointmentSheet({
                       {field.state.value.map((appointmentPatient, index) => {
                         // Le rendez-vous porte déjà ses patients ; la liste complète,
                         // chargée à part, ne sert qu'aux patients tout juste ajoutés.
-                        const patientData =
+                        const enregistre =
                           appointment?.appointmentPatients?.find(
                             (ap) =>
                               ap.patient.id === appointmentPatient.patientID,
-                          )?.patient ??
+                          )
+                        const patientData =
+                          enregistre?.patient ??
                           patients?.find(
                             (p) => p.id === appointmentPatient.patientID,
                           )
@@ -423,6 +425,11 @@ export default function AppointmentSheet({
                             value={appointmentPatient}
                             lastName={patientData?.lastName}
                             firstName={patientData?.firstName}
+                            absenceAnnoncee={
+                              enregistre?.absenceAnnouncedAt
+                                ? { note: enregistre.absenceNote ?? null }
+                                : undefined
+                            }
                             canWrite={canWrite}
                             expanded={expandedSections[index] ?? false}
                             onToggle={() =>

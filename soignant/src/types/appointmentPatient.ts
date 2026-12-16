@@ -7,6 +7,9 @@ export type AppointmentPatient = {
   rejectionReason?: string
   transmissionNotes?: string
   convocationSent?: boolean
+  // Annoncée par le patient depuis son espace (lecture seule).
+  absenceAnnouncedAt?: string | null
+  absenceNote?: string | null
   patient: Patient
 }
 

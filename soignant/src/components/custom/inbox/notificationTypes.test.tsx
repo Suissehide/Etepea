@@ -46,6 +46,7 @@ describe('NOTIFICATION_TYPES', () => {
       'APPOINTMENT_MOVED',
       'APPOINTMENT_CANCELLED',
       'ABSENT',
+      'ABSENCE_ANNOUNCED',
       'DIAGNOSTIC_DUE',
       'PATHWAY_END',
       'SLOT_ALMOST_FULL',
@@ -295,6 +296,30 @@ describe('notificationText', () => {
       ),
     )
     expect(document.body.textContent).toContain('sans justification')
+  })
+
+  it('absence annoncee par le patient, avec son motif', () => {
+    render(
+      notificationText(
+        n('ABSENCE_ANNOUNCED', {
+          patientName: 'BERNARD Jean',
+          thematicName: 'Alimentation',
+          startDate: '2026-10-22T07:00:00.000Z',
+          note: 'Dentiste',
+        }),
+        [],
+      ),
+    )
+    expect(document.body.textContent).toContain('BERNARD Jean ne viendra pas')
+    expect(document.body.textContent).toContain('« Dentiste »')
+    expect(
+      notificationTarget(
+        n('ABSENCE_ANNOUNCED', {
+          startDate: '2026-10-22T07:00:00.000Z',
+          appointmentId: 'a1',
+        }),
+      ),
+    ).toEqual({ kind: 'agenda', date: '2026-10-22', rdv: 'a1' })
   })
 
   it('creneau presque complet', () => {

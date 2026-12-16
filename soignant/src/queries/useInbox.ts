@@ -10,6 +10,7 @@ import { InboxApi, type ServiceRef } from '@/api/inbox.api.ts'
 import { SLOT } from '@/constants/process.constant.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
 import type {
+  AnnouncedAbsence,
   ConvocationToSend,
   CreateTaskInput,
   Notification,
@@ -27,6 +28,7 @@ export type InboxService = ServiceRef & {
 }
 export type InboxTask = Task & { service: InboxService }
 export type InboxConvocation = ConvocationToSend & { service: InboxService }
+export type InboxAbsence = AnnouncedAbsence & { service: InboxService }
 export type InboxNotification = Notification & { service: InboxService }
 
 const live = { refetchInterval: 60_000, refetchOnWindowFocus: true } as const
@@ -35,6 +37,7 @@ const keys = {
   tasks: (s: ServiceRef) => ['taches', s.serviceId],
   notifications: (s: ServiceRef) => ['notifications', s.serviceId],
   convocations: (s: ServiceRef) => ['convocations', s.serviceId],
+  absences: (s: ServiceRef) => ['absences-annoncees', s.serviceId],
 }
 
 // Vraies affectations seulement : ni coordinateur implicite, ni octroi temporaire.
@@ -107,6 +110,25 @@ export const useConvocations = (services: InboxService[], enabled: boolean) => {
           })),
         )
         .sort(byAppointmentDate),
+  })
+}
+
+// Mêmes droits que les convocations : lire les patients et les tâches du service.
+export const useAbsences = (services: InboxService[]) => {
+  const avecDroit = services.filter((s) => s.canConvocations)
+  return useQueries({
+    queries: avecDroit.map((s) => ({
+      queryKey: keys.absences(s),
+      queryFn: () => InboxApi.absences(s),
+      ...live,
+    })),
+    combine: (results) =>
+      results.flatMap((r, i) =>
+        (r.data ?? []).map((a) => ({
+          ...a,
+          service: avecDroit[i] as InboxService,
+        })),
+      ),
   })
 }
 
@@ -199,6 +221,12 @@ export const useInboxMutations = () => {
           client.invalidateQueries({ queryKey: keys.convocations(c.service) }),
           client.invalidateQueries({ queryKey: [SLOT.GET_ALL] }),
         ]),
+    }),
+    setAbsenceHandled: useMutation({
+      mutationFn: ({ a, handled }: { a: InboxAbsence; handled: boolean }) =>
+        InboxApi.setAbsenceHandled(a.service, a, handled),
+      onSettled: (_r, _e, { a }) =>
+        client.invalidateQueries({ queryKey: keys.absences(a.service) }),
     }),
     markRead: useMutation({
       mutationFn: (n: InboxNotification) => InboxApi.markRead(n.service, n.id),

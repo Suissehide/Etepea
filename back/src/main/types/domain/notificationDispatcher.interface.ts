@@ -12,6 +12,12 @@ export interface NotificationDispatcherInterface {
     patientIds: string[],
   ) => void
   absent: (actorId: string, appointmentId: string, patientIds: string[]) => void
+  absenceAnnounced: (input: {
+    appointmentId: string
+    patientId: string
+    note: string | null
+    recipients: string[]
+  }) => void
   moved: (
     actorId: string,
     appointmentId: string,

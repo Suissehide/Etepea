@@ -13,6 +13,8 @@ import {
   patientDocumentParamsSchema,
   patientDocumentSchema,
   patientLoginStartSchema,
+  patientLogoParamsSchema,
+  patientLogoSchema,
   patientMeSchema,
   patientParcoursSchema,
   patientRequestLinkSchema,
@@ -219,6 +221,18 @@ const patientSpaceRouter: FastifyPluginAsyncZod = async (fastify) => {
         appointmentId: request.params.appointmentId,
         note: request.body.note || null,
       }),
+  )
+
+  fastify.get(
+    '/services/:serviceId/logo',
+    {
+      schema: {
+        params: patientLogoParamsSchema,
+        response: { 200: patientLogoSchema },
+      },
+    },
+    (request) =>
+      patientSpaceDomain.logo(accountOf(request), request.params.serviceId),
   )
 
   fastify.get(

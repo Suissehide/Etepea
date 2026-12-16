@@ -124,6 +124,7 @@ export const PREF_KEY_OF_TYPE: Record<NotificationType, NotificationPrefKey> = {
   APPOINTMENT_MOVED: 'moved',
   APPOINTMENT_CANCELLED: 'moved',
   ABSENT: 'absent',
+  ABSENCE_ANNOUNCED: 'absent',
   DIAGNOSTIC_DUE: 'diag',
   PATHWAY_END: 'end',
   SLOT_ALMOST_FULL: 'full',

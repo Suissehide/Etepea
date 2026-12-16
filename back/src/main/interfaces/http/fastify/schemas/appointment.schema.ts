@@ -104,3 +104,25 @@ export const convocationsToSendResponseSchema = z.array(
     }),
   }),
 )
+
+export const announcedAbsencesResponseSchema = z.array(
+  z.object({
+    id: z.string(),
+    patient: z.object({
+      id: z.string(),
+      firstName: z.string(),
+      lastName: z.string(),
+      birthDate: z.coerce.date().nullable(),
+    }),
+    appointment: z.object({
+      id: z.string(),
+      startDate: z.coerce.date(),
+      type: z.enum(['ambulatory', 'hospital', 'telephonic']).nullable(),
+      subThematic: named,
+      slot: z.object({ thematic: named }),
+    }),
+    absenceAnnouncedAt: z.coerce.date(),
+    absenceNote: z.string().nullable(),
+    absenceHandledAt: z.coerce.date().nullable(),
+  }),
+)

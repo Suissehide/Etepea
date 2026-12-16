@@ -1,6 +1,7 @@
 import { z } from 'zod/v4'
 
 import { PATIENT_DOCUMENT_MAX_BYTES } from '../../../../domain/patientSpace.domain'
+import { PORTAL_COLORS } from '../../../../utils/patient-portal'
 
 // Schémas propres à l'espace patient : jamais ceux des routes soignant, qui portent du clinique.
 
@@ -19,6 +20,9 @@ const serviceInfoSchema = z.object({
   phone: z.string().nullable(),
   hours: z.string().nullable(),
   absenceDelayHours: z.number().int(),
+  // Clé de la palette de l'application (null : bleu Etepea) ; logo : id d'une image du service.
+  color: z.string().nullable(),
+  logoId: z.string().nullable(),
 })
 
 export const patientLoginStartSchema = z.object({
@@ -157,5 +161,22 @@ export const portalSettingsSchema = z.object({
   phone: z.string().trim().max(40).nullable(),
   hours: z.string().trim().max(80).nullable(),
   absenceDelayHours: z.number().int().min(0).max(168),
+  color: z.enum(PORTAL_COLORS).nullable(),
+  logoId: z.string().max(40).nullable(),
+  // « SESSION » (soignants de la séance) et des rôles du service.
+  absenceNotify: z.array(z.string().max(40)).max(30),
 })
-export const portalSettingsResponseSchema = serviceInfoSchema
+export const portalSettingsResponseSchema = serviceInfoSchema.extend({
+  absenceNotify: z.array(z.string()),
+  stats: z.object({
+    invites: z.number().int(),
+    ouverts: z.number().int(),
+    absences: z.number().int(),
+  }),
+})
+
+export const patientLogoParamsSchema = z.object({ serviceId: z.string() })
+export const patientLogoSchema = z.object({
+  mimeType: z.string(),
+  base64: z.string(),
+})

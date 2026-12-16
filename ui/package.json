@@ -10,6 +10,7 @@
     "./color": "./src/color.ts",
     "./choicePalette": "./src/choicePalette.ts",
     "./safeParse": "./src/safeParse.ts",
+    "./couleursEspacePatient": "./src/couleursEspacePatient.ts",
     "./useToast": "./src/useToast.ts",
     "./table/features": "./src/table/features.ts",
     "./table/*": "./src/table/*.tsx",

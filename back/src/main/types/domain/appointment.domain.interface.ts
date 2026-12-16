@@ -1,5 +1,6 @@
 import type { Appointment } from '../../../generated/client'
 import type {
+  AnnouncedAbsenceRepo,
   AppointmentCreateEntityRepo,
   AppointmentUpdateEntityRepo,
   ConvocationToSendRepo,
@@ -38,6 +39,13 @@ export type AppointmentUpdateEntityDomain = Pick<
 export interface AppointmentDomainInterface {
   findAll: () => Promise<AppointmentEntityDomain[]>
   findConvocationsToSend: () => Promise<ConvocationToSendRepo[]>
+  findAnnouncedAbsences: () => Promise<AnnouncedAbsenceRepo[]>
+  setAbsenceHandled: (
+    appointmentID: string,
+    appointmentPatientID: string,
+    handled: boolean,
+    userID: string,
+  ) => Promise<void>
   findByID: (appointmentID: string) => Promise<AppointmentEntityDomain>
   create: (
     appointmentCreateParams: AppointmentCreateEntityDomain,

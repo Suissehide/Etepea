@@ -4,6 +4,7 @@ import type { Patient } from '@/types/patient.ts'
 import type { ServiceMember } from '@/types/serviceMember.ts'
 import type { Soignant } from '@/types/soignant.ts'
 import type {
+  AnnouncedAbsence,
   ConvocationToSend,
   CreateTaskInput,
   Notification,
@@ -108,6 +109,31 @@ export const InboxApi = {
         body: JSON.stringify({ convocationSent }),
       },
       'Impossible de modifier la convocation',
+    )
+  },
+  absences: async (s: ServiceRef): Promise<AnnouncedAbsence[]> =>
+    (
+      await send(
+        s,
+        '/appointment/absences-annoncees',
+        { method: 'GET' },
+        'Impossible de charger les absences annoncées',
+      )
+    ).json(),
+  setAbsenceHandled: async (
+    s: ServiceRef,
+    a: AnnouncedAbsence,
+    handled: boolean,
+  ): Promise<void> => {
+    await send(
+      s,
+      `/appointment/${a.appointment.id}/patients/${a.id}/absence-traitee`,
+      {
+        method: 'PATCH',
+        headers: json,
+        body: JSON.stringify({ handled }),
+      },
+      "Impossible de modifier l'absence",
     )
   },
   notifications: async (s: ServiceRef): Promise<Notification[]> =>

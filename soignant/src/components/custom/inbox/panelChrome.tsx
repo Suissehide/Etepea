@@ -99,7 +99,7 @@ export function Segmented<T extends string>({
 }
 
 export const FilterBar = ({ children }: { children: ReactNode }) => (
-  <div className="flex items-center gap-[5px] px-[18px] py-2.5 border-b border-muted">
+  <div className="flex flex-wrap items-center gap-[5px] px-[18px] py-2.5 border-b border-muted">
     {children}
   </div>
 )

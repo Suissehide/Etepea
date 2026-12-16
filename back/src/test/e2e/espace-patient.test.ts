@@ -414,7 +414,83 @@ describe('espace patient', () => {
     expect(tenantAvecPatient.statusCode).toBe(401)
   })
 
-  it('annonce une absence, cree la tache, refuse celle d un autre patient', async () => {
+  it('regle l espace patient : couleur, logo du service, personnes prevenues', async () => {
+    const coordRole = await roleIdOf(serviceId, 'COORDINATEUR')
+    const reglages = {
+      phone: '05 57 65 65 65',
+      hours: 'lun–ven, 9 h–17 h',
+      absenceDelayHours: 24,
+      color: 'violet',
+      logoId: null,
+      absenceNotify: ['SESSION', coordRole, 'role-inconnu'],
+    }
+    const refuse = await t.app.inject({
+      method: 'PUT',
+      url: tenantUrl(estId, serviceId, '/patient-portal-settings'),
+      cookies: lecture,
+      payload: reglages,
+    })
+    expect(refuse.statusCode).toBe(403)
+    const couleurInconnue = await t.app.inject({
+      method: 'PUT',
+      url: tenantUrl(estId, serviceId, '/patient-portal-settings'),
+      cookies: coordinateur,
+      payload: { ...reglages, color: 'fluo' },
+    })
+    expect(couleurInconnue.statusCode).toBe(400)
+    const imageEtrangere = await t.app.inject({
+      method: 'PUT',
+      url: tenantUrl(estId, serviceId, '/patient-portal-settings'),
+      cookies: coordinateur,
+      payload: { ...reglages, logoId: 'clzzzzzzzzzzzzzzzzzzzzzzz' },
+    })
+    expect(imageEtrangere.statusCode).toBe(400)
+
+    const image = await testDb.pdfAsset.create({
+      data: {
+        establishmentId: estId,
+        serviceId,
+        fileName: 'logo.png',
+        mimeType: 'image/png',
+        bytes: Buffer.from('png'),
+      },
+    })
+    const res = await t.app.inject({
+      method: 'PUT',
+      url: tenantUrl(estId, serviceId, '/patient-portal-settings'),
+      cookies: coordinateur,
+      payload: { ...reglages, logoId: image.id },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({
+      color: 'violet',
+      logoId: image.id,
+      absenceNotify: ['SESSION', coordRole],
+      stats: { invites: expect.any(Number), ouverts: expect.any(Number) },
+    })
+
+    const a = await connecter(patientA)
+    const me = await t.app.inject({
+      method: 'GET',
+      url: '/patient/me',
+      cookies: a,
+    })
+    expect(me.json().services[0]).toMatchObject({
+      color: 'violet',
+      logoId: image.id,
+    })
+    const logo = await t.app.inject({
+      method: 'GET',
+      url: `/patient/services/${serviceId}/logo`,
+      cookies: a,
+    })
+    expect(logo.json()).toEqual({
+      mimeType: 'image/png',
+      base64: Buffer.from('png').toString('base64'),
+    })
+  })
+
+  it('annonce une absence, previent l equipe, refuse celle d un autre patient', async () => {
     const b = await connecter(patientB)
     const intrus = await t.app.inject({
       method: 'POST',
@@ -433,14 +509,85 @@ describe('espace patient', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.json().absenceAnnouncedAt).not.toBeNull()
-    const tache = await testDb.task.findFirstOrThrow({
-      where: { patientId: patientA },
-    })
-    expect(tache.text).toContain('Dentiste')
     const ligne = await testDb.appointmentPatient.findUniqueOrThrow({
       where: { id: apB },
     })
     expect(ligne.absenceAnnouncedAt).toBeNull()
+
+    // Le coordinateur, choisi dans les réglages, est prévenu (en tâche de fond).
+    const coord = await testDb.user.findFirstOrThrow({
+      where: { email: 'coord@test.fr' },
+    })
+    let notif = null
+    for (let i = 0; i < 50 && !notif; i++) {
+      notif = await testDb.notification.findFirst({
+        where: { userId: coord.id, type: 'ABSENCE_ANNOUNCED' },
+      })
+      if (!notif) {
+        await new Promise((r) => setTimeout(r, 20))
+      }
+    }
+    expect(notif?.payload).toMatchObject({
+      patientId: patientA,
+      note: 'Dentiste',
+    })
+
+    // Une seconde annonce ne prévient pas une deuxième fois.
+    await t.app.inject({
+      method: 'POST',
+      url: `/patient/appointments/${apA}/absence`,
+      cookies: a,
+      payload: { serviceId },
+    })
+    await new Promise((r) => setTimeout(r, 100))
+    expect(
+      await testDb.notification.count({
+        where: { userId: coord.id, type: 'ABSENCE_ANNOUNCED' },
+      }),
+    ).toBe(1)
+
+    // Onglet Absences des Tâches, puis « traitée ».
+    const liste = await t.app.inject({
+      method: 'GET',
+      url: tenantUrl(estId, serviceId, '/appointment/absences-annoncees'),
+      cookies: coordinateur,
+    })
+    expect(liste.statusCode).toBe(200)
+    expect(liste.json()).toHaveLength(1)
+    const [absence] = liste.json()
+    expect(absence).toMatchObject({
+      id: apA,
+      absenceNote: 'Dentiste',
+      absenceHandledAt: null,
+    })
+    const traitee = await t.app.inject({
+      method: 'PATCH',
+      url: tenantUrl(
+        estId,
+        serviceId,
+        `/appointment/${absence.appointment.id}/patients/${apA}/absence-traitee`,
+      ),
+      cookies: coordinateur,
+      payload: { handled: true },
+    })
+    expect(traitee.statusCode).toBe(204)
+    const sansAnnonce = await t.app.inject({
+      method: 'PATCH',
+      url: tenantUrl(
+        estId,
+        serviceId,
+        `/appointment/${absence.appointment.id}/patients/${apB}/absence-traitee`,
+      ),
+      cookies: coordinateur,
+      payload: { handled: true },
+    })
+    expect(sansAnnonce.statusCode).toBe(404)
+    const apres = await t.app.inject({
+      method: 'GET',
+      url: tenantUrl(estId, serviceId, '/appointment/absences-annoncees'),
+      cookies: coordinateur,
+    })
+    expect(apres.json()[0].absenceHandledAt).not.toBeNull()
   })
 
   it('remet un document lisible du seul patient, et trace sa lecture', async () => {

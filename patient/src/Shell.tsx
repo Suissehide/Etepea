@@ -1,10 +1,12 @@
+import { variablesEspacePatient } from '@etepea/ui/couleursEspacePatient'
 import { classeSection } from '@etepea/ui/lienSection'
 import { LogoMark } from '@etepea/ui/logo'
 import { Pastille } from '@etepea/ui/pastille'
+import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, FileText, House, Phone, Route } from 'lucide-react'
 import { type ReactNode, useLayoutEffect } from 'react'
 
-import type { Me } from './api'
+import { json, type Me } from './api'
 import { ContactService, Lien } from './ui'
 
 const SECTIONS = [
@@ -44,6 +46,52 @@ const useDensiteSelonEcran = () =>
       racine.dataset.densite = 'confort'
     }
   }, [])
+
+// La couleur choisie par le service remplace le bleu Etepea tant que le cadre est affiché.
+const useCouleurDuService = (couleur: string | null | undefined) =>
+  useLayoutEffect(() => {
+    const racine = document.documentElement
+    const variables = couleur ? variablesEspacePatient(couleur) : {}
+    for (const [nom, valeur] of Object.entries(variables)) {
+      racine.style.setProperty(nom, valeur)
+    }
+    return () => {
+      for (const nom of Object.keys(variables)) {
+        racine.style.removeProperty(nom)
+      }
+    }
+  }, [couleur])
+
+// Le logo du service s'il en a un, sinon les initiales de l'établissement.
+const Marque = ({ me, className }: { me: Me; className?: string }) => {
+  const service = serviceDe(me)
+  const logo = useQuery({
+    queryKey: ['logo', service?.id, service?.logoId],
+    queryFn: () =>
+      json<{ mimeType: string; base64: string }>(
+        `/services/${service?.id}/logo`,
+      ),
+    enabled: Boolean(service?.logoId),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  })
+  if (logo.data) {
+    return (
+      <img
+        alt=""
+        className={`shrink-0 rounded-md bg-white object-contain ${className ?? 'size-7 confort:size-11 confort:rounded-lg'}`}
+        src={`data:${logo.data.mimeType};base64,${logo.data.base64}`}
+      />
+    )
+  }
+  return (
+    <Pastille
+      className={className}
+      id={me.establishmentName}
+      nom={me.establishmentName}
+    />
+  )
+}
 
 const Avatar = ({ me, path }: { me: Me; path: string }) => (
   <Lien
@@ -99,11 +147,7 @@ const Rail = ({ me, path }: { me: Me; path: string }) => (
       </Lien>
     </h2>
     <span className="mb-2" title={me.establishmentName}>
-      <Pastille
-        className="h-11 w-11 rounded-xl text-[15px]"
-        id={me.establishmentName}
-        nom={me.establishmentName}
-      />
+      <Marque className="h-11 w-11 rounded-xl text-[15px]" me={me} />
     </span>
     <Sections className="h-[60px] w-[60px]" path={path} />
     <div className="mt-auto">
@@ -137,7 +181,7 @@ const TeteMobile = ({ me, path }: { me: Me; path: string }) => {
   const service = serviceDe(me)
   return (
     <header className="sticky top-0 z-10 flex items-center gap-3 border-border border-b bg-white px-4 py-3 md:hidden">
-      <Pastille id={me.establishmentName} nom={me.establishmentName} />
+      <Marque me={me} />
       <p className="flex min-w-0 flex-1 flex-col leading-tight">
         <strong className="truncate">{me.establishmentName}</strong>
         {service && (
@@ -170,6 +214,7 @@ export const Shell = ({
   children: ReactNode
 }) => {
   useDensiteSelonEcran()
+  useCouleurDuService(serviceDe(me)?.color)
   return (
     <div className="min-h-dvh md:bg-white md:pl-[76px] md:text-sm md:leading-normal">
       <Rail me={me} path={path} />

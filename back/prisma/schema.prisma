@@ -83,6 +83,11 @@ model Service {
   portalPhone             String?
   portalHours             String?
   portalAbsenceDelayHours Int     @default(24)
+  // Couleur (clé d'une palette fixe, contraste vérifié) et logo (une image du service) de l'application.
+  portalColor             String?
+  portalLogoAssetId       String?
+  // Prévenus d'une absence annoncée : « SESSION » (soignants de la séance) et des ServiceRoleDef.id.
+  portalAbsenceNotify     String[] @default(["SESSION"])
 
   establishment       Establishment            @relation(fields: [establishmentId], references: [id])
   memberships         ServiceMembership[]
@@ -324,6 +329,8 @@ model AppointmentPatient {
   // Absence annoncée par le patient depuis son espace : ce n'est pas une absence constatée.
   absenceAnnouncedAt DateTime?
   absenceNote        String?
+  // Absence annoncée vue et traitée par l'équipe (onglet Absences des Tâches).
+  absenceHandledAt   DateTime?
 
   appointment Appointment @relation(fields: [appointmentId, serviceId], references: [id, serviceId], onDelete: Cascade)
   patient     Patient     @relation(fields: [patientId, establishmentId], references: [id, establishmentId], onDelete: Cascade)
@@ -1110,6 +1117,7 @@ enum NotificationType {
   SLOT_ALMOST_FULL
   TASK_DUE
   PLANNING_CHANGED
+  ABSENCE_ANNOUNCED
 }
 
 enum NotificationMailState {

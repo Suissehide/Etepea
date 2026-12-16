@@ -8,10 +8,12 @@ import {
   type InboxConvocation,
   type InboxService,
   type InboxTask,
+  useAbsences,
   useConvocations,
   useInboxMutations,
 } from '@/queries/useInbox.ts'
 import { useAuthStore } from '@/store/useAuthStore.ts'
+import { AbsencesList } from './absenceRow.tsx'
 import { ConvocationRow } from './convocationRow.tsx'
 import type { Focus } from './inbox.tsx'
 import {
@@ -25,6 +27,44 @@ import { TaskComposer } from './taskComposer.tsx'
 import { TaskRow } from './taskRow.tsx'
 
 const PAGE = 50
+
+type Portee = 'mine' | 'all' | 'convocations' | 'absences'
+
+const PIEDS: Record<Portee, string> = {
+  mine: 'Les soignants mentionnés reçoivent une notification.',
+  all: 'Les soignants mentionnés reçoivent une notification.',
+  convocations: 'Cochez une fois la convocation envoyée.',
+  absences: 'Cochez quand la place est réattribuée ou le patient rappelé.',
+}
+
+// Sans droit sur les patients, les onglets Convocations et Absences n'existent pas.
+const porteeValide = (portee: Portee, avecPatients: boolean): Portee =>
+  avecPatients || portee === 'mine' || portee === 'all' ? portee : 'mine'
+
+const ongletsDuPatient = (
+  avecPatients: boolean,
+  absences: number,
+): [Portee, string][] =>
+  avecPatients
+    ? [
+        ['convocations', 'Convocations'],
+        ['absences', absences > 0 ? `Absences · ${absences}` : 'Absences'],
+      ]
+    : []
+
+// Le compteur d'un service dans les puces : ce qui reste à faire dans l'onglet affiché.
+const countFor = (
+  scope: Portee,
+  lignes: { convocations: unknown[]; absences: unknown[]; tasks: unknown[] },
+) => {
+  if (scope === 'convocations') {
+    return lignes.convocations.length
+  }
+  if (scope === 'absences') {
+    return lignes.absences.length
+  }
+  return lignes.tasks.length
+}
 
 export function TasksPanel({
   services,
@@ -44,14 +84,18 @@ export function TasksPanel({
   const { setTaskDone, setConvocationSent, deleteTask } = useInboxMutations()
   const [storedServiceId, setServiceId, showServiceId] =
     useStoredFilter<string>('inbox.tasks.filters', 'serviceId', 'all')
-  const [storedScope, setScope, showScope] = useStoredFilter<
-    'mine' | 'all' | 'convocations'
-  >('inbox.tasks.filters', 'scope', 'mine')
+  const [storedScope, setScope, showScope] = useStoredFilter<Portee>(
+    'inbox.tasks.filters',
+    'scope',
+    'mine',
+  )
   const withConvocations = services.some((s) => s.canConvocations)
-  const scope =
-    storedScope === 'convocations' && !withConvocations ? 'mine' : storedScope
+  const scope = porteeValide(storedScope, withConvocations)
   const convocationsMode = scope === 'convocations'
+  const absencesMode = scope === 'absences'
   const convocations = useConvocations(services, convocationsMode)
+  const absences = useAbsences(withConvocations ? services : [])
+  const absencesATraiter = absences.filter((a) => a.absenceHandledAt === null)
   const serviceId = services.some((s) => s.serviceId === storedServiceId)
     ? storedServiceId
     : 'all'
@@ -120,15 +164,18 @@ export function TasksPanel({
   ]
     .filter((c) => serviceId === 'all' || c.service.serviceId === serviceId)
     .sort(byAppointmentDate)
+  const duService = (s: InboxService) => (x: { service: InboxService }) =>
+    x.service.serviceId === s.serviceId
   const counts = Object.fromEntries(
     services.map((s) => [
       s.serviceId,
-      convocationsMode
-        ? convocations.filter(
-            (c) => c.service.serviceId === s.serviceId && !sent[c.id],
-          ).length
-        : tasks.filter((t) => t.service.serviceId === s.serviceId && !isDone(t))
-            .length,
+      countFor(scope, {
+        convocations: convocations.filter(
+          (c) => duService(s)(c) && !sent[c.id],
+        ),
+        absences: absencesATraiter.filter(duService(s)),
+        tasks: tasks.filter((t) => duService(s)(t) && !isDone(t)),
+      }),
     ]),
   )
   const toggleConvocation = (c: InboxConvocation) => {
@@ -202,15 +249,20 @@ export function TasksPanel({
           options={[
             ['mine', 'Pour moi'],
             ['all', 'Toutes'],
-            ...(withConvocations
-              ? [['convocations', 'Convocations'] as ['convocations', string]]
-              : []),
+            ...ongletsDuPatient(withConvocations, absencesATraiter.length),
           ]}
           value={scope}
           onChange={setScope}
         />
       </FilterBar>
-      {convocationsMode ? (
+      {absencesMode ? (
+        <AbsencesList
+          absences={absences.filter(
+            (a) => serviceId === 'all' || a.service.serviceId === serviceId,
+          )}
+          showService={serviceId === 'all'}
+        />
+      ) : convocationsMode ? (
         <div className="flex-1 overflow-y-auto">
           {visibleConvocations.length === 0 ? (
             <EtatVide className="px-[18px]">
@@ -241,9 +293,7 @@ export function TasksPanel({
         taskList()
       )}
       <div className="px-[18px] py-2.5 border-t border-border text-[13px] text-text-light">
-        {convocationsMode
-          ? 'Cochez une fois la convocation envoyée.'
-          : 'Les soignants mentionnés reçoivent une notification.'}
+        {PIEDS[scope]}
       </div>
     </>
   )

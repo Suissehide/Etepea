@@ -15,6 +15,7 @@ import {
   EyeIcon,
   FileText,
   Mail,
+  UserX,
   X,
 } from 'lucide-react'
 
@@ -97,12 +98,27 @@ type Props = {
   value: AppointmentPatientValue
   lastName?: string
   firstName?: string
+  // Le patient a prévenu depuis son espace qu'il ne viendra pas.
+  absenceAnnoncee?: { note: string | null }
   canWrite: boolean
   expanded: boolean
   onToggle: () => void
   onChange: (patch: Partial<AppointmentPatientValue>) => void
   onOpenPatient: () => void
   onRemove: () => void
+}
+
+// Sous le nom : le patient a prévenu depuis son espace, avec son motif s'il en a donné un.
+function AbsenceAnnoncee({ note }: { note: string | null }) {
+  return (
+    <span
+      className="flex items-center gap-1 truncate text-[12px] text-amber-700"
+      title={note ?? undefined}
+    >
+      <UserX aria-hidden className="size-3 shrink-0" />
+      Absence annoncée{note ? ` : « ${note} »` : ''}
+    </span>
+  )
 }
 
 // Une ligne patient de la fiche rendez-vous (maquette 28b) : présence en trois états et
@@ -112,6 +128,7 @@ export function AppointmentPatientRow({
   value,
   lastName,
   firstName,
+  absenceAnnoncee,
   canWrite,
   expanded,
   onToggle,
@@ -138,6 +155,7 @@ export function AppointmentPatientRow({
           <span className="block truncate">
             <span className="font-semibold">{lastName}</span> {firstName}
           </span>
+          {absenceAnnoncee && <AbsenceAnnoncee note={absenceAnnoncee.note} />}
         </button>
         {value.transmissionNotes && (
           <TooltipProvider>

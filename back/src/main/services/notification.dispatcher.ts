@@ -15,6 +15,7 @@ import type { Logger } from '../types/utils/logger'
 import type { TenantContextInterface } from '../types/utils/tenant-context'
 import { sessionInstant } from '../utils/date'
 import { allows } from '../utils/notification-prefs'
+import { NOTIFY_SESSION } from '../utils/patient-portal'
 
 // Une seance deja commencee (heure reelle de Paris) ne merite plus d'annonce d'annulation ni de deplacement.
 const isPast = (stored: Date): boolean => sessionInstant(stored) < new Date()
@@ -106,6 +107,48 @@ class NotificationDispatcher implements NotificationDispatcherInterface {
           },
         }))
       await this.#toSession(actorId, s.soignantIds, rows)
+    })
+  }
+
+  // Annoncee par le patient : pas d'auteur soignant, personne n'est exclu.
+  absenceAnnounced(input: {
+    appointmentId: string
+    patientId: string
+    note: string | null
+    recipients: string[]
+  }): void {
+    this.#safe(async () => {
+      const [s] = await this.snapshot([input.appointmentId])
+      if (!s) {
+        return
+      }
+      const members = await this.#members()
+      const users = new Set([
+        ...(input.recipients.includes(NOTIFY_SESSION)
+          ? this.#usersOf(members, s.soignantIds, '')
+          : []),
+        ...members
+          .filter(
+            (m) =>
+              input.recipients.includes(m.role.id) &&
+              m.establishmentMembership.user.deactivatedAt === null,
+          )
+          .map((m) => m.establishmentMembership.user.id),
+      ])
+      const patient = s.patients.find((p) => p.id === input.patientId)
+      await this.#write(
+        [...users].map((userId) => ({
+          userId,
+          type: 'ABSENCE_ANNOUNCED' as const,
+          payload: {
+            ...this.#session(s),
+            patientId: input.patientId,
+            patientName: patient?.name ?? '',
+            note: input.note,
+          },
+          dedupeKey: `absence:${input.appointmentId}:${input.patientId}`,
+        })),
+      )
     })
   }
 

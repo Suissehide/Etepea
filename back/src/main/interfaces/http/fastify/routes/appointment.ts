@@ -10,6 +10,7 @@ import type {
   UpdateAppointmentParams,
 } from '../schemas/appointment.schema'
 import {
+  announcedAbsencesResponseSchema,
   appointmentResponseSchema,
   appointmentsResponseSchema,
   appointmentWithConflictsResponseSchema,
@@ -20,9 +21,11 @@ import {
   updateAppointmentByIdSchema,
 } from '../schemas/appointment.schema'
 import {
+  type SetAbsenceHandledBody,
   type SetConvocationSentBody,
   type SetConvocationSentParams,
   type SetPresenceStatusBody,
+  setAbsenceHandledSchema,
   setConvocationSentSchema,
   setPresenceStatusSchema,
 } from '../schemas/appointmentPatient.schema'
@@ -56,6 +59,16 @@ const appointmentRouter: FastifyPluginAsync = (fastify) => {
       config: { permission: 'patient:read' },
     },
     () => appointmentDomain.findConvocationsToSend(),
+  )
+
+  // Onglet « Absences » du panneau Tâches : celles annoncées par les patients.
+  fastify.get(
+    '/absences-annoncees',
+    {
+      schema: { response: { 200: announcedAbsencesResponseSchema } },
+      config: { permission: 'patient:read' },
+    },
+    () => appointmentDomain.findAnnouncedAbsences(),
   )
 
   // Read by ID
@@ -161,6 +174,31 @@ const appointmentRouter: FastifyPluginAsync = (fastify) => {
         appointmentID,
         appointmentPatientID,
         request.body.convocationSent,
+        request.user.userID,
+      )
+      reply.code(204).send()
+    },
+  )
+
+  // Absence annoncée traitée (place réattribuée, patient rappelé), cochée depuis Tâches.
+  fastify.patch<{
+    Params: SetConvocationSentParams
+    Body: SetAbsenceHandledBody
+  }>(
+    '/:appointmentID/patients/:appointmentPatientID/absence-traitee',
+    {
+      schema: {
+        ...setAbsenceHandledSchema,
+        response: { 204: z.null() },
+      },
+      config: { permission: 'appointment:write' },
+    },
+    async (request, reply) => {
+      const { appointmentID, appointmentPatientID } = request.params
+      await appointmentDomain.setAbsenceHandled(
+        appointmentID,
+        appointmentPatientID,
+        request.body.handled,
         request.user.userID,
       )
       reply.code(204).send()

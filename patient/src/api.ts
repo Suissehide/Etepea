@@ -17,6 +17,9 @@ export type ServiceInfo = {
   phone: string | null
   hours: string | null
   absenceDelayHours: number
+  // Réglages › Espace patient : clé de couleur (null : bleu Etepea) et image du logo.
+  color: string | null
+  logoId: string | null
 }
 
 export type Me = {

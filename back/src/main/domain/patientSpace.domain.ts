@@ -5,12 +5,15 @@ import dayjs from 'dayjs'
 import { patientCodeMail, patientInvitationMail } from '../infra/mail/templates'
 import type { Config } from '../types/application/config'
 import type { IocContainer } from '../types/application/ioc'
+import type { NotificationDispatcherInterface } from '../types/domain/notificationDispatcher.interface'
 import type {
   PatientAppointment,
   PatientJwtPayload,
   PatientLoginStart,
   PatientMe,
   PatientParcours,
+  PatientPortalSettings,
+  PatientPortalSettingsInput,
   PatientPortalStatus,
   PatientServiceInfo,
   PatientSpaceDomainInterface,
@@ -28,6 +31,7 @@ import { generateJwt, verifyJwt } from '../utils/auth-helper'
 import { sessionInstant } from '../utils/date'
 import { educationSchema } from '../utils/education'
 import { randomToken, sha256Hex } from '../utils/hash'
+import { NOTIFY_SESSION } from '../utils/patient-portal'
 
 const AUDIENCE = 'patient'
 const INVITATION_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000
@@ -55,6 +59,8 @@ const toServiceInfo = (b: PatientServiceBranding): PatientServiceInfo => ({
   phone: b.portalPhone,
   hours: b.portalHours,
   absenceDelayHours: b.portalAbsenceDelayHours,
+  color: b.portalColor,
+  logoId: b.portalLogoAssetId,
 })
 
 // Heure murale de Paris écrite en UTC, comme les séances (voir utils/date.ts).
@@ -73,11 +79,18 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
   private readonly repo: PatientSpaceRepositoryInterface
   private readonly mailer: MailerInterface
   private readonly config: Config
+  private readonly notifications: NotificationDispatcherInterface
 
-  constructor({ patientSpaceRepository, mailer, config }: IocContainer) {
+  constructor({
+    patientSpaceRepository,
+    mailer,
+    config,
+    notificationDispatcher,
+  }: IocContainer) {
     this.repo = patientSpaceRepository
     this.mailer = mailer
     this.config = config
+    this.notifications = notificationDispatcher
   }
 
   // Fragment `#` : le jeton n'atteint jamais un serveur ni un journal d'accès.
@@ -444,15 +457,24 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
       if (!(before.canAnnounceAbsence || before.absenceAnnouncedAt)) {
         throw Boom.conflict('Too late to announce an absence')
       }
-      const row = await this.repo.announceAbsence({
+      const announced = await this.repo.announceAbsence({
         patientId: account.patientId,
         appointmentPatientId: input.appointmentId,
         note: input.note,
       })
-      if (!row) {
+      if (!announced) {
         throw Boom.notFound()
       }
-      return this.toAppointment(row, branding.portalAbsenceDelayHours)
+      if (announced.created) {
+        const { portalAbsenceNotify } = await this.repo.serviceSettings()
+        this.notifications.absenceAnnounced({
+          appointmentId: announced.appointmentId,
+          patientId: account.patientId,
+          note: input.note,
+          recipients: portalAbsenceNotify,
+        })
+      }
+      return this.toAppointment(announced.row, branding.portalAbsenceDelayHours)
     })
     await this.repo.log(account.id, 'absence.annoncee', input.appointmentId)
     return result
@@ -584,22 +606,58 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
     }
   }
 
-  async settings(): Promise<PatientServiceInfo> {
-    return toServiceInfo(await this.repo.serviceSettings())
+  async settings(): Promise<PatientPortalSettings> {
+    const [service, stats] = await Promise.all([
+      this.repo.serviceSettings(),
+      this.repo.portalStats(dayjs().subtract(30, 'day').toDate()),
+    ])
+    return {
+      ...toServiceInfo(service),
+      absenceNotify: service.portalAbsenceNotify,
+      stats,
+    }
   }
 
-  async updateSettings(input: {
-    phone: string | null
-    hours: string | null
-    absenceDelayHours: number
-  }): Promise<PatientServiceInfo> {
-    return toServiceInfo(
-      await this.repo.updateServiceSettings({
-        portalPhone: input.phone,
-        portalHours: input.hours,
-        portalAbsenceDelayHours: input.absenceDelayHours,
-      }),
+  async updateSettings(
+    input: PatientPortalSettingsInput,
+  ): Promise<PatientPortalSettings> {
+    if (input.logoId && !(await this.repo.imageOfService(input.logoId))) {
+      throw Boom.badRequest('Image inconnue dans ce service')
+    }
+    const roles = input.absenceNotify.filter((k) => k !== NOTIFY_SESSION)
+    const connus = await this.repo.rolesOfService(roles)
+    await this.repo.updateServiceSettings({
+      portalPhone: input.phone,
+      portalHours: input.hours,
+      portalAbsenceDelayHours: input.absenceDelayHours,
+      portalColor: input.color,
+      portalLogoAssetId: input.logoId,
+      portalAbsenceNotify: [
+        ...new Set(
+          input.absenceNotify.filter(
+            (k) => k === NOTIFY_SESSION || connus.includes(k),
+          ),
+        ),
+      ],
+    })
+    return this.settings()
+  }
+
+  async logo(
+    account: PatientAccountEntity,
+    serviceId: string,
+  ): Promise<{ mimeType: string; base64: string }> {
+    const tenant = await this.tenantOfService(account, serviceId)
+    const image = await this.repo.runAs(tenant, () =>
+      this.repo.serviceLogo(serviceId),
     )
+    if (!image) {
+      throw Boom.notFound()
+    }
+    return {
+      mimeType: image.mimeType,
+      base64: Buffer.from(image.bytes).toString('base64'),
+    }
   }
 }
 

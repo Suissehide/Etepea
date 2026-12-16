@@ -34,6 +34,8 @@ vi.mock('@/api/inbox.api.ts', () => ({
     deleteTask: vi.fn(),
     convocations: vi.fn(),
     setConvocationSent: vi.fn(),
+    absences: vi.fn(),
+    setAbsenceHandled: vi.fn(),
   },
 }))
 
@@ -95,6 +97,7 @@ describe('TasksPanel', () => {
     vi.mocked(InboxApi.createTask).mockReset()
     vi.mocked(InboxApi.setTaskDone).mockReset()
     vi.mocked(InboxApi.patients).mockReset().mockResolvedValue([])
+    vi.mocked(InboxApi.absences).mockReset().mockResolvedValue([])
     vi.mocked(InboxApi.soignants).mockReset().mockResolvedValue([])
     vi.mocked(InboxApi.members)
       .mockReset()
@@ -505,6 +508,61 @@ describe('TasksPanel', () => {
       false,
     )
     expect(box).not.toBeChecked()
+  })
+
+  it('Absences : celles annoncées par les patients, cochées une fois traitées', async () => {
+    const u = userEvent.setup()
+    const absence = (id: string, note: string | null, handled: boolean) => ({
+      id,
+      patient: {
+        id: `p${id}`,
+        firstName: 'Michel',
+        lastName: `Durand${id}`,
+        birthDate: null,
+      },
+      appointment: {
+        id: `a${id}`,
+        startDate: '2026-12-20T10:00:00.000Z',
+        type: null,
+        subThematic: null,
+        slot: { thematic: { name: 'Activité physique' } },
+      },
+      absenceAnnouncedAt: new Date().toISOString(),
+      absenceNote: note,
+      absenceHandledAt: handled ? new Date().toISOString() : null,
+    })
+    vi.mocked(InboxApi.absences).mockResolvedValue([
+      absence('1', 'Dentiste', false),
+      absence('2', null, true),
+    ])
+    vi.mocked(InboxApi.setAbsenceHandled).mockResolvedValue()
+    render(
+      <TasksPanel
+        services={[s1]}
+        tasks={[]}
+        focus={null}
+        onFocusDone={() => undefined}
+      />,
+      { wrapper },
+    )
+    await u.click(await screen.findByRole('button', { name: 'Absences · 1' }))
+    const box = await screen.findByRole('checkbox', {
+      name: 'Absence de DURAND1 Michel traitée',
+    })
+    expect(screen.getByText(/« Dentiste »/)).toBeInTheDocument()
+    expect(screen.getByText(/Activité physique/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Traitées · 1/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('checkbox', { name: /DURAND2/ }),
+    ).not.toBeInTheDocument()
+    await u.click(box)
+    expect(InboxApi.setAbsenceHandled).toHaveBeenCalledWith(
+      s1,
+      expect.objectContaining({ id: '1' }),
+      true,
+    )
   })
 
   it('Convocations : 50 lignes d abord, la suite quand le bas de la liste apparait', async () => {

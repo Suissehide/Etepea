@@ -130,8 +130,9 @@ const EXCEPTIONS: { fichier: string; raison: string; occurrences: number }[] = [
     fichier: 'queries/useInbox.ts',
     raison:
       'meme raison que api/inbox.api.ts : une requete par service du compte, cle portant le service ' +
-      '-- 8 depuis la liste Convocations a envoyer (2026-12-10), qui ajoute sa cle',
-    occurrences: 8,
+      '-- 8 depuis la liste Convocations a envoyer (2026-12-10), 9 avec les Absences annoncees ' +
+      '(2026-12-16), qui ajoutent chacune leur cle',
+    occurrences: 9,
   },
 ]
 

@@ -9,6 +9,7 @@ export const notificationResponseSchema = z.object({
     'APPOINTMENT_MOVED',
     'APPOINTMENT_CANCELLED',
     'ABSENT',
+    'ABSENCE_ANNOUNCED',
     'DIAGNOSTIC_DUE',
     'PATHWAY_END',
     'SLOT_ALMOST_FULL',

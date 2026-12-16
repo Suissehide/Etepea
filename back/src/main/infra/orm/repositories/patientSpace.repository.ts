@@ -2,13 +2,16 @@ import Boom from '@hapi/boom'
 
 import type { IocContainer } from '../../../types/application/ioc'
 import type {
+  AnnouncedAbsence,
   PatientAccountEntity,
   PatientAppointmentRow,
   PatientDocumentFile,
   PatientDocumentSummary,
   PatientParcoursRow,
   PatientPortalLogEntity,
+  PatientPortalStats,
   PatientServiceBranding,
+  PatientServiceSettings,
   PatientSpaceRepositoryInterface,
 } from '../../../types/infra/orm/repositories/patientSpace.repository.interface'
 import type {
@@ -33,7 +36,11 @@ const BRANDING = {
   portalPhone: true,
   portalHours: true,
   portalAbsenceDelayHours: true,
+  portalColor: true,
+  portalLogoAssetId: true,
 } as const
+
+const SETTINGS = { ...BRANDING, portalAbsenceNotify: true } as const
 
 // Jamais `transmissionNotes`, `rejectionReason` ni les autres participants : le patient ne voit que lui.
 const APPOINTMENT_SELECT = {
@@ -219,11 +226,11 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
     return count > 0
   }
 
-  serviceSettings(): Promise<PatientServiceBranding> {
+  serviceSettings(): Promise<PatientServiceSettings> {
     const { serviceId, establishmentId } = this.scope
     return this.prisma.service.findUniqueOrThrow({
       where: { id_establishmentId: { id: serviceId, establishmentId } },
-      select: BRANDING,
+      select: SETTINGS,
     })
   }
 
@@ -231,12 +238,69 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
     portalPhone: string | null
     portalHours: string | null
     portalAbsenceDelayHours: number
-  }): Promise<PatientServiceBranding> {
+    portalColor: string | null
+    portalLogoAssetId: string | null
+    portalAbsenceNotify: string[]
+  }): Promise<PatientServiceSettings> {
     const { serviceId, establishmentId } = this.scope
     return this.prisma.service.update({
       where: { id_establishmentId: { id: serviceId, establishmentId } },
       data: input,
-      select: BRANDING,
+      select: SETTINGS,
+    })
+  }
+
+  async imageOfService(assetId: string): Promise<boolean> {
+    const found = await this.prisma.pdfAsset.findFirst({
+      where: { ...this.scope, id: assetId },
+      select: { id: true },
+    })
+    return found !== null
+  }
+
+  async rolesOfService(ids: string[]): Promise<string[]> {
+    const rows = await this.prisma.serviceRoleDef.findMany({
+      where: { serviceId: this.scope.serviceId, id: { in: ids } },
+      select: { id: true },
+    })
+    return rows.map((r) => r.id)
+  }
+
+  // Comptes invités et ouverts (non révoqués) ; absences annoncées depuis `since`.
+  async portalStats(since: Date): Promise<PatientPortalStats> {
+    const { serviceId, establishmentId } = this.scope
+    const comptes = {
+      establishmentId,
+      revokedAt: null,
+      patient: { serviceFiles: { some: { serviceId } } },
+    }
+    const [invites, ouverts, absences] = await Promise.all([
+      this.prisma.patientAccount.count({ where: comptes }),
+      this.prisma.patientAccount.count({
+        where: { ...comptes, lastLoginAt: { not: null } },
+      }),
+      this.prisma.appointmentPatient.count({
+        where: { ...this.scope, absenceAnnouncedAt: { gte: since } },
+      }),
+    ])
+    return { invites, ouverts, absences }
+  }
+
+  // Le logo du service, lu par ses patients.
+  async serviceLogo(
+    serviceId: string,
+  ): Promise<{ mimeType: string; bytes: Uint8Array } | null> {
+    const { establishmentId } = this.tenantContext.establishmentScope()
+    const service = await this.prisma.service.findUnique({
+      where: { id_establishmentId: { id: serviceId, establishmentId } },
+      select: { portalLogoAssetId: true },
+    })
+    if (!service?.portalLogoAssetId) {
+      return null
+    }
+    return this.prisma.pdfAsset.findFirst({
+      where: { id: service.portalLogoAssetId, serviceId, establishmentId },
+      select: { mimeType: true, bytes: true },
     })
   }
 
@@ -395,53 +459,38 @@ class PatientSpaceRepository implements PatientSpaceRepositoryInterface {
       .map(toRow)
   }
 
-  // Marque l'absence et crée la tâche du secrétariat, ensemble ou pas du tout.
+  // Marque l'absence ; l'équipe la retrouve dans l'onglet Absences des Tâches.
   async announceAbsence(input: {
     patientId: string
     appointmentPatientId: string
     note: string | null
-  }): Promise<PatientAppointmentRow | null> {
-    const scope = this.scope
+  }): Promise<AnnouncedAbsence | null> {
     const where = {
-      ...scope,
+      ...this.scope,
       id: input.appointmentPatientId,
       patientId: input.patientId,
     }
     const current = await this.prisma.appointmentPatient.findFirst({
       where,
-      select: APPOINTMENT_SELECT,
+      select: { ...APPOINTMENT_SELECT, appointmentId: true },
     })
     if (!current) {
       return null
     }
     const row = toRow(current)
     if (row.absenceAnnouncedAt) {
-      return row
+      return { row, appointmentId: current.appointmentId, created: false }
     }
     const now = new Date()
-    const quand = row.startDate.toLocaleString('fr-FR', {
-      timeZone: 'UTC',
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      hour: '2-digit',
-      minute: '2-digit',
+    await this.prisma.appointmentPatient.updateMany({
+      where,
+      data: { absenceAnnouncedAt: now, absenceNote: input.note },
     })
-    const motif = input.note ? ` Motif donné : « ${input.note} ».` : ''
-    await this.prisma.$transaction([
-      this.prisma.appointmentPatient.updateMany({
-        where,
-        data: { absenceAnnouncedAt: now, absenceNote: input.note },
-      }),
-      this.prisma.task.create({
-        data: {
-          ...scope,
-          text: `Absence annoncée depuis l'espace patient : ${row.title}, ${quand}.${motif}`,
-          patientId: input.patientId,
-        },
-      }),
-    ])
-    return { ...row, absenceAnnouncedAt: now }
+    return {
+      row: { ...row, absenceAnnouncedAt: now },
+      appointmentId: current.appointmentId,
+      created: true,
+    }
   }
 
   async documentFile(

@@ -265,6 +265,14 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       description: 'Modèles de bilan',
     },
     {
+      label: 'Réglages de l’espace',
+      to: '/e/$establishmentId/s/$serviceId/espace-patient',
+      permission: 'patient-portal:manage',
+      group: 'Administration',
+      rubrique: 'Espace patient',
+      description: 'Apparence, contact, absences',
+    },
+    {
       label: 'Compétences',
       to: '/e/$establishmentId/s/$serviceId/competences',
       permission: 'diagnostic-templates:write',
@@ -287,14 +295,6 @@ export const NAVIGATION: Record<Scale, readonly NavItem[]> = {
       group: 'Administration',
       rubrique: 'Patients',
       description: 'Programme remis au patient',
-    },
-    {
-      label: 'Contact et absences',
-      to: '/e/$establishmentId/s/$serviceId/espace-patient',
-      permission: 'patient-portal:manage',
-      group: 'Administration',
-      rubrique: 'Espace patient',
-      description: 'Contact et délai d’absence vus par les patients',
     },
     {
       label: 'Indicateurs',

@@ -18,6 +18,22 @@ export type PatientServiceInfo = {
   phone: string | null
   hours: string | null
   absenceDelayHours: number
+  color: string | null
+  logoId: string | null
+}
+
+export type PatientPortalSettings = PatientServiceInfo & {
+  absenceNotify: string[]
+  stats: { invites: number; ouverts: number; absences: number }
+}
+
+export type PatientPortalSettingsInput = {
+  phone: string | null
+  hours: string | null
+  absenceDelayHours: number
+  color: string | null
+  logoId: string | null
+  absenceNotify: string[]
 }
 
 export type PatientLoginStart = {
@@ -125,10 +141,12 @@ export interface PatientSpaceDomainInterface {
     },
   ): Promise<PatientDocumentSummary>
   deleteDocument(patientId: string, documentId: string): Promise<void>
-  settings(): Promise<PatientServiceInfo>
-  updateSettings(input: {
-    phone: string | null
-    hours: string | null
-    absenceDelayHours: number
-  }): Promise<PatientServiceInfo>
+  settings(): Promise<PatientPortalSettings>
+  updateSettings(
+    input: PatientPortalSettingsInput,
+  ): Promise<PatientPortalSettings>
+  logo(
+    account: PatientAccountEntity,
+    serviceId: string,
+  ): Promise<{ mimeType: string; base64: string }>
 }
