@@ -25,7 +25,7 @@ const LIEN =
   'group flex items-center gap-2 rounded-lg px-3 py-1.5 text-text-dark outline-none hover:bg-muted focus-visible:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary'
 const SOUS_LIEN = LIEN
 // Trait vertical devant les sous-entrées d'une section dépliée.
-const SOUS_LISTE = 'ml-4 flex flex-col border-l-2 border-border-dark pl-1'
+const SOUS_LISTE = 'ml-4 flex flex-col border-l border-border-dark pl-1'
 
 const DEPLIABLES = new Set<SectionDuDossier>([
   'information',
