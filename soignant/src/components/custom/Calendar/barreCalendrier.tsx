@@ -31,6 +31,8 @@ type Props = {
   className?: string
   /** Rendus entre le titre et les vues. */
   filtres?: ReactNode
+  /** Affiché en clair après le titre. */
+  complementTitre?: string
 }
 
 export const SEGMENTS = 'gap-0.5 rounded-lg border-0 bg-muted p-[3px]'
@@ -47,6 +49,7 @@ export function BarreCalendrier({
   onChoisirDate,
   className,
   filtres,
+  complementTitre,
 }: Props) {
   const etat = controller.getButtonState()
   const vue = controller.view
@@ -98,6 +101,12 @@ export function BarreCalendrier({
       ) : (
         <span className="px-2.5 text-lg font-semibold text-text-dark">
           {vue?.title}
+          {complementTitre && (
+            <span className="font-normal text-text-light">
+              {' · '}
+              {complementTitre}
+            </span>
+          )}
         </span>
       )}
       <span className="flex-1" />

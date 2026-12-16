@@ -40,6 +40,14 @@ const toUtcDay = (date: Date) => date.toISOString().slice(0, 10)
 
 type SlotLayout = Map<string, { column: number; totalColumns: number }>
 
+const datesDeLaSemaine = (debut: string) => {
+  if (!debut) {
+    return undefined
+  }
+  const lundi = dayjs.utc(debut)
+  return `${lundi.format('D MMMM')} - ${lundi.add(4, 'day').format('D MMMM YYYY')}`
+}
+
 const EMPTY_SLOT_LAYOUT: SlotLayout = new Map()
 
 /**
@@ -197,6 +205,8 @@ interface CalendarProps {
   ajoutPossible?: boolean
   unselectRef?: React.MutableRefObject<(() => void) | null>
   weekAnchorDate?: string
+  /** En édition de parcours : ajoute les vraies dates (et l'année) au titre et aux jours. */
+  datesReelles?: boolean
   /** Cycle de numérotation du service ; absent = numéros de semaine ISO. */
   planningCycle?: PlanningCycle | null
   /** Notifie la plage réellement affichée, pour ne charger que celle-ci. */
@@ -239,6 +249,7 @@ function Calendar({
   ajoutPossible = true,
   unselectRef,
   weekAnchorDate,
+  datesReelles,
   planningCycle,
   onRangeChange,
   initialView = 'timeGridWeek',
@@ -499,6 +510,9 @@ function Calendar({
         aujourdhui={barre !== 'minimale'}
         onChoisirDate={barre === 'minimale' ? undefined : setAnchorEl}
         filtres={filtresBarre}
+        complementTitre={
+          datesReelles ? datesDeLaSemaine(currentViewStart) : undefined
+        }
       />
       <FullCalendar
         ref={calendarRef}
@@ -541,7 +555,7 @@ function Calendar({
           return `${weekLabel} · ${startStr} - ${end.format('DD MMMM')}`
         }}
         dayHeaderFormat={
-          anchorMonday
+          anchorMonday && !datesReelles
             ? { weekday: 'long' }
             : { weekday: 'short', day: 'numeric' }
         }

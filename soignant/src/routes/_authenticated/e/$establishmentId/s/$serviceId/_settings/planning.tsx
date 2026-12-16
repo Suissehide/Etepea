@@ -1098,6 +1098,7 @@ function Planning() {
     ? {
         forbiddenWeeks: [],
         weekAnchorDate: startDate,
+        datesReelles: afficherInstancies,
         planningCycle: undefined,
         barre: 'minimale' as const,
         filtresBarre: selectAllButton,
