@@ -35,6 +35,9 @@ const OPTIONS: Record<string, Option[]> = {
   planning: ['verrouillesPlanning'],
 }
 
+// Chaque écran remonte le panneau : on garde le défilement du sommaire par section.
+const defilementDuSommaire = new Map<string, number>()
+
 const TITRE_FAMILLE = `px-3 pt-4 pb-1 ${classeSurtitre()}`
 
 // Actions rapides, en tete du panneau sur toutes les sections du service.
@@ -259,7 +262,21 @@ export function Panneau({
                 contenus
               ) : courant ? (
                 sectionActive?.groupe && (
-                  <div className="flex-1 min-h-0 overflow-y-auto">
+                  <div
+                    className="flex-1 min-h-0 overflow-y-auto"
+                    ref={(el) => {
+                      if (el) {
+                        el.scrollTop =
+                          defilementDuSommaire.get(sectionActive.cle) ?? 0
+                      }
+                    }}
+                    onScroll={(e) =>
+                      defilementDuSommaire.set(
+                        sectionActive.cle,
+                        e.currentTarget.scrollTop,
+                      )
+                    }
+                  >
                     <Sommaire section={sectionActive} params={params} />
                   </div>
                 )
