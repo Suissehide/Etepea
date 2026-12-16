@@ -30,7 +30,8 @@ export const patientLoginStartSchema = z.object({
 export const patientMeSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
-  maskedEmail: z.string(),
+  // Adresse entière : le patient est connecté, c'est la sienne (masquée seulement avant connexion).
+  email: z.string(),
   termsAcceptedAt: z.coerce.date().nullable(),
   termsVersion: z.string().nullable(),
   establishmentName: z.string(),

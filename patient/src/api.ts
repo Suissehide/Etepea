@@ -22,7 +22,7 @@ export type ServiceInfo = {
 export type Me = {
   firstName: string
   lastName: string
-  maskedEmail: string
+  email: string
   termsAcceptedAt: string | null
   termsVersion: string | null
   establishmentName: string

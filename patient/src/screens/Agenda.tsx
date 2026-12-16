@@ -1,11 +1,10 @@
-import { Card } from '@etepea/ui/card'
-import { EtatVide } from '@etepea/ui/etatVide'
 import { Surtitre } from '@etepea/ui/surtitre'
 
 import type { Seance } from '../api'
 import { parisNowAsUtc, upcoming, useSeances } from '../seances'
 import { Ecran, ErrorText, Loading } from '../ui'
 import { SeanceLink } from './SeanceCard'
+import { AgendaVide } from './Vide'
 
 const JOUR = 86_400_000
 
@@ -41,11 +40,7 @@ export const Agenda = () => {
     <Ecran titre="Mon agenda">
       {seances.isPending && <Loading />}
       <ErrorText error={seances.error} />
-      {groupes.every((g) => g.length === 0) && seances.data && (
-        <Card>
-          <EtatVide>Aucune séance prévue pour le moment.</EtatVide>
-        </Card>
-      )}
+      {groupes.every((g) => g.length === 0) && seances.data && <AgendaVide />}
       {groupes.map(
         (liste, i) =>
           liste.length > 0 && (

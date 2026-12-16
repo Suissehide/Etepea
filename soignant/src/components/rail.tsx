@@ -555,9 +555,16 @@ export function MenuDuCompte() {
     <PopoverRoot>
       <PopoverTrigger
         aria-label="Menu du compte"
-        className="cursor-pointer w-10 h-10 rounded-full bg-primary/10 text-primary text-sm font-bold flex items-center justify-center outline-none transition hover:bg-primary/20 hover:ring-2 hover:ring-primary/30 aria-expanded:bg-primary/20 aria-expanded:ring-2 aria-expanded:ring-primary/30 focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative cursor-pointer w-10 h-10 rounded-full bg-primary/10 text-primary text-sm font-bold flex items-center justify-center outline-none transition hover:bg-primary/20 hover:ring-2 hover:ring-primary/30 aria-expanded:bg-primary/20 aria-expanded:ring-2 aria-expanded:ring-primary/30 focus-visible:ring-2 focus-visible:ring-ring"
       >
         {initialesCompte || '?'}
+        {/* Rouage en coin (maquette 43a) : la pastille ouvre un menu de réglages du compte. */}
+        <span
+          aria-hidden="true"
+          className="absolute -right-1 -bottom-1 flex size-[18px] items-center justify-center rounded-full border border-border bg-white text-[#475569]"
+        >
+          <Settings className="size-[11px]" />
+        </span>
       </PopoverTrigger>
       <PopoverContent side="right" align="end" sideOffset={10}>
         <div className="px-3 py-2">

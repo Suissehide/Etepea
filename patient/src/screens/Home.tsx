@@ -1,6 +1,5 @@
 import { Button } from '@etepea/ui/button'
 import { Card } from '@etepea/ui/card'
-import { EtatVide } from '@etepea/ui/etatVide'
 import { Surtitre } from '@etepea/ui/surtitre'
 import { Tag } from '@etepea/ui/tag'
 import { useQuery } from '@tanstack/react-query'
@@ -18,6 +17,7 @@ import { navigate } from '../router'
 import { upcoming, useSeances } from '../seances'
 import { Ecran, ErrorText, Lien, Loading } from '../ui'
 import { SeanceLigne, SeanceSummary, seanceUrl } from './SeanceCard'
+import { ProgrammeSePrepare } from './Vide'
 
 export const PARCOURS_KEY = ['parcours']
 export const DOCUMENTS_KEY = ['documents']
@@ -78,14 +78,28 @@ const Progression = ({ p }: { p: Parcours }) => {
 
 export { Progression }
 
-const Cote = () => {
+const Cote = ({ services }: { services: ServiceInfo[] }) => {
   const parcours = useParcours()
   const documents = useDocuments()
   const nouveaux = documents.data?.filter((d) => !d.readAt) ?? []
   const premier = parcours.data?.[0]
+  // Nouveau patient : rien encore à suivre, on montre qui appeler (maquette 38h).
+  const debut = parcours.data?.length === 0 && documents.data?.length === 0
 
   return (
     <div className="flex flex-col gap-4">
+      {debut && services.map((s) => <ServiceContact key={s.id} service={s} />)}
+      {debut && (
+        <Card className="flex items-center gap-3">
+          <FileText aria-hidden className="size-5 shrink-0 text-primary" />
+          <span className="flex flex-col">
+            <span className="font-semibold">Aucun document</span>
+            <span className="text-[13px] text-text-light confort:text-[15px]">
+              Ils arriveront ici quand l’équipe les partagera.
+            </span>
+          </span>
+        </Card>
+      )}
       {premier && (
         <Lien className="block" to="/parcours">
           <Card className="flex flex-col gap-3 hover:border-primary/40">
@@ -126,14 +140,12 @@ export const Home = ({ me }: { me: Me }) => {
     <Ecran titre={`Bonjour ${me.firstName}`}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-4">
-          <Surtitre as="h2">Prochaine séance</Surtitre>
+          {(seances.isPending || next) && (
+            <Surtitre as="h2">Prochaine séance</Surtitre>
+          )}
           {seances.isPending && <Loading />}
           <ErrorText error={seances.error} />
-          {seances.data && !next && (
-            <Card>
-              <EtatVide>Aucune séance prévue pour le moment.</EtatVide>
-            </Card>
-          )}
+          {seances.data && !next && <ProgrammeSePrepare />}
           {next && (
             <Card className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <SeanceSummary seance={next} />
@@ -173,7 +185,7 @@ export const Home = ({ me }: { me: Me }) => {
             </Card>
           )}
         </div>
-        <Cote />
+        <Cote services={me.services} />
       </div>
     </Ecran>
   )

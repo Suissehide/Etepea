@@ -1,5 +1,3 @@
-import { Card } from '@etepea/ui/card'
-import { EtatVide } from '@etepea/ui/etatVide'
 import { Tag } from '@etepea/ui/tag'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, FileText } from 'lucide-react'
@@ -8,6 +6,7 @@ import { BASE, type PatientDocument, request } from '../api'
 import { realDate } from '../dates'
 import { Ecran, ErrorText, Loading } from '../ui'
 import { DOCUMENTS_KEY, useDocuments } from './Home'
+import { DocumentsVides } from './Vide'
 
 const fileUrl = (d: PatientDocument) =>
   `${BASE}/documents/${encodeURIComponent(d.serviceId)}/${encodeURIComponent(d.id)}/file`
@@ -32,13 +31,7 @@ export const Documents = () => {
     <Ecran titre="Mes documents">
       {documents.isPending && <Loading />}
       <ErrorText error={documents.error} />
-      {documents.data?.length === 0 && (
-        <Card>
-          <EtatVide icone={FileText}>
-            Votre équipe n'a partagé aucun document pour le moment.
-          </EtatVide>
-        </Card>
-      )}
+      {documents.data?.length === 0 && <DocumentsVides />}
       <ul className="m-0 grid list-none gap-3 p-0 lg:grid-cols-2">
         {documents.data?.map((d) => (
           <li key={`${d.serviceId}-${d.id}`}>

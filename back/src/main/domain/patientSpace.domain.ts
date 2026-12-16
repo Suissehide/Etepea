@@ -311,7 +311,7 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
     }
     return {
       ...identity,
-      maskedEmail: maskEmail(account.email),
+      email: account.email,
       termsAcceptedAt: account.termsAcceptedAt,
       termsVersion: account.termsVersion,
       establishmentName: await this.repo.establishmentName(

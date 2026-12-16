@@ -56,6 +56,23 @@ const Avatar = ({ me, path }: { me: Me; path: string }) => (
   </Lien>
 )
 
+// Sur ordinateur, le profil est une entrée du rail comme les autres : initiales et libellé (maquette 43b).
+const EntreeProfil = ({ me, path }: { me: Me; path: string }) => (
+  <Lien
+    aria-current={path === '/profil' ? 'page' : undefined}
+    className={`${classeSection(path === '/profil')} h-[60px] w-[60px]`}
+    to="/profil"
+  >
+    <span
+      aria-hidden
+      className={`flex size-[26px] items-center justify-center rounded-full font-bold text-[11px] ${path === '/profil' ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}
+    >
+      {`${me.firstName[0] ?? ''}${me.lastName[0] ?? ''}`.toUpperCase()}
+    </span>
+    Profil
+  </Lien>
+)
+
 const Sections = ({ path, className }: { path: string; className: string }) =>
   SECTIONS.map(({ to, label, Icone }) => (
     <Lien
@@ -90,7 +107,7 @@ const Rail = ({ me, path }: { me: Me; path: string }) => (
     </span>
     <Sections className="h-[60px] w-[60px]" path={path} />
     <div className="mt-auto">
-      <Avatar me={me} path={path} />
+      <EntreeProfil me={me} path={path} />
     </div>
   </nav>
 )

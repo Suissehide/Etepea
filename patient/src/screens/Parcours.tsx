@@ -8,6 +8,7 @@ import type { Parcours as ParcoursT } from '../api'
 import { day, realDate, time } from '../dates'
 import { Ecran, ErrorText, Lien, Loading } from '../ui'
 import { Progression, useDocuments, useParcours } from './Home'
+import { ParcoursVide } from './Vide'
 
 const ETAT: Record<ParcoursT['seances'][number]['etat'], [string, TonTag]> = {
   faite: ['Fait', 'succes'],
@@ -96,11 +97,7 @@ export const Parcours = () => {
     <Ecran titre="Mon parcours">
       {parcours.isPending && <Loading />}
       <ErrorText error={parcours.error} />
-      {parcours.data?.length === 0 && (
-        <Card>
-          <EtatVide>Aucun parcours en cours pour le moment.</EtatVide>
-        </Card>
-      )}
+      {parcours.data?.length === 0 && <ParcoursVide />}
       {parcours.data?.map((p) => (
         <Service key={p.serviceId} p={p} />
       ))}

@@ -29,7 +29,7 @@ export type PatientLoginStart = {
 export type PatientMe = {
   firstName: string
   lastName: string
-  maskedEmail: string
+  email: string
   termsAcceptedAt: Date | null
   termsVersion: string | null
   establishmentName: string

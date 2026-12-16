@@ -378,6 +378,18 @@ describe('espace patient', () => {
     expect(res.body).not.toContain('Staff')
   })
 
+  it('rend au patient connecte son adresse entiere', async () => {
+    const a = await connecter(patientA)
+    const me = await t.app.inject({
+      method: 'GET',
+      url: '/patient/me',
+      cookies: a,
+    })
+    expect(me.statusCode).toBe(200)
+    expect(me.json().email).toBe('michel@test.fr')
+    expect(me.json()).not.toHaveProperty('maskedEmail')
+  })
+
   it('cloisonne les sessions patient et soignant dans les deux sens', async () => {
     const a = await connecter(patientA)
     const soignantAvecJetonPatient = await t.app.inject({
