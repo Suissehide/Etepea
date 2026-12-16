@@ -1,5 +1,4 @@
 import { Button } from '@etepea/ui/button'
-import { cn } from '@etepea/ui/cn'
 import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { Page, PageEntete } from '@etepea/ui/page'
@@ -13,12 +12,18 @@ import {
   PopupTrigger,
 } from '@etepea/ui/popup'
 import { MultiSelect, Select } from '@etepea/ui/select'
+import type { Features } from '@etepea/ui/table/features'
+import ReactTable from '@etepea/ui/table/reactTable'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { Check, Plus, X } from 'lucide-react'
+import { createColumnHelper } from '@tanstack/react-table'
+import { Check, Pencil, Plus, Search, Trash, X } from 'lucide-react'
 import { useId, useState } from 'react'
 
+import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
+import { EditSheet } from '@/components/custom/sheet/editSheet.tsx'
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import {
+  IconButton,
   MoveButtons,
   RestoreButton,
 } from '@/components/settings/iconButton.tsx'
@@ -49,10 +54,17 @@ export const Route = createFileRoute(
   component: CompetencesSettings,
 })
 
+const colonne = createColumnHelper<Features, Competence>()
+
 function CompetencesSettings() {
   const [supprimes, setSupprimes] = useState(false)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const { competences } = useCompetencesQuery(supprimes)
+  const [recherche, setRecherche] = useState('')
+  const [edition, setEdition] = useState<{
+    competence: Competence
+    key: number
+  }>()
+  const [aSupprimer, setASupprimer] = useState<string | null>(null)
+  const { competences, isPending } = useCompetencesQuery(supprimes)
   const { thematics } = useThematicQueries()
   const { createCompetence, updateCompetence } = useCompetenceMutations()
   const nomThematique = new Map((thematics ?? []).map((t) => [t.id, t.name]))
@@ -60,7 +72,9 @@ function CompetencesSettings() {
     value: t.id,
     label: t.name,
   }))
-  const selected = competences.find((c) => c.id === selectedId)
+  const terme = recherche.trim().toLowerCase()
+  const modifier = (competence: Competence) =>
+    setEdition({ competence, key: Date.now() })
 
   const echanger = (a: Competence, b: Competence | undefined) => {
     if (!b) {
@@ -70,11 +84,86 @@ function CompetencesSettings() {
     updateCompetence.mutate({ id: b.id, displayOrder: a.displayOrder })
   }
 
+  const colonnes = (liste: Competence[]) => [
+    colonne.accessor('label', { header: 'Libellé', enableSorting: false }),
+    colonne.accessor('thematicIds', {
+      header: 'Thématiques',
+      enableSorting: false,
+      cell: ({ getValue }) => {
+        const ids = getValue()
+        return ids.length === 0 ? (
+          <span className="text-text-light">Aucune thématique</span>
+        ) : (
+          <div className="flex flex-wrap gap-1">
+            {ids.map((id) => (
+              <Tag key={id}>{nomThematique.get(id) ?? '?'}</Tag>
+            ))}
+          </div>
+        )
+      },
+    }),
+    colonne.display({
+      id: 'actions',
+      header: '',
+      size: 180,
+      meta: { align: 'right' },
+      cell: ({ row }) => {
+        const c = row.original
+        if (supprimes) {
+          return (
+            <div className="flex justify-end">
+              <RestoreButton
+                onClick={() =>
+                  updateCompetence.mutate({ id: c.id, archived: false })
+                }
+              />
+            </div>
+          )
+        }
+        const rang = liste.indexOf(c)
+        return (
+          <div className="flex justify-end gap-1">
+            {!terme && (
+              <MoveButtons
+                upDisabled={rang === 0}
+                downDisabled={rang === liste.length - 1}
+                onUp={() => echanger(c, liste[rang - 1])}
+                onDown={() => echanger(c, liste[rang + 1])}
+              />
+            )}
+            <IconButton
+              label="Modifier la compétence"
+              onClick={() => modifier(c)}
+            >
+              <Pencil className="w-4 h-4" />
+            </IconButton>
+            <IconButton
+              danger
+              label="Supprimer"
+              onClick={() => setASupprimer(c.id)}
+            >
+              <Trash className="w-4 h-4" />
+            </IconButton>
+          </div>
+        )
+      },
+    }),
+  ]
+
   return (
     <DashboardLayout>
       <Page>
         <PageEntete titre="Compétences">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Input
+              iconLeft={<Search className="w-4 h-4" />}
+              type="text"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              onClear={() => setRecherche('')}
+              placeholder="Libellé de la compétence..."
+              className="w-72"
+            />
             <VueSupprimesToggle
               feminin
               showDeleted={supprimes}
@@ -86,12 +175,7 @@ function CompetencesSettings() {
                 thematiques={thematiques}
                 enCours={createCompetence.isPending}
                 onCreer={(valeurs, fermer) =>
-                  createCompetence.mutate(valeurs, {
-                    onSuccess: (c) => {
-                      setSelectedId(c.id)
-                      fermer()
-                    },
-                  })
+                  createCompetence.mutate(valeurs, { onSuccess: fermer })
                 }
               />
             )}
@@ -102,117 +186,97 @@ function CompetencesSettings() {
           cours et en fin.
         </p>
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4">
-          <div className="overflow-y-auto flex flex-col gap-4">
-            {DIMENSIONS.map((d) => {
-              const liste = competences.filter((c) => c.dimension === d.value)
-              return (
-                <section key={d.value} className="flex flex-col gap-2">
-                  <h2 className="text-sm font-semibold">
-                    {d.label}{' '}
-                    <span className="font-normal text-text-light">
-                      · {liste.length} compétence{liste.length > 1 ? 's' : ''}
-                    </span>
-                  </h2>
-                  <ul className="bg-white border border-border rounded-lg divide-y divide-border">
-                    {liste.map((c, rang) => (
-                      <li
-                        key={c.id}
-                        className={cn(
-                          'flex items-center gap-2 px-3 py-2',
-                          c.id === selectedId && 'bg-primary/5',
-                        )}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedId(c.id)}
-                          className="flex-1 min-w-0 text-left cursor-pointer flex flex-wrap items-center gap-2"
-                        >
-                          <span className="text-sm">{c.label}</span>
-                          {c.thematicIds.length === 0 ? (
-                            <span className="text-xs text-text-light">
-                              Aucune thématique
-                            </span>
-                          ) : (
-                            c.thematicIds.map((id) => (
-                              <Tag key={id}>{nomThematique.get(id) ?? '?'}</Tag>
-                            ))
-                          )}
-                        </button>
-                        {supprimes ? (
-                          <RestoreButton
-                            onClick={() =>
-                              updateCompetence.mutate({
-                                id: c.id,
-                                archived: false,
-                              })
-                            }
-                          />
-                        ) : (
-                          <MoveButtons
-                            upDisabled={rang === 0}
-                            downDisabled={rang === liste.length - 1}
-                            onUp={() => echanger(c, liste[rang - 1])}
-                            onDown={() => echanger(c, liste[rang + 1])}
-                          />
-                        )}
-                      </li>
-                    ))}
-                    {liste.length === 0 && (
-                      <li className="px-3 py-3 text-sm text-text-light">
-                        Aucune compétence.
-                      </li>
-                    )}
-                  </ul>
-                </section>
-              )
-            })}
-          </div>
-
-          {selected && !supprimes ? (
-            <EditeurDeCompetence
-              key={selected.id}
-              competence={selected}
-              thematiques={thematiques}
-              enCours={updateCompetence.isPending}
-              onEnregistrer={(patch) =>
-                updateCompetence.mutate({ id: selected.id, ...patch })
-              }
-              onSupprimer={() => {
-                updateCompetence.mutate({ id: selected.id, archived: true })
-                setSelectedId(null)
-              }}
-            />
-          ) : (
-            <p className="text-sm text-text-light">
-              Sélectionnez une compétence pour la modifier.
-            </p>
-          )}
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-6">
+          {DIMENSIONS.map((d) => {
+            const liste = competences.filter(
+              (c) =>
+                c.dimension === d.value &&
+                (!terme || c.label.toLowerCase().includes(terme)),
+            )
+            return (
+              <section key={d.value} className="shrink-0 flex flex-col gap-2">
+                <h2 className="text-sm font-semibold">{d.label}</h2>
+                <ReactTable<Competence>
+                  data={liste}
+                  columns={colonnes(liste)}
+                  filterId={`competence-${d.value}`}
+                  isLoading={isPending}
+                  emptyState="Aucune compétence"
+                  autoRowHeight
+                  fixedLayout
+                  onRowClick={supprimes ? undefined : modifier}
+                />
+              </section>
+            )
+          })}
         </div>
+
+        {edition && (
+          <CompetenceSheet
+            key={edition.key}
+            competence={edition.competence}
+            thematiques={thematiques}
+            enCours={updateCompetence.isPending}
+            onEnregistrer={(patch, fermer) =>
+              updateCompetence.mutate(
+                { id: edition.competence.id, ...patch },
+                { onSuccess: fermer },
+              )
+            }
+          />
+        )}
+
+        <ConfirmDeleteForm
+          open={!!aSupprimer}
+          setOpen={(open) => {
+            if (!open) {
+              setASupprimer(null)
+            }
+          }}
+          onConfirm={() => {
+            if (aSupprimer) {
+              updateCompetence.mutate({ id: aSupprimer, archived: true })
+            }
+            setASupprimer(null)
+          }}
+          title="Supprimer la compétence"
+          description="Elle n'est plus proposée à l'évaluation. Les évaluations déjà faites la conservent, et elle se restaure depuis le filtre « Supprimées »."
+        />
       </Page>
     </DashboardLayout>
   )
 }
 
-function EditeurDeCompetence({
+function CompetenceSheet({
   competence,
   thematiques,
   enCours,
   onEnregistrer,
-  onSupprimer,
 }: {
   competence: Competence
   thematiques: { value: string; label: string }[]
   enCours: boolean
-  onEnregistrer: (patch: Valeurs) => void
-  onSupprimer: () => void
+  onEnregistrer: (patch: Valeurs, fermer: () => void) => void
 }) {
+  const [open, setOpen] = useState(true)
   const [label, setLabel] = useState(competence.label)
   const [dimension, setDimension] = useState(competence.dimension)
   const [thematicIds, setThematicIds] = useState(competence.thematicIds)
 
   return (
-    <aside className="bg-white border border-border rounded-lg p-4 flex flex-col gap-4 self-start">
+    <EditSheet
+      open={open}
+      onOpenChange={setOpen}
+      title="Modifier la compétence"
+      saving={enCours}
+      onSave={() => {
+        if (label.trim()) {
+          onEnregistrer({ label: label.trim(), dimension, thematicIds }, () =>
+            setOpen(false),
+          )
+        }
+      }}
+    >
       <ChampsCompetence
         valeurs={{ label, dimension, thematicIds }}
         thematiques={thematiques}
@@ -220,22 +284,7 @@ function EditeurDeCompetence({
         onDimension={setDimension}
         onThematiques={setThematicIds}
       />
-      <div className="flex justify-between gap-2 pt-2 border-t border-border">
-        <Button variant="outline" size="sm" onClick={onSupprimer}>
-          Supprimer
-        </Button>
-        <Button
-          size="sm"
-          disabled={!label.trim()}
-          isLoading={enCours}
-          onClick={() =>
-            onEnregistrer({ label: label.trim(), dimension, thematicIds })
-          }
-        >
-          Enregistrer
-        </Button>
-      </div>
-    </aside>
+    </EditSheet>
   )
 }
 
