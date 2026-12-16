@@ -151,7 +151,7 @@ class PathwayTemplateRepository implements PathwayTemplateRepositoryInterface {
   async create(
     pathwayTemplateCreateParams: PathwayTemplateCreateEntityRepo,
   ): Promise<PathwayTemplateWithSlotTemplatesRepo> {
-    const { slotTemplateIDs, newSlotTemplates, ...pathwayTemplateData } =
+    const { slotTemplateIDs, ...pathwayTemplateData } =
       pathwayTemplateCreateParams
 
     try {
@@ -159,19 +159,11 @@ class PathwayTemplateRepository implements PathwayTemplateRepositoryInterface {
         data: {
           ...pathwayTemplateData,
           ...this.scope,
-          // Le garde refuse un `connect` vide à côté d'un `create` : une seule clé à la fois.
-          slotTemplates: newSlotTemplates
-            ? {
-                create: newSlotTemplates.map((st) => ({
-                  ...st,
-                  ...this.scope,
-                })),
-              }
-            : {
-                connect: slotTemplateIDs?.map((id) => ({
-                  id_serviceId: { id, serviceId: this.scope.serviceId },
-                })),
-              },
+          slotTemplates: {
+            connect: slotTemplateIDs?.map((id) => ({
+              id_serviceId: { id, serviceId: this.scope.serviceId },
+            })),
+          },
         },
         include: withSlotTemplates,
       })

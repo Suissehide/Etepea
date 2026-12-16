@@ -1,5 +1,4 @@
 import type { PathwayTemplate, Prisma } from '../../../generated/client'
-import type { ProgrammeType } from '../../utils/programme-type'
 import type { SlotTemplateWithSoignantsDomain } from './slotTemplate.domain.interface'
 
 export type PathwayTemplateEntityDomain = PathwayTemplate
@@ -48,12 +47,4 @@ export interface PathwayTemplateDomainInterface {
   duplicate: (
     pathwayTemplateID: string,
   ) => Promise<PathwayTemplateWithSlotTemplatesDomain>
-  library: () => (ProgrammeType & { id: string })[]
-  importFromLibrary: (
-    id: string,
-  ) => Promise<PathwayTemplateWithSlotTemplatesDomain[]>
-  importProgramme: (
-    programme: ProgrammeType,
-  ) => Promise<PathwayTemplateWithSlotTemplatesDomain[]>
-  exportProgramme: (pathwayTemplateID: string) => Promise<ProgrammeType>
 }
