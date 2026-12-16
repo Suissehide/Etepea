@@ -37,6 +37,7 @@ const SCREENS = {
   agenda: "/screens/agenda.jpg",
   suivi: "/screens/suivi.jpg",
   patients: "/screens/patients.jpg",
+  indicateurs: "/screens/indicateurs.jpg",
 };
 
 export const CONTENT_PAGES = {
@@ -225,6 +226,10 @@ export const CONTENT_PAGES = {
       "Etepea calcule les indicateurs de votre programme d'ETP au fil des saisies : grille ARS fournie, jeux d'indicateurs propres au service et export Excel sur la période de votre choix.",
     h1: "Les indicateurs de votre programme d'ETP, prêts pour le rapport à l'ARS",
     lead: "Chaque année, un programme d'ETP rend compte de son activité à l'ARS et prépare ses évaluations. Etepea **calcule les indicateurs à partir de ce que l'équipe saisit déjà** : séances planifiées, présences pointées, diagnostics éducatifs.",
+    screen: {
+      src: SCREENS.indicateurs,
+      alt: "Grille d'indicateurs ARS dans Etepea",
+    },
     sections: [
       {
         title: "La grille ARS, déjà prête",
