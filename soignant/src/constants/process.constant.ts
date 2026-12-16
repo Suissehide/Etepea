@@ -128,6 +128,7 @@ export const PATHWAY_TEMPLATE = {
   DELETE: 'delete_pathway_template',
   REORDER: 'reorder_pathway_templates',
   DUPLICATE: 'duplicate_pathway_template',
+  SET_DRAFT: 'set_draft_pathway_template',
 }
 
 export const THEMATIC = {

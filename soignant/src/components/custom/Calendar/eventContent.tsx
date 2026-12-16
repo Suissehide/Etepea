@@ -33,6 +33,7 @@ import type {
 import { containsKeyword } from '../../../libs/utils.ts'
 import type { Appointment } from '../../../types/appointment.ts'
 import type { AppointmentPatient } from '../../../types/appointmentPatient.ts'
+import { CalqueBrouillon } from '../brouillon.tsx'
 import { ConflictBadge } from '../conflictBadge.tsx'
 
 type Props = {
@@ -76,6 +77,7 @@ export const EventContent = ({
     type,
     locked,
     archived,
+    brouillon,
     tranches = [],
     conflicts = [],
     capacity,
@@ -140,6 +142,8 @@ export const EventContent = ({
         labels={conflicts}
         className="absolute bottom-0.5 right-0.5 z-20"
       />
+
+      <CalqueBrouillon visible={brouillon} />
 
       {locked && type === 'slot' && (
         <LockedOverlay

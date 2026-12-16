@@ -10,6 +10,7 @@ export type Pathway = {
     color: string
     mainTag: string
     secondaryTags: string[]
+    draft?: boolean
   } | null
   slots?: {
     id: string

@@ -40,7 +40,22 @@ class PathwayTemplateDomain implements PathwayTemplateDomainInterface {
       undefined,
       pathwayTemplateCreateParams.prerequisiteIDs,
     )
-    return this.pathwayTemplateRepository.create(pathwayTemplateCreateParams)
+    // Un nouveau parcours naît en brouillon : visible seulement dans Planning.
+    return this.pathwayTemplateRepository.create({
+      ...pathwayTemplateCreateParams,
+      draft: true,
+    })
+  }
+
+  // Publier rend le parcours, et tous ses parcours placés, visibles partout ; le repasser en brouillon les masque.
+  setDraft(
+    pathwayTemplateID: string,
+    draft: boolean,
+  ): Promise<PathwayTemplateWithSlotTemplatesDomain> {
+    return this.pathwayTemplateRepository.update(pathwayTemplateID, {
+      draft,
+      publishedAt: draft ? null : new Date(),
+    })
   }
 
   // Prérequis connus du service, et jamais de dépendance circulaire.

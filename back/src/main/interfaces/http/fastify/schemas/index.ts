@@ -137,6 +137,8 @@ export const pathwayTemplateSchema = z.object({
   firstAppointmentOnly: z.boolean().default(false),
   prerequisiteIDs: z.array(cuid()).default([]),
   optional: z.boolean().default(false),
+  draft: z.boolean().default(false),
+  publishedAt: z.coerce.date().nullable().optional(),
 
   get slotTemplates() {
     return z.array(slotTemplateSchema).optional().nullable()

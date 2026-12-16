@@ -484,6 +484,8 @@ class PathwayRepository implements PathwayRepositoryInterface {
     const pathways = await this.prisma.pathway.findMany({
       where: {
         ...this.scope,
+        // Parcours en brouillon : visibles seulement dans Planning.
+        OR: [{ templateID: null }, { template: { draft: false } }],
         slots: {
           some: {
             startDate: {

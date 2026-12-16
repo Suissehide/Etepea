@@ -113,6 +113,8 @@ class PathwayTemplateRepository implements PathwayTemplateRepositoryInterface {
           firstAppointmentOnly: source.firstAppointmentOnly,
           prerequisiteIDs: source.prerequisiteIDs,
           optional: source.optional,
+          // Une copie est un nouveau parcours : elle naît en brouillon.
+          draft: true,
           displayOrder,
           slotTemplates: {
             create: source.slotTemplates.map((st) => ({

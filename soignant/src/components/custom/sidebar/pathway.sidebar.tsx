@@ -4,6 +4,7 @@ import { Draggable } from '@fullcalendar/react/interaction'
 import {
   ChevronDown,
   ChevronUp,
+  Info,
   Loader2Icon,
   Pencil,
   Plus,
@@ -13,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useCan } from '@/hooks/useCan.ts'
+import { estBrouillon } from '@/libs/brouillon.ts'
 import {
   usePathwayTemplateMutations,
   usePathwayTemplateQueries,
@@ -20,6 +22,7 @@ import {
 import { usePathwayTemplateEditStore } from '../../../store/usePathwayTemplateEditStore.ts'
 import { usePlanningStore } from '../../../store/usePlanningStore.ts'
 import type { PathwayTemplate } from '../../../types/pathwayTemplate.ts'
+import { EtiquetteEtatParcours } from '../brouillon.tsx'
 import AddPathwayForm from '../popup/addPathwayForm.tsx'
 import PathwayTemplatesSummary from '../popup/pathwayTemplatesSummary.tsx'
 import PathwayTemplateSheet from '../sheet/pathwayTemplateSheet.tsx'
@@ -29,7 +32,9 @@ function SidebarPathway() {
   const containerRef = useRef<HTMLDivElement>(null)
   const [openSheetId, setOpenSheetId] = useState('')
 
-  const { pathwayTemplates, isPending } = usePathwayTemplateQueries()
+  const { pathwayTemplates, isPending } = usePathwayTemplateQueries({
+    brouillons: true,
+  })
   const { reorderPathwayTemplates } = usePathwayTemplateMutations()
   const { currentPathwayTemplate, setPathwayTemplate, clearPathwayTemplate } =
     usePathwayTemplateEditStore(
@@ -111,6 +116,7 @@ function SidebarPathway() {
             {pathwayTemplates?.map((pathwayTemplate, index) => {
               const isSelected =
                 currentPathwayTemplate?.id === pathwayTemplate.id
+              const brouillon = estBrouillon(pathwayTemplate)
 
               return (
                 <li
@@ -121,7 +127,7 @@ function SidebarPathway() {
                     isSelected
                       ? 'border-border-dark shadow-sm'
                       : 'border-border bg-white'
-                  }`}
+                  } ${brouillon ? 'border-dashed' : ''}`}
                   style={{
                     borderLeftColor: pathwayTemplate.color,
                     borderLeftWidth: '6px',
@@ -150,8 +156,16 @@ function SidebarPathway() {
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-foreground truncate">
-                          {pathwayTemplate.name}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-medium text-foreground truncate">
+                            {pathwayTemplate.name}
+                          </span>
+                          {brouillon && (
+                            <EtiquetteEtatParcours
+                              brouillon
+                              className="px-1.5 py-0 text-[10px]"
+                            />
+                          )}
                         </div>
                         <div className="flex flex-wrap gap-1 mt-1">
                           <span
@@ -223,6 +237,12 @@ function SidebarPathway() {
                 </li>
               )
             })}
+            {pathwayTemplates?.some(estBrouillon) && (
+              <li className="flex gap-1.5 px-1 pt-1 text-xs leading-snug text-text-light">
+                <Info className="mt-px size-3.5 shrink-0" />
+                Un parcours en brouillon n'est visible que dans Planning.
+              </li>
+            )}
           </ul>
         )}
       </div>

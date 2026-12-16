@@ -9,6 +9,10 @@ import {
   restoreForTenant,
   snapshotForTenant,
 } from '../hooks/useTenantSwitch.ts'
+import {
+  type OptionsBrouillons,
+  sansPlacesBrouillons,
+} from '../libs/brouillon.ts'
 import type {
   CreatePathwayParams,
   InstantiatePathwayParams,
@@ -19,7 +23,10 @@ import type {
 
 // * QUERIES
 
-export const usePathwayQueries = () => {
+// Sans les parcours placés d'un brouillon, sauf `{ brouillons: true }` (Planning).
+export const usePathwayQueries = ({
+  brouillons = false,
+}: OptionsBrouillons = {}) => {
   const getAllPathways = async () => {
     return await PathwayApi.getAll()
   }
@@ -31,6 +38,7 @@ export const usePathwayQueries = () => {
   } = useQuery({
     queryKey: [PATHWAY.GET_ALL],
     queryFn: getAllPathways,
+    select: brouillons ? undefined : sansPlacesBrouillons,
     retry: 0,
   })
 

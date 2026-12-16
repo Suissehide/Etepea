@@ -159,7 +159,7 @@ function SummaryContent({
   onShowInPlanning,
   onClose,
 }: PathwayTemplatesSummaryProps & { onClose: () => void }) {
-  const { pathwayTemplates } = usePathwayTemplateQueries()
+  const { pathwayTemplates } = usePathwayTemplateQueries({ brouillons: true })
   const save = useSavePathwayTemplate()
   const [query, setQuery] = useState('')
   const [onlyIssues, setOnlyIssues] = useState(false)

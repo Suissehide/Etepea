@@ -2,13 +2,21 @@ import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { PathwayTemplateApi } from '../api/pathwayTemplate.api.ts'
-import { PATHWAY_TEMPLATE } from '../constants/process.constant.ts'
+import {
+  PATHWAY,
+  PATHWAY_TEMPLATE,
+  SLOT,
+} from '../constants/process.constant.ts'
 import { TOAST_SEVERITY } from '../constants/ui.constant.ts'
 import { useDataFetching } from '../hooks/useDataFetching.ts'
 import {
   restoreForTenant,
   snapshotForTenant,
 } from '../hooks/useTenantSwitch.ts'
+import {
+  type OptionsBrouillons,
+  sansParcoursBrouillons,
+} from '../libs/brouillon.ts'
 import type {
   CreatePathwayTemplateParams,
   PathwayTemplate,
@@ -17,7 +25,10 @@ import type {
 
 // * QUERIES
 
-export const usePathwayTemplateQueries = () => {
+// Sans les parcours en brouillon, sauf `{ brouillons: true }` (Planning).
+export const usePathwayTemplateQueries = ({
+  brouillons = false,
+}: OptionsBrouillons = {}) => {
   const getAllPathwayTemplates = async () => {
     return await PathwayTemplateApi.getAll()
   }
@@ -29,6 +40,7 @@ export const usePathwayTemplateQueries = () => {
   } = useQuery({
     queryKey: [PATHWAY_TEMPLATE.GET_ALL],
     queryFn: getAllPathwayTemplates,
+    select: brouillons ? undefined : sansParcoursBrouillons,
     retry: 0,
   })
 
@@ -88,7 +100,7 @@ export const usePathwayTemplateMutations = () => {
         [PATHWAY_TEMPLATE.GET_ALL],
         (oldPathwayTemplates: PathwayTemplate[]) => [
           ...(oldPathwayTemplates || []),
-          newPathwayTemplate,
+          { ...newPathwayTemplate, draft: true },
         ],
       )
 
@@ -171,7 +183,7 @@ export const usePathwayTemplateMutations = () => {
         (oldPathwayTemplates: PathwayTemplate[]) =>
           oldPathwayTemplates?.map((pathwayTemplate: PathwayTemplate) =>
             pathwayTemplate.id === updatedPathwayTemplate.id
-              ? updatedPathwayTemplate
+              ? { ...pathwayTemplate, ...updatedPathwayTemplate }
               : pathwayTemplate,
           ),
       )
@@ -267,7 +279,39 @@ export const usePathwayTemplateMutations = () => {
     },
   })
 
+  // L'état du parcours décide où se voient ses parcours placés et leurs créneaux.
+  const setPathwayTemplateDraft = useMutation({
+    mutationKey: [PATHWAY_TEMPLATE.SET_DRAFT],
+    mutationFn: PathwayTemplateApi.setDraft,
+    onSuccess: (_, { draft }) => {
+      toast({
+        title: draft ? 'Parcours repassé en brouillon' : 'Parcours publié',
+        severity: TOAST_SEVERITY.SUCCESS,
+      })
+    },
+    onError: (error) => {
+      toast({
+        title: 'Erreur lors du changement d’état du parcours',
+        message: error.message,
+        severity: TOAST_SEVERITY.ERROR,
+      })
+    },
+    onSettled: async () => {
+      await Promise.all(
+        [
+          PATHWAY_TEMPLATE.GET_ALL,
+          PATHWAY_TEMPLATE.GET_BY_ID,
+          PATHWAY.GET_ALL,
+          PATHWAY.GET_TRACKING,
+          SLOT.GET_ALL,
+          SLOT.GET_BY_ID,
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      )
+    },
+  })
+
   return {
+    setPathwayTemplateDraft,
     createPathwayTemplate,
     deletePathwayTemplate,
     updatePathwayTemplate,

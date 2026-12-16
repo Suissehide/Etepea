@@ -38,6 +38,11 @@ export const createPathwayTemplateSchema = pathwayTemplateSchema
     secondaryTags: z.array(z.string()).default([]),
   })
 
+export const setPathwayTemplateDraftSchema = {
+  params: getPathwayTemplateByIdParamsSchema,
+  body: z.object({ draft: z.boolean() }),
+}
+
 export const deletePathwayTemplateByIdParamsSchema =
   getPathwayTemplateByIdParamsSchema
 
@@ -46,6 +51,9 @@ export const updatePathwayTemplateByIdSchema = {
   body: pathwayTemplateSchema
     .omit({
       slotTemplates: true,
+      // Publication : route dédiée.
+      draft: true,
+      publishedAt: true,
       // pathways: true
     })
     .partial()
@@ -72,6 +80,9 @@ export type UpdatePathwayTemplateParams = z.infer<
 >
 export type UpdatePathwayTemplateBody = z.infer<
   typeof updatePathwayTemplateByIdSchema.body
+>
+export type SetPathwayTemplateDraftBody = z.infer<
+  typeof setPathwayTemplateDraftSchema.body
 >
 export type DeletePathwayTemplateByIdParams = z.infer<
   typeof deletePathwayTemplateByIdParamsSchema

@@ -11,6 +11,9 @@ export type PathwayTemplate = {
   firstAppointmentOnly: boolean
   optional: boolean
   prerequisiteIDs: string[]
+  /** Brouillon : visible seulement dans Planning (calendrier et Timeline), avec ses parcours placés. */
+  draft?: boolean
+  publishedAt?: string | null
   slotTemplates?: SlotTemplate[]
 }
 

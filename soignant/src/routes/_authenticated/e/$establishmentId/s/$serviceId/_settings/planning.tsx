@@ -39,6 +39,7 @@ import {
   RefreshCw,
   Repeat,
   Route as RouteIcon,
+  Send,
   Tags,
   Trash2,
   Undo2,
@@ -54,6 +55,7 @@ import {
   useState,
 } from 'react'
 
+import { EtiquetteEtatParcours } from '@/components/custom/brouillon.tsx'
 import {
   BarreCalendrier,
   SEGMENT,
@@ -89,6 +91,7 @@ import {
 import { ConfirmDeleteForm } from '@/components/custom/popup/confirmDeleteForm.tsx'
 import { CreateForbiddenWeekForm } from '@/components/custom/popup/createForbiddenWeekForm.tsx'
 import { DeleteForbiddenWeekForm } from '@/components/custom/popup/deleteForbiddenWeekForm.tsx'
+import { EtatParcoursForm } from '@/components/custom/popup/etatParcoursForm.tsx'
 import { PlanningCycleForm } from '@/components/custom/popup/planningCycleForm.tsx'
 import { RegeneratePathwaysForm } from '@/components/custom/popup/regeneratePathwaysForm.tsx'
 import EventSheet from '@/components/custom/sheet/eventSheet.tsx'
@@ -98,6 +101,7 @@ import { NO_SOIGNANT_KEY } from '@/constants/soignant.constant.ts'
 import { TOAST_SEVERITY } from '@/constants/ui.constant.ts'
 import { can, useCan } from '@/hooks/useCan.ts'
 import { usePlanningUndo } from '@/hooks/usePlanningUndo.ts'
+import { estBrouillon } from '@/libs/brouillon.ts'
 import { labelConflicts } from '@/libs/planningConflicts.ts'
 import {
   buildCalendarEventsFromSlots,
@@ -258,14 +262,17 @@ function Planning() {
       prev && prev.from === next.from && prev.to === next.to ? prev : next,
     )
   }, [])
-  const { slots, dataUpdatedAt } = useSlotsInRangeQuery(visibleRange)
+  // Planning est le seul écran où se voient les parcours en brouillon.
+  const { slots, dataUpdatedAt } = useSlotsInRangeQuery(visibleRange, {
+    brouillons: true,
+  })
   const conflicts = useSlotConflictsQuery(visibleRange, dataUpdatedAt)
   const conflictLabels = useMemo(
     () => labelConflicts(conflicts, slots ?? []),
     [conflicts, slots],
   )
-  const { pathways } = usePathwayQueries()
-  const { pathwayTemplates } = usePathwayTemplateQueries()
+  const { pathways } = usePathwayQueries({ brouillons: true })
+  const { pathwayTemplates } = usePathwayTemplateQueries({ brouillons: true })
   const { createSlot, updateSlot, archiveSlots } = useSlotMutations()
   const { instantiatePathway, deletePathway } = usePathwayMutations()
   const { toast } = useToast()
@@ -277,6 +284,7 @@ function Planning() {
     useForbiddenWeekMutations()
 
   const [exportOpen, setExportOpen] = useState(false)
+  const [etatParcoursOpen, setEtatParcoursOpen] = useState(false)
   const [cycleOpen, setCycleOpen] = useState(false)
   const { planningCycle } = usePlanningCycleQueries()
   const { savePlanningCycle, resetPlanningCycle } = usePlanningCycleMutations()
@@ -1197,6 +1205,10 @@ function Planning() {
                     style={{ backgroundColor: currentPathwayTemplate?.color }}
                   />{' '}
                   {currentPathwayTemplate?.name}
+                  <EtiquetteEtatParcours
+                    brouillon={estBrouillon(currentPathwayTemplate)}
+                    className="ml-2 align-middle"
+                  />
                 </p>
                 <p className="truncate text-xs text-text-light">
                   Les modifications portent sur le modèle, pas sur le planning
@@ -1205,6 +1217,12 @@ function Planning() {
               </div>
               <span className="flex-1" />
               {undoButton}
+              {estBrouillon(currentPathwayTemplate) && (
+                <Button size="sm" onClick={() => setEtatParcoursOpen(true)}>
+                  <Send size={14} />
+                  Publier
+                </Button>
+              )}
               <Button size="sm" onClick={clearPathwayTemplate}>
                 <X size={14} />
                 Terminer l'édition
@@ -1335,6 +1353,12 @@ function Planning() {
         </div>
 
         <PathwayTooltip pathway={hoveredPathway} />
+
+        <EtatParcoursForm
+          template={currentPathwayTemplate}
+          open={etatParcoursOpen}
+          setOpen={setEtatParcoursOpen}
+        />
 
         <PathwayDeletePopover
           target={deleteTarget}

@@ -40,6 +40,10 @@ export interface PathwayTemplateDomainInterface {
   ) => Promise<PathwayTemplateEntityDomain>
   delete: (pathwayTemplateID: string) => Promise<PathwayTemplateEntityDomain>
   reorder: (orderedIds: string[]) => Promise<void>
+  setDraft: (
+    pathwayTemplateID: string,
+    draft: boolean,
+  ) => Promise<PathwayTemplateWithSlotTemplatesDomain>
   duplicate: (
     pathwayTemplateID: string,
   ) => Promise<PathwayTemplateWithSlotTemplatesDomain>

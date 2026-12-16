@@ -12,7 +12,7 @@ import {
 } from '@etepea/ui/popup'
 import { MultiSelect } from '@etepea/ui/select'
 import { TagInput } from '@etepea/ui/tagInput'
-import { Check, Plus, X } from 'lucide-react'
+import { Check, FilePen, Plus, X } from 'lucide-react'
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -32,7 +32,7 @@ function AddPathwayForm({ trigger }: AddPathwayFormProps) {
   const [secondaryTags, setSecondaryTags] = useState<string[]>([])
   const [prerequisiteIDs, setPrerequisiteIDs] = useState<string[]>([])
   const { createPathwayTemplate } = usePathwayTemplateMutations()
-  const { pathwayTemplates } = usePathwayTemplateQueries()
+  const { pathwayTemplates } = usePathwayTemplateQueries({ brouillons: true })
 
   const mainTagSuggestions = useMemo(
     () => [...new Set((pathwayTemplates ?? []).map((t) => t.mainTag))].sort(),
@@ -177,6 +177,15 @@ function AddPathwayForm({ trigger }: AddPathwayFormProps) {
             </div>
 
             <PathwayEnrollmentSettings form={form} />
+
+            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-snug text-amber-900">
+              <FilePen className="mt-px size-4 shrink-0 text-amber-700" />
+              <span>
+                Il est créé <b>en brouillon</b> : visible seulement dans
+                Planning, le temps de placer ses créneaux. Publiez-le quand il
+                est prêt.
+              </span>
+            </div>
           </form>
         </PopupBody>
 
@@ -187,7 +196,7 @@ function AddPathwayForm({ trigger }: AddPathwayFormProps) {
           </Button>
           <Button variant="default" onClick={() => form.handleSubmit()}>
             <Check className="w-4 h-4" />
-            Ajouter
+            Créer le brouillon
           </Button>
         </PopupFooter>
       </PopupContent>

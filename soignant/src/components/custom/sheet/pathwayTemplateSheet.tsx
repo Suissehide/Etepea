@@ -5,19 +5,34 @@ import { Label } from '@etepea/ui/label'
 import { MultiSelect } from '@etepea/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@etepea/ui/sheet'
 import { TagInput } from '@etepea/ui/tagInput'
-import { ChevronDown, Copy, Loader2Icon, Route, Trash2 } from 'lucide-react'
+import dayjs from 'dayjs'
+import {
+  ChevronDown,
+  Copy,
+  FilePen,
+  Loader2Icon,
+  Route,
+  Send,
+  Trash2,
+} from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useAppForm } from '../../../hooks/formConfig.tsx'
+import { estBrouillon } from '../../../libs/brouillon.ts'
 import {
   usePathwayTemplateByIDQuery,
   usePathwayTemplateMutations,
   usePathwayTemplateQueries,
 } from '../../../queries/usePathwayTemplate.ts'
-import type { UpdatePathwayTemplateParams } from '../../../types/pathwayTemplate.ts'
+import type {
+  PathwayTemplate,
+  UpdatePathwayTemplateParams,
+} from '../../../types/pathwayTemplate.ts'
+import { EtiquetteEtatParcours } from '../brouillon.tsx'
 import { PathwayEnrollmentSettings } from '../form/pathwayEnrollmentSettings.tsx'
 import { ConfirmDeleteForm } from '../popup/confirmDeleteForm.tsx'
+import { EtatParcoursForm } from '../popup/etatParcoursForm.tsx'
 
 interface PathwayTemplateSheetProps {
   open: boolean
@@ -37,7 +52,7 @@ export default function PathwayTemplateSheet({
     deletePathwayTemplate,
     duplicatePathwayTemplate,
   } = usePathwayTemplateMutations()
-  const { pathwayTemplates } = usePathwayTemplateQueries()
+  const { pathwayTemplates } = usePathwayTemplateQueries({ brouillons: true })
 
   const [secondaryTags, setSecondaryTags] = useState<string[]>([])
   const [prerequisiteIDs, setPrerequisiteIDs] = useState<string[]>([])
@@ -57,6 +72,7 @@ export default function PathwayTemplateSheet({
   )
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [etatOpen, setEtatOpen] = useState(false)
 
   const form = useAppForm({
     defaultValues: {
@@ -166,6 +182,13 @@ export default function PathwayTemplateSheet({
                 }}
                 className="w-full flex-1 flex flex-col min-h-0 overflow-y-auto gap-4 px-4 py-4"
               >
+                {pathwayTemplate && (
+                  <EtatDuParcours
+                    template={pathwayTemplate}
+                    onChanger={() => setEtatOpen(true)}
+                  />
+                )}
+
                 <form.AppField
                   name="name"
                   validators={{
@@ -293,6 +316,11 @@ export default function PathwayTemplateSheet({
           )}
         </div>
       </SheetContent>
+      <EtatParcoursForm
+        template={pathwayTemplate}
+        open={etatOpen}
+        setOpen={setEtatOpen}
+      />
       <ConfirmDeleteForm
         open={showDeleteConfirm}
         setOpen={setShowDeleteConfirm}
@@ -305,5 +333,46 @@ export default function PathwayTemplateSheet({
         description="Voulez-vous vraiment supprimer ce modèle de parcours ? Cette action est irréversible."
       />
     </Sheet>
+  )
+}
+
+// Brouillon (Planning seulement) ou publié, avec le bouton qui change d'état.
+function EtatDuParcours({
+  template,
+  onChanger,
+}: {
+  template: PathwayTemplate
+  onChanger: () => void
+}) {
+  const brouillon = estBrouillon(template)
+  const publication = template.publishedAt
+    ? `Publié le ${dayjs(template.publishedAt).format('DD/MM/YYYY')}. `
+    : ''
+  return (
+    <div className="flex flex-col gap-2.5 rounded-lg border border-border px-3.5 py-3">
+      <div className="flex items-center gap-2">
+        <span className="flex-1 text-sm font-semibold">État</span>
+        <EtiquetteEtatParcours brouillon={brouillon} />
+      </div>
+      <p className="text-[13px] text-text-light">
+        {brouillon
+          ? 'Visible seulement dans Planning, avec ses parcours placés.'
+          : `${publication}Visible dans tout Etepea.`}
+      </p>
+      <Button
+        type="button"
+        size="sm"
+        variant={brouillon ? 'default' : 'outline'}
+        className="self-start"
+        onClick={onChanger}
+      >
+        {brouillon ? (
+          <Send className="size-4" />
+        ) : (
+          <FilePen className="size-4" />
+        )}
+        {brouillon ? 'Publier' : 'Repasser en brouillon'}
+      </Button>
+    </div>
   )
 }

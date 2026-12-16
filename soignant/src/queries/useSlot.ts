@@ -15,6 +15,10 @@ import {
   restoreForTenant,
   snapshotForTenant,
 } from '../hooks/useTenantSwitch.ts'
+import {
+  type OptionsBrouillons,
+  sansCreneauxBrouillons,
+} from '../libs/brouillon.ts'
 import { conflictWarning } from '../libs/planningConflicts.ts'
 import type {
   CreateSlotParams,
@@ -38,6 +42,7 @@ export const usePatientSlotsQuery = (patientID?: string) => {
     queryKey: [SLOT.GET_ALL, 'patient', patientID],
     queryFn: () => SlotApi.getAll({ patientID }),
     enabled: !!patientID,
+    select: sansCreneauxBrouillons,
     retry: 0,
   })
 
@@ -56,6 +61,7 @@ export const usePatientPathwaySlotsQuery = (patientID?: string) => {
     queryKey: [SLOT.GET_ALL, 'patient-pathways', patientID],
     queryFn: () => SlotApi.getAll({ pathwaysOfPatientID: patientID }),
     enabled: !!patientID,
+    select: sansCreneauxBrouillons,
     retry: 0,
   })
   return { slots }
@@ -65,7 +71,10 @@ export const usePatientPathwaySlotsQuery = (patientID?: string) => {
  * La fenêtre fait partie de la clé de cache, et `keepPreviousData` garde la
  * semaine courante à l'écran pendant le chargement de la suivante.
  */
-export const useSlotsInRangeQuery = (range: SlotQuery | null) => {
+export const useSlotsInRangeQuery = (
+  range: SlotQuery | null,
+  { brouillons = false }: OptionsBrouillons = {},
+) => {
   const {
     data: slots,
     dataUpdatedAt,
@@ -77,6 +86,8 @@ export const useSlotsInRangeQuery = (range: SlotQuery | null) => {
     queryKey: [SLOT.GET_ALL, range?.from, range?.to],
     queryFn: () => SlotApi.getAll(range ?? undefined),
     enabled: !!range,
+    // Hors Planning, les créneaux des parcours en brouillon ne se voient pas.
+    select: brouillons ? undefined : sansCreneauxBrouillons,
     placeholderData: keepPreviousData,
     retry: 0,
   })

@@ -72,3 +72,21 @@ body {
   font-size: 14px;
   text-transform: capitalize;
 }
+
+/* Parcours en brouillon (Planning seulement) : hachures claires et bord en tirets. */
+.motif-brouillon {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    rgb(255 255 255 / 0.55) 6px 8px
+  );
+}
+.fc-brouillon {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    rgb(255 255 255 / 0.55) 6px 8px
+  );
+  outline: 1.5px dashed rgb(15 23 42 / 0.45);
+  outline-offset: -1.5px;
+}

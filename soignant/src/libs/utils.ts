@@ -90,6 +90,8 @@ export const buildCalendarEventsFromSlots = (
         locked: slot.locked,
         // Supprimé mais gardé pour ses rendez-vous : plus rien ne s'y pose.
         archived: !!slot.archivedAt,
+        // Parcours en brouillon : hachuré, et seulement dans Planning.
+        brouillon: slot.pathway?.template?.draft === true,
         conflicts: conflictLabels?.get(slot.id) ?? [],
       },
     }
@@ -317,9 +319,11 @@ export function buildPathwayEvents(pathways: Pathway[]): CalendarEvent[] {
       ),
     ].sort()
 
+    const brouillon = pathway.template?.draft === true
     return {
       id: pathway.id,
-      title: pathway.template?.name ?? 'Parcours inconnu',
+      title: `${pathway.template?.name ?? 'Parcours inconnu'}${brouillon ? ' · Brouillon' : ''}`,
+      ...(brouillon && { className: 'fc-brouillon' }),
       start: weekStart.format('YYYY-MM-DD'),
       end: weekEnd.format('YYYY-MM-DD'),
       color: pathway.template?.color ?? '#2563eb',

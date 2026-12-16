@@ -13,6 +13,8 @@ import {
   getPathwayTemplateByIdParamsSchema,
   pathwayTemplateResponseSchema,
   pathwayTemplatesResponseSchema,
+  type SetPathwayTemplateDraftBody,
+  setPathwayTemplateDraftSchema,
   type UpdatePathwayTemplateBody,
   type UpdatePathwayTemplateParams,
   updatePathwayTemplateByIdSchema,
@@ -129,6 +131,29 @@ const pathwayTemplateRouter: FastifyPluginAsync = (fastify) => {
       }
       return updated
     },
+  )
+
+  // Publier, ou repasser en brouillon
+  fastify.patch<{
+    Params: GetPathwayTemplateByIdParams
+    Body: SetPathwayTemplateDraftBody
+  }>(
+    '/:pathwayTemplateID/publication',
+    {
+      schema: {
+        ...setPathwayTemplateDraftSchema,
+        response: {
+          200: pathwayTemplateResponseSchema,
+          404: z.object({ message: z.string() }),
+        },
+      },
+      config: { permission: 'pathway-templates:write' },
+    },
+    (request) =>
+      pathwayTemplateDomain.setDraft(
+        request.params.pathwayTemplateID,
+        request.body.draft,
+      ),
   )
 
   // Reorder

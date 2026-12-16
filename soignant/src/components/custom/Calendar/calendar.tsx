@@ -147,6 +147,7 @@ export interface CalendarEvent {
     appointments?: Appointment[]
     locked?: boolean
     archived?: boolean
+    brouillon?: boolean
     conflicts?: string[]
     /** Tranches d'un créneau individuel, à la durée de sa thématique. */
     tranches?: SlotTranche[]

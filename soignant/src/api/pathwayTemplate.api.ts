@@ -86,6 +86,34 @@ export const PathwayTemplateApi = {
     return response.json()
   },
 
+  // Publier (`draft: false`), ou repasser en brouillon.
+  setDraft: async ({
+    id,
+    draft,
+  }: {
+    id: string
+    draft: boolean
+  }): Promise<PathwayTemplate> => {
+    const response = await fetchWithAuth(
+      `${tenantApiUrl()}/pathway-template/${id}/publication?action=setPathwayTemplateDraft`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ draft }),
+      },
+    )
+    if (!response.ok) {
+      handleHttpError(
+        response,
+        {},
+        draft
+          ? 'Impossible de repasser le parcours en brouillon'
+          : 'Impossible de publier le parcours',
+      )
+    }
+    return response.json()
+  },
+
   delete: async (pathwayTemplateID: string): Promise<void> => {
     const response = await fetchWithAuth(
       `${tenantApiUrl()}/pathway-template/${pathwayTemplateID}?action=deletePathwayTemplate`,

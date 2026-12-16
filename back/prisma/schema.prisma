@@ -240,6 +240,9 @@ model PathwayTemplate {
   prerequisiteIDs           String[] @default([])
   // Parcours optionnel : part au plus tôt au début du premier parcours principal (MDS-68).
   optional                  Boolean  @default(false)
+  // Brouillon : visible seulement dans Planning (calendrier et Timeline), avec ses parcours placés.
+  draft                     Boolean  @default(false)
+  publishedAt               DateTime?
 
   pathways      Pathway[]
   slotTemplates SlotTemplate[]
