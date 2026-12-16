@@ -1,7 +1,13 @@
 import { Button } from '@etepea/ui/button'
+import DropdownFilter from '@etepea/ui/dropdownFilter'
+import { EtatVide } from '@etepea/ui/etatVide'
+import { Etiquette, type TonEtiquette } from '@etepea/ui/etiquette'
 import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { Surtitre } from '@etepea/ui/surtitre'
+import type { Features } from '@etepea/ui/table/features'
+import { ReactTable } from '@etepea/ui/table/reactTable'
+import { createColumnHelper } from '@tanstack/react-table'
 import dayjs from 'dayjs'
 import { Copy, FileText, X } from 'lucide-react'
 import { type FormEvent, useRef, useState } from 'react'
@@ -15,15 +21,127 @@ import {
 
 const MAX_BYTES = 8 * 1024 * 1024
 
-const ACTIONS: Record<string, string> = {
-  connexion: 'Connexion',
-  deconnexion: 'Déconnexion',
-  'conditions.acceptees': 'Conditions acceptées',
-  renoncement: "Renoncement à l'espace",
-  'agenda.consulte': 'Agenda consulté',
-  'parcours.consulte': 'Parcours consulté',
-  'absence.annoncee': 'Absence signalée',
-  'document.ouvert': 'Document ouvert',
+// Libellé et famille de chaque action, comme les journaux d'activité.
+const ACTIONS: Record<
+  string,
+  { label: string; type: string; ton: TonEtiquette }
+> = {
+  connexion: { label: 'Connexion', type: 'Compte', ton: 'neutre' },
+  deconnexion: { label: 'Déconnexion', type: 'Compte', ton: 'neutre' },
+  'conditions.acceptees': {
+    label: 'Conditions acceptées',
+    type: 'Compte',
+    ton: 'succes',
+  },
+  renoncement: {
+    label: "Renoncement à l'espace",
+    type: 'Compte',
+    ton: 'danger',
+  },
+  'agenda.consulte': {
+    label: 'Agenda consulté',
+    type: 'Consultation',
+    ton: 'neutre',
+  },
+  'parcours.consulte': {
+    label: 'Parcours consulté',
+    type: 'Consultation',
+    ton: 'neutre',
+  },
+  'absence.annoncee': {
+    label: 'Absence signalée',
+    type: 'Séance',
+    ton: 'alerte',
+  },
+  'document.ouvert': {
+    label: 'Document ouvert',
+    type: 'Document',
+    ton: 'primaire',
+  },
+}
+
+type Log = PortalStatus['logs'][number]
+
+const columnHelper = createColumnHelper<Features, Log>()
+
+const colonnes = [
+  columnHelper.accessor('createdAt', {
+    header: 'Date',
+    cell: (info) => dayjs(info.getValue()).format('DD/MM/YYYY'),
+    size: 110,
+  }),
+  columnHelper.accessor((row) => dayjs(row.createdAt).format('HH:mm'), {
+    id: 'heure',
+    header: 'Heure',
+    size: 80,
+  }),
+  columnHelper.accessor((row) => ACTIONS[row.action]?.label ?? row.action, {
+    id: 'action',
+    header: 'Action',
+    size: 220,
+  }),
+  columnHelper.accessor((row) => row.detail ?? '', {
+    id: 'detail',
+    header: 'Détail',
+    size: 280,
+    cell: (info) => info.getValue() || '—',
+  }),
+  columnHelper.accessor((row) => ACTIONS[row.action]?.type ?? 'Autre', {
+    id: 'type',
+    header: 'Type',
+    size: 140,
+    cell: ({ row: { original } }) => {
+      const a = ACTIONS[original.action]
+      return (
+        <Etiquette ton={a?.ton ?? 'neutre'}>{a?.type ?? 'Autre'}</Etiquette>
+      )
+    },
+  }),
+]
+
+// Toutes les actions sauf les simples consultations, qui noient le reste.
+const SANS_CONSULTATIONS = Object.keys(ACTIONS).filter(
+  (a) => ACTIONS[a]?.type !== 'Consultation',
+)
+
+function Journal({ logs }: { logs: Log[] }) {
+  const [actions, setActions] = useState(SANS_CONSULTATIONS)
+  const lignes = logs.filter((l) => actions.includes(l.action))
+  const options = Object.entries(ACTIONS).map(([id, a]) => ({
+    id,
+    label: a.label,
+    group: a.type,
+    checked: actions.includes(id),
+  }))
+
+  return (
+    <section className="flex flex-col gap-3 lg:col-span-2">
+      <Surtitre>Journal de l'espace</Surtitre>
+      <ReactTable<Log>
+        columns={colonnes}
+        data={lignes}
+        emptyState={<EtatVide>Aucune activité trouvée</EtatVide>}
+        filterId="journal-espace-patient"
+        pagination
+        customHeader={() => (
+          <div className="mb-3 flex items-center gap-3">
+            <DropdownFilter
+              actif={actions.length !== Object.keys(ACTIONS).length}
+              compteur={actions.length}
+              filters={options}
+              onFilterChange={(id, coche) =>
+                setActions((prev) =>
+                  coche ? [...prev, id] : prev.filter((a) => a !== id),
+                )
+              }
+              titreCompteur={`${actions.length} action(s) cochée(s)`}
+              triggerLabel="Actions"
+            />
+          </div>
+        )}
+      />
+    </section>
+  )
 }
 
 const le = (iso: string) => dayjs(iso).format('DD/MM/YYYY à HH:mm')
@@ -146,9 +264,14 @@ function Acces({
   return (
     <Bloc titre="Accès">
       <p className="font-medium text-foreground">{statutDe(account)}</p>
-      {account?.lastLoginAt && (
-        <p className="text-sm text-text-light">
-          Dernière connexion le {le(account.lastLoginAt)}
+      {(account?.lastLoginAt || account?.termsAcceptedAt) && (
+        <p className="flex flex-col text-sm text-text-light">
+          {account.lastLoginAt && (
+            <span>Dernière connexion le {le(account.lastLoginAt)}</span>
+          )}
+          {account.termsAcceptedAt && (
+            <span>Conditions acceptées le {le(account.termsAcceptedAt)}</span>
+          )}
         </p>
       )}
       {peutGerer && (
@@ -266,21 +389,7 @@ export default function EspacePatient({ patientID }: { patientID: string }) {
         {peutGerer && actif && <Partage patientID={patientID} />}
       </Bloc>
 
-      {account && (
-        <Bloc titre="Activité du patient dans son espace">
-          {data.logs.length === 0 && (
-            <p className="text-sm text-text-light">Aucune activité.</p>
-          )}
-          <ul className="flex flex-col gap-1 text-sm">
-            {data.logs.map((l) => (
-              <li className="flex justify-between gap-4" key={l.id}>
-                <span>{ACTIONS[l.action] ?? l.action}</span>
-                <span className="text-text-light">{le(l.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </Bloc>
-      )}
+      {account && <Journal logs={data.logs} />}
     </div>
   )
 }
