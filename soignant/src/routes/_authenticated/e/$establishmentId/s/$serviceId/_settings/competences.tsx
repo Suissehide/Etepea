@@ -3,10 +3,19 @@ import { cn } from '@etepea/ui/cn'
 import { Input } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { Page, PageEntete } from '@etepea/ui/page'
+import {
+  Popup,
+  PopupBody,
+  PopupContent,
+  PopupFooter,
+  PopupHeader,
+  PopupTitle,
+  PopupTrigger,
+} from '@etepea/ui/popup'
 import { MultiSelect, Select } from '@etepea/ui/select'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Plus, X } from 'lucide-react'
+import { useId, useState } from 'react'
 
 import DashboardLayout from '@/components/dashboard.layout.tsx'
 import {
@@ -47,6 +56,10 @@ function CompetencesSettings() {
   const { thematics } = useThematicQueries()
   const { createCompetence, updateCompetence } = useCompetenceMutations()
   const nomThematique = new Map((thematics ?? []).map((t) => [t.id, t.name]))
+  const thematiques = (thematics ?? []).map((t) => ({
+    value: t.id,
+    label: t.name,
+  }))
   const selected = competences.find((c) => c.id === selectedId)
 
   const echanger = (a: Competence, b: Competence | undefined) => {
@@ -69,17 +82,18 @@ function CompetencesSettings() {
               label="Compétences à afficher"
             />
             {!supprimes && (
-              <Button
-                onClick={() =>
-                  createCompetence.mutate(
-                    { label: 'Nouvelle compétence', dimension: 'auto_soins' },
-                    { onSuccess: (c) => setSelectedId(c.id) },
-                  )
+              <NouvelleCompetence
+                thematiques={thematiques}
+                enCours={createCompetence.isPending}
+                onCreer={(valeurs, fermer) =>
+                  createCompetence.mutate(valeurs, {
+                    onSuccess: (c) => {
+                      setSelectedId(c.id)
+                      fermer()
+                    },
+                  })
                 }
-              >
-                <Plus className="w-4 h-4" />
-                Nouvelle compétence
-              </Button>
+              />
             )}
           </div>
         </PageEntete>
@@ -159,10 +173,7 @@ function CompetencesSettings() {
             <EditeurDeCompetence
               key={selected.id}
               competence={selected}
-              thematiques={(thematics ?? []).map((t) => ({
-                value: t.id,
-                label: t.name,
-              }))}
+              thematiques={thematiques}
               enCours={updateCompetence.isPending}
               onEnregistrer={(patch) =>
                 updateCompetence.mutate({ id: selected.id, ...patch })
@@ -193,9 +204,7 @@ function EditeurDeCompetence({
   competence: Competence
   thematiques: { value: string; label: string }[]
   enCours: boolean
-  onEnregistrer: (
-    patch: Pick<Competence, 'label' | 'dimension' | 'thematicIds'>,
-  ) => void
+  onEnregistrer: (patch: Valeurs) => void
   onSupprimer: () => void
 }) {
   const [label, setLabel] = useState(competence.label)
@@ -204,43 +213,13 @@ function EditeurDeCompetence({
 
   return (
     <aside className="bg-white border border-border rounded-lg p-4 flex flex-col gap-4 self-start">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="competence-label">Libellé</Label>
-        <Input
-          id="competence-label"
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="competence-dimension">Dimension</Label>
-        <Select
-          id="competence-dimension"
-          clearable={false}
-          options={DIMENSIONS}
-          value={dimension}
-          onValueChange={(v) => setDimension(v as CompetenceDimension)}
-        />
-        <p className="text-xs text-text-light">
-          Auto-soins ou adaptation, comme dans les recommandations HAS.
-        </p>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="competence-thematiques">
-          Thématiques qui la travaillent
-        </Label>
-        <MultiSelect
-          id="competence-thematiques"
-          options={thematiques}
-          value={thematicIds}
-          onChange={setThematicIds}
-          placeholder="Lier une thématique"
-        />
-        <p className="text-xs text-text-light">
-          Les séances suivies de ces thématiques apparaissent à côté de
-          l'évaluation.
-        </p>
-      </div>
+      <ChampsCompetence
+        valeurs={{ label, dimension, thematicIds }}
+        thematiques={thematiques}
+        onLabel={setLabel}
+        onDimension={setDimension}
+        onThematiques={setThematicIds}
+      />
       <div className="flex justify-between gap-2 pt-2 border-t border-border">
         <Button variant="outline" size="sm" onClick={onSupprimer}>
           Supprimer
@@ -257,5 +236,148 @@ function EditeurDeCompetence({
         </Button>
       </div>
     </aside>
+  )
+}
+
+type Valeurs = Pick<Competence, 'label' | 'dimension' | 'thematicIds'>
+
+function ChampsCompetence({
+  valeurs: { label, dimension, thematicIds },
+  thematiques,
+  onLabel: setLabel,
+  onDimension: setDimension,
+  onThematiques: setThematicIds,
+}: {
+  valeurs: Valeurs
+  thematiques: { value: string; label: string }[]
+  onLabel: (v: string) => void
+  onDimension: (v: CompetenceDimension) => void
+  onThematiques: (v: string[]) => void
+}) {
+  const id = useId()
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${id}-label`}>Libellé</Label>
+        <Input
+          id={`${id}-label`}
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${id}-dimension`}>Dimension</Label>
+        <Select
+          id={`${id}-dimension`}
+          clearable={false}
+          options={DIMENSIONS}
+          value={dimension}
+          onValueChange={(v) => setDimension(v as CompetenceDimension)}
+        />
+        <p className="text-xs text-text-light">
+          Auto-soins ou adaptation, comme dans les recommandations HAS.
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${id}-thematiques`}>
+          Thématiques qui la travaillent
+        </Label>
+        <MultiSelect
+          id={`${id}-thematiques`}
+          options={thematiques}
+          value={thematicIds}
+          onChange={setThematicIds}
+          placeholder="Lier une thématique"
+        />
+        <p className="text-xs text-text-light">
+          Les séances suivies de ces thématiques apparaissent à côté de
+          l'évaluation.
+        </p>
+      </div>
+    </>
+  )
+}
+
+function NouvelleCompetence({
+  thematiques,
+  enCours,
+  onCreer,
+}: {
+  thematiques: { value: string; label: string }[]
+  enCours: boolean
+  onCreer: (valeurs: Valeurs, fermer: () => void) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [label, setLabel] = useState('')
+  const [dimension, setDimension] = useState<CompetenceDimension>('auto_soins')
+  const [thematicIds, setThematicIds] = useState<string[]>([])
+
+  const creer = () => {
+    if (enCours || !label.trim()) {
+      return
+    }
+    onCreer({ label: label.trim(), dimension, thematicIds }, () =>
+      setOpen(false),
+    )
+  }
+
+  return (
+    <Popup
+      modal={true}
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o)
+        if (o) {
+          setLabel('')
+          setDimension('auto_soins')
+          setThematicIds([])
+        }
+      }}
+    >
+      <PopupTrigger asChild>
+        <Button>
+          <Plus className="w-4 h-4" />
+          Nouvelle compétence
+        </Button>
+      </PopupTrigger>
+      <PopupContent>
+        <PopupHeader>
+          <PopupTitle className="font-bold text-xl">
+            Nouvelle compétence
+          </PopupTitle>
+        </PopupHeader>
+        <PopupBody>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              creer()
+            }}
+            className="flex flex-col gap-4 max-w-md"
+          >
+            <ChampsCompetence
+              valeurs={{ label, dimension, thematicIds }}
+              thematiques={thematiques}
+              onLabel={setLabel}
+              onDimension={setDimension}
+              onThematiques={setThematicIds}
+            />
+          </form>
+        </PopupBody>
+        <PopupFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            <X className="w-4 h-4" />
+            Annuler
+          </Button>
+          <Button
+            isLoading={enCours}
+            disabled={enCours || !label.trim()}
+            onClick={creer}
+          >
+            <Check className="w-4 h-4" />
+            Créer
+          </Button>
+        </PopupFooter>
+      </PopupContent>
+    </Popup>
   )
 }
