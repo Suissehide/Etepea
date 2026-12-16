@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react'
 import {
   EtatEnregistrement,
   type EtatSauvegarde,
+  useSaisieDifferee,
 } from '@/components/settings/editeur.tsx'
 import { useCan } from '@/hooks/useCan.ts'
 import { educationDe, seancesParThematique } from '@/libs/education.ts'
@@ -103,10 +104,21 @@ export default function BilanPdfModal({
     seances: true,
     suite: canReadClinical,
   })
-  // Saisie libre ; le PDF ne se recalcule qu'à la sortie du champ.
-  const [saisie, setSaisie] = useState<string | null>(null)
+  // La suite enregistrée dans cette fenêtre ; elle prime sur le dossier rechargé.
   const [suite, setSuite] = useState<string | null>(null)
   const education = educationDe(bilan?.education)
+  const suiteEnregistree = suite ?? education.suiteProposee ?? ''
+  // Enregistrée après une courte pause de frappe, comme dans les éditeurs ; le PDF suit.
+  const {
+    saisie,
+    changer,
+    valider: validerLaSuite,
+  } = useSaisieDifferee(suiteEnregistree, (v) => {
+    setSuite(v)
+    if (canWrite) {
+      enregistrer.mutate({ ...education, suiteProposee: v })
+    }
+  })
 
   const document = useMemo(() => {
     if (!bilan) {
@@ -168,7 +180,7 @@ export default function BilanPdfModal({
     slots: slots ?? [],
     patientId: patient.id,
   })
-  const etat = etatDeLaSuite(saisie !== null, enregistrer)
+  const etat = etatDeLaSuite(saisie !== suiteEnregistree, enregistrer)
 
   return (
     <FenetrePdf
@@ -216,7 +228,7 @@ export default function BilanPdfModal({
                     ? 'Réservé aux personnes qui lisent le clinique'
                     : details[cle]
                 }
-                id={`bilan-${cle}`}
+                id={`bilan-partie-${cle}`}
                 key={cle}
                 libelle={label}
                 onChange={(coche) =>
@@ -241,19 +253,10 @@ export default function BilanPdfModal({
                 className="h-auto"
                 disabled={!canWrite}
                 id="bilan-suite"
-                onBlur={() => {
-                  if (saisie === null) {
-                    return
-                  }
-                  setSuite(saisie)
-                  setSaisie(null)
-                  if (canWrite) {
-                    enregistrer.mutate({ ...education, suiteProposee: saisie })
-                  }
-                }}
-                onChange={(e) => setSaisie(e.target.value)}
+                onBlur={validerLaSuite}
+                onChange={(e) => changer(e.target.value)}
                 rows={4}
-                value={saisie ?? suite ?? education.suiteProposee ?? ''}
+                value={saisie}
               />
               <p className="text-text-light text-xs">
                 Gardée dans le dossier : elle reviendra au prochain bilan.

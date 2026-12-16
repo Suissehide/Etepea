@@ -264,6 +264,29 @@ export default function ProgrammePDFModal({
       onClose={onClose}
       reglages={
         <>
+          {availableDesigns.length > 1 && (
+            <div className="flex flex-col gap-1.5">
+              <label
+                className="font-semibold text-foreground text-sm"
+                htmlFor="programme-design"
+              >
+                Mise en page
+              </label>
+              <Select
+                clearable={false}
+                id="programme-design"
+                onValueChange={choisirDesign}
+                options={availableDesigns.map((design) => ({
+                  value: design.id,
+                  label: design.name,
+                }))}
+                value={selectedDesign?.id ?? ''}
+              />
+              <p className="text-text-light text-xs">
+                Les mises en page se composent dans Réglages › Document patient.
+              </p>
+            </div>
+          )}
           <div className="flex flex-col gap-1.5">
             <span className="font-semibold text-foreground text-sm">
               Rendez-vous
@@ -290,29 +313,6 @@ export default function ProgrammePDFModal({
             libelle="Échelle horaire"
             onChange={setShowTimeAxis}
           />
-          {availableDesigns.length > 1 && (
-            <div className="flex flex-col gap-1.5">
-              <label
-                className="font-semibold text-foreground text-sm"
-                htmlFor="programme-design"
-              >
-                Mise en page
-              </label>
-              <Select
-                clearable={false}
-                id="programme-design"
-                onValueChange={choisirDesign}
-                options={availableDesigns.map((design) => ({
-                  value: design.id,
-                  label: design.name,
-                }))}
-                value={selectedDesign?.id ?? ''}
-              />
-              <p className="text-text-light text-xs">
-                Les mises en page se composent dans Réglages › Document patient.
-              </p>
-            </div>
-          )}
           <NoteDuDocument>
             Les consignes des thématiques et les fermetures du service sont
             ajoutées d'elles-mêmes.
