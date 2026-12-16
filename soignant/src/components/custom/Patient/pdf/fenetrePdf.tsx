@@ -20,8 +20,9 @@ import {
   usePatientPortalQuery,
 } from '@/queries/usePatientPortal.ts'
 
-// La fenêtre commune des documents PDF de la fiche (maquette 48a) : réglages et actions à
-// gauche, aperçu à droite. Fenêtre de l'app : Échap, clic à côté ou croix la ferment.
+// La fenêtre commune des documents PDF (maquette 48a) : réglages et actions à gauche, aperçu à
+// droite. Fenêtre de l'app : Échap, clic à côté ou croix la ferment. `apercuOutils` se pose à
+// côté du titre de l'aperçu, `apercuContenu` remplace la visionneuse (export du planning).
 export function FenetrePdf({
   titre,
   sousTitre,
@@ -32,6 +33,10 @@ export function FenetrePdf({
   document,
   apercu = true,
   vide,
+  largeurReglages = 360,
+  largeurMax = 1240,
+  apercuOutils,
+  apercuContenu,
 }: {
   titre: string
   sousTitre: string
@@ -42,10 +47,17 @@ export function FenetrePdf({
   document: JSX.Element | null
   apercu?: boolean
   vide: string
+  largeurReglages?: number
+  largeurMax?: number
+  apercuOutils?: ReactNode
+  apercuContenu?: ReactNode
 }) {
   return (
     <Popup modal onOpenChange={(ouvert) => !ouvert && onClose()} open>
-      <PopupContent className="h-[90vh] max-h-[90vh] w-[min(1240px,94vw)] min-w-0 overflow-hidden rounded-xl p-0">
+      <PopupContent
+        className="h-[90vh] max-h-[90vh] min-w-0 overflow-hidden rounded-xl p-0"
+        style={{ width: `min(${largeurMax}px, 96vw)` }}
+      >
         <PopupHeader className="px-6 py-4 pr-14">
           <PopupTitle icon={icone}>
             <span className="flex flex-col">
@@ -57,7 +69,10 @@ export function FenetrePdf({
           </PopupTitle>
         </PopupHeader>
         <div className="flex min-h-0 flex-1">
-          <aside className="flex w-[360px] shrink-0 flex-col border-border border-r">
+          <aside
+            className="flex shrink-0 flex-col border-border border-r"
+            style={{ width: largeurReglages }}
+          >
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
               <Surtitre>Contenu</Surtitre>
               {reglages}
@@ -68,18 +83,23 @@ export function FenetrePdf({
           </aside>
           {apercu && (
             <div className="flex min-w-0 flex-1 flex-col gap-3 bg-[#eef1f5] px-5 py-4">
-              <Surtitre>Aperçu</Surtitre>
-              <div className="min-h-0 flex-1 overflow-hidden rounded-md bg-white shadow-[0_4px_18px_rgba(4,24,43,.14)]">
-                {document ? (
-                  <PDFViewer height="100%" showToolbar={false} width="100%">
-                    {document}
-                  </PDFViewer>
-                ) : (
-                  <div className="flex h-full items-center justify-center px-6 text-center text-sm text-text-light">
-                    {vide}
-                  </div>
-                )}
+              <div className="flex min-h-8 items-center justify-between gap-3">
+                <Surtitre>Aperçu</Surtitre>
+                {apercuOutils}
               </div>
+              {apercuContenu ?? (
+                <div className="min-h-0 flex-1 overflow-hidden rounded-md bg-white shadow-[0_4px_18px_rgba(4,24,43,.14)]">
+                  {document ? (
+                    <PDFViewer height="100%" showToolbar={false} width="100%">
+                      {document}
+                    </PDFViewer>
+                  ) : (
+                    <div className="flex h-full items-center justify-center px-6 text-center text-sm text-text-light">
+                      {vide}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

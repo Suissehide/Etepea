@@ -1,8 +1,6 @@
 import { Button } from '@etepea/ui/button'
 import { ClearButton } from '@etepea/ui/clearButton'
 import { cn } from '@etepea/ui/cn'
-import { Label } from '@etepea/ui/label'
-import { PastilleIcone } from '@etepea/ui/pastilleIcone'
 import {
   PopoverAnchor,
   PopoverContent,
@@ -10,7 +8,6 @@ import {
   PopoverTrigger,
 } from '@etepea/ui/popover'
 import { Surtitre } from '@etepea/ui/surtitre'
-import { Switch } from '@etepea/ui/switch'
 import { PDFViewer, pdf } from '@react-pdf/renderer'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
@@ -31,7 +28,6 @@ import {
   Search,
   Users,
 } from 'lucide-react'
-import { Dialog } from 'radix-ui'
 import { Fragment, useCallback, useMemo, useState } from 'react'
 
 import { NO_SOIGNANT_KEY } from '../../../../constants/soignant.constant.ts'
@@ -42,6 +38,7 @@ import { usePlanningCycleQueries } from '../../../../queries/usePlanningCycle.ts
 import { useSlotsInRangeQuery } from '../../../../queries/useSlot.ts'
 import { useSoignantQueries } from '../../../../queries/useSoignant.ts'
 import type { Slot } from '../../../../types/slot.ts'
+import { FenetrePdf, PartieDuDocument } from '../../Patient/pdf/fenetrePdf.tsx'
 import { NO_LOCATION_KEY } from '../locationFilter.tsx'
 import { NO_PATHWAY_COLOR, NO_PATHWAY_KEY } from '../pathwayFilter.tsx'
 import ExportCustomPeriod, {
@@ -420,377 +417,343 @@ export default function PlanningExportModal({
       : 'border-transparent bg-muted text-foreground'
 
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-150 bg-black/50" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-150 flex h-[90vh] w-[90vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl bg-background shadow-xl"
-        >
-          <div className="flex h-16 shrink-0 items-center gap-3.5 border-b border-border px-5">
-            <PastilleIcone icone={FileDown} />
-            <div className="flex flex-1 flex-col gap-0.5">
-              <Dialog.Title className="m-0 text-lg font-bold text-foreground">
-                Exporter le planning
-              </Dialog.Title>
-              <span className="text-[13px] text-text-light">
-                PDF, une page paysage par semaine.
-              </span>
-            </div>
-            <Button
-              variant="outline"
-              className="h-10 rounded-lg"
-              onClick={onClose}
-            >
-              Annuler
-            </Button>
-            <Button
-              className="h-10 rounded-lg"
-              disabled={noneIncluded || generating || isFetching}
-              onClick={download}
-            >
-              <Download className="h-4 w-4" />
-              {generating ? 'Génération…' : `Télécharger${pagesLabel}`}
-            </Button>
-          </div>
-
-          <div className="grid flex-1 min-h-0 grid-cols-[480px_minmax(0,1fr)]">
-            <aside className="flex min-w-0 flex-col gap-4 overflow-y-auto border-r border-border px-5 py-[18px]">
-              <PopoverRoot
-                open={customFocus !== null}
-                onOpenChange={(open) => !open && setCustomFocus(null)}
-              >
-                <PopoverAnchor asChild>
-                  <div className="flex flex-col gap-4">
-                    <div className="grid grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2">
-                      <button
-                        type="button"
-                        title="Choisir la première semaine"
-                        onClick={() => setCustomFocus('from')}
-                        className={cn(
-                          'flex cursor-pointer flex-col items-start gap-1 rounded-lg border-[1.5px] px-3 py-2.5 text-left',
-                          boundBox('from'),
-                        )}
-                      >
-                        <span className="text-xs">Du</span>
-                        <span className="text-sm font-semibold">
-                          S{weekLabelOf(period.weekStart, planningCycle)} ·{' '}
-                          {period.weekStart.format('dddd D MMM YYYY')}
-                        </span>
-                      </button>
-                      <ArrowRight
-                        size={18}
-                        className="justify-self-center text-[#94a3b8]"
-                      />
-                      <button
-                        type="button"
-                        title="Choisir la dernière semaine"
-                        onClick={() => setCustomFocus('to')}
-                        className={cn(
-                          'flex cursor-pointer flex-col items-start gap-1 rounded-lg border-[1.5px] px-3 py-2.5 text-left',
-                          boundBox('to'),
-                        )}
-                      >
-                        <span className="text-xs">Au</span>
-                        <span className="text-sm font-semibold">
-                          S{weekLabelOf(lastWeekStart, planningCycle)} ·{' '}
-                          {lastWeekEnd.format('dddd D MMM YYYY')}
-                        </span>
-                      </button>
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <div className="flex h-8 items-center justify-between">
-                        <span className="text-sm font-medium text-text-dark">
-                          Période
-                        </span>
-                        {mode === 'weeks' && (
-                          <div className="flex h-8 items-center rounded-full border border-border">
-                            <button
-                              type="button"
-                              aria-label="Retirer une semaine"
-                              disabled={weekCount <= MIN_WEEK_COUNT}
-                              onClick={() =>
-                                setWeekCount((n) =>
-                                  Math.max(MIN_WEEK_COUNT, n - 1),
-                                )
-                              }
-                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-text-dark hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-                            >
-                              <Minus size={14} />
-                            </button>
-                            <span className="min-w-16 text-center text-[13px] font-semibold tabular-nums text-foreground">
-                              {weekCount} sem.
-                            </span>
-                            <button
-                              type="button"
-                              aria-label="Ajouter une semaine"
-                              disabled={weekCount >= MAX_WEEK_COUNT}
-                              onClick={() =>
-                                setWeekCount((n) =>
-                                  Math.min(MAX_WEEK_COUNT, n + 1),
-                                )
-                              }
-                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-text-dark hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-                            >
-                              <Plus size={14} />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex gap-0.5 rounded-lg bg-muted p-[3px]">
-                        {presets.map(({ key, label, onPick }) => (
-                          <button
-                            key={key}
-                            type="button"
-                            aria-pressed={activePreset === key}
-                            onClick={onPick}
-                            className={cn(
-                              'h-[30px] flex-auto cursor-pointer whitespace-nowrap rounded-md px-1 text-[13px]',
-                              activePreset === key
-                                ? 'bg-white font-semibold text-foreground shadow-sm'
-                                : 'font-medium text-text-light hover:text-text-dark',
-                            )}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </PopoverAnchor>
-                <PopoverContent
-                  side="bottom"
-                  align="start"
-                  sideOffset={8}
-                  className="rounded-lg bg-white p-0 shadow-[0_8px_24px_rgba(4,24,43,.2)]"
-                >
-                  {customFocus && (
-                    <ExportCustomPeriod
-                      initialFrom={period.weekStart}
-                      initialTo={lastWeekEnd}
-                      initialFocus={customFocus}
-                      onApply={applyCustom}
-                      onCancel={() => setCustomFocus(null)}
-                    />
-                  )}
-                </PopoverContent>
-              </PopoverRoot>
-
-              {mode === 'weeks' ? (
-                <div className="flex flex-col gap-1 rounded-[10px] border border-border px-3 pt-2.5 pb-3">
-                  <div className="flex items-center justify-between px-0.5 pb-1.5">
-                    <span className="text-[15px] font-semibold text-foreground capitalize">
-                      {month.format('MMMM YYYY')}
-                    </span>
-                    <span className="flex gap-1">
-                      <Button
-                        variant="icon"
-                        size="icon-md"
-                        className="h-7 w-7 hover:bg-muted"
-                        aria-label="Mois précédent"
-                        onClick={() => setMonth(month.subtract(1, 'month'))}
-                      >
-                        <ChevronLeft size={16} />
-                      </Button>
-                      <Button
-                        variant="icon"
-                        size="icon-md"
-                        className="h-7 w-7 hover:bg-muted"
-                        aria-label="Mois suivant"
-                        onClick={() => setMonth(month.add(1, 'month'))}
-                      >
-                        <ChevronRight size={16} />
-                      </Button>
-                    </span>
-                  </div>
-                  <div
+    <FenetrePdf
+      titre="Exporter le planning"
+      sousTitre="PDF, une page paysage par semaine."
+      icone={FileDown}
+      onClose={onClose}
+      largeurReglages={540}
+      largeurMax={1360}
+      document={previewDocument}
+      vide=""
+      reglages={
+        <>
+          <PopoverRoot
+            open={customFocus !== null}
+            onOpenChange={(open) => !open && setCustomFocus(null)}
+          >
+            <PopoverAnchor asChild>
+              <div className="flex flex-col gap-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2">
+                  <button
+                    type="button"
+                    title="Choisir la première semaine"
+                    onClick={() => setCustomFocus('from')}
                     className={cn(
-                      'grid pb-1 text-xs text-[#94a3b8]',
-                      CALENDAR_COLUMNS,
+                      'flex cursor-pointer flex-col items-start gap-1 rounded-lg border-[1.5px] px-3 py-2.5 text-left',
+                      boundBox('from'),
                     )}
                   >
-                    <span />
-                    {WEEKDAYS.map(([key, label]) => (
-                      <span key={key} className="text-center">
-                        {label}
-                      </span>
-                    ))}
-                    <span className="pr-2 text-right">PDF</span>
-                  </div>
-                  {mondays.map((monday) => {
-                    const index = monday.diff(weekStart, 'week')
-                    return (
-                      <ExportWeekRow
-                        key={monday.format('YYYY-MM-DD')}
-                        monday={monday}
-                        month={month}
-                        label={weekLabelOf(monday, planningCycle)}
-                        pageIndex={
-                          index >= 0 && index < weekCount ? index : null
-                        }
-                        isLast={index === weekCount - 1}
-                        isShown={index === shownPage}
-                        isClosed={closedWeekKeys.has(
-                          monday.format('YYYY-MM-DD'),
-                        )}
-                        onPick={() => handlePickWeek(monday)}
-                      />
-                    )
-                  })}
+                    <span className="text-xs">Du</span>
+                    <span className="whitespace-nowrap text-sm font-semibold">
+                      S{weekLabelOf(period.weekStart, planningCycle)} ·{' '}
+                      {period.weekStart.format('dddd D MMM YYYY')}
+                    </span>
+                  </button>
+                  <ArrowRight
+                    size={18}
+                    className="justify-self-center text-[#94a3b8]"
+                  />
+                  <button
+                    type="button"
+                    title="Choisir la dernière semaine"
+                    onClick={() => setCustomFocus('to')}
+                    className={cn(
+                      'flex cursor-pointer flex-col items-start gap-1 rounded-lg border-[1.5px] px-3 py-2.5 text-left',
+                      boundBox('to'),
+                    )}
+                  >
+                    <span className="text-xs">Au</span>
+                    <span className="whitespace-nowrap text-sm font-semibold">
+                      S{weekLabelOf(lastWeekStart, planningCycle)} ·{' '}
+                      {lastWeekEnd.format('dddd D MMM YYYY')}
+                    </span>
+                  </button>
                 </div>
-              ) : (
-                <MonthGrid
-                  year={gridYear}
-                  firstMonth={firstMonth}
-                  months={MONTHS_OF[mode]}
-                  period={period}
-                  onYearChange={setGridYear}
-                  onPick={(first) => {
-                    setFirstMonth(first)
-                    setPage(0)
-                  }}
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex h-8 items-center justify-between">
+                    <span className="text-sm font-medium text-text-dark">
+                      Période
+                    </span>
+                    {mode === 'weeks' && (
+                      <div className="flex h-8 items-center rounded-full border border-border">
+                        <button
+                          type="button"
+                          aria-label="Retirer une semaine"
+                          disabled={weekCount <= MIN_WEEK_COUNT}
+                          onClick={() =>
+                            setWeekCount((n) => Math.max(MIN_WEEK_COUNT, n - 1))
+                          }
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-text-dark hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+                        >
+                          <Minus size={14} />
+                        </button>
+                        <span className="min-w-16 text-center text-[13px] font-semibold tabular-nums text-foreground">
+                          {weekCount} sem.
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Ajouter une semaine"
+                          disabled={weekCount >= MAX_WEEK_COUNT}
+                          onClick={() =>
+                            setWeekCount((n) => Math.min(MAX_WEEK_COUNT, n + 1))
+                          }
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-text-dark hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+                        >
+                          <Plus size={14} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-0.5 rounded-lg bg-muted p-[3px]">
+                    {presets.map(({ key, label, onPick }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={activePreset === key}
+                        onClick={onPick}
+                        className={cn(
+                          'h-[30px] flex-auto cursor-pointer whitespace-nowrap rounded-md px-1 text-[13px]',
+                          activePreset === key
+                            ? 'bg-white font-semibold text-foreground shadow-sm'
+                            : 'font-medium text-text-light hover:text-text-dark',
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </PopoverAnchor>
+            <PopoverContent
+              side="bottom"
+              align="start"
+              sideOffset={8}
+              className="rounded-lg bg-white p-0 shadow-[0_8px_24px_rgba(4,24,43,.2)]"
+            >
+              {customFocus && (
+                <ExportCustomPeriod
+                  initialFrom={period.weekStart}
+                  initialTo={lastWeekEnd}
+                  initialFocus={customFocus}
+                  onApply={applyCustom}
+                  onCancel={() => setCustomFocus(null)}
                 />
               )}
+            </PopoverContent>
+          </PopoverRoot>
 
-              <div className="flex flex-col gap-2">
-                <span className="text-sm font-medium text-text-dark">
-                  Filtres
+          {mode === 'weeks' ? (
+            <div className="flex flex-col gap-1 rounded-[10px] border border-border px-3 pt-2.5 pb-3">
+              <div className="flex items-center justify-between px-0.5 pb-1.5">
+                <span className="text-[15px] font-semibold text-foreground capitalize">
+                  {month.format('MMMM YYYY')}
                 </span>
-                <FilterPicker
-                  icon={RouteIcon}
-                  label="Parcours"
-                  allLabel="Tous les parcours"
-                  noneLabel="Aucun parcours"
-                  searchPlaceholder="Rechercher un parcours"
-                  items={pathwayItems}
-                  excludedIds={excludedPathwayIds}
-                  onToggle={(id) =>
-                    setExcludedPathwayIds((prev) => toggleIn(prev, id))
-                  }
-                  onSelectAll={() => setExcludedPathwayIds(new Set())}
-                  onClear={() =>
-                    setExcludedPathwayIds(
-                      new Set(pathwayItems.map((item) => item.id)),
-                    )
-                  }
-                />
-                <FilterPicker
-                  icon={Users}
-                  label="Soignants"
-                  allLabel="Tous les soignants"
-                  noneLabel="Aucun soignant"
-                  searchPlaceholder="Rechercher un soignant"
-                  items={soignantItems}
-                  excludedIds={excludedSoignantIds}
-                  onToggle={(id) =>
-                    setExcludedSoignantIds((prev) => toggleIn(prev, id))
-                  }
-                  onSelectAll={() => setExcludedSoignantIds(new Set())}
-                  onClear={() =>
-                    setExcludedSoignantIds(
-                      new Set(soignantItems.map((item) => item.id)),
-                    )
-                  }
-                />
-                <FilterPicker
-                  icon={DoorOpen}
-                  label="Salles"
-                  allLabel="Toutes les salles"
-                  noneLabel="Aucune salle"
-                  searchPlaceholder="Rechercher une salle"
-                  items={locationItems}
-                  excludedIds={excludedLocationIds}
-                  onToggle={(id) =>
-                    setExcludedLocationIds((prev) => toggleIn(prev, id))
-                  }
-                  onSelectAll={() => setExcludedLocationIds(new Set())}
-                  onClear={() =>
-                    setExcludedLocationIds(
-                      new Set(locationItems.map((item) => item.id)),
-                    )
-                  }
-                />
-                <Button
-                  variant={showLocked ? 'default' : 'outline'}
-                  className="h-10 justify-start rounded-lg font-normal"
-                  aria-pressed={showLocked}
-                  onClick={() => setShowLocked(!showLocked)}
-                >
-                  <Lock className="size-4" />
-                  Afficher verrouillés
-                </Button>
-                <span className="text-xs leading-normal text-text-light">
-                  Un créneau est exporté s’il appartient à un parcours coché, se
-                  tient dans une salle cochée{' '}
-                  <b className="text-text-dark">et</b> a au moins un soignant
-                  coché.
-                </span>
-              </div>
-
-              <ExportSummary
-                period={period}
-                slotCount={slotCount}
-                notes={filterSummary}
-                empty={noneIncluded}
-              />
-            </aside>
-
-            <div className="flex min-w-0 flex-col bg-muted">
-              <div className="relative flex h-12 shrink-0 items-center justify-center gap-2.5 border-b border-border bg-white">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-8 w-8 rounded-lg disabled:opacity-40"
-                  aria-label="Page précédente"
-                  disabled={shownPage === 0}
-                  onClick={() => setPage(shownPage - 1)}
-                >
-                  <ChevronLeft size={16} />
-                </Button>
-                <span className="min-w-[120px] text-center text-sm font-semibold tabular-nums text-foreground">
-                  Page {shownPage + 1} sur {period.weekCount}
-                </span>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-8 w-8 rounded-lg disabled:opacity-40"
-                  aria-label="Page suivante"
-                  disabled={shownPage >= period.weekCount - 1}
-                  onClick={() => setPage(shownPage + 1)}
-                >
-                  <ChevronRight size={16} />
-                </Button>
-                <div
-                  className="absolute right-4 flex items-center gap-2"
-                  title="Un créneau de 2 h 30 ou plus, dans une journée chargée, garde une barre à ses heures et affiche son étiquette dans un creux de la journée."
-                >
-                  <Switch
-                    id="export-creneaux-longs"
-                    checked={longSlotsInGaps}
-                    onCheckedChange={setLongSlotsInGaps}
-                  />
-                  <Label
-                    htmlFor="export-creneaux-longs"
-                    className="text-sm font-normal text-text-dark"
+                <span className="flex gap-1">
+                  <Button
+                    variant="icon"
+                    size="icon-md"
+                    className="h-7 w-7 hover:bg-muted"
+                    aria-label="Mois précédent"
+                    onClick={() => setMonth(month.subtract(1, 'month'))}
                   >
-                    Créneaux longs dans les creux
-                  </Label>
-                </div>
+                    <ChevronLeft size={16} />
+                  </Button>
+                  <Button
+                    variant="icon"
+                    size="icon-md"
+                    className="h-7 w-7 hover:bg-muted"
+                    aria-label="Mois suivant"
+                    onClick={() => setMonth(month.add(1, 'month'))}
+                  >
+                    <ChevronRight size={16} />
+                  </Button>
+                </span>
               </div>
-              <div className="flex min-h-0 flex-1 items-center justify-center p-6 [container-type:size]">
-                {/* Une seule semaine : la barre maison et le calendrier pilotent la page. */}
-                <div className="aspect-[297/210] w-[min(100cqw,calc(100cqh*297/210))] bg-white shadow-[0_4px_18px_rgba(4,24,43,.12)]">
-                  <PDFViewer width="100%" height="100%" showToolbar={false}>
-                    {previewDocument}
-                  </PDFViewer>
-                </div>
+              <div
+                className={cn(
+                  'grid pb-1 text-xs text-[#94a3b8]',
+                  CALENDAR_COLUMNS,
+                )}
+              >
+                <span />
+                {WEEKDAYS.map(([key, label]) => (
+                  <span key={key} className="text-center">
+                    {label}
+                  </span>
+                ))}
+                <span className="pr-2 text-right">PDF</span>
               </div>
+              {mondays.map((monday) => {
+                const index = monday.diff(weekStart, 'week')
+                return (
+                  <ExportWeekRow
+                    key={monday.format('YYYY-MM-DD')}
+                    monday={monday}
+                    month={month}
+                    label={weekLabelOf(monday, planningCycle)}
+                    pageIndex={index >= 0 && index < weekCount ? index : null}
+                    isLast={index === weekCount - 1}
+                    isShown={index === shownPage}
+                    isClosed={closedWeekKeys.has(monday.format('YYYY-MM-DD'))}
+                    onPick={() => handlePickWeek(monday)}
+                  />
+                )
+              })}
             </div>
+          ) : (
+            <MonthGrid
+              year={gridYear}
+              firstMonth={firstMonth}
+              months={MONTHS_OF[mode]}
+              period={period}
+              onYearChange={setGridYear}
+              onPick={(first) => {
+                setFirstMonth(first)
+                setPage(0)
+              }}
+            />
+          )}
+
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-text-dark">Filtres</span>
+            <FilterPicker
+              icon={RouteIcon}
+              label="Parcours"
+              allLabel="Tous les parcours"
+              noneLabel="Aucun parcours"
+              searchPlaceholder="Rechercher un parcours"
+              items={pathwayItems}
+              excludedIds={excludedPathwayIds}
+              onToggle={(id) =>
+                setExcludedPathwayIds((prev) => toggleIn(prev, id))
+              }
+              onSelectAll={() => setExcludedPathwayIds(new Set())}
+              onClear={() =>
+                setExcludedPathwayIds(
+                  new Set(pathwayItems.map((item) => item.id)),
+                )
+              }
+            />
+            <FilterPicker
+              icon={Users}
+              label="Soignants"
+              allLabel="Tous les soignants"
+              noneLabel="Aucun soignant"
+              searchPlaceholder="Rechercher un soignant"
+              items={soignantItems}
+              excludedIds={excludedSoignantIds}
+              onToggle={(id) =>
+                setExcludedSoignantIds((prev) => toggleIn(prev, id))
+              }
+              onSelectAll={() => setExcludedSoignantIds(new Set())}
+              onClear={() =>
+                setExcludedSoignantIds(
+                  new Set(soignantItems.map((item) => item.id)),
+                )
+              }
+            />
+            <FilterPicker
+              icon={DoorOpen}
+              label="Salles"
+              allLabel="Toutes les salles"
+              noneLabel="Aucune salle"
+              searchPlaceholder="Rechercher une salle"
+              items={locationItems}
+              excludedIds={excludedLocationIds}
+              onToggle={(id) =>
+                setExcludedLocationIds((prev) => toggleIn(prev, id))
+              }
+              onSelectAll={() => setExcludedLocationIds(new Set())}
+              onClear={() =>
+                setExcludedLocationIds(
+                  new Set(locationItems.map((item) => item.id)),
+                )
+              }
+            />
+            <Button
+              variant={showLocked ? 'default' : 'outline'}
+              className="h-10 justify-start rounded-lg font-normal"
+              aria-pressed={showLocked}
+              onClick={() => setShowLocked(!showLocked)}
+            >
+              <Lock className="size-4" />
+              Afficher verrouillés
+            </Button>
+            <span className="text-xs leading-normal text-text-light">
+              Un créneau est exporté s’il appartient à un parcours coché, se
+              tient dans une salle cochée <b className="text-text-dark">et</b> a
+              au moins un soignant coché.
+            </span>
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+
+          <PartieDuDocument
+            id="export-creneaux-longs"
+            libelle="Créneaux longs dans les creux"
+            detail="Un créneau de 2 h 30 ou plus, dans une journée chargée, garde une barre à ses heures et affiche son étiquette dans un creux de la journée."
+            coche={longSlotsInGaps}
+            onChange={setLongSlotsInGaps}
+          />
+        </>
+      }
+      actions={
+        <>
+          <ExportSummary
+            period={period}
+            slotCount={slotCount}
+            notes={filterSummary}
+            empty={noneIncluded}
+          />
+          <Button
+            className="w-full"
+            disabled={noneIncluded || generating || isFetching}
+            onClick={download}
+          >
+            <Download className="h-4 w-4" />
+            {generating ? 'Génération…' : `Télécharger${pagesLabel}`}
+          </Button>
+        </>
+      }
+      apercuOutils={
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-8 w-8 rounded-lg bg-white disabled:opacity-40"
+            aria-label="Page précédente"
+            disabled={shownPage === 0}
+            onClick={() => setPage(shownPage - 1)}
+          >
+            <ChevronLeft size={16} />
+          </Button>
+          <span className="min-w-[110px] text-center text-sm font-semibold tabular-nums text-foreground">
+            Page {shownPage + 1} sur {period.weekCount}
+          </span>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-8 w-8 rounded-lg bg-white disabled:opacity-40"
+            aria-label="Page suivante"
+            disabled={shownPage >= period.weekCount - 1}
+            onClick={() => setPage(shownPage + 1)}
+          >
+            <ChevronRight size={16} />
+          </Button>
+        </div>
+      }
+      apercuContenu={
+        <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
+          {/* Une seule semaine : la barre de pages et le calendrier pilotent la page. */}
+          <div className="aspect-[297/210] w-[min(100cqw,calc(100cqh*297/210))] overflow-hidden rounded-md bg-white shadow-[0_4px_18px_rgba(4,24,43,.14)]">
+            <PDFViewer width="100%" height="100%" showToolbar={false}>
+              {previewDocument}
+            </PDFViewer>
+          </div>
+        </div>
+      }
+    />
   )
 }
 
