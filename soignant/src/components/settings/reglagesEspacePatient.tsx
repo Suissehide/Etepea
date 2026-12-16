@@ -145,7 +145,7 @@ export function ReglagesEspacePatient({
   const logo = saisie.logoId ? (sources[saisie.logoId] ?? null) : null
 
   return (
-    <div className="flex max-w-[1100px] flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-bold text-2xl text-foreground">Espace patient</h1>
@@ -157,7 +157,7 @@ export function ReglagesEspacePatient({
         <EtatEnregistrement etat={etat} message={message} />
       </div>
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 lg:w-[720px] lg:flex-none lg:shrink">
           <Apparence
             couleur={saisie.color}
             etablissement={etablissement}
@@ -234,7 +234,7 @@ export function ReglagesEspacePatient({
         </div>
         <aside
           aria-label="Aperçu"
-          className="flex flex-col gap-2 lg:sticky lg:top-4 lg:w-[340px]"
+          className="flex flex-col gap-2 lg:sticky lg:top-4 lg:min-w-[340px] lg:flex-1"
         >
           <div className="flex items-center justify-between gap-2">
             <Surtitre>Aperçu</Surtitre>
