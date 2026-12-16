@@ -8,13 +8,16 @@ import { demoRequestRouter } from '../../../main/interfaces/http/fastify/routes/
 import type { IocContainer } from '../../../main/types/application/ioc'
 import type { Mail } from '../../../main/types/infra/mail/mailer.interface'
 
-const build = async () => {
+const build = async (enabled = true) => {
   const sent: Mail[] = []
   const fastify = Fastify()
   fastify.setValidatorCompiler(validatorCompiler)
   fastify.setSerializerCompiler(serializerCompiler)
   fastify.iocContainer = {
-    mailer: { send: (_kind: string, mail: Mail) => sent.push(mail) },
+    mailer: {
+      enabled,
+      send: (_kind: string, mail: Mail) => sent.push(mail),
+    },
     config: { demoRequestTo: 'contact@etepea.fr' },
   } as unknown as IocContainer
   await fastify.register(demoRequestRouter)
@@ -52,6 +55,17 @@ describe('demande de démo du site vitrine', () => {
       payload: { ...demo, website: 'http://spam.example' },
     })
     expect(res.statusCode).toBe(204)
+    expect(sent).toHaveLength(0)
+  })
+
+  it('répond 503 sans rien envoyer quand l envoi d e-mails est désactivé', async () => {
+    const { fastify, sent } = await build(false)
+    const res = await fastify.inject({
+      method: 'POST',
+      url: '/',
+      payload: demo,
+    })
+    expect(res.statusCode).toBe(503)
     expect(sent).toHaveLength(0)
   })
 

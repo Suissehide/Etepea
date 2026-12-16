@@ -1,4 +1,3 @@
-import Boom from '@hapi/boom'
 import type { FastifyPluginAsync } from 'fastify'
 
 import { demoRequestMail } from '../../../../infra/mail/templates'
@@ -26,7 +25,7 @@ const demoRequestRouter: FastifyPluginAsync = (fastify) => {
       }
       // Sans SMTP, le site affiche l'erreur et l'adresse de contact au lieu d'un faux « merci ».
       if (!mailer.enabled) {
-        throw Boom.serverUnavailable('Envoi d’e-mails désactivé')
+        return await reply.code(503).send()
       }
       mailer.send(
         'demande de démo',
