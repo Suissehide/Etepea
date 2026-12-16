@@ -421,6 +421,8 @@ describe('GLOBAL_TENANT_RELATIONS reflete prisma/schema.prisma', () => {
     'Establishment.superAdminAccessGrants -> SuperAdminAccessGrant',
     'PatientAccount.logs -> PatientPortalLog',
     'PatientAccount.pushSubscriptions -> PatientPushSubscription',
+    'PatientAccount.owner -> PatientAccount',
+    'PatientAccount.caregivers -> PatientAccount',
   ]
 
   it('n a aucune relation de modele global non classee', () => {

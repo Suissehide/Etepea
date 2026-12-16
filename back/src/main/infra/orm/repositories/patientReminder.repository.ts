@@ -36,9 +36,11 @@ class PatientReminderRepository implements PatientReminderRepositoryInterface {
     })
   }
 
-  reminderAccounts(): Promise<ReminderAccountRow[]> {
-    return this.prisma.patientAccount.findMany({
+  // Comptes des patients seulement : un proche (MDS-91) n'a pas de patientId propre.
+  async reminderAccounts(): Promise<ReminderAccountRow[]> {
+    const rows = await this.prisma.patientAccount.findMany({
       where: {
+        patientId: { not: null },
         revokedAt: null,
         termsAcceptedAt: { not: null },
         OR: [{ reminderPush: true }, { reminderEmail: true }],
@@ -54,6 +56,9 @@ class PatientReminderRepository implements PatientReminderRepositoryInterface {
         },
       },
     })
+    return rows.flatMap(({ patientId, ...row }) =>
+      patientId ? [{ ...row, patientId }] : [],
+    )
   }
 
   async firstSessions(

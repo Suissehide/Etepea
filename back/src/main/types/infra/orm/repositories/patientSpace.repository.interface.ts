@@ -4,6 +4,11 @@ export type PatientAccountEntity = {
   id: string
   establishmentId: string
   patientId: string
+  // Compte d'un proche (MDS-91) : celui du patient qui l'a invité.
+  ownerId: string | null
+  caregiverName: string | null
+  caregiverRelation: string | null
+  caregiverScopes: string[]
   email: string
   createdAt: Date
   revokedAt: Date | null
@@ -22,6 +27,7 @@ export type PatientAccountEntity = {
 
 export type PatientPortalLogEntity = {
   id: string
+  accountId: string
   action: string
   detail: string | null
   createdAt: Date
@@ -99,7 +105,28 @@ export interface PatientSpaceRepositoryInterface {
     linkExpiresAt: Date
   }): Promise<PatientAccountEntity>
   revoke(accountId: string): Promise<void>
-  logsOf(accountId: string, take: number): Promise<PatientPortalLogEntity[]>
+  logsOf(accountIds: string[], take: number): Promise<PatientPortalLogEntity[]>
+  caregiversOf(
+    ownerId: string,
+    withRevoked?: boolean,
+  ): Promise<PatientAccountEntity[]>
+  createCaregiver(
+    owner: PatientAccountEntity,
+    input: {
+      email: string
+      name: string
+      relation: string | null
+      scopes: string[]
+      linkTokenHash: string
+      linkExpiresAt: Date
+    },
+  ): Promise<PatientAccountEntity>
+  updateCaregiver(
+    ownerId: string,
+    caregiverId: string,
+    data: { scopes: string[] } | 'revoke',
+  ): Promise<boolean>
+  revokeCaregiversOf(ownerId: string): Promise<void>
   documentsOfPatient(patientId: string): Promise<PatientDocumentSummary[]>
   createDocument(input: {
     patientId: string

@@ -1,7 +1,10 @@
 import { z } from 'zod/v4'
 
 import { PATIENT_DOCUMENT_MAX_BYTES } from '../../../../domain/patientSpace.domain'
-import { PORTAL_COLORS } from '../../../../utils/patient-portal'
+import {
+  CAREGIVER_SCOPES,
+  PORTAL_COLORS,
+} from '../../../../utils/patient-portal'
 
 // Schémas propres à l'espace patient : jamais ceux des routes soignant, qui portent du clinique.
 
@@ -32,6 +35,9 @@ export const patientLoginStartSchema = z.object({
 })
 
 export const patientMeSchema = z.object({
+  proche: z
+    .object({ name: z.string(), scopes: z.array(z.string()) })
+    .nullable(),
   firstName: z.string(),
   lastName: z.string(),
   // Adresse entière : le patient est connecté, c'est la sienne (masquée seulement avant connexion).
@@ -102,6 +108,37 @@ export const patientDocumentParamsSchema = z.object({
   documentId: z.string().min(1),
 })
 
+const caregiverScopesSchema = z
+  .array(z.enum(CAREGIVER_SCOPES))
+  .min(1)
+  .transform((scopes) => [...new Set(scopes)])
+
+export const patientCaregiverSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  relation: z.string().nullable(),
+  email: z.string(),
+  scopes: z.array(z.string()),
+  createdAt: z.coerce.date(),
+  lastLoginAt: z.coerce.date().nullable(),
+  invitationPending: z.boolean(),
+})
+
+export const patientCaregiverInviteSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  relation: z.string().trim().max(40).nullish(),
+  email: z.email(),
+  scopes: caregiverScopesSchema,
+})
+
+export const patientCaregiverUpdateSchema = z.object({
+  scopes: caregiverScopesSchema,
+})
+
+export const patientCaregiverParamsSchema = z.object({
+  caregiverId: z.string().min(1),
+})
+
 // ---- Côté soignant ----
 
 export const portalPatientParamsSchema = z.object({
@@ -128,11 +165,13 @@ export const portalStatusSchema = z.object({
   logs: z.array(
     z.object({
       id: z.string(),
+      by: z.string().nullable(),
       action: z.string(),
       detail: z.string().nullable(),
       createdAt: z.coerce.date(),
     }),
   ),
+  caregivers: z.array(patientCaregiverSchema),
   documents: z.array(patientDocumentSchema),
   patientEmail: z.string().nullable(),
 })

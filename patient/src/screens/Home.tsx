@@ -137,7 +137,7 @@ export const Home = ({ me }: { me: Me }) => {
   const [next, ...ensuite] = seances.data ? upcoming(seances.data) : []
 
   return (
-    <Ecran titre={`Bonjour ${me.firstName}`}>
+    <Ecran titre={`Bonjour ${me.proche?.name.split(' ')[0] ?? me.firstName}`}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-4">
           {(seances.isPending || next) && (

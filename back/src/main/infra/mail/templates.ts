@@ -148,6 +148,33 @@ export const patientInvitationMail = ({
   }
 }
 
+// Sans nom de service ni motif de soin : seul le prénom du patient, qui a choisi ce proche.
+export const patientCaregiverInvitationMail = ({
+  to,
+  link,
+  patientFirstName,
+}: {
+  to: string
+  link: string
+  patientFirstName: string
+}): Mail => {
+  const intro = `${patientFirstName} vous invite à suivre son espace Etepea.`
+  const validity =
+    "Ce lien est personnel. Un code vous sera envoyé à l'ouverture pour confirmer qu'il s'agit bien de vous."
+  return {
+    to,
+    subject: `${patientFirstName} vous invite sur Etepea`,
+    text: `${intro}\n\nOuvrez ce lien pour y accéder :\n${link}\n\n${validity}`,
+    html: layout({
+      preheader: 'Ouvrez ce lien pour accéder à son espace.',
+      title: 'Vous êtes invité',
+      paragraphs: [escapeHtml(intro)],
+      action: { link, label: "Ouvrir l'espace" },
+      note: escapeHtml(validity),
+    }),
+  }
+}
+
 export const patientCodeMail = ({
   to,
   code,

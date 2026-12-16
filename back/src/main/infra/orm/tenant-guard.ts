@@ -152,6 +152,8 @@ export const MODEL_RELATIONS: Record<string, Record<string, ModelRelation>> = {
   // Espace patient : le compte mène à un seul dossier, le journal à un seul compte.
   PatientAccount: {
     patient: one('Patient'),
+    owner: one('PatientAccount'),
+    caregivers: many('PatientAccount'),
     logs: many('PatientPortalLog'),
     pushSubscriptions: many('PatientPushSubscription'),
   },
@@ -458,8 +460,9 @@ export const NO_CONTEXT_GLOBAL_OPERATIONS: Readonly<
     'updateMany',
   ],
   // Connexion à l'espace patient (`/patient/auth/*`) et garde de session patient : le compte se
-  // retrouve par empreinte de jeton ou par id de session, avant tout contexte.
-  PatientAccount: ['findUnique', 'findMany', 'update', 'updateMany'],
+  // retrouve par empreinte de jeton ou par id de session, avant tout contexte. `create` : un proche
+  // invité par le patient (`POST /patient/proches`).
+  PatientAccount: ['findUnique', 'findMany', 'update', 'updateMany', 'create'],
   // `PatientSpaceRepository.log` : connexions et actions du patient, sous la garde patient.
   PatientPortalLog: ['create'],
   // Abonnements push du patient connecté : enregistrer un appareil, l'oublier.

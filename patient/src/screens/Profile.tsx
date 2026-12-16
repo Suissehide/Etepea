@@ -1,5 +1,4 @@
 import { Button } from '@etepea/ui/button'
-import { Card } from '@etepea/ui/card'
 import { Etiquette } from '@etepea/ui/etiquette'
 import { PopupTeteIcone } from '@etepea/ui/pastilleIcone'
 import { Popup, PopupBody, PopupContent, PopupFooter } from '@etepea/ui/popup'
@@ -13,47 +12,30 @@ import {
   Phone,
   TriangleAlert,
 } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 
 import { json, ME_KEY, type Me, post, type ServiceInfo } from '../api'
 import { realDate } from '../dates'
 import { navigate } from '../router'
-import { Ecran } from '../ui'
+import { Bloc, Ecran, initiales } from '../ui'
+import { MesProches } from './Proches'
 import { Rappels } from './Rappels'
 import { TermsText } from './Terms'
-
-// Un bloc de la page : titre, puis son contenu (maquettes 38l, 37v).
-const Bloc = ({
-  titre,
-  danger = false,
-  children,
-}: {
-  titre: string
-  danger?: boolean
-  children: ReactNode
-}) => (
-  <Card className={`flex flex-col gap-3 ${danger ? 'border-red-200' : ''}`}>
-    <h2
-      className={`m-0 font-bold text-base confort:text-[19px] ${danger ? 'text-red-800' : ''}`}
-    >
-      {titre}
-    </h2>
-    {children}
-  </Card>
-)
 
 const MesInformations = ({ me }: { me: Me }) => (
   <Bloc titre="Mes informations">
     <div className="flex items-center gap-3.5">
       <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-lg text-primary confort:size-14 confort:text-xl">
-        {`${me.firstName[0] ?? ''}${me.lastName[0] ?? ''}`.toUpperCase()}
+        {initiales(me)}
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="font-bold text-lg confort:text-xl">
-          {me.firstName} {me.lastName}
+          {me.proche?.name ?? `${me.firstName} ${me.lastName}`}
         </span>
         <span className="text-text-light">
-          Patient · {me.establishmentName}
+          {me.proche
+            ? `Proche de ${me.firstName} ${me.lastName}`
+            : `Patient · ${me.establishmentName}`}
         </span>
       </span>
     </div>
@@ -164,9 +146,13 @@ const Conditions = ({ me }: { me: Me }) => {
 const Renoncer = ({
   onConfirm,
   pending,
+  texte,
+  libelle,
 }: {
   onConfirm: () => void
   pending: boolean
+  texte: string
+  libelle: string
 }) => {
   const [open, setOpen] = useState(false)
   return (
@@ -176,27 +162,23 @@ const Renoncer = ({
         onClick={() => setOpen(true)}
         variant="destructive-outline"
       >
-        Fermer mon espace
+        {libelle}
       </Button>
       <PopupContent aria-describedby={undefined}>
         <PopupTeteIcone
           icone={TriangleAlert}
-          titre="Fermer mon espace ?"
+          titre={`${libelle} ?`}
           ton="danger"
         />
         <PopupBody>
-          <p className="m-0">
-            Vous ne pourrez plus vous y connecter. Votre suivi continue
-            normalement, et votre équipe pourra vous inviter à nouveau si vous
-            le demandez.
-          </p>
+          <p className="m-0">{texte}</p>
         </PopupBody>
         <PopupFooter>
           <Button onClick={() => setOpen(false)} variant="ghost">
             Annuler
           </Button>
           <Button isLoading={pending} onClick={onConfirm} variant="destructive">
-            Fermer mon espace
+            {libelle}
           </Button>
         </PopupFooter>
       </PopupContent>
@@ -226,16 +208,21 @@ export const Profile = ({ me }: { me: Me }) => {
     },
   })
 
+  const renoncement = me.proche
+    ? `Vous ne pourrez plus vous y connecter. ${me.firstName} pourra vous inviter à nouveau.`
+    : 'Vous ne pourrez plus vous y connecter. Votre suivi continue normalement, et votre équipe pourra vous inviter à nouveau si vous le demandez.'
+
   return (
     <Ecran titre="Mon profil">
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-5">
         <div className="flex flex-col gap-4">
           <MesInformations me={me} />
           <MesServices services={me.services} />
+          {!me.proche && <MesProches />}
         </div>
         <div className="flex flex-col gap-4">
           <Conditions me={me} />
-          <Rappels />
+          {!me.proche && <Rappels />}
           <Bloc titre="Session">
             <p className="m-0 text-text-light">
               Sur un ordinateur partagé, pensez à vous déconnecter.
@@ -250,12 +237,18 @@ export const Profile = ({ me }: { me: Me }) => {
               Me déconnecter
             </Button>
           </Bloc>
-          <Bloc danger titre="Fermer mon espace patient">
-            <p className="m-0 text-text-light">
-              Vous ne pourrez plus vous y connecter. Votre suivi continue
-              normalement ; votre équipe peut vous inviter à nouveau.
-            </p>
+          <Bloc
+            danger
+            titre={
+              me.proche
+                ? 'Ne plus suivre cet espace'
+                : 'Fermer mon espace patient'
+            }
+          >
+            <p className="m-0 text-text-light">{renoncement}</p>
             <Renoncer
+              libelle={me.proche ? 'Ne plus suivre' : 'Fermer mon espace'}
+              texte={renoncement}
               onConfirm={() => renounce.mutate()}
               pending={renounce.isPending}
             />

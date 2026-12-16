@@ -73,6 +73,23 @@ const ACTIONS: Record<
     type: 'Séance',
     ton: 'neutre',
   },
+  'proche.invite': { label: 'Proche invité', type: 'Proches', ton: 'primaire' },
+  'proche.modifie': {
+    label: 'Accès d’un proche modifié',
+    type: 'Proches',
+    ton: 'neutre',
+  },
+  'proche.retire': {
+    label: 'Accès d’un proche retiré',
+    type: 'Proches',
+    ton: 'danger',
+  },
+}
+
+const DROITS: Record<string, string> = {
+  agenda: 'agenda',
+  documents: 'documents',
+  absence: 'absences',
 }
 
 type Log = PortalStatus['logs'][number]
@@ -89,6 +106,11 @@ const colonnes = [
     id: 'heure',
     header: 'Heure',
     size: 80,
+  }),
+  columnHelper.accessor((row) => row.by ?? 'Patient', {
+    id: 'auteur',
+    header: 'Par',
+    size: 160,
   }),
   columnHelper.accessor((row) => ACTIONS[row.action]?.label ?? row.action, {
     id: 'action',
@@ -403,6 +425,39 @@ export default function EspacePatient({ patientID }: { patientID: string }) {
         </ul>
         {peutGerer && actif && <Partage patientID={patientID} />}
       </Bloc>
+
+      {data.caregivers.length > 0 && (
+        <Bloc titre="Proches">
+          <ul className="flex flex-col gap-2">
+            {data.caregivers.map((p) => (
+              <li
+                className="flex flex-col gap-0.5 rounded-lg border border-border p-3"
+                key={p.id}
+              >
+                <span className="font-medium">
+                  {p.name}
+                  {p.relation && (
+                    <span className="font-normal text-text-light">
+                      {' '}
+                      · {p.relation}
+                    </span>
+                  )}
+                </span>
+                <span className="text-xs text-text-light">
+                  {p.email} · accès :{' '}
+                  {p.scopes.map((s) => DROITS[s] ?? s).join(', ')}
+                  {p.lastLoginAt
+                    ? ` · dernière connexion le ${le(p.lastLoginAt)}`
+                    : ' · jamais connecté'}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-text-light">
+            Invités et retirés par le patient depuis son espace.
+          </p>
+        </Bloc>
+      )}
 
       {account && <Journal logs={data.logs} />}
     </div>

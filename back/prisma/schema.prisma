@@ -1167,10 +1167,17 @@ model LegacyAppointment {
 
 // Accès d'un patient à son espace (patient.etepea.fr). Global comme `User` : la connexion le retrouve
 // par empreinte de jeton, sans établissement connu. Un patient suivi dans deux établissements a deux comptes.
+// Un proche invité par le patient (MDS-91) a son propre compte, rattaché par `ownerId` et sans `patientId` :
+// le dossier reste lié à un seul compte, celui du patient, et le proche le lit à travers lui.
 model PatientAccount {
-  id              String    @id @default(cuid())
-  establishmentId String
-  patientId       String    @unique
+  id                String    @id @default(cuid())
+  establishmentId   String
+  patientId         String?   @unique
+  ownerId           String?
+  caregiverName     String?
+  caregiverRelation String?
+  // « agenda », « documents », « absence ».
+  caregiverScopes   String[]  @default([])
   email           String
   createdBy       String
   createdAt       DateTime  @default(now())
@@ -1191,11 +1198,14 @@ model PatientAccount {
   codeExpiresAt  DateTime?
   codeAttempts   Int       @default(0)
 
-  patient Patient            @relation(fields: [patientId, establishmentId], references: [id, establishmentId], onDelete: Cascade)
-  logs    PatientPortalLog[]
+  patient    Patient?           @relation(fields: [patientId, establishmentId], references: [id, establishmentId], onDelete: Cascade)
+  owner      PatientAccount?    @relation("Proches", fields: [ownerId], references: [id], onDelete: Cascade)
+  caregivers PatientAccount[]   @relation("Proches")
+  logs       PatientPortalLog[]
   pushSubscriptions PatientPushSubscription[]
 
   @@unique([patientId, establishmentId])
+  @@index([ownerId])
   @@index([email])
 }
 

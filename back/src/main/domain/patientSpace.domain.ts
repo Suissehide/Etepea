@@ -2,12 +2,18 @@ import { randomInt } from 'node:crypto'
 import Boom from '@hapi/boom'
 import dayjs from 'dayjs'
 
-import { patientCodeMail, patientInvitationMail } from '../infra/mail/templates'
+import {
+  patientCaregiverInvitationMail,
+  patientCodeMail,
+  patientInvitationMail,
+} from '../infra/mail/templates'
 import type { Config } from '../types/application/config'
 import type { IocContainer } from '../types/application/ioc'
 import type { NotificationDispatcherInterface } from '../types/domain/notificationDispatcher.interface'
 import type {
   PatientAppointment,
+  PatientCaregiver,
+  PatientCaregiverInput,
   PatientJwtPayload,
   PatientLoginStart,
   PatientMe,
@@ -31,7 +37,11 @@ import { generateJwt, verifyJwt } from '../utils/auth-helper'
 import { sessionInstant } from '../utils/date'
 import { educationSchema } from '../utils/education'
 import { randomToken, sha256Hex } from '../utils/hash'
-import { NOTIFY_SESSION } from '../utils/patient-portal'
+import {
+  type CaregiverScope,
+  MAX_CAREGIVERS,
+  NOTIFY_SESSION,
+} from '../utils/patient-portal'
 
 const AUDIENCE = 'patient'
 const INVITATION_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000
@@ -74,6 +84,21 @@ const parisWallClockNow = (): Date =>
 
 const isLive = (account: PatientAccountEntity | null) =>
   account !== null && account.revokedAt === null
+
+// Le patient voit tout ; un proche, ce que le patient lui a ouvert.
+const can = (account: PatientAccountEntity, scope: CaregiverScope) =>
+  account.ownerId === null || account.caregiverScopes.includes(scope)
+
+const toCaregiver = (a: PatientAccountEntity): PatientCaregiver => ({
+  id: a.id,
+  name: a.caregiverName ?? a.email,
+  relation: a.caregiverRelation,
+  email: a.email,
+  scopes: a.caregiverScopes,
+  createdAt: a.createdAt,
+  lastLoginAt: a.lastLoginAt,
+  invitationPending: a.lastLoginAt === null && a.linkExpiresAt !== null,
+})
 
 class PatientSpaceDomain implements PatientSpaceDomainInterface {
   private readonly repo: PatientSpaceRepositoryInterface
@@ -323,6 +348,12 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
       }
     }
     return {
+      proche: account.ownerId
+        ? {
+            name: account.caregiverName ?? account.email,
+            scopes: account.caregiverScopes,
+          }
+        : null,
       ...identity,
       email: account.email,
       termsAcceptedAt: account.termsAcceptedAt,
@@ -351,10 +382,12 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
       revokedAt: new Date(),
       bumpTokenVersion: true,
     })
+    await this.repo.revokeCaregiversOf(account.id)
     await this.repo.log(account.id, 'renoncement')
   }
 
   private toAppointment(
+    account: PatientAccountEntity,
     row: PatientAppointmentRow,
     delayHours: number,
   ): PatientAppointment {
@@ -362,13 +395,19 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
       sessionInstant(row.startDate).getTime() - delayHours * 60 * 60 * 1000
     return {
       ...row,
-      canAnnounceAbsence: !row.absenceAnnouncedAt && Date.now() < limit,
+      canAnnounceAbsence:
+        can(account, 'absence') &&
+        !row.absenceAnnouncedAt &&
+        Date.now() < limit,
     }
   }
 
   async appointments(
     account: PatientAccountEntity,
   ): Promise<PatientAppointment[]> {
+    if (!can(account, 'agenda')) {
+      return []
+    }
     const from = dayjs.utc(parisWallClockNow()).startOf('day').toDate()
     const all: PatientAppointment[] = []
     for (const tenant of await this.tenantsOf(account)) {
@@ -380,7 +419,7 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
         const branding = await this.repo.serviceBranding(serviceId)
         const list = await this.repo.appointmentsOf(account.patientId, from)
         return list.map((row) =>
-          this.toAppointment(row, branding.portalAbsenceDelayHours),
+          this.toAppointment(account, row, branding.portalAbsenceDelayHours),
         )
       })
       all.push(...rows)
@@ -390,6 +429,9 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
   }
 
   async parcours(account: PatientAccountEntity): Promise<PatientParcours[]> {
+    if (!can(account, 'agenda')) {
+      return []
+    }
     const now = parisWallClockNow().getTime()
     const all: PatientParcours[] = []
     for (const tenant of await this.tenantsOf(account)) {
@@ -441,6 +483,9 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
     account: PatientAccountEntity,
     input: { serviceId: string; appointmentId: string; note: string | null },
   ): Promise<PatientAppointment> {
+    if (!can(account, 'absence')) {
+      throw Boom.forbidden()
+    }
     const tenant = await this.tenantOfService(account, input.serviceId)
     const result = await this.repo.runAs(tenant, async () => {
       const branding = await this.repo.serviceBranding(input.serviceId)
@@ -451,6 +496,7 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
         throw Boom.notFound()
       }
       const before = this.toAppointment(
+        account,
         current,
         branding.portalAbsenceDelayHours,
       )
@@ -474,13 +520,20 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
           recipients: portalAbsenceNotify,
         })
       }
-      return this.toAppointment(announced.row, branding.portalAbsenceDelayHours)
+      return this.toAppointment(
+        account,
+        announced.row,
+        branding.portalAbsenceDelayHours,
+      )
     })
     await this.repo.log(account.id, 'absence.annoncee', input.appointmentId)
     return result
   }
 
   async documents(account: PatientAccountEntity) {
+    if (!can(account, 'documents')) {
+      return []
+    }
     const all = []
     for (const tenant of await this.tenantsOf(account)) {
       if (tenant.serviceId) {
@@ -499,6 +552,9 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
     serviceId: string,
     documentId: string,
   ) {
+    if (!can(account, 'documents')) {
+      throw Boom.notFound()
+    }
     const tenant = await this.tenantOfService(account, serviceId)
     const file = await this.repo.runAs(tenant, async () => {
       return await this.repo.documentFile(account.patientId, documentId)
@@ -510,6 +566,80 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
     return file
   }
 
+  // ---- Proches (MDS-91) : gérés par le patient seul ----
+
+  private assertPatient(account: PatientAccountEntity) {
+    if (account.ownerId !== null) {
+      throw Boom.forbidden()
+    }
+  }
+
+  async caregivers(account: PatientAccountEntity): Promise<PatientCaregiver[]> {
+    this.assertPatient(account)
+    return (await this.repo.caregiversOf(account.id)).map(toCaregiver)
+  }
+
+  async inviteCaregiver(
+    account: PatientAccountEntity,
+    input: PatientCaregiverInput,
+  ): Promise<PatientCaregiver[]> {
+    this.assertPatient(account)
+    const current = await this.repo.caregiversOf(account.id)
+    if (current.length >= MAX_CAREGIVERS) {
+      throw Boom.conflict('Too many caregivers')
+    }
+    const token = randomToken(32)
+    await this.repo.createCaregiver(account, {
+      email: input.email,
+      name: input.name,
+      relation: input.relation,
+      scopes: input.scopes,
+      linkTokenHash: sha256Hex(token),
+      linkExpiresAt: new Date(Date.now() + INVITATION_VALIDITY_MS),
+    })
+    const [tenant] = await this.tenantsOf(account)
+    const { firstName } = await this.repo.runAs(tenant, async () => {
+      return await this.repo.patientIdentity(account.patientId)
+    })
+    this.mailer.send(
+      'patient-caregiver-invitation',
+      patientCaregiverInvitationMail({
+        to: input.email,
+        link: this.linkFor(token),
+        patientFirstName: firstName,
+      }),
+    )
+    await this.repo.log(account.id, 'proche.invite', input.name)
+    return this.caregivers(account)
+  }
+
+  async updateCaregiver(
+    account: PatientAccountEntity,
+    caregiverId: string,
+    scopes: string[],
+  ): Promise<PatientCaregiver[]> {
+    this.assertPatient(account)
+    if (
+      !(await this.repo.updateCaregiver(account.id, caregiverId, { scopes }))
+    ) {
+      throw Boom.notFound()
+    }
+    await this.repo.log(account.id, 'proche.modifie', scopes.join(', '))
+    return this.caregivers(account)
+  }
+
+  async removeCaregiver(
+    account: PatientAccountEntity,
+    caregiverId: string,
+  ): Promise<PatientCaregiver[]> {
+    this.assertPatient(account)
+    if (!(await this.repo.updateCaregiver(account.id, caregiverId, 'revoke'))) {
+      throw Boom.notFound()
+    }
+    await this.repo.log(account.id, 'proche.retire')
+    return this.caregivers(account)
+  }
+
   // ---- Côté soignant ----
 
   async portalStatus(patientId: string): Promise<PatientPortalStatus> {
@@ -518,6 +648,13 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
       throw Boom.notFound()
     }
     const account = await this.repo.findAccountOfPatient(patientId)
+    const proches = account
+      ? await this.repo.caregiversOf(account.id, true)
+      : []
+    const nomDe = new Map(proches.map((p) => [p.id, toCaregiver(p).name]))
+    const logs = account
+      ? await this.repo.logsOf([account.id, ...nomDe.keys()], 20)
+      : []
     return {
       account: account && {
         email: account.email,
@@ -530,7 +667,8 @@ class PatientSpaceDomain implements PatientSpaceDomainInterface {
           account.linkExpiresAt !== null &&
           account.linkExpiresAt.getTime() > Date.now(),
       },
-      logs: account ? await this.repo.logsOf(account.id, 20) : [],
+      logs: logs.map((l) => ({ ...l, by: nomDe.get(l.accountId) ?? null })),
+      caregivers: proches.filter((p) => isLive(p)).map(toCaregiver),
       documents: await this.repo.documentsOfPatient(patientId),
       patientEmail: patient.email,
     }

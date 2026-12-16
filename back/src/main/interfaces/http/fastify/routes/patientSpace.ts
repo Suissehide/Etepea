@@ -10,6 +10,10 @@ import {
   patientAbsenceSchema,
   patientAppointmentParamsSchema,
   patientAppointmentSchema,
+  patientCaregiverInviteSchema,
+  patientCaregiverParamsSchema,
+  patientCaregiverSchema,
+  patientCaregiverUpdateSchema,
   patientDocumentParamsSchema,
   patientDocumentSchema,
   patientLoginStartSchema,
@@ -235,6 +239,60 @@ const patientSpaceRouter: FastifyPluginAsyncZod = async (fastify) => {
     },
     (request) =>
       patientSpaceDomain.logo(accountOf(request), request.params.serviceId),
+  )
+
+  fastify.get(
+    '/proches',
+    { schema: { response: { 200: z.array(patientCaregiverSchema) } } },
+    (request) => patientSpaceDomain.caregivers(accountOf(request)),
+  )
+
+  fastify.post(
+    '/proches',
+    {
+      schema: {
+        body: patientCaregiverInviteSchema,
+        response: { 200: z.array(patientCaregiverSchema) },
+      },
+      config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
+    },
+    (request) =>
+      patientSpaceDomain.inviteCaregiver(accountOf(request), {
+        ...request.body,
+        relation: request.body.relation || null,
+      }),
+  )
+
+  fastify.patch(
+    '/proches/:caregiverId',
+    {
+      schema: {
+        params: patientCaregiverParamsSchema,
+        body: patientCaregiverUpdateSchema,
+        response: { 200: z.array(patientCaregiverSchema) },
+      },
+    },
+    (request) =>
+      patientSpaceDomain.updateCaregiver(
+        accountOf(request),
+        request.params.caregiverId,
+        request.body.scopes,
+      ),
+  )
+
+  fastify.delete(
+    '/proches/:caregiverId',
+    {
+      schema: {
+        params: patientCaregiverParamsSchema,
+        response: { 200: z.array(patientCaregiverSchema) },
+      },
+    },
+    (request) =>
+      patientSpaceDomain.removeCaregiver(
+        accountOf(request),
+        request.params.caregiverId,
+      ),
   )
 
   fastify.get(

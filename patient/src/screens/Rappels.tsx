@@ -1,4 +1,3 @@
-import { Card } from '@etepea/ui/card'
 import { Switch } from '@etepea/ui/switch'
 import { useToast } from '@etepea/ui/useToast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -7,6 +6,7 @@ import type { ReactNode } from 'react'
 
 import { json } from '../api'
 import { currentSubscription, pushSupported, subscribe } from '../push'
+import { Bloc } from '../ui'
 
 type Reminders = { push: boolean; email: boolean; pushKey: string | null }
 
@@ -98,8 +98,7 @@ export const Rappels = () => {
   const email = Boolean(data?.email)
 
   return (
-    <Card className="flex flex-col gap-3">
-      <h2 className="m-0 font-bold text-base confort:text-[19px]">Rappels</h2>
+    <Bloc titre="Rappels">
       <Ligne
         aide={
           canPush
@@ -126,6 +125,6 @@ export const Rappels = () => {
           Vous ne recevrez aucun rappel. Vos séances restent dans l’agenda.
         </p>
       )}
-    </Card>
+    </Bloc>
   )
 }
