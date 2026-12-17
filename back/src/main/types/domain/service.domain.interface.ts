@@ -17,9 +17,6 @@ export type ActivitySettingsUpdateEntityDomain = {
 export type ServiceInfoEntityDomain = {
   infoEnabled: boolean
   infoTitle: string | null
-  infoTitleColor?: string | null
-  infoTitleSize?: string
-  infoTitleStyle?: string
   infoText: string | null
 }
 

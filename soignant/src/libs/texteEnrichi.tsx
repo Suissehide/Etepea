@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 // Rendu en éléments React, jamais en HTML : rien de ce qui est saisi ne s'exécute.
 
 export const INFO_MAX_CARACTERES = 300
+export const TITRE_MAX_CARACTERES = 80
 
 // Une couleur n'est acceptée qu'en hexadécimal à six chiffres : jamais une valeur CSS libre.
 // Même calcul que le back (`serviceInfo.schema.ts`) : le texte lu, sans balisage ni adresses.

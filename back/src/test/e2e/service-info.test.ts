@@ -44,10 +44,7 @@ describe('infos du service', () => {
   it('enregistre l encart et le rend lisible par toute l equipe', async () => {
     const payload = {
       infoEnabled: true,
-      infoTitle: 'Infos du service',
-      infoTitleColor: '#dc2626',
-      infoTitleSize: 'large',
-      infoTitleStyle: 'italic',
+      infoTitle: '{#dc2626:**Infos** du service}',
       infoText: 'Réunion le mardi, **poste 41020**.',
     }
     const patch = await t.app.inject({
@@ -68,14 +65,7 @@ describe('infos du service', () => {
         method: 'PATCH',
         url,
         cookies: coordinateur,
-        payload: {
-          infoEnabled: true,
-          infoTitle: null,
-          infoTitleColor: null,
-          infoTitleSize: 'small',
-          infoTitleStyle: 'bold',
-          infoText,
-        },
+        payload: { infoEnabled: true, infoTitle: null, infoText },
       })
     expect(
       (await envoyer(`**${'a'.repeat(290)}** [lien](https://exemple.fr)`))
@@ -84,21 +74,18 @@ describe('infos du service', () => {
     expect((await envoyer('a'.repeat(301))).statusCode).toBe(400)
   })
 
-  it('refuse une couleur de titre qui n est pas un hexadecimal', async () => {
-    const patch = await t.app.inject({
-      method: 'PATCH',
-      url,
-      cookies: coordinateur,
-      payload: {
-        infoEnabled: true,
-        infoTitle: null,
-        infoTitleColor: 'red; background: url(x)',
-        infoTitleSize: 'small',
-        infoTitleStyle: 'bold',
-        infoText: null,
-      },
-    })
-    expect(patch.statusCode).toBe(400)
+  it('compte les 80 caracteres du titre sur le texte visible', async () => {
+    const envoyer = (infoTitle: string) =>
+      t.app.inject({
+        method: 'PATCH',
+        url,
+        cookies: coordinateur,
+        payload: { infoEnabled: true, infoTitle, infoText: null },
+      })
+    expect((await envoyer(`{#dc2626:**${'a'.repeat(80)}**}`)).statusCode).toBe(
+      200,
+    )
+    expect((await envoyer('a'.repeat(81))).statusCode).toBe(400)
   })
 
   it('refuse la modification a la lecture seule', async () => {
@@ -106,14 +93,7 @@ describe('infos du service', () => {
       method: 'PATCH',
       url,
       cookies: lecture,
-      payload: {
-        infoEnabled: false,
-        infoTitle: null,
-        infoTitleColor: null,
-        infoTitleSize: 'small',
-        infoTitleStyle: 'bold',
-        infoText: null,
-      },
+      payload: { infoEnabled: false, infoTitle: null, infoText: null },
     })
     expect(patch.statusCode).toBe(403)
   })
