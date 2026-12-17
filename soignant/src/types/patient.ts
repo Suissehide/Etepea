@@ -149,6 +149,7 @@ export type EnrollmentPreview = {
   from: string
   reason?: string
   thematicID?: string | null
+  remainingPlaces?: number | null
 }
 
 export type EnrollmentResult = {

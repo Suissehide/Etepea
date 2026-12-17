@@ -185,6 +185,7 @@ export const enrollmentPreviewResponseSchema = z.array(
     from: z.date(),
     reason: z.string().optional(),
     thematicID: z.string().nullable().optional(),
+    remainingPlaces: z.number().nullable().optional(),
   }),
 )
 

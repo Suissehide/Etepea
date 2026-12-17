@@ -49,9 +49,14 @@ const PREVIEWS: Record<
     from: string
     reason?: string
     thematicID?: string
+    remainingPlaces?: number
   }
 > = {
-  RI: { startDate: '2026-12-07T09:00:00.000Z', from: '2026-11-06' },
+  RI: {
+    startDate: '2026-12-07T09:00:00.000Z',
+    from: '2026-11-06',
+    remainingPlaces: 3,
+  },
   STRESS: {
     startDate: null,
     from: '2026-12-07T09:00:00.000Z',
@@ -211,6 +216,7 @@ describe('AddPatientToPathwayForm', () => {
     await addPathway('STRESS', 'optionnel')
 
     expect(await screen.findByText('Départ le 07/12/2026')).toBeInTheDocument()
+    expect(screen.getByText('3 places restantes')).toBeInTheDocument()
     expect(screen.getByText('Aucune date')).toBeInTheDocument()
     expect(screen.getByText('Aucune session disponible')).toBeInTheDocument()
     expect(

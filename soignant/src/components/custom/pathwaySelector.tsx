@@ -298,6 +298,19 @@ function PreviewBadge({ preview }: { preview?: EnrollmentPreview }) {
   )
 }
 
+function RemainingPlaces({ preview }: { preview?: EnrollmentPreview }) {
+  const places = preview?.startDate ? preview.remainingPlaces : null
+  if (places == null) {
+    return null
+  }
+  const plural = places > 1 ? 's' : ''
+  return (
+    <span className="text-xs text-text-light">
+      {places} place{plural} restante{plural}
+    </span>
+  )
+}
+
 interface PathwayItemProps {
   pathway: AddedPathway
   index: number
@@ -477,6 +490,7 @@ function PathwayItem({
         <div className="flex flex-col gap-1">
           <span className={SMALL_CAPS}>Résultat</span>
           <PreviewBadge preview={preview} />
+          <RemainingPlaces preview={preview} />
         </div>
 
         <div className="flex gap-1 justify-end">

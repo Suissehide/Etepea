@@ -79,6 +79,8 @@ export type EnrollmentPreview = {
   reason?: string
   // Parcours individuel : thématique du premier créneau retenu.
   thematicID?: string | null
+  // Parcours collectif : places restantes, null sans capacité.
+  remainingPlaces?: number | null
 }
 
 export type EnrollmentAppointment = {

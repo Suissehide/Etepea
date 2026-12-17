@@ -1050,12 +1050,32 @@ class PatientDomain implements PatientDomainInterface {
         tag: enrollment.tag,
         startDate: taken[0] ? new Date(taken[0].startDate) : null,
         from: startDate,
-        ...(found.firstAppointmentOnly && {
-          thematicID: taken[0]?.thematicId ?? null,
-        }),
+        ...(found.firstAppointmentOnly
+          ? { thematicID: taken[0]?.thematicId ?? null }
+          : { remainingPlaces: this.remainingPlaces(taken) }),
       },
       end: taken.length ? new Date(end) : undefined,
     }
+  }
+
+  // Places du créneau multiple le plus rempli ; null si aucun n'a de capacité.
+  private remainingPlaces(
+    slots: SlotWithSettingsAndAppointmentsRepo[],
+  ): number | null {
+    const places = slots
+      .filter((slot) => !slot.isIndividual && slot.capacity)
+      .map((slot) => {
+        const capacity = slot.capacity ?? 0
+        return slot.appointments.length
+          ? slot.appointments.reduce(
+              (sum, a) =>
+                sum +
+                Math.max(0, capacity - (a.appointmentPatients?.length ?? 0)),
+              0,
+            )
+          : capacity
+      })
+    return places.length ? Math.min(...places) : null
   }
 
   // Parcours entier après la date ; en mode « premier créneau », seuls les créneaux après elle.

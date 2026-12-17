@@ -872,3 +872,26 @@ describe('PatientDomain – thématique dans l aperçu', () => {
     expect(groupe).not.toHaveProperty('thematicID')
   })
 })
+
+describe('PatientDomain – places restantes dans l aperçu', () => {
+  it('compte les places restantes d un parcours collectif, pas d un individuel', async () => {
+    const { domain } = buildDomain([], {
+      'slot-group-mon': [
+        {
+          id: 'apt-group',
+          startDate: monday(10),
+          endDate: monday(11),
+          patientIDs: ['a', 'b', 'c'],
+        } as never,
+      ],
+    })
+
+    const [groupe, indiv] = await domain.previewEnrollments([
+      { tag: 'GROUPE', timeOfDay: 'ALL_DAY', startDate: monday(0) },
+      { tag: 'INDIV', timeOfDay: 'ALL_DAY', startDate: monday(0) },
+    ])
+
+    expect(groupe?.remainingPlaces).toBe(7)
+    expect(indiv).not.toHaveProperty('remainingPlaces')
+  })
+})
