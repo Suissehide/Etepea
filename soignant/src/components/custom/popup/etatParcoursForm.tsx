@@ -12,7 +12,7 @@ import {
   TriangleAlert,
   Users,
 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { estBrouillon } from '../../../libs/brouillon.ts'
 import { usePathwayQueries } from '../../../queries/usePathway.ts'
@@ -57,7 +57,15 @@ export function EtatParcoursForm({
 }) {
   const { pathways } = usePathwayQueries({ brouillons: true })
   const { setPathwayTemplateDraft } = usePathwayTemplateMutations()
-  const publier = estBrouillon(template)
+  // Figé à l'ouverture : le refetch qui suit le changement d'état arrive avant la fermeture.
+  const [publier, setPublier] = useState(() => estBrouillon(template))
+  const [ouvert, setOuvert] = useState(open)
+  if (open !== ouvert) {
+    setOuvert(open)
+    if (open) {
+      setPublier(estBrouillon(template))
+    }
+  }
 
   const { places, creneaux } = useMemo(() => {
     const duParcours = (pathways ?? []).filter(
