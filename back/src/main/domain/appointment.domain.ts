@@ -156,11 +156,13 @@ class AppointmentDomain implements AppointmentDomainInterface {
     // Liste vide = suppression : instantané pris avant l'écriture, pas d'événement « updated ».
     const wasDeleted = appointmentUpdateParams.appointmentPatients?.length === 0
     const before = await this.appointmentRepository.findByID(appointmentID)
-    const { subThematicId } = appointmentUpdateParams
-    if (typeof subThematicId === 'string') {
-      const slot = await this.slotDomain.findByID(
-        appointmentUpdateParams.slotID ?? before.slotID,
-      )
+    const { subThematicId, slotID } = appointmentUpdateParams
+    // Une sous-thématique déjà portée reste valable même supprimée ou détachée depuis.
+    const changed =
+      subThematicId !== before.subThematicId ||
+      (slotID !== undefined && slotID !== before.slotID)
+    if (typeof subThematicId === 'string' && changed) {
+      const slot = await this.slotDomain.findByID(slotID ?? before.slotID)
       await this.assertSubThematic(subThematicId, slot.thematicId)
     }
     const snapshots = wasDeleted

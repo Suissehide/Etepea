@@ -4,7 +4,7 @@ import { AppointmentDomain } from '../../../main/domain/appointment.domain'
 import type { IocContainer } from '../../../main/types/application/ioc'
 
 // Sous-thématiques connues du tenant, avec les thématiques auxquelles elles se rattachent.
-const buildDomain = (known: Record<string, string[]>) => {
+const buildDomain = (known: Record<string, string[]>, current?: string) => {
   const created: unknown[] = []
   const updated: unknown[] = []
   const notFound = (name: string) =>
@@ -30,6 +30,7 @@ const buildDomain = (known: Record<string, string[]>) => {
           id: 'apt',
           startDate: base.startDate,
           slotID: 'slot-1',
+          subThematicId: current,
           appointmentPatients: [],
           slot: { location: null },
         }),
@@ -115,5 +116,18 @@ describe('AppointmentDomain sous-thematique', () => {
     await domain.update('apt-1', { subThematicId: 'a1' } as never, 'user-1')
     await domain.update('apt-1', {} as never, 'user-1')
     expect(updated).toHaveLength(2)
+  })
+
+  it('garde la sous-thematique deja portee meme detachee, mais la verifie au deplacement', async () => {
+    const { domain, updated } = buildDomain(known, 'b1')
+    await domain.update('apt-1', { subThematicId: 'b1' } as never, 'user-1')
+    expect(updated).toHaveLength(1)
+    await expect(
+      domain.update(
+        'apt-1',
+        { subThematicId: 'b1', slotID: 'slot-2' } as never,
+        'user-1',
+      ),
+    ).rejects.toMatchObject({ output: { statusCode: 400 } })
   })
 })
