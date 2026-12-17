@@ -45,7 +45,7 @@ export function CodeInput({
           className={cn(
             'h-12 w-10 min-w-0 flex-1 rounded-lg border border-border-dark bg-white text-center text-2xl font-semibold text-foreground',
             'outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 disabled:opacity-50',
-            'confort:h-14 confort:max-w-14',
+            'confort:h-14',
           )}
           inputMode="numeric"
           key={i}
