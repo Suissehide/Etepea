@@ -420,10 +420,12 @@ class MembershipDomain implements MembershipDomainInterface {
     if (user.lastLoginAt !== null) {
       return false
     }
-    return this.assertIssuableToken(user.id, () => Boom.badRequest()).then(
-      () => true,
-      () => false,
-    )
+    try {
+      await this.assertIssuableToken(user.id, () => Boom.badRequest())
+      return true
+    } catch {
+      return false
+    }
   }
 
   // Compte déjà rattaché ici : invitation s'il n'a jamais été activé, sinon lien de l'application.
