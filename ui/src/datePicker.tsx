@@ -9,6 +9,8 @@ import { cn } from './cn'
 interface DatePickerProps extends MuiDatePickerProps {
   className?: string
   label?: string
+  // Croix pour vider le champ, quand une date vide est permise.
+  clearable?: boolean
 }
 
 export const DatePicker = ({
@@ -16,6 +18,7 @@ export const DatePicker = ({
   onChange,
   label,
   className = '',
+  clearable = false,
   slots,
   ...props
 }: DatePickerProps) => {
@@ -25,22 +28,30 @@ export const DatePicker = ({
       onChange={onChange}
       label={label}
       timezone="UTC"
+      localeText={{ fieldClearLabel: 'Vider la date' }}
       slots={{
         openPickerIcon: () => <CalendarDays className="h-4 w-4 text-primary" />,
         ...slots,
       }}
       {...props}
       slotProps={{
+        field: {
+          clearable,
+          clearButtonPosition: 'end',
+          openPickerButtonPosition: 'start',
+        },
         textField: {
           variant: 'outlined',
           sx: {
             '& .MuiOutlinedInput-root': {
               flexDirection: 'row',
             },
-            '& .MuiInputAdornment-root': {
-              order: -1,
-              marginLeft: '-4px',
+            '& .MuiInputAdornment-positionStart': {
+              marginLeft: '4px',
               marginRight: '18px',
+            },
+            '& .MuiInputAdornment-positionEnd': {
+              marginRight: '-6px',
             },
             '& .MuiIconButton-root': {
               padding: '2px',

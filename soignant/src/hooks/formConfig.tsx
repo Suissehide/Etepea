@@ -261,6 +261,7 @@ function DatePickerField({
         value={value}
         onChange={handleChange}
         className={inputClassName}
+        clearable
       />
       <FieldInfo field={field} />
     </div>
