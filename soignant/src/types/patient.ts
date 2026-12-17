@@ -148,6 +148,7 @@ export type EnrollmentPreview = {
   startDate: string | null
   from: string
   reason?: string
+  thematicID?: string | null
 }
 
 export type EnrollmentResult = {

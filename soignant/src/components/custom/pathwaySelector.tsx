@@ -349,7 +349,11 @@ function PathwayItem({
     (subThematics ?? []).filter(
       (s) => !thematicID || s.thematics.some((t) => t.id === thematicID),
     )
-  const subThematicOptions = attachedTo(pathway.thematicID)
+  // Parcours individuel : sans choix, la thématique est celle du premier créneau disponible.
+  const slotThematic = thematics?.find((t) => t.id === preview?.thematicID)
+  const subThematicOptions = attachedTo(
+    pathway.thematicID || slotThematic?.id || '',
+  )
     .map((s) => ({ value: s.id, label: `${s.name} (${s.duration} min)` }))
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 
@@ -525,7 +529,11 @@ function PathwayItem({
               <Select
                 id={`thematic-${pathway.id}`}
                 searchable
-                placeholder="Celle du créneau"
+                placeholder={
+                  slotThematic
+                    ? thematicLabel(slotThematic)
+                    : 'Celle du créneau'
+                }
                 value={pathway.thematicID}
                 options={thematicOptions}
                 onValueChange={(value) => {
@@ -555,9 +563,9 @@ function PathwayItem({
                 options={subThematicOptions}
                 onValueChange={(value) => {
                   const selected = subThematics?.find((s) => s.id === value)
-                  const thematic = thematics?.find(
-                    (t) => t.id === pathway.thematicID,
-                  )
+                  const thematic =
+                    thematics?.find((t) => t.id === pathway.thematicID) ??
+                    slotThematic
                   onUpdate({
                     subThematicID: value,
                     thematicDuration:

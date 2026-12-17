@@ -184,6 +184,7 @@ export const enrollmentPreviewResponseSchema = z.array(
     // Date « au plus tôt » retenue, saisie ou automatique.
     from: z.date(),
     reason: z.string().optional(),
+    thematicID: z.string().nullable().optional(),
   }),
 )
 

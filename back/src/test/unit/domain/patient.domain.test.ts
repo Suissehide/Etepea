@@ -858,3 +858,17 @@ describe('PatientDomain – date « au plus tôt » en mode cycle', () => {
     expect(preview?.startDate).toEqual(at(14))
   })
 })
+
+describe('PatientDomain – thématique dans l aperçu', () => {
+  it('donne celle du premier créneau pour un parcours individuel seulement', async () => {
+    const { domain } = buildDomain()
+
+    const [indiv, groupe] = await domain.previewEnrollments([
+      { tag: 'INDIV', timeOfDay: 'ALL_DAY', startDate: monday(0) },
+      { tag: 'GROUPE', timeOfDay: 'ALL_DAY', startDate: monday(0) },
+    ])
+
+    expect(indiv?.thematicID).toBe('them-1')
+    expect(groupe).not.toHaveProperty('thematicID')
+  })
+})

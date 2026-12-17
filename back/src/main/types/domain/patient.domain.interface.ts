@@ -77,6 +77,8 @@ export type EnrollmentPreview = {
   startDate: Date | null
   from: Date
   reason?: string
+  // Parcours individuel : thématique du premier créneau retenu.
+  thematicID?: string | null
 }
 
 export type EnrollmentAppointment = {

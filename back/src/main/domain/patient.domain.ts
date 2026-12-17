@@ -1050,6 +1050,9 @@ class PatientDomain implements PatientDomainInterface {
         tag: enrollment.tag,
         startDate: taken[0] ? new Date(taken[0].startDate) : null,
         from: startDate,
+        ...(found.firstAppointmentOnly && {
+          thematicID: taken[0]?.thematicId ?? null,
+        }),
       },
       end: taken.length ? new Date(end) : undefined,
     }

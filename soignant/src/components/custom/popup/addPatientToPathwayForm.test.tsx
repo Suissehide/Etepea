@@ -44,7 +44,12 @@ const TEMPLATES = [
 
 const PREVIEWS: Record<
   string,
-  { startDate: string | null; from: string; reason?: string }
+  {
+    startDate: string | null
+    from: string
+    reason?: string
+    thematicID?: string
+  }
 > = {
   RI: { startDate: '2026-12-07T09:00:00.000Z', from: '2026-11-06' },
   STRESS: {
@@ -52,7 +57,11 @@ const PREVIEWS: Record<
     from: '2026-12-07T09:00:00.000Z',
     reason: 'Aucune session disponible',
   },
-  PSY: { startDate: '2026-10-14T09:00:00.000Z', from: '2026-11-06' },
+  PSY: {
+    startDate: '2026-10-14T09:00:00.000Z',
+    from: '2026-11-06',
+    thematicID: 'th-psy',
+  },
 }
 
 const json = (body: unknown) => ({
@@ -75,7 +84,32 @@ const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     return { ...json(TEMPLATES), url }
   }
   if (path.endsWith('/thematic')) {
-    return { ...json([]), url }
+    return {
+      ...json([
+        { id: 'th-psy', name: 'Psychologie', duration: 45 },
+        { id: 'th-diet', name: 'Diététique', duration: 30 },
+      ]),
+      url,
+    }
+  }
+  if (path.endsWith('/sub-thematics')) {
+    return {
+      ...json([
+        {
+          id: 'st-1',
+          name: 'Gestion du stress',
+          duration: 45,
+          thematics: [{ id: 'th-psy' }],
+        },
+        {
+          id: 'st-2',
+          name: 'Équilibre alimentaire',
+          duration: 30,
+          thematics: [{ id: 'th-diet' }],
+        },
+      ]),
+      url,
+    }
   }
   if (path.endsWith('/patient/enroll/preview')) {
     previewWithin = body.optionalsWithinPrincipal
@@ -225,6 +259,21 @@ describe('AddPatientToPathwayForm', () => {
       'Anxiété',
     )
     expect(submit).toBeEnabled()
+  })
+
+  it('parcours individuel : affiche la thématique du premier créneau et filtre les sous-thématiques', async () => {
+    await renderForm()
+    await addPathway('PSY')
+    await screen.findByText('Départ le 14/10/2026')
+
+    expect(await screen.findByText('Psychologie (45min)')).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Sous-thématique'))
+    expect(
+      await screen.findByText('Gestion du stress (45 min)'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText('Équilibre alimentaire (30 min)'),
+    ).not.toBeInTheDocument()
   })
 
   it("range l'optionnel dans sa liste, le date au début du principal et laisse le back fixer sa date", async () => {
