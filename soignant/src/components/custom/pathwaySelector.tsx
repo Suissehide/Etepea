@@ -305,7 +305,7 @@ function RemainingPlaces({ preview }: { preview?: EnrollmentPreview }) {
   }
   const plural = places > 1 ? 's' : ''
   return (
-    <span className="text-xs text-text-light">
+    <span className="text-[11px] text-text-light whitespace-nowrap">
       {places} place{plural} restante{plural}
     </span>
   )
@@ -488,9 +488,11 @@ function PathwayItem({
         </div>
 
         <div className="flex flex-col gap-1">
-          <span className={SMALL_CAPS}>Résultat</span>
+          <span className="flex items-baseline justify-between gap-2">
+            <span className={SMALL_CAPS}>Résultat</span>
+            <RemainingPlaces preview={preview} />
+          </span>
           <PreviewBadge preview={preview} />
-          <RemainingPlaces preview={preview} />
         </div>
 
         <div className="flex gap-1 justify-end">
