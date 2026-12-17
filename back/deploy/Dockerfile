@@ -17,7 +17,8 @@ ENV DATABASE_URL="postgresql://user:password@localhost:5432/db?schema=public"
 WORKDIR /usr/src/app
 
 COPY ../package.json package-lock.json .npmrc ./
-RUN npm ci --prefer-offline --include=dev --ignore-scripts --loglevel verbose
+# tsc natif (TS 7) : une dépendance optionnelle ratée ne doit pas finir en cache.
+RUN npm ci --prefer-offline --include=dev --ignore-scripts --loglevel verbose && npx tsc --version
 
 COPY ../.swcrc tsconfig.json prisma.config.ts ./
 COPY ../src ./src

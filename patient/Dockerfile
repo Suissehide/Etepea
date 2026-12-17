@@ -3,7 +3,8 @@ FROM node:24-alpine AS build
 WORKDIR /app/patient
 COPY ui ../ui
 COPY patient/package.json patient/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# tsc natif (TS 7) : une dépendance optionnelle ratée ne doit pas finir en cache.
+RUN npm ci --no-audit --no-fund && npx tsc --version
 COPY patient ./
 # URL publique de l'API (ex. https://api.etepea.fr).
 ARG VITE_API_BASE_URL

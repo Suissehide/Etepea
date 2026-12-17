@@ -21,7 +21,8 @@ COPY ui ../ui
 COPY soignant/package.json soignant/package-lock.json ./
 COPY soignant/deploy/conf/nginx.conf ./
 RUN sed -i "s#__API_ORIGIN__#${VITE_API_BASE_URL}#" nginx.conf && ! grep -q __API_ORIGIN__ nginx.conf
-RUN npm ci --prefer-offline --include=dev --ignore-scripts --loglevel verbose
+# tsc natif (TS 7) : une dépendance optionnelle ratée ne doit pas finir en cache.
+RUN npm ci --prefer-offline --include=dev --ignore-scripts --loglevel verbose && npx tsc --version
 COPY soignant/vite.config.ts soignant/vitest.config.ts ./
 COPY soignant/tsconfig.json soignant/tsconfig.app.json soignant/tsconfig.node.json ./
 COPY soignant/src ./src
