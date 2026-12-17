@@ -51,7 +51,7 @@ export const DatePicker = ({
               marginRight: '18px',
             },
             '& .MuiInputAdornment-positionEnd': {
-              marginRight: '-6px',
+              marginRight: '4px',
             },
             '& .MuiIconButton-root': {
               padding: '2px',

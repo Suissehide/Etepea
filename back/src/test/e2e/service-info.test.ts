@@ -45,6 +45,9 @@ describe('infos du service', () => {
     const payload = {
       infoEnabled: true,
       infoTitle: 'Infos du service',
+      infoTitleColor: '#dc2626',
+      infoTitleSize: 'large',
+      infoTitleStyle: 'italic',
       infoText: 'Réunion le mardi, **poste 41020**.',
     }
     const patch = await t.app.inject({
@@ -65,7 +68,14 @@ describe('infos du service', () => {
         method: 'PATCH',
         url,
         cookies: coordinateur,
-        payload: { infoEnabled: true, infoTitle: null, infoText },
+        payload: {
+          infoEnabled: true,
+          infoTitle: null,
+          infoTitleColor: null,
+          infoTitleSize: 'small',
+          infoTitleStyle: 'bold',
+          infoText,
+        },
       })
     expect(
       (await envoyer(`**${'a'.repeat(290)}** [lien](https://exemple.fr)`))
@@ -74,12 +84,36 @@ describe('infos du service', () => {
     expect((await envoyer('a'.repeat(301))).statusCode).toBe(400)
   })
 
+  it('refuse une couleur de titre qui n est pas un hexadecimal', async () => {
+    const patch = await t.app.inject({
+      method: 'PATCH',
+      url,
+      cookies: coordinateur,
+      payload: {
+        infoEnabled: true,
+        infoTitle: null,
+        infoTitleColor: 'red; background: url(x)',
+        infoTitleSize: 'small',
+        infoTitleStyle: 'bold',
+        infoText: null,
+      },
+    })
+    expect(patch.statusCode).toBe(400)
+  })
+
   it('refuse la modification a la lecture seule', async () => {
     const patch = await t.app.inject({
       method: 'PATCH',
       url,
       cookies: lecture,
-      payload: { infoEnabled: false, infoTitle: null, infoText: null },
+      payload: {
+        infoEnabled: false,
+        infoTitle: null,
+        infoTitleColor: null,
+        infoTitleSize: 'small',
+        infoTitleStyle: 'bold',
+        infoText: null,
+      },
     })
     expect(patch.statusCode).toBe(403)
   })

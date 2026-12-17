@@ -74,6 +74,10 @@ model Service {
   // Encart « Infos du service » du panneau, lu par toute l'équipe.
   infoEnabled        Boolean   @default(false)
   infoTitle          String?
+  // Couleur hexadécimale (null = couleur du texte), taille small|medium|large, style bold|italic|normal.
+  infoTitleColor     String?
+  infoTitleSize      String    @default("small")
+  infoTitleStyle     String    @default("bold")
   infoText           String?
   // Types de salle proposés dans ce service ; une salle en porte le nom (Location.kind).
   locationKinds      String[]  @default(["Plateau technique", "Salle de groupe", "Atelier", "Bureau de consultation"])

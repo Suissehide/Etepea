@@ -4,11 +4,16 @@ import { Input, TextArea } from '@etepea/ui/input'
 import { Label } from '@etepea/ui/label'
 import { Surtitre } from '@etepea/ui/surtitre'
 import { Switch } from '@etepea/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '@etepea/ui/toggleGroup'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Bold, Italic, Link2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-import type { ServiceInfo } from '@/api/serviceInfo.api.ts'
+import type {
+  ServiceInfo,
+  StyleTitre,
+  TailleTitre,
+} from '@/api/serviceInfo.api.ts'
 import {
   CarteInfos,
   TITRE_INFOS_PAR_DEFAUT,
@@ -49,6 +54,18 @@ function InfosDuServicePage() {
   )
 }
 
+const TAILLES: [TailleTitre, string][] = [
+  ['small', 'Petit'],
+  ['medium', 'Moyen'],
+  ['large', 'Grand'],
+]
+const STYLES: [StyleTitre, string][] = [
+  ['bold', 'Gras'],
+  ['italic', 'Italique'],
+  ['normal', 'Normal'],
+]
+const COULEUR_TEXTE = '#04182b'
+
 const OUTIL =
   'cursor-pointer w-8 h-8 rounded-md flex items-center justify-center text-text-dark hover:bg-muted'
 
@@ -60,6 +77,11 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
   const [titre, setTitre] = useState(
     initial.infoTitle ?? TITRE_INFOS_PAR_DEFAUT,
   )
+  const [format, setFormat] = useState({
+    infoTitleColor: initial.infoTitleColor,
+    infoTitleSize: initial.infoTitleSize,
+    infoTitleStyle: initial.infoTitleStyle,
+  })
   const [texte, setTexte] = useState(initial.infoText ?? '')
   const [couleur, setCouleur] = useState('#dc2626')
   const zone = useRef<HTMLTextAreaElement>(null)
@@ -106,6 +128,7 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
             enregistrer.mutate({
               infoEnabled: actif,
               infoTitle: titre.trim() || null,
+              ...format,
               infoText: texte.trim() || null,
             })
           }}
@@ -126,6 +149,51 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
               maxLength={80}
               onChange={(e) => setTitre(e.target.value)}
             />
+            <div className="flex flex-wrap items-center gap-3">
+              <ColorPicker
+                swatchOnly
+                value={format.infoTitleColor ?? COULEUR_TEXTE}
+                aria-label="Couleur du titre"
+                onChange={(c) => setFormat({ ...format, infoTitleColor: c })}
+              />
+              {/* Une valeur vide : clic sur l'option déjà choisie, on la garde. */}
+              <ToggleGroup
+                aria-label="Taille du titre"
+                value={format.infoTitleSize}
+                onValueChange={(v) =>
+                  v && setFormat({ ...format, infoTitleSize: v as TailleTitre })
+                }
+              >
+                {TAILLES.map(([valeur, libelle]) => (
+                  <ToggleGroupItem key={valeur} value={valeur}>
+                    {libelle}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <ToggleGroup
+                aria-label="Style du titre"
+                value={format.infoTitleStyle}
+                onValueChange={(v) =>
+                  v && setFormat({ ...format, infoTitleStyle: v as StyleTitre })
+                }
+              >
+                {STYLES.map(([valeur, libelle]) => (
+                  <ToggleGroupItem key={valeur} value={valeur}>
+                    {libelle}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              {format.infoTitleColor && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  onClick={() => setFormat({ ...format, infoTitleColor: null })}
+                >
+                  Couleur par défaut
+                </Button>
+              )}
+            </div>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="infos-texte">Texte</Label>
@@ -198,7 +266,7 @@ function Formulaire({ initial }: { initial: ServiceInfo }) {
           <Surtitre>Aperçu</Surtitre>
           <div className="rounded-xl border border-border bg-surface-douce p-4">
             {texte.trim() ? (
-              <CarteInfos titre={titre} texte={texte} />
+              <CarteInfos titre={titre} texte={texte} format={format} />
             ) : (
               <p className="text-xs text-text-light">
                 Rien ne s'affiche tant que le texte est vide.

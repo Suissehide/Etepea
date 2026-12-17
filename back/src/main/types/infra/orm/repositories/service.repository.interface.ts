@@ -13,6 +13,9 @@ export type ServiceUpdateEntityRepo = {
   completedChoiceKey?: string | null
   infoEnabled?: boolean
   infoTitle?: string | null
+  infoTitleColor?: string | null
+  infoTitleSize?: string
+  infoTitleStyle?: string
   infoText?: string | null
 }
 

@@ -10,6 +10,9 @@ import {
 const enReponse = (service: ServiceEntityDomain) => ({
   infoEnabled: service.infoEnabled,
   infoTitle: service.infoTitle,
+  infoTitleColor: service.infoTitleColor,
+  infoTitleSize: service.infoTitleSize,
+  infoTitleStyle: service.infoTitleStyle,
   infoText: service.infoText,
 })
 

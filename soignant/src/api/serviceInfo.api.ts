@@ -2,9 +2,15 @@ import { tenantApiUrl } from '@/constants/config.constant.ts'
 import { handleHttpError } from '@/libs/httpErrorHandler.ts'
 import { fetchWithAuth } from './fetchWithAuth.ts'
 
+export type TailleTitre = 'small' | 'medium' | 'large'
+export type StyleTitre = 'bold' | 'italic' | 'normal'
+
 export type ServiceInfo = {
   infoEnabled: boolean
   infoTitle: string | null
+  infoTitleColor: string | null
+  infoTitleSize: TailleTitre
+  infoTitleStyle: StyleTitre
   infoText: string | null
 }
 

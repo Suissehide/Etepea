@@ -9,10 +9,20 @@ export const texteVisible = (text: string) =>
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\*/g, '')
 
+const TAILLES = ['small', 'medium', 'large'] as const
+const STYLES = ['bold', 'italic', 'normal'] as const
+
 export const updateServiceInfoSchema = z
   .object({
     infoEnabled: z.boolean(),
     infoTitle: z.string().trim().max(80).nullable(),
+    infoTitleColor: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/)
+      .nullable()
+      .optional(),
+    infoTitleSize: z.enum(TAILLES).optional(),
+    infoTitleStyle: z.enum(STYLES).optional(),
     infoText: z
       .string()
       .max(1000)
@@ -26,6 +36,9 @@ export const updateServiceInfoSchema = z
 export const serviceInfoResponseSchema = z.object({
   infoEnabled: z.boolean(),
   infoTitle: z.string().nullable(),
+  infoTitleColor: z.string().nullable(),
+  infoTitleSize: z.string(),
+  infoTitleStyle: z.string(),
   infoText: z.string().nullable(),
 })
 
