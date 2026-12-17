@@ -125,6 +125,8 @@ export type DaySlotRow = {
   canBook: boolean
   // Pourquoi on n'y prend plus rendez-vous, quoi qu'il reste de libre.
   closed?: 'locked' | 'archived'
+  // Libellés de conflits du créneau (et de ses sous-créneaux pour une plage).
+  conflicts?: string[]
 }
 
 const toRowPatients = (appointments: Appointment[]) =>

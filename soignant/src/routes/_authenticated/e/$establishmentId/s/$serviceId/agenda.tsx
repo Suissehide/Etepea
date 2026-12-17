@@ -255,16 +255,31 @@ function Agenda() {
     selectedLocationIDs,
   ])
 
+  // Conflits portés par les lignes : des colonnes recréées démonteraient les cellules (« Voir plus » refermé).
+  const rowsAvecConflits = useMemo(
+    () =>
+      rows.map((row) => ({
+        ...row,
+        // Une plage regroupe plusieurs créneaux : on cumule leurs conflits.
+        conflicts: [
+          ...new Set([
+            row.slotId,
+            ...(row.subRows ?? []).map((sub) => sub.slotId),
+          ]),
+        ].flatMap((slotId) => conflictLabels.get(slotId) ?? []),
+      })),
+    [rows, conflictLabels],
+  )
   const estCible = useMemo(() => ligneDuRdv(rdv), [rdv])
   const groups = useMemo(
     () =>
       groupDaySlotRowsBySoignant(
-        rows,
+        rowsAvecConflits,
         mode === 'soignant' ? selectedSoignantIDs : [],
         allSoignants ?? [],
         estCible,
       ),
-    [rows, estCible, mode, selectedSoignantIDs, allSoignants],
+    [rowsAvecConflits, estCible, mode, selectedSoignantIDs, allSoignants],
   )
 
   const cibleAffichee = groups.some((g) => g.rows.some(estCible)) ? rdv : null
@@ -296,9 +311,8 @@ function Agenda() {
         onDelete: canWriteAppointment ? setDeleteTarget : undefined,
         onAddPatient: (row) => setAddPatientTargetId(row.id),
         soignantIDs,
-        conflictLabels,
       }),
-    [soignantIDs, conflictLabels, canWriteAppointment],
+    [soignantIDs, canWriteAppointment],
   )
 
   return (
