@@ -154,7 +154,8 @@ export default function EditPatient({
       )
 
       const changedBody = Object.fromEntries(
-        changedFields.map((field) => [field, value[field]]),
+        // Un champ vidé part à null : '' n'est pas une date pour le serveur.
+        changedFields.map((field) => [field, value[field] || null]),
       ) as UpdatePatientServiceFileFields
 
       Object.assign(

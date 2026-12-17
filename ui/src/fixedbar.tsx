@@ -26,7 +26,8 @@ export function FixedBar({
       <div className="h-3" />
       <div
         className={cn(
-          'fixed left-[255px] right-0 bottom-0 z-10',
+          // Ancré au `main` du layout (relative) : suit la largeur du rail et du panneau.
+          'absolute inset-x-0 bottom-0 z-10',
           'flex items-center gap-6 px-6 py-4 h-18',
           'bg-background/65 backdrop-blur-md',
           'border-t border-border',
