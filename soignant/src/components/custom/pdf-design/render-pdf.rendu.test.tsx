@@ -444,7 +444,7 @@ describe('encart rendez-vous, vrai moteur', () => {
     const lignes = await rendre([encart], ctx({ upcomingSlots: slots }))
     expect(lignes).toEqual([
       'Bilan de sortie',
-      'Mar. 12 mars · 10 h 00 · Salle 3',
+      'Mardi 12 mars · 10 h 00 · Salle 3',
     ])
     expect(await rendre([encart])).toEqual([])
   }, 30000)

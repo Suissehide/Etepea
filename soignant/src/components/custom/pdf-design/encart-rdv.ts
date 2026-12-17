@@ -13,7 +13,7 @@ export const ligneEncart = (
   format: PdfAppointmentsElement['format'],
 ): string => {
   const debut = dayjs.utc(slot.startDate).locale('fr')
-  const jour = debut.format('ddd D MMMM')
+  const jour = debut.format('dddd D MMMM')
   const parts = [jour.charAt(0).toUpperCase() + jour.slice(1)]
   if (format !== 'date') {
     parts.push(debut.format('HH [h] mm'))

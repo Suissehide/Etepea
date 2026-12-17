@@ -51,33 +51,33 @@ describe('encart rendez-vous', () => {
 
   it('filtre par thematique, trie par date et coupe au maximum', () => {
     expect(lignesEncart(encart(), slots).map((l) => l.texte)).toEqual([
-      'Mar. 12 mars · 10 h 00 · Salle 3',
-      'Jeu. 14 mars · 14 h 30',
+      'Mardi 12 mars · 10 h 00 · Salle 3',
+      'Jeudi 14 mars · 14 h 30',
     ])
   })
 
   it('prend les soignants sans salle, et tout sans thematique choisie', () => {
     const lignes = lignesEncart(encart({ thematicIds: [], maxRows: 10 }), slots)
     expect(lignes).toHaveLength(4)
-    expect(lignes[3].texte).toBe('Lun. 18 mars · 09 h 00 · Dr Martin')
+    expect(lignes[3].texte).toBe('Lundi 18 mars · 09 h 00 · Dr Martin')
   })
 
   it('suit le format choisi', () => {
     expect(lignesEncart(encart({ format: 'date' }), slots)[0].texte).toBe(
-      'Mar. 12 mars',
+      'Mardi 12 mars',
     )
     expect(lignesEncart(encart({ format: 'heure' }), slots)[0].texte).toBe(
-      'Mar. 12 mars · 10 h 00',
+      'Mardi 12 mars · 10 h 00',
     )
   })
 
   it('montre autant de lignes fictives que le maximum', () => {
     const lignes = lignesExemple(encart({ maxRows: 4 }))
     expect(lignes.map((l) => l.texte)).toEqual([
-      'Mar. 12 mars · 10 h 00 · Salle 3',
-      'Jeu. 14 mars · 14 h 30 · Salle 3',
-      'Lun. 18 mars · 09 h 00 · Bureau Dr Martin',
-      'Mar. 19 mars · 10 h 00 · Salle 3',
+      'Mardi 12 mars · 10 h 00 · Salle 3',
+      'Jeudi 14 mars · 14 h 30 · Salle 3',
+      'Lundi 18 mars · 09 h 00 · Bureau Dr Martin',
+      'Mardi 19 mars · 10 h 00 · Salle 3',
     ])
   })
 })
