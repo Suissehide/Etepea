@@ -41,7 +41,6 @@ import {
   PDF_FIELD_KEYS,
   type PdfAppointmentsElement,
   type PdfBuiltinImage,
-  type PdfCanvasPage,
   type PdfColorToken,
   type PdfElement,
   type PdfFieldKey,
@@ -729,19 +728,14 @@ const PageCalendrier = ({
   </div>
 )
 
-// ETAT 2 — une page, rien de selectionne. Les calques donnent une seconde prise sur les
-// elements : un decor en arriere-plan se clique mal sur la toile, il se clique bien ici.
+// ETAT 2 — une page, rien de selectionne.
 const PageSansSelection = ({
-  page,
   nomPage,
-  onChoisirElement,
   onDupliquerPage,
   onSupprimerPage,
   pageSupprimable,
 }: {
-  page: PdfCanvasPage
   nomPage: string
-  onChoisirElement: (id: string | null) => void
   onDupliquerPage: () => void
   onSupprimerPage: () => void
   pageSupprimable: boolean
@@ -771,39 +765,49 @@ const PageSansSelection = ({
       </div>
     </div>
     <p className="text-[13px] text-text-light">
-      Cliquez sur un élément de la page, ou choisissez-le ci-dessous.
+      Cliquez sur un élément de la page, ou choisissez-le dans les calques.
     </p>
-    <div className="flex flex-col gap-1.5">
-      <span className={TITRE_SECTION}>Calques · du premier plan au fond</span>
-      {page.elements.length === 0 ? (
-        <p className="text-[13px] text-text-light">
-          Cette page est vide. Ajoutez un élément depuis la barre d'outils.
-        </p>
-      ) : (
-        // L'ordre du tableau EST l'ordre de peinture : le premier plan est la FIN du
-        // tableau, donc la liste se lit a l'envers.
-        <div className="border border-border rounded-[10px] overflow-hidden">
-          {[...page.elements].reverse().map((calque) => {
-            const Icone = ICONES[calque.kind]
-            return (
-              <button
-                key={calque.id}
-                type="button"
-                onClick={() => onChoisirElement(calque.id)}
-                className="w-full h-[38px] px-3 flex items-center gap-2.5 text-[13px] text-left cursor-pointer [&:not(:first-child)]:border-t border-muted hover:bg-surface-douce"
-              >
-                <Icone className="w-[15px] h-[15px] shrink-0 text-text-light" />
-                <span className="flex-1 min-w-0 truncate">
-                  {libelleDeCalque(calque)}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-    </div>
   </div>
 )
+
+// Les calques de la page, dans le panneau de gauche : un decor en arriere-plan se clique mal
+// sur la toile, il se clique bien ici.
+export const ListeDesCalques = ({
+  elements,
+  selection,
+  onChoisirElement,
+}: {
+  elements: PdfElement[]
+  selection: string[]
+  onChoisirElement: (id: string) => void
+}) =>
+  elements.length === 0 ? (
+    <p className="text-[13px] text-text-light">
+      Cette page est vide. Ajoutez un élément depuis la barre d'outils.
+    </p>
+  ) : (
+    // L'ordre du tableau EST l'ordre de peinture : le premier plan est la FIN du tableau,
+    // donc la liste se lit a l'envers.
+    <div className="border border-border rounded-[10px] overflow-hidden bg-white">
+      {[...elements].reverse().map((calque) => {
+        const Icone = ICONES[calque.kind]
+        return (
+          <button
+            key={calque.id}
+            type="button"
+            aria-pressed={selection.includes(calque.id)}
+            onClick={() => onChoisirElement(calque.id)}
+            className="w-full h-[34px] px-3 flex items-center gap-2.5 text-[13px] text-left cursor-pointer [&:not(:first-child)]:border-t border-muted hover:bg-surface-douce aria-pressed:bg-primary/10 aria-pressed:text-primary"
+          >
+            <Icone className="w-[15px] h-[15px] shrink-0 text-text-light" />
+            <span className="flex-1 min-w-0 truncate">
+              {libelleDeCalque(calque)}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
 
 type InspecteurProps = {
   // La page affichee, pour les deux etats qui parlent d'elle. `null` tant que le design n'est
@@ -944,9 +948,7 @@ function InspecteurUnique({
   if (!element) {
     return (
       <PageSansSelection
-        page={page}
         nomPage={nomPage}
-        onChoisirElement={onChoisirElement}
         onDupliquerPage={onDupliquerPage}
         onSupprimerPage={onSupprimerPage}
         pageSupprimable={pageSupprimable}

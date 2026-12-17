@@ -91,8 +91,8 @@ export default function ColonnePages({
   }
 
   return (
-    <div className="border-r border-border flex flex-col min-h-0">
-      <div className="px-4 pt-3.5 pb-2 flex justify-between items-baseline">
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="px-1 pb-2 flex justify-between items-baseline">
         <span className="text-[13px] font-semibold text-text-dark">Pages</span>
         <span className="text-xs text-text-sidebar">
           {pages.length} page{pages.length > 1 ? 's' : ''}
@@ -101,7 +101,7 @@ export default function ColonnePages({
 
       {/* Une vraie liste : les pages EN SONT une, et un `li` porte son role — donc la zone
           de depot du bas aussi, sans role bricole sur un `div`. */}
-      <ul className="flex-1 min-h-0 overflow-auto px-4 pb-3 pt-1 flex flex-col gap-3.5">
+      <ul className="flex-1 min-h-0 overflow-auto px-1 pb-3 pt-1 flex flex-col gap-3.5">
         {pages.map((page, rang) => {
           const nom = noms[rang] ?? ''
           const courante = page.id === courantId
@@ -197,26 +197,28 @@ export default function ColonnePages({
         </li>
       </ul>
 
-      <div className="px-4 pt-3 pb-4 border-t border-border flex flex-col gap-1.5">
-        {/* Libelles courts : la colonne de 184 px coupait « Ajouter une page » en deux. */}
-        <Button
-          variant="outline"
-          aria-label="Ajouter une page"
-          onClick={onAjouterToile}
-        >
-          <FilePlus className="w-4 h-4" />
-          Page
-        </Button>
-        {peutAjouterCalendrier && (
+      <div className="px-1 pt-3 border-t border-border flex flex-col gap-1.5">
+        {/* Libelles courts : deux boutons cote a cote dans le panneau. */}
+        <div className="flex gap-1.5 [&>*]:flex-1">
           <Button
             variant="outline"
-            aria-label="Ajouter le calendrier"
-            onClick={onAjouterCalendrier}
+            aria-label="Ajouter une page"
+            onClick={onAjouterToile}
           >
-            <CalendarPlus className="w-4 h-4" />
-            Calendrier
+            <FilePlus className="w-4 h-4" />
+            Page
           </Button>
-        )}
+          {peutAjouterCalendrier && (
+            <Button
+              variant="outline"
+              aria-label="Ajouter le calendrier"
+              onClick={onAjouterCalendrier}
+            >
+              <CalendarPlus className="w-4 h-4" />
+              Calendrier
+            </Button>
+          )}
+        </div>
         <span className="text-[11px] text-text-sidebar leading-snug">
           Glissez une vignette pour changer l'ordre.
         </span>

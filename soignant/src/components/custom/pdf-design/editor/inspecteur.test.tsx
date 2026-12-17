@@ -10,7 +10,7 @@ import {
   type PdfElement,
   type PdfPage,
 } from '../../../../types/pdfDesign.ts'
-import Inspecteur from './inspecteur.tsx'
+import Inspecteur, { ListeDesCalques } from './inspecteur.tsx'
 
 const texte: PdfElement = {
   id: 'e1',
@@ -106,31 +106,27 @@ const valeurs = (vus: Partial<PdfElement>[], champ: 'h' | 'w' | 'x') =>
     .filter((v): v is number => v !== undefined)
 
 describe('Inspecteur', () => {
-  // Sans selection, l'inspecteur parle de la PAGE : ses calques sont la seconde prise sur
-  // les elements, celle qui attrape un decor d'arriere-plan qu'on clique mal sur la toile.
-  it('liste les calques du premier plan au fond quand rien n est selectionne', async () => {
+  // Les calques, dans le panneau de gauche, sont la seconde prise sur les elements : celle
+  // qui attrape un decor d'arriere-plan qu'on clique mal sur la toile.
+  it('liste les calques du premier plan au fond et marque la selection', async () => {
     const onChoisirElement = vi.fn()
     render(
-      <Inspecteur
-        {...propsDePage}
-        onChoisirElement={onChoisirElement}
-        page={page([
+      <ListeDesCalques
+        elements={[
           texte,
           {
             ...texte,
             id: 'e2',
             runs: [{ id: 'r1', text: 'Devant', bold: false, italic: false }],
           },
-        ])}
-        element={null}
-        onModifier={vi.fn()}
-        onSupprimer={vi.fn()}
-        onDupliquer={vi.fn()}
-        onOrdre={vi.fn()}
+        ]}
+        selection={['e2']}
+        onChoisirElement={onChoisirElement}
       />,
     )
     const calques = screen.getAllByRole('button', { name: /Bonjour|Devant/ })
     expect(calques.map((n) => n.textContent)).toEqual(['Devant', 'Bonjour'])
+    expect(calques[0]).toHaveAttribute('aria-pressed', 'true')
 
     await userEvent.click(calques[1] as HTMLElement)
     expect(onChoisirElement).toHaveBeenCalledWith('e1')

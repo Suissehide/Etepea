@@ -3,7 +3,6 @@ import { cn } from '@etepea/ui/cn'
 import { Input } from '@etepea/ui/input'
 import { Document, PDFViewer } from '@react-pdf/renderer'
 import {
-  ArrowLeft,
   Check,
   FileDown,
   Pencil,
@@ -33,10 +32,10 @@ import DashboardLayout from '../../../dashboard.layout.tsx'
 import { assetIdsDe } from '../assets.ts'
 import { SAMPLE_FIELD_CONTEXT } from '../fields.ts'
 import { pagesOf } from '../render-pdf.tsx'
-import ColonnePages from './colonne-pages.tsx'
 import { alignerEntreEux } from './geometrie.ts'
 import Inspecteur from './inspecteur.tsx'
 import { nomsDePages } from './pages.ts'
+import PanneauDuDocument from './panneau-du-document.tsx'
 import {
   type ActionClavier,
   actionDuClavier,
@@ -67,6 +66,11 @@ type EditeurDeDesignProps = {
   // Rend une promesse : le composant ne marque « enregistre » qu'au succes.
   onEnregistrer: (contenu: PdfDesignContent) => Promise<unknown>
   onRetour: () => void
+  // Le libelle du retour, en tete du panneau : la ou il mene.
+  libelleRetour: string
+  // Les documents voisins, pour passer de l'un a l'autre depuis le panneau.
+  documents?: { id: string; name: string }[]
+  onOuvrir?: (id: string) => void
   // Le renommage en place. Absent, le crayon du titre n'est pas rendu — un ecran qui ne sait
   // pas renommer ne doit pas en montrer le geste.
   onRenommer?: (nom: string) => Promise<unknown>
@@ -81,6 +85,18 @@ type EditeurDeDesignProps = {
   thematiques?: { id: string; name: string }[]
   // La phrase quand il n'y a pas de design : elle differe d'un ecran a l'autre.
   messageAbsent: string
+}
+
+// Changer d'ecran ne declenche pas le beforeunload : on demande ici.
+const quitterSiConfirme = (modifie: boolean, aller: () => void) => {
+  if (
+    !modifie ||
+    window.confirm(
+      'Les modifications non enregistrées seront perdues. Quitter quand même ?',
+    )
+  ) {
+    aller()
+  }
 }
 
 const CONTENU_VIDE: PdfDesignContent = { version: 1, pages: [] }
@@ -265,6 +281,9 @@ export default function EditeurDeDesign({
   enregistrementEnCours,
   onEnregistrer,
   onRetour,
+  libelleRetour,
+  documents,
+  onOuvrir,
   onRenommer,
   onTerminer,
   assets,
@@ -511,17 +530,42 @@ export default function EditeurDeDesign({
     prealable.then(() => onTerminer?.()).catch(() => undefined)
   }
 
+  const quitter = (aller: () => void) => quitterSiConfirme(modifie, aller)
+
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      panneau={
+        <PanneauDuDocument
+          libelleRetour={libelleRetour}
+          onRetour={() => quitter(onRetour)}
+          documents={documents}
+          documentId={design?.id}
+          onOuvrir={onOuvrir && ((id) => quitter(() => onOuvrir(id)))}
+          // `design &&` : tant que la requete est en vol, `useEdition` tourne sur un contenu
+          // VIDE, et « Ajouter une page » y condamnait le design (voir ColonnePages).
+          colonne={
+            design && !apercu
+              ? {
+                  pages,
+                  courantId: pageCourante?.id ?? null,
+                  peutAjouterCalendrier,
+                  onChoisir: choisirPage,
+                  onAjouterToile: ajouterToile,
+                  onAjouterCalendrier: ajouterCalendrier,
+                  onDeposer: deposerPage,
+                  sources,
+                }
+              : null
+          }
+          pageCourante={pageInspectee}
+          selection={selection}
+          groupe={groupe}
+          onChoisirElement={choisirElement}
+        />
+      }
+    >
       <div className="flex-1 min-h-0 bg-background rounded-lg flex flex-col w-full overflow-hidden border border-border">
         <div className="h-16 flex-shrink-0 flex items-center gap-3.5 px-5 border-b border-border">
-          {/* `ghost` et non `secondary` : la variante secondaire de ce depot est ROSE, la
-              couleur d'accent — un retour n'est pas une action mise en avant. */}
-          <Button variant="ghost" onClick={onRetour}>
-            <ArrowLeft className="w-4 h-4" />
-            Retour
-          </Button>
-
           <BlocTitre
             nom={design?.name ?? null}
             modifie={modifie}
@@ -586,33 +630,12 @@ export default function EditeurDeDesign({
           </div>
         ) : (
           <div
-            className="flex-1 min-h-0 grid grid-cols-[184px_minmax(0,1fr)_320px]"
+            className="flex-1 min-h-0 grid grid-cols-[minmax(0,1fr)_320px]"
             // `application` dit aux lecteurs d'ecran de passer les touches a la page plutot
             // que de les intercepter : c'est le role d'un editeur de toile.
             role="application"
             aria-label="Éditeur de mise en page"
           >
-            {/* `design &&` comme l'effet d'historique plus haut, et pour la meme raison :
-                tant que la requete est en vol, `useEdition` tourne sur un contenu VIDE. Un
-                clic sur « Ajouter une page » y ajoutait une page, et comme la
-                resynchronisation ne se declenche que `!modifie`, ce geste condamnait le
-                design : il arrivait ensuite sans jamais s'afficher, et l'enregistrement
-                remplacait toutes ses pages par la page vierge. */}
-            {design ? (
-              <ColonnePages
-                pages={pages}
-                courantId={pageCourante?.id ?? null}
-                peutAjouterCalendrier={peutAjouterCalendrier}
-                onChoisir={choisirPage}
-                onAjouterToile={ajouterToile}
-                onAjouterCalendrier={ajouterCalendrier}
-                onDeposer={deposerPage}
-                sources={sources}
-              />
-            ) : (
-              <div className="border-r border-border" />
-            )}
-
             <ZoneToile
               page={pageInspectee}
               echelle={echelle}

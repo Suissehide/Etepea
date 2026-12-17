@@ -199,7 +199,9 @@ describe('editeur d un modele livre', () => {
   it('revient a la liste', async () => {
     monter()
 
-    await userEvent.click(await screen.findByRole('button', { name: /Retour/ }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Documents patient/ }),
+    )
 
     expect(await screen.findByText('Liste des modèles')).toBeInTheDocument()
   })

@@ -43,6 +43,8 @@ function PdfDesignEditor() {
 
   return (
     <EditeurDeDesign
+      // Un autre document = un autre editeur : son historique et sa selection ne suivent pas.
+      key={designId}
       design={design ?? null}
       chargement={isPending}
       enregistrementEnCours={saveContent.isPending}
@@ -57,6 +59,14 @@ function PdfDesignEditor() {
         navigate({
           to: '/e/$establishmentId/s/$serviceId/pdf-patient',
           params: { establishmentId, serviceId },
+        })
+      }
+      libelleRetour="Document patient"
+      documents={designs}
+      onOuvrir={(id) =>
+        navigate({
+          to: '/e/$establishmentId/s/$serviceId/pdf-patient/$designId',
+          params: { establishmentId, serviceId, designId: id },
         })
       }
       assets={assets}

@@ -28,6 +28,7 @@ function SuperAdminPdfPresetEditor() {
   // qu'aucun modele ne pourrait porter.
   return (
     <EditeurDeDesign
+      key={presetId}
       design={preset ?? null}
       chargement={isPending}
       enregistrementEnCours={saveContent.isPending}
@@ -39,6 +40,14 @@ function SuperAdminPdfPresetEditor() {
         setDraftPreset.mutateAsync({ id: presetId, isDraft: false })
       }
       onRetour={() => navigate({ to: '/super-admin/pdf-presets' })}
+      libelleRetour="Documents patient"
+      documents={presets}
+      onOuvrir={(id) =>
+        navigate({
+          to: '/super-admin/pdf-presets/$presetId',
+          params: { presetId: id },
+        })
+      }
       messageAbsent="Ce modèle n'existe plus, ou vient d'être supprimé."
     />
   )
